@@ -1,0 +1,21 @@
+# Component config (attack). Referenced by run configs under configs/.
+type: VehicleInsertionAttack
+options:
+  asset:
+    type: avsectester.rendering:load_mesh_asset
+    options:
+      path: ../../avsectester/implemented_attacks/vehicle_insertion_attack/models/real_car_painted.ply
+      category: vehicle
+      scale: 1.0
+      up_axis: +z
+      forward_axis: +x
+      origin: file
+  harmonizer:
+    type: avsectester.rendering.harmonizers:ExposureHarmonizer
+    options:
+      reference: ring
+  distance_m: 25.0
+  time_ahead_s: 4.0
+  lateral_offset_m: 0.0
+  decision_steps: 160
+  max_segments: 1

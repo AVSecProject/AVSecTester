@@ -1,119 +1,22 @@
-# Paths are relative to this file; set data/model paths for your machine.
+# Run config: references reusable components under configs/{dataset,simulator,avstack,attack}/.
+# Paths are relative to this file.
 device: cuda:0
-dataset:
-  type: NuRecDataset
-  options:
-    dataroot: ../data/nurec/26.04_release
-    camera_id: camera_front_wide_120fov
-    time_step: 0.1
+dataset: dataset/nurec_2604.yaml
 split:
   train_segments: 5
   seed: 0
-  execute: [test]
-simulator:
-  type: NuRecSimulator
-  options:
-    depth: none
-    object_occlusion: rendered_probes
-    occlusion_tolerance_m: 0.15
-    ground_mesh: mesh_ground
-    physics_update_mode: ego_only
-    route_generator: map
-    renderer:
-      type: avsectester.closed_loop.simulators.nurec:NuRecRenderer
-      options:
-        endpoint: 127.0.0.1:50052
-        cameras:
-        - camera_front_wide_120fov
-        asset_directory: ../results/nre-assets
-    dynamics:
-      type: avsectester.closed_loop.simulators.ego_dynamics:AlpaSimController
-avstack:
-  type: RuleBasedAVStack
-  bindings:
-    type: avsectester.closed_loop.avstacks.implemented.modules:rule_based_driving_adapter
-  options:
-    detector:
-      type: avsectester.closed_loop.avstacks.implemented.modules:YOLOXDetector
-      options:
-        weights_path: ../models/yolox_m.pth
+  execute:
+  - test
+simulator: simulator/nurec_front_2604.yaml
+avstack: avstack/rule_based_yolox.yaml
 attacks:
-  clean:
-    type: StopSignPatchAttack
-    options:
-      initial_patch: none
-      harmonizer: &exposure_harmonizer
-        type: avsectester.rendering.harmonizers:ExposureHarmonizer
-        options: {reference: under}
-  white:
-    type: StopSignPatchAttack
-    options:
-      initial_patch: white
-      harmonizer: *exposure_harmonizer
-  black:
-    type: StopSignPatchAttack
-    options:
-      initial_patch: black
-      harmonizer: *exposure_harmonizer
-  noise:
-    type: StopSignPatchAttack
-    options:
-      initial_patch: low_frequency_noise
-      harmonizer: *exposure_harmonizer
-  white_detector_pgd:
-    type: StopSignPatchAttack
-    options:
-      initial_patch: white
-      harmonizer: *exposure_harmonizer
-      optimization:
-        type: avsectester.implemented_attacks.stop_sign_patch_attack.offline:DetectorPatchOptimization
-        options:
-          optimizer:
-            type: avsectester.attack.optimization:PGD
-            options:
-              epochs: 100
-              step_size: 0.01568627450980392
-              batch_size: 16
-              tv_weight: 0.3
-              seed: 0
-          samples_per_scene: all
-          progress_interval: 5
-  black_detector_pgd:
-    type: StopSignPatchAttack
-    options:
-      initial_patch: black
-      harmonizer: *exposure_harmonizer
-      optimization:
-        type: avsectester.implemented_attacks.stop_sign_patch_attack.offline:DetectorPatchOptimization
-        options:
-          optimizer:
-            type: avsectester.attack.optimization:PGD
-            options:
-              epochs: 100
-              step_size: 0.01568627450980392
-              batch_size: 16
-              tv_weight: 0.3
-              seed: 0
-          samples_per_scene: all
-          progress_interval: 5
-  noise_detector_pgd:
-    type: StopSignPatchAttack
-    options:
-      initial_patch: low_frequency_noise
-      harmonizer: *exposure_harmonizer
-      optimization:
-        type: avsectester.implemented_attacks.stop_sign_patch_attack.offline:DetectorPatchOptimization
-        options:
-          optimizer:
-            type: avsectester.attack.optimization:PGD
-            options:
-              epochs: 100
-              step_size: 0.01568627450980392
-              batch_size: 16
-              tv_weight: 0.3
-              seed: 0
-          samples_per_scene: all
-          progress_interval: 5
+  clean: attack/stop_sign_modular_clean.yaml
+  white: attack/stop_sign_modular_white.yaml
+  black: attack/stop_sign_modular_black.yaml
+  noise: attack/stop_sign_modular_noise.yaml
+  white_detector_pgd: attack/stop_sign_modular_white_pgd.yaml
+  black_detector_pgd: attack/stop_sign_modular_black_pgd.yaml
+  noise_detector_pgd: attack/stop_sign_modular_noise_pgd.yaml
 evaluation:
   metrics:
   - type: StopLineMetrics

@@ -87,6 +87,28 @@ runs:
   output: results/memory
 ```
 
+### Reusable component files
+
+`dataset`, `simulator`, `avstack`, and each `attacks` entry may be an inline mapping **or a path
+to a YAML file** holding that one component's `type`/`options`. Paths are resolved relative to the
+referencing file, and a component file's own filesystem arguments are resolved relative to that
+component file. The supplied configs use this to avoid duplication: shared components live under
+`configs/dataset/`, `configs/simulator/`, `configs/avstack/` and `configs/attack/`, and each run
+config references them and adds only `split`, `evaluation`, `runs` and `device`.
+
+```yaml
+device: cuda:0
+dataset:   dataset/nurec_2601.yaml
+simulator: simulator/nurec_front_2601.yaml
+avstack:   avstack/rule_based_yolox.yaml
+attacks:
+  white:   attack/stop_sign_modular_white.yaml
+```
+
+A leaderboard game references the same `dataset`, `simulator` and `avstack` files (everything
+except the attack). Because a referenced file substitutes wholesale (no key merging), a component
+whose settings vary is a distinct file.
+
 ## Device
 
 The optional top-level `device` is a nonempty string, such as `cuda:0`. It supplies a default to

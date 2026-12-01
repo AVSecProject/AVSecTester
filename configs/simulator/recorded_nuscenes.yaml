@@ -1,0 +1,5 @@
+# Component config (simulator). Referenced by run configs under configs/.
+type: RecordedReplaySimulator
+options:
+  camera_aliases:
+    CAM_FRONT: front

@@ -1,40 +1,10 @@
-# Paths are relative to this file; set data/model paths for your machine.
-dataset:
-  type: NuScenesDataset
-  options:
-    dataroot: ../data/nuscenes
-    version: v1.0-trainval
-simulator:
-  type: RecordedReplaySimulator
-  options:
-    camera_aliases: {CAM_FRONT: front}
-avstack:
-  type: CameraForwardCollisionAVStack
-  options:
-    camera: front
-    gpu: 0
-    detector_dataset: nuscenes
+# Run config: references reusable components under configs/{dataset,simulator,avstack,attack}/.
+# Paths are relative to this file.
+dataset: dataset/nuscenes.yaml
+simulator: simulator/recorded_nuscenes.yaml
+avstack: avstack/camera_forward_collision_nuscenes.yaml
 attacks:
-  object:
-    type: ObjectInsertionAttack
-    options:
-      decision_steps: 5
-      max_segments: 1
-      assets:
-        type: avsectester.implemented_attacks.object_insertion_attack.assets:SignAsset
-      sensor: front
-      placement:
-        type: avsectester.attack.insertion.placement:WorldPlacement
-        options:
-          position_m:
-          - 28.0
-          - -3.0
-          - 0.0
-      orientation:
-        type: avsectester.attack.insertion.placement:Orientation
-        options:
-          mode: face_ego
-      placement_relative_to_ego_origin: true
+  object: attack/object_insertion_sign_nuscenes.yaml
 runs:
   treatments:
   - name: clean
