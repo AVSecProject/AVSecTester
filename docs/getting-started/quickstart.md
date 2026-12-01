@@ -19,9 +19,10 @@ cp configs/runs/carla_phantom.yaml configs/runs/my_carla.yaml
 
 Experiments can occupy GPUs for hours. Set a small `runs.decision_steps` for your first run.
 
-Edit `configs/runs/my_carla.yaml`: `simulator.options.client.connect_ip` and
-`simulator.options.client.connect_port` select the endpoint, and
-`avstack.options.pipeline_cfg.perception.gpu` selects the perception GPU. Set
+Your machine's endpoint and GPU live in the referenced component files, which are shared by
+every run config that uses them: set `options.client.connect_ip` and `options.client.connect_port`
+in `configs/simulator/carla.yaml`, and `options.pipeline_cfg.perception.gpu` in
+`configs/avstack/modular_pointpillars.yaml`. In your copy `configs/runs/my_carla.yaml`, set
 `runs.output` to `../results/my_carla`.
 
 ```bash
@@ -47,9 +48,11 @@ Copy the configuration within `configs/`:
 cp configs/runs/nurec_stop_sign_patch_modular_2601.yaml configs/runs/my_stop_sign.yaml
 ```
 
-Edit `configs/runs/my_stop_sign.yaml` and set `runs.output` to `../results/my_stop_sign`. Set
-`NUREC_GPU` in `.env`. `simulator.options.renderer.options.endpoint` selects NRE, and the
-top-level `device` selects the detector device inside the experiment container.
+In your copy `configs/runs/my_stop_sign.yaml`, set `runs.output` to `../results/my_stop_sign`;
+the top-level `device` there selects the detector device inside the experiment container. Set
+`NUREC_GPU` in `.env`. The NRE endpoint lives in the referenced component file: set
+`options.renderer.options.endpoint` in `configs/simulator/nurec_front_2601.yaml` (shared by every
+run config that uses it).
 
 ```bash
 docker compose run --rm nurec-experiment run configs/runs/my_stop_sign.yaml

@@ -140,7 +140,8 @@ The Python client wheel comes from the same pinned CARLA image as the server.
 CARLA uses host networking. The server listens on `CARLA_RPC_PORT` and the next two ports. The
 traffic manager uses the configuration's `traffic_manager_port`, 8000 in the supplied files. On a
 shared host, choose ports that nobody else uses and set the same values as
-`simulator.options.client.connect_port` and `traffic_manager_port` in your configuration copy.
+`options.client.connect_port` and `traffic_manager_port` in the CARLA simulator component you use
+(for example `configs/simulator/carla.yaml`).
 For example, `ss -ltn | grep -E ':(2000|2001|2002|8000) '` prints nothing when the default
 ports are free. Select the server and experiment host GPUs through `.env`. Model device indexes
 address GPUs visible in the experiment container. Stop the services with `docker compose down`.
@@ -240,7 +241,8 @@ Follow [Hosted Autoware](../examples/hosted-autoware.md) to copy and run the con
 ### CARLA semantic maps
 
 Map export is optional. With `carla-server` running, export both configured maps and set
-`dataset.options.map_directory: ../data/carla_maps`. Replace 2000 with your `CARLA_RPC_PORT`:
+`options.map_directory: ../../data/carla_maps` in the CARLA dataset components
+(`configs/dataset/carla_*.yaml`). Replace 2000 with your `CARLA_RPC_PORT`:
 
 ```bash
 docker compose exec carla-experiment python -m scripts.preparation.export_carla_maps \
@@ -301,7 +303,8 @@ docker compose run --rm -e HF_TOKEN --entrypoint hf nurec-experiment \
   download nvidia/Alpamayo-1.5-10B --local-dir models/Alpamayo-1.5-10B
 ```
 
-The supplied configurations set `avstack.options.checkpoint_path`. For a configuration that
+The supplied Alpamayo components (`configs/avstack/alpamayo*.yaml`) set `options.checkpoint_path`.
+For a configuration that
 relies on `AVSECTESTER_ALPAMAYO_CHECKPOINT`, explicitly forward the variable to the Compose run:
 
 ```bash

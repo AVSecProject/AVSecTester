@@ -43,11 +43,12 @@ Copy [carla_autoware.yaml](../../configs/runs/carla_autoware.yaml) and edit the 
 cp configs/runs/carla_autoware.yaml configs/runs/my_autoware.yaml
 ```
 
-Set the host GPU, ROS domain and model data path under
-`simulator.options.external_driving_system.options`. Use the same domain as the CARLA server and set
-`runs.output` to `../results/my_autoware`. If you changed `CARLA_RPC_PORT`, set
-`simulator.options.client.connect_port` to the same value. On a shared host, also choose an unused
-`simulator.options.client.traffic_manager_port`. CARLA and Autoware can share one GPU with enough
+Set the host GPU, ROS domain and model data path in the referenced simulator component file
+`configs/simulator/carla_autoware.yaml`, under `options.external_driving_system.options`. Use the
+same domain as the CARLA server. If you changed `CARLA_RPC_PORT`, set `options.client.connect_port`
+there to the same value. On a shared host, also choose an unused
+`options.client.traffic_manager_port` there. In your run copy, set `runs.output` to
+`../results/my_autoware`. CARLA and Autoware can share one GPU with enough
 free memory. The experiment service runs no model in this configuration, so `CARLA_EXPERIMENT_GPU`
 can be any GPU.
 
@@ -58,10 +59,11 @@ the configured decision using `SetActorState`. Each treatment runs five times by
 Each run starts a new Autoware container and simulates 4800 decisions of 0.05 s in real time
 after Autoware becomes ready. The configuration has ten runs. Check a reduced copy first. Copy
 `configs/runs/my_autoware.yaml` to `configs/runs/my_autoware_check.yaml` and in the copy set
-`runs.repeats: 1`, keep only `clean` in `runs.treatments`, set `runs.decision_steps: 200`, set
-`runs.output` to `../results/my_autoware_check` and set `startup_timeout_s: 1200` under
-`simulator.options.external_driving_system.options`, because the first launch builds TensorRT
-engines in the model directory. Then run the check copy:
+`runs.repeats: 1`, keep only `clean` in `runs.treatments`, set `runs.decision_steps: 200`, and set
+`runs.output` to `../results/my_autoware_check`. In the referenced
+`configs/simulator/carla_autoware.yaml`, set `startup_timeout_s: 1200` under
+`options.external_driving_system.options`, because the first launch builds TensorRT engines in the
+model directory. Then run the check copy:
 
 ```bash
 docker compose exec carla-experiment avsectester run configs/runs/my_autoware_check.yaml
@@ -188,9 +190,10 @@ Forwarding adds latency, so compare treatments with the same forwarding settings
 
 The supplied IMU, GNSS and LiDAR are noise-free, and camera noise follows each camera's
 post-process profile. Sensor noise is part of the environment that every treatment shares, so
-set it in the recipe rather than in an attack. In your copy, add CARLA's noise attributes to the
+set it in the recipe rather than in an attack. In the referenced dataset component
+`configs/dataset/carla_autoware_town10.yaml`, add CARLA's noise attributes to the
 `blueprint_attributes` of the matching entry under
-`dataset.options.recipes.town10hd_autoware.options.scenario.ego.ros_rig`. These keys add gyro and
+`options.recipes.town10hd_autoware.options.scenario.ego.ros_rig`. These keys add gyro and
 accelerometer noise to the `imu` entry:
 
 ```yaml
