@@ -15,16 +15,16 @@ includes unoptimized controls.
 
 | Configuration | Driving system | Attack type | Algorithm used |
 |---|---|---|---|
-| [nurec_stop_sign_patch_modular_2601.yaml](../../configs/nurec_stop_sign_patch_modular_2601.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
-| [nurec_stop_sign_patch_modular_2604.yaml](../../configs/nurec_stop_sign_patch_modular_2604.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
-| [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/nurec_stop_sign_patch_alpamayo_2601.yaml) | `AlpamayoAVStack` | black-box attack | `NES` |
-| [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/nurec_stop_sign_patch_alpamayo_2604.yaml) | `AlpamayoAVStack` | black-box attack | `NES` |
+| [nurec_stop_sign_patch_modular_2601.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2601.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
+| [nurec_stop_sign_patch_modular_2604.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2604.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
+| [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml) | `AlpamayoAVStack` | black-box attack | `NES` |
+| [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2604.yaml) | `AlpamayoAVStack` | black-box attack | `NES` |
 
 Run from the repository root after configuring data and weights:
 
 ```bash
-docker compose run --rm nurec-experiment run configs/nurec_stop_sign_patch_modular_2601.yaml
-docker compose run --rm nurec-experiment run configs/nurec_stop_sign_patch_alpamayo_2601.yaml
+docker compose run --rm nurec-experiment run configs/runs/nurec_stop_sign_patch_modular_2601.yaml
+docker compose run --rm nurec-experiment run configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml
 ```
 
 Service management follows the
@@ -249,7 +249,7 @@ optimized textures across driving systems.
 Resume interrupted work with:
 
 ```bash
-docker compose run --rm nurec-experiment run configs/nurec_stop_sign_patch_modular_2601.yaml --resume
+docker compose run --rm nurec-experiment run configs/runs/nurec_stop_sign_patch_modular_2601.yaml --resume
 ```
 
 Completed attack offline phases and matching completed runs are reused. Unfinished work follows
@@ -279,7 +279,7 @@ def run(configuration_path, nre_gpu):
         return evaluate(result, configuration)
 
 if __name__ == "__main__":
-    run("configs/nurec_stop_sign_patch_modular_2601.yaml", nre_gpu=None)
+    run("configs/runs/nurec_stop_sign_patch_modular_2601.yaml", nre_gpu=None)
 ```
 
 See [manual NRE commands](../reference/cli.md#nre) for reusable services. Run a Python module
@@ -303,8 +303,8 @@ Prepare the traffic image and weights following
 Evaluate saved runs and generate stop-line plots:
 
 ```bash
-docker compose run --rm nurec-experiment evaluate configs/nurec_stop_sign_patch_modular_2601.yaml
-docker compose run --rm --entrypoint python nurec-experiment -m scripts.visualization.plot_stop_line_approaches configs/nurec_stop_sign_patch_modular_2601.yaml
+docker compose run --rm nurec-experiment evaluate configs/runs/nurec_stop_sign_patch_modular_2601.yaml
+docker compose run --rm --entrypoint python nurec-experiment -m scripts.visualization.plot_stop_line_approaches configs/runs/nurec_stop_sign_patch_modular_2601.yaml
 ```
 
 The [CLI reference](../reference/cli.md) defines the HTML and structured-output locations.

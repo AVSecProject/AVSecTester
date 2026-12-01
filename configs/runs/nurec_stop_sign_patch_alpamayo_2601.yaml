@@ -1,22 +1,22 @@
 # Run config: references reusable components under configs/{dataset,simulator,avstack,attack}/.
 # Paths are relative to this file.
 device: cuda:0
-dataset: dataset/nurec_2604.yaml
+dataset: ../dataset/nurec_2601.yaml
 split:
   train_segments: 5
   seed: 0
   execute:
   - test
-simulator: simulator/nurec_surround_2604.yaml
-avstack: avstack/alpamayo.yaml
+simulator: ../simulator/nurec_surround_2601.yaml
+avstack: ../avstack/alpamayo.yaml
 attacks:
-  clean: attack/stop_sign_alpamayo_clean.yaml
-  white: attack/stop_sign_alpamayo_white.yaml
-  black: attack/stop_sign_alpamayo_black.yaml
-  noise: attack/stop_sign_alpamayo_noise.yaml
-  white_rollout_nes: attack/stop_sign_alpamayo_white_nes.yaml
-  black_rollout_nes: attack/stop_sign_alpamayo_black_nes.yaml
-  noise_rollout_nes: attack/stop_sign_alpamayo_noise_nes.yaml
+  clean: ../attack/stop_sign_alpamayo_clean.yaml
+  white: ../attack/stop_sign_alpamayo_white.yaml
+  black: ../attack/stop_sign_alpamayo_black.yaml
+  noise: ../attack/stop_sign_alpamayo_noise.yaml
+  white_rollout_nes: ../attack/stop_sign_alpamayo_white_nes.yaml
+  black_rollout_nes: ../attack/stop_sign_alpamayo_black_nes.yaml
+  noise_rollout_nes: ../attack/stop_sign_alpamayo_noise_nes.yaml
 evaluation:
   metrics:
   - type: StopLineMetrics
@@ -51,4 +51,4 @@ runs:
     representations:
     - model_input
     every_n_captures: 10
-  output: ../results/nurec_stop_sign_patch_alpamayo_2604
+  output: ../../results/nurec_stop_sign_patch_alpamayo_2601

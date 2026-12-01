@@ -14,19 +14,19 @@ The supplied phantom configuration contains `Town03_Opt` and `Town10HD_Opt` reci
 Copy the configuration first:
 
 ```bash
-cp configs/carla_phantom.yaml configs/my_carla.yaml
+cp configs/runs/carla_phantom.yaml configs/runs/my_carla.yaml
 ```
 
 Experiments can occupy GPUs for hours. Set a small `runs.decision_steps` for your first run.
 
-Edit `configs/my_carla.yaml`: `simulator.options.client.connect_ip` and
+Edit `configs/runs/my_carla.yaml`: `simulator.options.client.connect_ip` and
 `simulator.options.client.connect_port` select the endpoint, and
 `avstack.options.pipeline_cfg.perception.gpu` selects the perception GPU. Set
 `runs.output` to `../results/my_carla`.
 
 ```bash
 docker compose up -d carla-server carla-experiment
-docker compose exec carla-experiment avsectester run configs/my_carla.yaml
+docker compose exec carla-experiment avsectester run configs/runs/my_carla.yaml
 ```
 
 The command prepares the configured attacks, executes treatments and evaluates saved evidence.
@@ -44,15 +44,15 @@ See [Data split](../reference/configuration.md#data-split).
 Copy the configuration within `configs/`:
 
 ```bash
-cp configs/nurec_stop_sign_patch_modular_2601.yaml configs/my_stop_sign.yaml
+cp configs/runs/nurec_stop_sign_patch_modular_2601.yaml configs/runs/my_stop_sign.yaml
 ```
 
-Edit `configs/my_stop_sign.yaml` and set `runs.output` to `../results/my_stop_sign`. Set
+Edit `configs/runs/my_stop_sign.yaml` and set `runs.output` to `../results/my_stop_sign`. Set
 `NUREC_GPU` in `.env`. `simulator.options.renderer.options.endpoint` selects NRE, and the
 top-level `device` selects the detector device inside the experiment container.
 
 ```bash
-docker compose run --rm nurec-experiment run configs/my_stop_sign.yaml
+docker compose run --rm nurec-experiment run configs/runs/my_stop_sign.yaml
 ```
 
 The command manages NRE automatically. Service reuse and GPU options are described in the
@@ -68,18 +68,18 @@ the mounted checkout on the host. Structured JSON/CSV and per-run evidence are d
 
 ## Reuse preparation
 
-Copy a configuration, then edit `configs/carla_phantom_reuse.yaml` to set `runs.output`
+Copy a configuration, then edit `configs/runs/carla_phantom_reuse.yaml` to set `runs.output`
 to `../results/carla_phantom_reused`:
 
 ```bash
-cp configs/my_carla.yaml configs/carla_phantom_reuse.yaml
+cp configs/runs/my_carla.yaml configs/runs/carla_phantom_reuse.yaml
 ```
 
 Reuse preparation with the edited copy:
 
 ```bash
 docker compose exec carla-experiment avsectester run \
-  configs/carla_phantom_reuse.yaml --prepared results/my_carla
+  configs/runs/carla_phantom_reuse.yaml --prepared results/my_carla
 ```
 
 For NuRec, use the same command through `nurec-experiment`:
@@ -100,9 +100,9 @@ docker compose run --rm nurec-experiment run CONFIG.yaml --resume
 Evaluation reads the saved experiment outputs:
 
 ```bash
-docker compose exec carla-experiment avsectester evaluate configs/my_carla.yaml
+docker compose exec carla-experiment avsectester evaluate configs/runs/my_carla.yaml
 docker compose run --rm nurec-experiment evaluate \
-  configs/my_stop_sign.yaml
+  configs/runs/my_stop_sign.yaml
 ```
 
 See [Evaluation](../guides/evaluation.md) for metrics and comparison groups.

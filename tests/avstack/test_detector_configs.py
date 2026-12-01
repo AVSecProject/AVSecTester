@@ -18,7 +18,7 @@ from avsectester.closed_loop.avstacks.implemented.modular import register_carla_
 
 
 def configured_options(avstack_type):
-    for path in sorted((Path(__file__).resolve().parents[2] / "configs").glob("*.yaml")):
+    for path in sorted((Path(__file__).resolve().parents[2] / "configs" / "runs").glob("*.yaml")):
         specification = yaml.safe_load(path.read_text())["avstack"]
         if isinstance(specification, str):  # a reference to a component file under configs/avstack/
             specification = yaml.safe_load((path.parent / specification).read_text())

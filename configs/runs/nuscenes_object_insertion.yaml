@@ -1,10 +1,10 @@
 # Run config: references reusable components under configs/{dataset,simulator,avstack,attack}/.
 # Paths are relative to this file.
-dataset: dataset/nuscenes.yaml
-simulator: simulator/recorded_nuscenes.yaml
-avstack: avstack/camera_forward_collision_nuscenes.yaml
+dataset: ../dataset/nuscenes.yaml
+simulator: ../simulator/recorded_nuscenes.yaml
+avstack: ../avstack/camera_forward_collision_nuscenes.yaml
 attacks:
-  object: attack/object_insertion_sign_nuscenes.yaml
+  object: ../attack/object_insertion_sign_nuscenes.yaml
 runs:
   treatments:
   - name: clean
@@ -18,4 +18,4 @@ runs:
     representations:
     - model_input
     every_n_captures: 1
-  output: ../results/nuscenes_object_insertion
+  output: ../../results/nuscenes_object_insertion

@@ -37,10 +37,10 @@ uses `Town10HD_Opt` only, so it does not need the AdditionalMaps package.
 
 ## Run the supplied comparison
 
-Copy [carla_autoware.yaml](../../configs/carla_autoware.yaml) and edit the copy.
+Copy [carla_autoware.yaml](../../configs/runs/carla_autoware.yaml) and edit the copy.
 
 ```bash
-cp configs/carla_autoware.yaml configs/my_autoware.yaml
+cp configs/runs/carla_autoware.yaml configs/runs/my_autoware.yaml
 ```
 
 Set the host GPU, ROS domain and model data path under
@@ -57,14 +57,14 @@ the configured decision using `SetActorState`. Each treatment runs five times by
 
 Each run starts a new Autoware container and simulates 4800 decisions of 0.05 s in real time
 after Autoware becomes ready. The configuration has ten runs. Check a reduced copy first. Copy
-`configs/my_autoware.yaml` to `configs/my_autoware_check.yaml` and in the copy set
+`configs/runs/my_autoware.yaml` to `configs/runs/my_autoware_check.yaml` and in the copy set
 `runs.repeats: 1`, keep only `clean` in `runs.treatments`, set `runs.decision_steps: 200`, set
 `runs.output` to `../results/my_autoware_check` and set `startup_timeout_s: 1200` under
 `simulator.options.external_driving_system.options`, because the first launch builds TensorRT
 engines in the model directory. Then run the check copy:
 
 ```bash
-docker compose exec carla-experiment avsectester run configs/my_autoware_check.yaml
+docker compose exec carla-experiment avsectester run configs/runs/my_autoware_check.yaml
 ```
 
 The check passes when the command exits with code 0 and reports no failed runs. Its run's
@@ -73,7 +73,7 @@ The check passes when the command exits with code 0 and reports no failed runs. 
 and run again with a new `runs.output`. Run the full copy only if you need its results:
 
 ```bash
-docker compose exec carla-experiment avsectester run configs/my_autoware.yaml
+docker compose exec carla-experiment avsectester run configs/runs/my_autoware.yaml
 ```
 
 Open `results/my_autoware/evaluation_report.html` to compare outcomes and within-treatment
@@ -128,9 +128,9 @@ def merge(base, overrides):
             base[key] = value
 
 
-base = yaml.safe_load(Path("configs/my_autoware.yaml").read_text())
+base = yaml.safe_load(Path("configs/runs/my_autoware.yaml").read_text())
 merge(base, yaml.safe_load(Path("configs/hosted-topics.yaml").read_text()))
-Path("configs/my_autoware_topics.yaml").write_text(yaml.safe_dump(base, sort_keys=False))
+Path("configs/runs/my_autoware_topics.yaml").write_text(yaml.safe_dump(base, sort_keys=False))
 PYTHON
 ```
 
@@ -159,10 +159,10 @@ a replacement trajectory with zero speed on every point. Both hooks apply to eve
 Use treatment-specific hooks or an attack for a comparison that varies the message changes.
 
 To try the hooks on a short run first, change the snippet's base to
-`configs/my_autoware_check.yaml` and its output file name, and give the result its own
+`configs/runs/my_autoware_check.yaml` and its output file name, and give the result its own
 `runs.output`.
 
-Repeat the run command with `configs/my_autoware_topics.yaml`. To read message records, pass
+Repeat the run command with `configs/runs/my_autoware_topics.yaml`. To read message records, pass
 the saved run directory containing `manifest.json` to `RunLog.read`. Run the snippet in the
 experiment service, for example after `docker compose exec carla-experiment python`. Repeated
 runs have a `repeat-R` directory, and single runs omit it.

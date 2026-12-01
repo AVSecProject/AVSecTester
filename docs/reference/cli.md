@@ -129,9 +129,9 @@ command does not validate experiment environments. Archive and asset mounts foll
 [automatic service rules](#automatic-local-services).
 
 ```bash
-docker compose run --rm nurec-experiment nre serve configs/nurec_stop_sign_patch_alpamayo_2601.yaml --gpu N
-docker compose run --rm nurec-experiment nre serve configs/nurec_stop_sign_patch_alpamayo_2601.yaml --gpu N --dry-run
-docker compose run --rm nurec-experiment nre stop configs/nurec_stop_sign_patch_alpamayo_2601.yaml
+docker compose run --rm nurec-experiment nre serve configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml --gpu N
+docker compose run --rm nurec-experiment nre serve configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml --gpu N --dry-run
+docker compose run --rm nurec-experiment nre stop configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml
 ```
 
 `--dry-run` prints a shell-quoted Docker command without creating directories or containers and

@@ -1,11 +1,11 @@
 # Run config: references reusable components under configs/{dataset,simulator,avstack,attack}/.
 # Paths are relative to this file.
 device: cuda:0
-dataset: dataset/nurec_2604.yaml
-simulator: simulator/nurec_scene_insertion_2604.yaml
-avstack: avstack/rule_based_yolox_tracker.yaml
+dataset: ../dataset/nurec_2604.yaml
+simulator: ../simulator/nurec_scene_insertion_2604.yaml
+avstack: ../avstack/rule_based_yolox_tracker.yaml
 attacks:
-  vehicle: attack/vehicle_insertion.yaml
+  vehicle: ../attack/vehicle_insertion.yaml
 evaluation:
   metrics:
   - type: DrivingMetrics
@@ -24,4 +24,4 @@ runs:
     representations:
     - model_input
     every_n_captures: 1
-  output: ../results/nurec_vehicle_insertion_modular_2604
+  output: ../../results/nurec_vehicle_insertion_modular_2604

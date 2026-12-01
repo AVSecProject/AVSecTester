@@ -1,10 +1,10 @@
 # Run config: references reusable components under configs/{dataset,simulator,avstack,attack}/.
 # Paths are relative to this file.
-dataset: dataset/carla_lead_camera_gap9.yaml
-simulator: simulator/carla_depth.yaml
-avstack: avstack/camera_forward_collision_scored.yaml
+dataset: ../dataset/carla_autoware_town10.yaml
+simulator: ../simulator/carla_autoware.yaml
+avstack: ../avstack/external_autoware.yaml
 attacks:
-  patch: attack/patch_checkerboard_carla.yaml
+  relocation: ../attack/actor_relocation.yaml
 evaluation:
   metrics:
   - type: DrivingMetrics
@@ -12,14 +12,19 @@ evaluation:
 runs:
   treatments:
   - name: clean
-  - name: patch
-    attack_name: patch
+  - name: relocation
+    attack_name: relocation
   seeds:
   - 0
+  repeats: 5
+  timing:
+    sensors:
+      camera-0-0:
+        frame_interval_us: 1000000
   recording:
     sensor_ids:
     - camera-0-0
     representations:
     - model_input
     every_n_captures: 1
-  output: ../results/carla_patch
+  output: ../../results/carla_autoware

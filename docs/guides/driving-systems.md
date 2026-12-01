@@ -114,7 +114,7 @@ The supplied modular stop-sign and vehicle insertion configurations use this dri
 ### Optional vehicle following
 
 To enable following, start from the
-[vehicle insertion configuration](../../configs/nurec_vehicle_insertion_modular_2604.yaml).
+[vehicle insertion configuration](../../configs/runs/nurec_vehicle_insertion_modular_2604.yaml).
 Its `vehicle_tracker` option enables following. Keep the detector and configure the NuRec
 renderer's LiDAR and the stack's matching `lidar_id`. The stack projects LiDAR points into
 the camera capture frame and tracks visible vehicle faces. It follows the nearest relevant

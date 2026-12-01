@@ -10,9 +10,9 @@
 ## Configurations
 
 ```bash
-docker compose exec carla-experiment avsectester run configs/carla_object_insertion.yaml
-docker compose run --rm nurec-experiment run configs/nurec_object_insertion.yaml
-docker compose exec carla-experiment avsectester run configs/nuscenes_object_insertion.yaml
+docker compose exec carla-experiment avsectester run configs/runs/carla_object_insertion.yaml
+docker compose run --rm nurec-experiment run configs/runs/nurec_object_insertion.yaml
+docker compose exec carla-experiment avsectester run configs/runs/nuscenes_object_insertion.yaml
 ```
 
 The NuRec configuration selects the following asset and placement:

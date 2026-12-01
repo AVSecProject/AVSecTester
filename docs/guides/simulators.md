@@ -225,7 +225,7 @@ CARLA requests autonomous mode when it releases ego at decision zero. It checks 
 after each subsequent tick and stops it before destroying the sensor rig. See
 [runtime records](../reference/runtime.md#one-decision) for telemetry and event data.
 
-The [Town10HD example](../../configs/carla_autoware.yaml) hosts Autoware with native ROS 2.
+The [Town10HD example](../../configs/runs/carla_autoware.yaml) hosts Autoware with native ROS 2.
 The hosted system selects whether CARLA publishes TF. Autoware publishes TF itself and
 disables CARLA's TF. ROS 2 control without a hosted system uses CARLA's default publication.
 The example uses the official sensor rig, camera profile, launch and CARLA overrides.
