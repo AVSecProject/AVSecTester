@@ -18,6 +18,7 @@ hooks:
 
 nav:
   - Home: index.md
+  - Leaderboard: leaderboard.md
   - Documentation: docs/README.md
   - Get started:
       - Installation: docs/getting-started/installation.md

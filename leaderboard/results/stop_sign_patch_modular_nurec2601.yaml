@@ -1,0 +1,15 @@
+# Sample result metadata for a game (v1, primary fields only).
+#
+# Each entry describes one leaderboard row. Only this small metadata is kept in
+# the repository; the full results it summarizes (report.json and run outputs)
+# stay off-repo and are linked through `data`.
+
+game: stop_sign_patch_modular_nurec2601   # matches a spec in leaderboard/games/
+
+entries:
+  - name: PGD detector patch
+    authors: [AVSecProject]
+    date: 2026-12-01
+    avsectester_commit: 60bcb09
+    score: 0.78                           # value of the game's score.metric
+    data: ""                              # off-repo link to the full results
