@@ -1,21 +1,26 @@
-# Sample game specs
+# Game specs
 
-These are **sample** attack-game specs, not a canonical list. A game is a frozen
-attack setting that the leaderboard ranks submissions on. Results are produced by
-running the game and are kept off-repo (e.g. cloud storage), never committed here.
-
-A game spec references the same reusable component configs as the run configs
-(`configs/{dataset,simulator,avstack}/`), and adds leaderboard fields. Primary
-fields (v1):
+A game is a frozen attack setting that the leaderboard ranks submissions on. A game spec
+references the same component configs as the run configs (`configs/{dataset,simulator,avstack}/`)
+and adds the leaderboard fields. The test cases come from the dataset instance, so a game does
+not restate a split.
 
 | Field | Meaning |
 |---|---|
-| `game.id` | Stable game identifier |
+| `game.id` | Stable game identifier (matches the result doc's `game`) |
 | `game.title` | Display title |
 | `game.role` | What competes: `attack` (victim fixed) or `defense` (attack fixed) |
-| `dataset` | Path to a frozen dataset component config |
-| `split` | Frozen test cases |
-| `simulator` | Path to a frozen simulator component config |
+| `game.reference_treatment` | The unattacked baseline; the scored treatment is any other |
+| `dataset` | Path to the frozen dataset component config |
+| `simulator` | Path to the frozen simulator component config |
 | `avstack` | Path to the fixed victim (driving-system component config) |
-| `score.metric` | Evaluation metric the board ranks on |
-| `score.objective` | `maximize` or `minimize` |
+| `metrics[]` | One sortable column per metric |
+| `metrics[].metric` | Treatment-summary field in `evaluation/report.json` (e.g. `AttackSuccess.success`) |
+| `metrics[].statistic` | `true_fraction` (booleans) or `mean` |
+| `metrics[].objective` | Default ranking direction: `maximize` or `minimize` |
+| `metrics[].name` | Column header |
+
+Results are produced by running a game's configuration and exporting with
+`scripts.leaderboard.export_result`; the entries are committed under `website/leaderboard/` and
+rendered into the Leaderboard page. The full results behind each row stay off-repo, linked from
+the entry's `data`.

@@ -1,25 +1,26 @@
-# Sample attack-game spec (v1, primary fields only).
+# Sample attack-game spec.
 #
 # A "game" is a frozen attack setting. Attackers compete; the victim is fixed.
-# It reuses the same component configs as the run configs (dataset, simulator,
-# avstack = the frozen arena and victim), and adds two leaderboard fields
-# (game, score). The competing attack is supplied by the submitter, so this
-# spec has no attack reference.
+# It references the same component configs as the run configs (dataset, simulator,
+# avstack = the frozen arena and victim). The test cases come from the dataset
+# instance, so the game does not restate a split. The competing attack is supplied
+# by the submitter, so there is no attack reference and the scored treatment is
+# recorded per entry.
 
 game:
   id: stop_sign_patch_modular_nurec2601
   title: Stop-sign patch vs. modular YOLOX stack (NuRec 26.01)
   role: attack
+  reference_treatment: clean     # unattacked baseline; the scored treatment is any other
 
 dataset:   ../../configs/dataset/nurec_2601.yaml
 simulator: ../../configs/simulator/nurec_front_2601.yaml
 avstack:   ../../configs/avstack/rule_based_yolox.yaml
 
-split:
-  train_segments: 5
-  seed: 0
-  execute: [test]          # the frozen test cases
-
-score:
-  metric: AttackSuccess    # an evaluation metric produced by the run
-  objective: maximize      # higher attack success ranks higher
+# One column per metric. Each is sortable in the rendered table; `objective` only sets
+# the default ranking direction (↑ = higher is better, ↓ = lower is better). The first
+# metric is the default sort.
+metrics:
+  - {metric: AttackSuccess.success,    statistic: true_fraction, objective: maximize, name: Attack success rate}
+  - {metric: DrivingMetrics.collision, statistic: true_fraction, objective: maximize, name: Collision rate}
+  - {metric: StopLineMetrics.stopped_before_line, statistic: true_fraction, objective: minimize, name: Stopped (victim)}

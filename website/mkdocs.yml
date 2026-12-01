@@ -13,8 +13,11 @@ docs_dir: content
 watch:
   - ../docs
   - ../scripts/website
+  - ../leaderboard
+  - leaderboard
 hooks:
   - ../scripts/website/hooks.py
+  - ../scripts/website/leaderboard.py
 
 nav:
   - Home: index.md
@@ -94,6 +97,12 @@ theme:
 
 extra_css:
   - stylesheets/brand.css
+
+# Click-to-sort for the leaderboard tables (tablesort, per the Material documentation).
+extra_javascript:
+  - https://cdnjs.cloudflare.com/ajax/libs/tablesort/5.3.0/tablesort.min.js
+  - https://cdnjs.cloudflare.com/ajax/libs/tablesort/5.3.0/sorts/tablesort.number.min.js
+  - javascripts/tablesort.js
 
 extra:
   generator: false

@@ -1,0 +1,25 @@
+# Leaderboard result doc (produced by scripts.leaderboard.export_result and committed here).
+#
+# Small metadata only: one entry per submission, with the execution-derived metric values
+# and provenance. The full results each row summarizes (report.json and run outputs) stay
+# off-repo and are linked through `data`. The MkDocs build renders this into the Leaderboard
+# page; each metric column is sortable.
+
+schema_version: 1
+game: stop_sign_patch_modular_nurec2601
+
+entries:
+  - name: PGD detector patch           # submission identity (supplied at export time)
+    authors: [AVSecProject]
+    link: ""
+    metrics:                            # exporter <- report.json, one value per game metric
+      Attack success rate: 0.78
+      Collision rate: 0.31
+      Stopped (victim): 0.12
+    n: 5                                # completed comparison groups
+    date: 2026-12-01
+    avsectester_commit: 60bcb09
+    config: configs/runs/nurec_stop_sign_patch_modular_2601.yaml
+    treatment: black_detector_pgd       # which treatment the metrics were read from
+    repeats: 1
+    data: ""                            # off-repo link to the full results
