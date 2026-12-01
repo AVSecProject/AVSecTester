@@ -55,7 +55,7 @@ def _table(game: dict, result: dict) -> str:
         entries.sort(key=lambda e: (e.get("metrics", {}).get(key) is None,
                                     e.get("metrics", {}).get(key, 0)),
                      reverse=(first.get("objective", "maximize") == "maximize"))
-    header = ["Submission", *[_header(m) for m in metrics], "n", "Date", "Commit"]
+    header = ["Submission", *[_header(m) for m in metrics], "n", "Date"]
     lines = ["| " + " | ".join(header) + " |", "|" + "|".join(["---"] * len(header)) + "|"]
     for entry in entries:
         label = entry.get("name", "—")
@@ -63,8 +63,7 @@ def _table(game: dict, result: dict) -> str:
         submission = f"[{label}]({link})" if link else label
         values = entry.get("metrics", {})
         row = [submission, *[_format(values.get(n)) for n in names],
-               _format(entry.get("n")), _format(entry.get("date")),
-               f"`{entry.get('avsectester_commit', '—')}`"]
+               _format(entry.get("n")), _format(entry.get("date"))]
         lines.append("| " + " | ".join(row) + " |")
     return "\n".join(lines)
 
