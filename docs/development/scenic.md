@@ -77,12 +77,15 @@ Four pieces:
    optimizer renders every training frame the same way through `context.services`
    (`ClosedLoopSession` + `RenderRequest`). This is the existing "run CARLA clean to collect route".
 
-   **The real gap is the sign geometry, not the route.** CARLA OpenDRIVE *does* yield stop-sign
-   controls (`_CONTROL_KINDS["206"]`), but with `pose_reference="signal_position"` and often no
-   extent, while `select_stop_approach` accepts only `face_center` signs and the replica needs
-   `sign_extent`. So the sign's **face-center pose + extent come from the placed CARLA actor** (the
-   `patch_host` label), and `materialize.py` writes them, with `route_points` from the prescribed
-   approach and the stop line, straight into the `AttackSegment` consumed via `metadata.load`.
+   **Sign geometry — fork settled on Town10HD_Opt (CARLA 1.0): no workaround needed.** CARLA
+   OpenDRIVE *can* yield degraded stop signs (`pose_reference="signal_position"`, no extent), which
+   would have forced reading the sign from the placed CARLA actor. But the exported
+   `Town10HD_Opt.xodr` gives its 3 stop signs with `pose_reference="face_center"` and real
+   `extent=(0, 0.97, 1.0)`, nothing `unavailable`. So `read_opendrive` alone satisfies the stop-sign
+   attack's sign geometry, `select_stop_approach` can run on a CARLA scenario directly, and **no
+   `metadata.load` workaround and no actor-geometry binding are required.** The integration reduces
+   to: Scenic generates a recipe that places the ego on a stop-sign approach lane, and the existing
+   pipeline runs unchanged. (If a future town exports degraded signs, fall back to the actor path.)
 
 4. **Configs.** `configs/dataset/<selected>.yaml` points at the recorded-CARLA dataset (metadata
    and pointers, not raw data); `configs/runs/<run>.yaml` references it and sets
@@ -115,9 +118,10 @@ the materialize script.
   file; the pure builder that turns explicit sign geometry + ego approach + stop line into an
   `AttackSegment` and round-trips it through `save_metadata`/`load_metadata` and `validate_segment`.
 - **Phase 2 — needs the CARLA server + GPU (pinned `carlasim/carla:1.0`, available on this host):**
-  `materialize.py` end to end on a real town — Scenic sampling → recipe with the prescribed approach
-  → place the sign and read its face-center pose + extent from the CARLA actor → metadata file.
-  Confirm `generate_frame_data` yields the route and the OpenDRIVE map carries the stop line.
+  `materialize.py` builds a `CarlaRecipe` placing the ego on a stop-sign approach lane in
+  `Town10HD_Opt` (geometry from `read_opendrive`), plus the dataset/run configs. A short clean
+  rollout confirms the ego drives the approach and `select_stop_approach` finds it on CARLA. (Done:
+  the town map is exported to `data/carla_maps/Town10HD_Opt.xodr` and its stop signs read cleanly.)
 - **Phase 3:** run attacked treatments (`metadata.load` + the stop-sign patch) and wire the scenario
   to a leaderboard game (game freezes on the `.scenic` spec + source; the metadata file is already
   SHA256-tracked for provenance).
