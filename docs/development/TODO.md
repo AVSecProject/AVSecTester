@@ -7,18 +7,27 @@ owns them. Other documents link to these component sections.
 
 - [x] **NuRec dataset** ported to NuRec and Alpamayo.
 - [x] **Carla scenarios** ported with Carla 1.0.
-- [ ] **Scenic** for picking test scenarios from full datasets. On NuRec, Scenic should help build the scenario filter and guide object adjusts to create desired scenarios. On Carla, Scenic has been integrated for building Carla scenarios.
+- [ ] **Scenic** for picking test scenarios from full datasets. On NuRec, Scenic should help build
+  the scenario filter and guide object adjustments to create desired scenarios. On Carla, Scenic has
+  been integrated for building Carla scenarios.
 
 ## Simulators
 
 - [x] **Port Carla 1.0.**
 - [x] **Port NVIDIA Omniverse NuRec (AlpaSim).**
-- [x] **Simulation mode: nurec-native.** Applying AlpaSim simualtion on NuRec data. It is suitable for lightweight AI model testing especially end-to-end driving models like Alpamayo.
-- [x] **Simulation mode: carla-native.** Applying Carla simualtion on Carla scenario data. It is suitable for complete AV stack testing like Autoware and Apollo, remaining the flexibility to build and control Carla scenarios.
-- [x] **Simulation mode: carla-nurec.** Applying Carla's NuRec rendering mode on NuRec data. It is suitable for testing complete AV stack while using the real-world data.
+- [x] **Simulation mode: nurec-native.** Applying AlpaSim simulation on NuRec data. It is suitable
+  for lightweight AI model testing especially end-to-end driving models like Alpamayo.
+- [x] **Simulation mode: carla-native.** Applying Carla simulation on Carla scenario data. It is
+  suitable for complete AV stack testing like Autoware and Apollo, retaining the flexibility to
+  build and control Carla scenarios.
+- [x] **Simulation mode: carla-nurec.** Applying Carla vehicle physics on NuRec data, with NRE
+  rendering every camera and LiDAR capture at the Carla pose. It is suitable for testing complete AV
+  stack while using the real-world data.
 - [ ] **Object insertion to NuRec.** Consider multi-modal data including camera, LiDAR, and radar.
-- [ ] **Reactive traffic in NuRec.** Using motion/behavior models to control critical traffic agents.
-- [ ] **Realistic time control.** Performance of real systems depends on software/AI component execution time, which is non-trivial to simulate.
+- [ ] **Reactive traffic in NuRec.** Using motion/behavior models to control critical traffic
+  agents.
+- [ ] **Realistic time control.** Performance of real systems depends on software/AI component
+  execution time, which is non-trivial to simulate.
 
 ## Driving systems
 
@@ -34,9 +43,11 @@ owns them. Other documents link to these component sections.
 - [ ] **mmWave radar spoofing attack.**
 - [ ] **Physical object attack.**
 - [ ] **Agent motion attack.**
-- [ ] **Metadata builder.** Building applicable scenarios with associated attack targets, strategies, and parameters. Connected to Scenic interface.
+- [ ] **Metadata builder.** Building applicable scenarios with associated attack targets,
+  strategies, and parameters. Connected to Scenic interface.
 - [ ] **Adaptive attack.** Controlling attack parameters or strategy to maximize attack impact.
-- [ ] **Benchmarking.** We should formulate attack categories and generate benchmarks for each (e.g., fixed metadata that can support fair comparison).
+- [ ] **Benchmarking.** We should formulate attack categories and generate benchmarks for each
+  (e.g., fixed metadata that can support fair comparison).
 
 ## Evaluation
 
@@ -50,4 +61,4 @@ owns them. Other documents link to these component sections.
 
 ## Validation
 
-- [ ] **Sim-to-real fidelity.**.
+- [ ] **Sim-to-real fidelity.**
