@@ -48,7 +48,7 @@ Set the host GPU, ROS domain and model data path in the referenced simulator com
 same domain as the CARLA server. If you changed `CARLA_RPC_PORT`, set `options.client.connect_port`
 there to the same value. On a shared host, also choose an unused
 `options.client.traffic_manager_port` there. In your run copy, set `runs.output` to
-`../results/my_autoware`. CARLA and Autoware can share one GPU with enough
+`../../results/my_autoware`. CARLA and Autoware can share one GPU with enough
 free memory. The experiment service runs no model in this configuration, so `CARLA_EXPERIMENT_GPU`
 can be any GPU.
 
@@ -60,7 +60,7 @@ Each run starts a new Autoware container and simulates 4800 decisions of 0.05 s 
 after Autoware becomes ready. The configuration has ten runs. Check a reduced copy first. Copy
 `configs/runs/my_autoware.yaml` to `configs/runs/my_autoware_check.yaml` and in the copy set
 `runs.repeats: 1`, keep only `clean` in `runs.treatments`, set `runs.decision_steps: 200`, and set
-`runs.output` to `../results/my_autoware_check`. In the referenced
+`runs.output` to `../../results/my_autoware_check`. In the referenced
 `configs/simulator/carla_autoware.yaml`, set `startup_timeout_s: 1200` under
 `options.external_driving_system.options`, because the first launch builds TensorRT engines in the
 model directory. Then run the check copy:
@@ -106,7 +106,7 @@ hooks:
 - stage: /planning/trajectory
   type: my_project.hosted_topics:StationaryTrajectory
 runs:
-  output: ../results/my_autoware_topics
+  output: ../../results/my_autoware_topics
   recording:
     topics:
     - /sensing/imu/imu_data
@@ -130,8 +130,15 @@ def merge(base, overrides):
             base[key] = value
 
 
-base = yaml.safe_load(Path("configs/runs/my_autoware.yaml").read_text())
-merge(base, yaml.safe_load(Path("configs/hosted-topics.yaml").read_text()))
+path = Path("configs/runs/my_autoware.yaml")
+base = yaml.safe_load(path.read_text())
+overrides = yaml.safe_load(Path("configs/hosted-topics.yaml").read_text())
+for key in overrides:
+    # Read a referenced component so its keys merge. Its relative paths stay valid because
+    # configs/runs/ and the component directories are siblings.
+    if isinstance(base.get(key), str):
+        base[key] = yaml.safe_load((path.parent / base[key]).read_text())
+merge(base, overrides)
 Path("configs/runs/my_autoware_topics.yaml").write_text(yaml.safe_dump(base, sort_keys=False))
 PYTHON
 ```

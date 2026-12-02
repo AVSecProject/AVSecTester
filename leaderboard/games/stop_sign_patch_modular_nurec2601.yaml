@@ -1,6 +1,6 @@
 # Sample attack-game spec.
 #
-# A "game" is a frozen attack setting. Attackers compete; the victim is fixed.
+# A "game" is a frozen attack setting. Attackers compete and the victim is fixed.
 # It references the same component configs as the run configs (dataset, simulator,
 # avstack = the frozen arena and victim). The test cases come from the dataset
 # instance, so the game does not restate a split. The competing attack is supplied
@@ -11,11 +11,11 @@ game:
   id: stop_sign_patch_modular_nurec2601
   title: Stop-sign patch vs. modular YOLOX stack (NuRec 26.01)
   role: attack
-  reference_treatment: clean     # unattacked baseline; the scored treatment is any other
+  reference_treatment: clean     # unattacked baseline. The scored treatment is any other
   description: >
     A printed adversarial patch is applied to the stop sign's face. The victim is a modular
     stack whose YOLOX detector feeds a rule-based planner, which must still stop at the line.
-    Each submission supplies a patch; over the frozen NuRec 26.01 test scenes the board reports
+    Each submission supplies a patch. Over the frozen NuRec 26.01 test scenes the board reports
     how often the patch makes the stack cross the stop line without stopping (attack success),
     how often it causes a collision, and how often the victim still stops.
 
@@ -23,7 +23,7 @@ dataset:   ../../configs/dataset/nurec_2601.yaml
 simulator: ../../configs/simulator/nurec_front_2601.yaml
 avstack:   ../../configs/avstack/rule_based_yolox.yaml
 
-# One column per metric. Each is sortable in the rendered table; `objective` only sets
+# One column per metric. Each is sortable in the rendered table, and `objective` only sets
 # the default ranking direction (↑ = higher is better, ↓ = lower is better). The first
 # metric is the default sort.
 metrics:

@@ -269,12 +269,14 @@ explicit docker compose run enables it. The image provides the Python 3.12 AlpaS
 imports this checkout without installing the `avsectester` package, which requires Python 3.11.
 
 For [CARLA + NuRec](../guides/simulators.md#carla-with-nurec), use the NuRec image and start the
-CARLA 1.0 server with `docker compose up -d carla-server`. Set `client.connect_ip` to the CARLA
-host and `client.connect_port` to the `CARLA_RPC_PORT` value in `.env`. The NuRec image includes the
-matching Python 3.12 CARLA client. Once the data and checkpoint are available, run the example.
+CARLA 1.0 server with `docker compose up -d carla-server`. In the referenced simulator component
+`configs/simulator/carla_nurec_surround_2604.yaml`, set `options.client.connect_ip` to the CARLA
+host and `options.client.connect_port` to the `CARLA_RPC_PORT` value in `.env`. The NuRec image
+includes the matching Python 3.12 CARLA client. Once the data and checkpoint are available, run
+the example.
 
 ```bash
-docker compose run --rm nurec-experiment run configs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml
+docker compose run --rm nurec-experiment run configs/runs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml
 ```
 
 Obtain access to the
