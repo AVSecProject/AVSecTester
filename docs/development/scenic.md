@@ -65,12 +65,18 @@ Four pieces:
    clean rollout to record them (see below), selects the approach, binds the labeled object to the
    generated sign, and writes an `avsectester.metadata` file via `save_metadata`.
 
-3. **A recorded-CARLA dataset (the gap to build).** `CarlaDataset` is *recipe-only*:
-   `frame_data()` returns `Unavailable("recipe_only")`, so it has **no ego poses before
-   execution**. `recorded_ego` is populated only by `NuRecDataset`/`NuScenesDataset`. Option B
-   needs a dataset whose `frame_data.ego` and `recorded_ego` carry the driven route, **format-
-   aligned with `NuRecDataset`**, so `route_points` exist and the recorded-data path (including
-   `select_stop_approach`) works unchanged.
+3. **A route-carrying CARLA dataset (the gap to build) — metadata only.** `CarlaDataset` is
+   *recipe-only*: `frame_data()` returns `Unavailable("recipe_only")`, so it has **no ego poses
+   before execution**. Option B needs a CARLA dataset whose `frame_data.ego` carries the driven
+   route, so `route_points` exist and the recorded-data path (including `select_stop_approach`)
+   works. **We store only scenario meta — the recipe plus the clean-rollout ego/actor trajectory
+   plus the map reference — and let CARLA re-render frames on demand.** No sensor data is stored:
+   the white-box optimizer renders every training frame through `context.services`
+   (`ClosedLoopSession` + `RenderRequest`), reading only `frame_data.ego` for poses, and CARLA is
+   deterministic, so replaying the recipe with the recorded prescribed motion reproduces the scene
+   exactly. This is lighter than NuRec, which must store clip data for its neural renderer, and it
+   fits "AVSecTester is not a data repo". Concretely this extends `CarlaRecipe`/`CarlaDataset` with
+   a recorded ego/actor trajectory (reusing `PrescribedMotion`) rather than adding an image store.
 
 4. **Configs.** `configs/dataset/<selected>.yaml` points at the recorded-CARLA dataset (metadata
    and pointers, not raw data); `configs/runs/<run>.yaml` references it and sets
@@ -113,9 +119,11 @@ the materialize script.
 
 ## Open items
 
-- Recording format: reuse a nuScenes-style on-disk layout vs. a new compact one.
+- Recording format: store only scenario meta (recipe + recorded ego/actor trajectory + map ref)
+  and re-render in CARLA on demand. No raw sensor data is stored; the simulator reconstructs the
+  scene deterministically.
 - Map: CARLA OpenDRIVE is already read by `read_opendrive` (used by `CarlaDataset.scenario_map`);
-  reuse it for the recorded-CARLA dataset.
+  reuse it for the route-carrying CARLA dataset.
 - NuRec generative-vs-query path (Scenic as a filter over recordings) is deferred; this note covers
   the CARLA generative path only.
 - Determinism: Scenic sample seed ↔ run seed; recording and selection provenance (the metadata file

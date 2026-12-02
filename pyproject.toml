@@ -62,6 +62,13 @@ test = [
     "opencv-python-headless>=4.9,<4.12",
     "albumentations==1.4.24",
 ]
+# Scenic scenario specification for attack-scenario selection (scripts/scenario/materialize.py).
+# Only the offline materialize tool imports Scenic; the attacks, framework core and runtime never
+# do. Scenic 3 requires trimesh<5, which conflicts with the trimesh==5.1.1 pin in rendering/nurec,
+# so install this extra in its own environment (see docs/development/scenic.md), not in avsec311.
+scenario = [
+    "scenic>=3,<4",
+]
 # Optional augmentation library for avsectester.closed_loop.sensor_corruptions (weather/sensor corruptions).
 # Albumentations 1.4 (MIT) supports the NumPy<2 environment used by Torch 2.1 and OpenMMLab.
 # AlbumentationsX/2.x require NumPy>=2. Built-in sensor transforms do not require Albumentations.
