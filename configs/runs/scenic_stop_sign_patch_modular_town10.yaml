@@ -7,6 +7,11 @@ simulator: ../simulator/carla.yaml
 avstack: ../avstack/rule_based_yolox.yaml
 attacks:
   clean: ../attack/stop_sign_modular_clean.yaml
+# RuleBasedAVStack plans a rig-frame trajectory; CARLA takes actuator commands. This
+# command-stage hook tracks the planned trajectory with pure pursuit + speed PID.
+hooks:
+- stage: command
+  type: avsectester.closed_loop.simulators.carla.trajectory_command_hook:TrajectoryCommandHook
 evaluation:
   metrics:
   - type: StopLineMetrics
@@ -21,7 +26,9 @@ runs:
   decision_steps: null
   recording:
     sensor_ids:
-    - camera_front_wide_120fov
+    # CARLA keys sensor data by source_identifier (name-source_ID); the avstack resolves the
+    # logical camera_front_wide_120fov itself, but recording needs the suffixed id.
+    - camera_front_wide_120fov-0
     representations:
     - model_input
     every_n_captures: 10
