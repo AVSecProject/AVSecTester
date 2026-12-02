@@ -79,11 +79,14 @@ def build_markdown(repo_root: Path | str) -> str:
     for game_id, spec in games.items():
         game = spec.get("game", {})
         ident = game.get("id", game_id)
-        blocks.append(
-            f"### {game.get('title', ident)}\n\n"
-            f"*{game.get('role', 'attack')} game · click a metric to rank "
-            "(↑ higher is better, ↓ lower is better).*\n\n"
-            f"{_table(spec, results.get(ident, {}))}\n")
+        description = (game.get("description") or "").strip()
+        block = f"### {game.get('title', ident)}\n\n"
+        if description:
+            block += f"{description}\n\n"
+        block += (f"*{game.get('role', 'attack')} game · click a metric to rank "
+                  "(↑ higher is better, ↓ lower is better).*\n\n"
+                  f"{_table(spec, results.get(ident, {}))}\n")
+        blocks.append(block)
     return "\n".join(blocks)
 
 

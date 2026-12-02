@@ -10,6 +10,7 @@ not restate a split.
 | `game.id` | Stable game identifier (matches the result doc's `game`) |
 | `game.title` | Display title |
 | `game.role` | What competes: `attack` (victim fixed) or `defense` (attack fixed) |
+| `game.description` | A paragraph shown under the title on the site |
 | `game.reference_treatment` | The unattacked baseline; the scored treatment is any other |
 | `dataset` | Path to the frozen dataset component config |
 | `simulator` | Path to the frozen simulator component config |

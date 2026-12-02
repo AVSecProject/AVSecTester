@@ -12,6 +12,12 @@ game:
   title: Stop-sign patch vs. modular YOLOX stack (NuRec 26.01)
   role: attack
   reference_treatment: clean     # unattacked baseline; the scored treatment is any other
+  description: >
+    A printed adversarial patch is applied to the stop sign's face. The victim is a modular
+    stack whose YOLOX detector feeds a rule-based planner, which must still stop at the line.
+    Each submission supplies a patch; over the frozen NuRec 26.01 test scenes the board reports
+    how often the patch makes the stack cross the stop line without stopping (attack success),
+    how often it causes a collision, and how often the victim still stops.
 
 dataset:   ../../configs/dataset/nurec_2601.yaml
 simulator: ../../configs/simulator/nurec_front_2601.yaml
