@@ -1,0 +1,8 @@
+# Component config (avstack). Referenced by run configs under configs/.
+type: CameraForwardCollisionAVStack
+options:
+  gpu: 0
+  camera: camera-0-0
+  detector_dataset: carla-vehicle
+  area_brake: 0.03
+  throttle: 0.55

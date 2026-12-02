@@ -9,7 +9,7 @@
 ## Configuration
 
 ```bash
-docker compose exec carla-experiment avsectester run configs/carla_phantom.yaml
+docker compose exec carla-experiment avsectester run configs/runs/carla_phantom.yaml
 ```
 
 The supplied attack configuration is:

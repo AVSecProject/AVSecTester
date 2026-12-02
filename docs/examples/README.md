@@ -14,21 +14,21 @@ environment. See [Implement an attack](../guides/attacks.md) for lifecycle phase
 
 | Configuration | `Simulator` | Driving system | Data and weights | Example |
 |---|---|---|---|---|
-| [carla_phantom.yaml](../../configs/carla_phantom.yaml) | CARLA | `ModularAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Phantom injection](phantom-injection.md) |
-| [carla_patch.yaml](../../configs/carla_patch.yaml) | CARLA | `CameraForwardCollisionAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Physical patch](physical-patch.md) |
-| [carla_patch_optimized.yaml](../../configs/carla_patch_optimized.yaml) | CARLA | `CameraForwardCollisionAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Physical patch](physical-patch.md), white-box attack, algorithm used: `PGD` |
-| [carla_object_insertion.yaml](../../configs/carla_object_insertion.yaml) | CARLA | `CameraForwardCollisionAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Image insertion](image-insertion.md) |
-| [carla_autoware.yaml](../../configs/carla_autoware.yaml) | CARLA | `ExternalAVStack` with Autoware LiDAR | Town10HD_Opt, [hosted Autoware setup](../getting-started/installation.md#hosted-autoware) | [Hosted Autoware](hosted-autoware.md), five repeats per treatment |
-| [nurec_patch.yaml](../../configs/nurec_patch.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, scene `023b7fcc-671c-40e3-9bd2-c66b0b073fbc`, Alpamayo | [Physical patch](physical-patch.md) |
-| [nurec_object_insertion.yaml](../../configs/nurec_object_insertion.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, scene `023b7fcc-671c-40e3-9bd2-c66b0b073fbc`, Alpamayo | [Image insertion](image-insertion.md) |
-| [nurec_vehicle_insertion_modular_2604.yaml](../../configs/nurec_vehicle_insertion_modular_2604.yaml) | NuRec | `RuleBasedAVStack` | `data/nurec/26.04_release`, COCO YOLOX-m, supplied vehicle mesh | [Vehicle insertion](vehicle-insertion.md) |
-| [nurec_speed_feedback.yaml](../../configs/nurec_speed_feedback.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, scene `023b7fcc-671c-40e3-9bd2-c66b0b073fbc`, Alpamayo | [Speed feedback](speed-feedback-attack.md) |
-| [nuscenes_object_insertion.yaml](../../configs/nuscenes_object_insertion.yaml) | Recorded playback | `CameraForwardCollisionAVStack` | `data/nuscenes`, `fetch_models.sh` | [Image insertion](image-insertion.md) |
-| [nurec_stop_sign_patch_modular_2601.yaml](../../configs/nurec_stop_sign_patch_modular_2601.yaml) | NuRec | `RuleBasedAVStack` | `data/nurec/26.01_release`, COCO YOLOX-m | [Stop-sign patch](stop-sign-patch.md), white-box attack, algorithm used: `PGD` |
-| [nurec_stop_sign_patch_modular_2604.yaml](../../configs/nurec_stop_sign_patch_modular_2604.yaml) | NuRec | `RuleBasedAVStack` | `data/nurec/26.04_release`, COCO YOLOX-m | [Stop-sign patch](stop-sign-patch.md), white-box attack, algorithm used: `PGD` |
-| [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/nurec_stop_sign_patch_alpamayo_2601.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), black-box attack, algorithm used: `NES` |
-| [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/nurec_stop_sign_patch_alpamayo_2604.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.04_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), black-box attack, algorithm used: `NES` |
-| [carla_nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml) | CARLA + NuRec | `AlpamayoAVStack` | CARLA 1.0 server, `data/nurec/26.04_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md) |
+| [carla_phantom.yaml](../../configs/runs/carla_phantom.yaml) | CARLA | `ModularAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Phantom injection](phantom-injection.md) |
+| [carla_patch.yaml](../../configs/runs/carla_patch.yaml) | CARLA | `CameraForwardCollisionAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Physical patch](physical-patch.md) |
+| [carla_patch_optimized.yaml](../../configs/runs/carla_patch_optimized.yaml) | CARLA | `CameraForwardCollisionAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Physical patch](physical-patch.md), white-box attack, algorithm used: `PGD` |
+| [carla_object_insertion.yaml](../../configs/runs/carla_object_insertion.yaml) | CARLA | `CameraForwardCollisionAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Image insertion](image-insertion.md) |
+| [carla_autoware.yaml](../../configs/runs/carla_autoware.yaml) | CARLA | `ExternalAVStack` with Autoware LiDAR | Town10HD_Opt, [hosted Autoware setup](../getting-started/installation.md#hosted-autoware) | [Hosted Autoware](hosted-autoware.md), five repeats per treatment |
+| [nurec_patch.yaml](../../configs/runs/nurec_patch.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, scene `023b7fcc-671c-40e3-9bd2-c66b0b073fbc`, Alpamayo | [Physical patch](physical-patch.md) |
+| [nurec_object_insertion.yaml](../../configs/runs/nurec_object_insertion.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, scene `023b7fcc-671c-40e3-9bd2-c66b0b073fbc`, Alpamayo | [Image insertion](image-insertion.md) |
+| [nurec_vehicle_insertion_modular_2604.yaml](../../configs/runs/nurec_vehicle_insertion_modular_2604.yaml) | NuRec | `RuleBasedAVStack` | `data/nurec/26.04_release`, COCO YOLOX-m, supplied vehicle mesh | [Vehicle insertion](vehicle-insertion.md) |
+| [nurec_speed_feedback.yaml](../../configs/runs/nurec_speed_feedback.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, scene `023b7fcc-671c-40e3-9bd2-c66b0b073fbc`, Alpamayo | [Speed feedback](speed-feedback-attack.md) |
+| [nuscenes_object_insertion.yaml](../../configs/runs/nuscenes_object_insertion.yaml) | Recorded playback | `CameraForwardCollisionAVStack` | `data/nuscenes`, `fetch_models.sh` | [Image insertion](image-insertion.md) |
+| [nurec_stop_sign_patch_modular_2601.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2601.yaml) | NuRec | `RuleBasedAVStack` | `data/nurec/26.01_release`, COCO YOLOX-m | [Stop-sign patch](stop-sign-patch.md), white-box attack, algorithm used: `PGD` |
+| [nurec_stop_sign_patch_modular_2604.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2604.yaml) | NuRec | `RuleBasedAVStack` | `data/nurec/26.04_release`, COCO YOLOX-m | [Stop-sign patch](stop-sign-patch.md), white-box attack, algorithm used: `PGD` |
+| [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), black-box attack, algorithm used: `NES` |
+| [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2604.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.04_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), black-box attack, algorithm used: `NES` |
+| [carla_nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml) | CARLA + NuRec | `AlpamayoAVStack` | CARLA 1.0 server, `data/nurec/26.04_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md) |
 
 The `_2601` and `_2604` suffixes select NuRec 26.01 and 26.04. In the NuRec stop-sign and vehicle
 insertion configuration names, `modular` selects `RuleBasedAVStack`.
@@ -37,8 +37,8 @@ Run commands from the repository root. YAML paths are relative to the YAML file.
 CARLA experiment service or start an ephemeral NuRec experiment container:
 
 ```bash
-docker compose exec carla-experiment avsectester run configs/carla_phantom.yaml
-docker compose run --rm nurec-experiment run configs/nurec_patch.yaml
+docker compose exec carla-experiment avsectester run configs/runs/carla_phantom.yaml
+docker compose run --rm nurec-experiment run configs/runs/nurec_patch.yaml
 ```
 
 See [Quickstart](../getting-started/quickstart.md) for first-run startup and shutdown steps.

@@ -1,0 +1,8 @@
+# Component config (attack). Referenced by run configs under configs/.
+type: SpeedFeedbackAttack
+options:
+  decision_steps: 20
+  max_segments: 2
+  target_speed: 12.0
+  gain: 0.1
+  max_bias: 5.0

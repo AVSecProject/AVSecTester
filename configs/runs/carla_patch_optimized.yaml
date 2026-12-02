@@ -1,0 +1,25 @@
+# Run config: references reusable components under configs/{dataset,simulator,avstack,attack}/.
+# Paths are relative to this file.
+dataset: ../dataset/carla_lead_camera_gap9.yaml
+simulator: ../simulator/carla_depth.yaml
+avstack: ../avstack/camera_forward_collision_scored.yaml
+attacks:
+  patch: ../attack/patch_pgd_carla.yaml
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: StopImpact
+runs:
+  treatments:
+  - name: clean
+  - name: patch
+    attack_name: patch
+  seeds:
+  - 0
+  recording:
+    sensor_ids:
+    - camera-0-0
+    representations:
+    - model_input
+    every_n_captures: 1
+  output: ../../results/carla_patch_optimized

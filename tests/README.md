@@ -391,12 +391,12 @@ mounts. This test does not download weights.
 
 The live integration test needs a running CARLA server, installed native models and a matching
 configuration. It is disabled unless `--run-carla` is supplied. `--carla-config` selects the
-configuration and defaults to `configs/carla_phantom.yaml`:
+configuration and defaults to `configs/runs/carla_phantom.yaml`:
 
 ```bash
 docker compose run --rm --no-deps --entrypoint python carla-experiment \
   -m pytest tests/live/test_carla_integration.py --run-carla \
-  --carla-config configs/carla_phantom.yaml -q
+  --carla-config configs/runs/carla_phantom.yaml -q
 ```
 
 Server setup is described in [Installation](../docs/getting-started/installation.md). The live test
@@ -439,7 +439,7 @@ that modifies perception must be rejected during execution.
 
 For the hosted Autoware smoke, follow
 [Hosted Autoware](../docs/getting-started/installation.md#hosted-autoware).
-Use a copy of `configs/carla_autoware.yaml` with `runs.repeats: 1`. During preparation, check
+Use a copy of `configs/runs/carla_autoware.yaml` with `runs.repeats: 1`. During preparation, check
 that no Autoware container starts. Execute clean and relocation once from the prepared origin.
 Check the readiness timeline, mode and route telemetry, actor pose and action receipt, and
 container teardown.

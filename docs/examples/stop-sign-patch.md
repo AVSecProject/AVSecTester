@@ -15,17 +15,42 @@ includes unoptimized controls.
 
 | Configuration | Driving system | Attack type | Algorithm used |
 |---|---|---|---|
-| [nurec_stop_sign_patch_modular_2601.yaml](../../configs/nurec_stop_sign_patch_modular_2601.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
-| [nurec_stop_sign_patch_modular_2604.yaml](../../configs/nurec_stop_sign_patch_modular_2604.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
-| [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/nurec_stop_sign_patch_alpamayo_2601.yaml) | `AlpamayoAVStack` | black-box attack | `NES` |
-| [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/nurec_stop_sign_patch_alpamayo_2604.yaml) | `AlpamayoAVStack` | black-box attack | `NES` |
+| [nurec_stop_sign_patch_modular_2601.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2601.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
+| [nurec_stop_sign_patch_modular_2604.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2604.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
+| [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml) | `AlpamayoAVStack` | black-box attack | `NES` |
+| [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2604.yaml) | `AlpamayoAVStack` | black-box attack | `NES` |
 
-Run from the repository root after configuring data and weights:
+Copy a configuration within `configs/runs/` and set `runs.output` in the copy to a new directory,
+such as `../../results/my_stop_sign`. The modular configurations write to the committed results
+under `results/`, so running them unchanged stops with an existing-output error. Run the copy from
+the repository root after configuring data and weights:
 
 ```bash
-docker compose run --rm nurec-experiment run configs/nurec_stop_sign_patch_modular_2601.yaml
-docker compose run --rm nurec-experiment run configs/nurec_stop_sign_patch_alpamayo_2601.yaml
+cp configs/runs/nurec_stop_sign_patch_modular_2601.yaml configs/runs/my_stop_sign.yaml
+docker compose run --rm nurec-experiment run configs/runs/my_stop_sign.yaml
 ```
+
+For your own driving system, start from an Alpamayo configuration when it returns trajectories.
+The black-box attack reads planned trajectories with at least two timed waypoints. Start from a
+modular configuration when its driving adapter declares one differentiable image scorer, which
+the white-box attack requires. Keep the selection options of the chosen configuration so that
+results stay comparable.
+
+### Check a reduced configuration
+
+A full configuration can occupy GPUs for hours. Check a reduced copy first:
+
+- Replace `dataset.options.dataroot` with `usdz_paths` that list a few scene archives with
+  approaches. The `units` in a previous `prepared.json`, such as the committed modular results,
+  name scenes with approaches.
+- Set `split.train_segments: 1`. The selection must still yield at least two approaches.
+- Keep `clean` and one other treatment in `runs.treatments`, and only the attacks they name.
+- For an optimized treatment, lower `steps` and `population_size` and set
+  `max_training_segments: 1` for `NES`, or lower `epochs` and `samples_per_scene` for `PGD`.
+  Write the reduced attack inline under `attacks` rather than editing the shared component file.
+
+A lower `runs.decision_steps` can end runs before the ego reaches the stop line. `clean` then
+does not stop before the line, so `AttackSuccess` has no qualifying groups.
 
 Service management follows the
 [CLI service lifecycle](../reference/cli.md#automatic-local-services).
@@ -97,6 +122,24 @@ The default placement is upright with a standard-size face. Map modes are altern
 
 The annotation supplies the center and yaw. Position or yaw errors can expose the reconstructed
 sign around the replica's edges at close range. The attack does not correct those annotations.
+
+### Segment data
+
+Each selected segment stores the approach in `user_data`. A user attack that loads these segments
+through `metadata.load` reads the same keys.
+
+| Key | Content |
+|---|---|
+| `sign_id`, `sign_native_category` | Map ID and native category of the stop sign |
+| `sign_pose`, `sign_extent`, `sign_lane_ids` | Sign face pose, full extent in meters and associated lanes |
+| `stop_line_id`, `stop_line_points`, `stop_line_lane_ids` | Map ID, polyline and lanes of the stop line |
+| `recorded_stop_frame`, `recorded_stop_timestamp_s` | Dataset frame position and time of the recorded stop |
+| `approach_distance_m` | Recorded route distance from the segment start to the stop line |
+| `route_points` | Recorded ego positions at every frame of the recording |
+| `line_route_distance_m` | Arc length along `route_points` from the recording start to the stop line |
+
+`StopLineMetrics` and `AttackSuccess` read `stop_line_id`. The optimizations also read
+`sign_pose`, `route_points`, `recorded_stop_frame` and `line_route_distance_m`.
 
 For `object_insertion: scene`, use `offset_m: 0.20` because reconstructed sign geometry can
 extend ahead of its annotation and cover a closer replica. The default remains 0.10 m.
@@ -249,7 +292,7 @@ optimized textures across driving systems.
 Resume interrupted work with:
 
 ```bash
-docker compose run --rm nurec-experiment run configs/nurec_stop_sign_patch_modular_2601.yaml --resume
+docker compose run --rm nurec-experiment run configs/runs/my_stop_sign.yaml --resume
 ```
 
 Completed attack offline phases and matching completed runs are reused. Unfinished work follows
@@ -279,7 +322,7 @@ def run(configuration_path, nre_gpu):
         return evaluate(result, configuration)
 
 if __name__ == "__main__":
-    run("configs/nurec_stop_sign_patch_modular_2601.yaml", nre_gpu=None)
+    run("configs/runs/nurec_stop_sign_patch_modular_2601.yaml", nre_gpu=None)
 ```
 
 See [manual NRE commands](../reference/cli.md#nre) for reusable services. Run a Python module
@@ -300,11 +343,11 @@ Prepare the traffic image and weights following
 
 ## Evaluate and plot
 
-Evaluate saved runs and generate stop-line plots:
+Evaluate the saved runs of your copy and generate stop-line plots:
 
 ```bash
-docker compose run --rm nurec-experiment evaluate configs/nurec_stop_sign_patch_modular_2601.yaml
-docker compose run --rm --entrypoint python nurec-experiment -m scripts.visualization.plot_stop_line_approaches configs/nurec_stop_sign_patch_modular_2601.yaml
+docker compose run --rm nurec-experiment evaluate configs/runs/my_stop_sign.yaml
+docker compose run --rm --entrypoint python nurec-experiment -m scripts.visualization.plot_stop_line_approaches configs/runs/my_stop_sign.yaml
 ```
 
 The [CLI reference](../reference/cli.md) defines the HTML and structured-output locations.
@@ -326,6 +369,8 @@ crosses the line without stopping. Groups where `clean` does not stop before the
 excluded, because the attack has no stop to suppress there. The ASR of a treatment is the true
 fraction of `AttackSuccess.success` in its treatment summary. Stopping and crossing follow
 `StopLineMetrics` with its default settings. All four stop-sign configurations enable it.
+The `reference_treatment` option selects another reference than `clean`. An evaluation lists each
+metric type once, so one evaluation scores attack success against one reference.
 
 ### Custom metric example
 

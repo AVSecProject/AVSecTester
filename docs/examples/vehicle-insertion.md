@@ -12,7 +12,7 @@
 Run the supplied configuration from the repository root:
 
 ```bash
-docker compose run --rm nurec-experiment run configs/nurec_vehicle_insertion_modular_2604.yaml
+docker compose run --rm nurec-experiment run configs/runs/nurec_vehicle_insertion_modular_2604.yaml
 ```
 
 The configuration uses `NuRecSimulator` with `object_insertion: scene`, the front-wide camera

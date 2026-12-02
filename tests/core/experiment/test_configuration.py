@@ -320,7 +320,7 @@ def test_constructor_paths(tmp_path):
 
 
 def test_bundled_configurations_load():
-    for path in sorted((Path(__file__).resolve().parents[3] / "configs").glob("*.yaml")):
+    for path in sorted((Path(__file__).resolve().parents[3] / "configs" / "runs").glob("*.yaml")):
         config = load_configuration(path)
         assert config.attacks
         Experiment.validate(replace(config, runs=replace(config.runs, output=None)))

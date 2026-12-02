@@ -171,7 +171,7 @@ def main():
     parser.add_argument("--port", type=int, default=2300)
     parser.add_argument("--traffic-manager-port", type=int,
                         help="Dedicated TM port; default is RPC port plus 6000")
-    parser.add_argument("--config", type=Path, default=REPO_ROOT / "configs/carla_patch.yaml")
+    parser.add_argument("--config", type=Path, default=REPO_ROOT / "configs/runs/carla_patch.yaml")
     parser.add_argument("--output", type=Path, default=Path("tmp/visibility-road"))
     args = parser.parse_args()
     import carla

@@ -1,0 +1,6 @@
+# Component config (dataset). Referenced by run configs under configs/.
+type: NuRecDataset
+options:
+  dataroot: ../../data/nurec/26.01_release
+  camera_id: camera_front_wide_120fov
+  time_step: 0.1

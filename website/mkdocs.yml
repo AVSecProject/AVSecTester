@@ -13,11 +13,15 @@ docs_dir: content
 watch:
   - ../docs
   - ../scripts/website
+  - ../leaderboard
+  - leaderboard
 hooks:
   - ../scripts/website/hooks.py
+  - ../scripts/website/leaderboard.py
 
 nav:
   - Home: index.md
+  - Leaderboard: leaderboard.md
   - Documentation: docs/README.md
   - Get started:
       - Installation: docs/getting-started/installation.md
@@ -93,6 +97,10 @@ theme:
 
 extra_css:
   - stylesheets/brand.css
+
+# Click a leaderboard metric column to rank by it, always best first.
+extra_javascript:
+  - javascripts/leaderboard-sort.js
 
 extra:
   generator: false
