@@ -11,7 +11,8 @@
 Complete [Installation](installation.md), including the matching AdditionalMaps content pack,
 and select available CARLA server and experiment GPUs in the Compose settings.
 The supplied phantom configuration contains `Town03_Opt` and `Town10HD_Opt` recipes.
-Copy the configuration first:
+Copy the configuration first. Keep copies in `configs/runs/`, because relative paths resolve from
+the file's directory:
 
 ```bash
 cp configs/runs/carla_phantom.yaml configs/runs/my_carla.yaml
@@ -42,7 +43,7 @@ Place NuRec 26.01 scenes under `data/nurec/26.01_release` and prepare the YOLOX 
 [Installation](installation.md#yolox-detector-weights).
 The supplied `split.train_segments: 5` requires at least six selected approaches.
 See [Data split](../reference/configuration.md#data-split).
-Copy the configuration within `configs/`:
+Copy the configuration within `configs/runs/`:
 
 ```bash
 cp configs/runs/nurec_stop_sign_patch_modular_2601.yaml configs/runs/my_stop_sign.yaml

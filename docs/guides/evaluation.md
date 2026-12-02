@@ -167,8 +167,10 @@ Saved metric specifications include `type`, `options`, `label`, `kind`, `summary
 
 ## Custom metrics
 
-`Metric.evaluate` returns a mapping from treatment names to scalar field mappings. Scalars can
-be numbers, booleans or `UnavailableMetricValue` with a reason and a number/boolean type.
+`Metric.evaluate` receives a `ComparisonGroup` and returns a mapping from treatment names to
+scalar field mappings. Scalars can be numbers, booleans or `UnavailableMetricValue` with a reason
+and a number/boolean type. `None` is a missing value without a reason. Reports show it as a dash
+and statistics skip it.
 `PairMetric` instead returns one field mapping for its `TreatmentPair`. `MetricScalar` is a
 scalar or unavailable value. `FieldMeasurements` maps field names to those values, and
 `TreatmentMeasurements` maps treatment names to field mappings. Return missing evidence

@@ -55,6 +55,15 @@ The checkout is bind-mounted at its host absolute path. Experiments run as the c
 Files written below the checkout are available on the host. Rebuild images after changing
 dependencies. Checkout code is read through `PYTHONPATH`.
 
+### User packages
+
+Put your own Python package in a directory directly below the checkout root, such as
+`my_project/`. The experiment services import it through `PYTHONPATH`, so type paths such as
+`my_project.attacks:MyAttack` resolve. The package stays outside the tracked framework files. For
+a package outside the checkout, mount its parent directory in `docker-compose.override.yml`, as
+for external data below, and set the service's `PYTHONPATH` to `${AVSECTESTER_ROOT}` followed by
+that directory, separated by a colon.
+
 ### External data and models
 
 For files outside the checkout, create an ignored `docker-compose.override.yml` that mounts the
