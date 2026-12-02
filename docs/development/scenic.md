@@ -42,50 +42,51 @@ raising "set `metadata.load`". Scenic plugs into this existing interface — it 
 ## Architecture (option B)
 
 ```
-configs/scenario/<name>.scenic
-        │  Scenic: scene geometry + attack-role labels + params
+configs/scenario/<name>.scenic        Scenic: scenario SELECTION — which attack, which
+        │                             target object (by OpenDRIVE signal id), scene params
+        │  Step A — scripts/scenario/sample_scene.py   (env: avsec-scenic)
         ▼
-scripts/scenario/materialize.py
-        │  1. sample scene(s) → CARLA recipe(s)   (generative)
-        │  2. clean rollout (no attack) → RECORD ego poses + camera frames + map
-        │  3. select approach + bind labels → write metadata file (save_metadata)
+<scene>.json                          sampled params + target_signal_id + ego pose
+        │  Step B — scripts/scenario/materialize.py    (general scene→recipe compiler)
         ▼
-configs/dataset/<selected>.yaml   → a recorded-CARLA dataset (ego route, like NuRec)
-configs/runs/<run>.yaml           → dataset + simulator + avstack + attack + metadata.load
+configs/dataset/<selected>.yaml   → CarlaDataset: ego approach-and-stop route (like NuRec)
+configs/runs/<run>.yaml           → dataset + simulator + avstack + attack
 ```
 
-Four pieces:
+The split is deliberate: **Scenic owns scenario selection; the scripts are general drivers;
+scenario specifics live in the `.scenic` config, never in the scripts.**
 
-1. **`configs/scenario/<name>.scenic`** — Scenic describes the scene (ego on a lane approaching an
-   intersection, a stop sign ahead within range) **and labels** that sign `patch_host`, with
-   `param`s (approach range, hold steps). A small `avsectester.scenic` model library defines the
-   attack-role classes/properties and param conventions. **Attacks never import Scenic.**
+1. **`configs/scenario/<name>.scenic` — Scenic selects the scenario.** It reads the map's
+   OpenDRIVE signals and picks a stop sign (`signal.type == "206"`), emitting its `openDriveID`
+   as `param target_signal_id`, plus `param attack`, `param approach_behavior` and the scene
+   params (`approach_m`, `cruise_mps`, `hold_steps`). **Scenic does handle stop signs** — its
+   driving domain parses OpenDRIVE `Signal`s (type 206 = stop sign) and exposes `openDriveID`,
+   which equals the CARLA landmark id and the `read_opendrive` control id. (It does *not* expose
+   a signal's position or controlled lane — signal parsing is "a work in progress" — so the
+   approach geometry is resolved in Step B, not here.) **Attacks never import Scenic.**
 
-2. **`scripts/scenario/materialize.py`** — samples the Scenic program into CARLA recipe(s) with a
-   prescribed ego approach-and-stop trajectory (from the lane geometry), places the stop sign and
-   **records its face-center pose + extent from the placed CARLA actor**, then writes both the
-   recipe (a `CarlaDataset`) and an `avsectester.metadata` file (the `AttackSegment`) via
-   `save_metadata`. For CARLA the attack's `build_metadata`/`select_stop_approach` is **not used** —
-   the run sets `metadata.load`.
+2. **`scripts/scenario/sample_scene.py` (Step A) and `materialize.py` (Step B) are general.**
+   `sample_scene` compiles and samples any `.scenic`, writing the params + ego pose to JSON.
+   `materialize` is a scenario-agnostic compiler: it reads `target_signal_id` and the params,
+   finds that landmark **by id** (no hardcoded sign type), places the ego on the controlled
+   approach lane, and authors the ego route named by `approach_behavior` (`approach_and_stop`
+   follows the lane centerline, cruises, and brakes to rest just short of the stop line). It
+   emits a `CarlaDataset` recipe whose `motion.ego` is that route.
 
-3. **No new dataset is needed — route comes from the existing generate-and-cache path.**
-   `CarlaDataset.frame_data()` returns `Unavailable("recipe_only")`, but `ScopedServices.frame_data`
-   (`execution/services.py`) then **generates** the frame data by running the simulator
-   (`generate_frame_data`, cached in `FrameDataCache`). So on a CARLA scenario `frame_data(frame).ego`
-   already triggers a clean (no-attack) rollout and yields real ego poses — `route_points` for free,
-   no stored sensor data. CARLA is deterministic, so this is reproducible, and the white-box
-   optimizer renders every training frame the same way through `context.services`
-   (`ClosedLoopSession` + `RenderRequest`). This is the existing "run CARLA clean to collect route".
+3. **The ego route must be *prescribed* — `generate_frame_data` does not drive the AV stack.**
+   `CarlaDataset.frame_data()` returns `Unavailable("recipe_only")`, so `ScopedServices.frame_data`
+   generates it via `simulator_runtime.generate_frame_data(...)` — which **replays the recipe's
+   prescribed `motion.ego`**; it takes no AV stack. So the "recorded route" the attack selects on
+   is the authored approach-and-stop trajectory (one `ActorState` per decision, framework-world),
+   the CARLA analogue of NuRec's recorded route. (An earlier draft wrongly assumed `frame_data`
+   drives the AV stack clean and yields the route "for free"; it does not.)
 
-   **Sign geometry — fork settled on Town10HD_Opt (CARLA 1.0): no workaround needed.** CARLA
-   OpenDRIVE *can* yield degraded stop signs (`pose_reference="signal_position"`, no extent), which
-   would have forced reading the sign from the placed CARLA actor. But the exported
-   `Town10HD_Opt.xodr` gives its 3 stop signs with `pose_reference="face_center"` and real
-   `extent=(0, 0.97, 1.0)`, nothing `unavailable`. So `read_opendrive` alone satisfies the stop-sign
-   attack's sign geometry, `select_stop_approach` can run on a CARLA scenario directly, and **no
-   `metadata.load` workaround and no actor-geometry binding are required.** The integration reduces
-   to: Scenic generates a recipe that places the ego on a stop-sign approach lane, and the existing
-   pipeline runs unchanged. (If a future town exports degraded signs, fall back to the actor path.)
+   **Selection runs on the CARLA scenario directly — no `metadata.load` needed.** The exported
+   `Town10HD_Opt.xodr` gives its stop signs (946/947/948) with `pose_reference="face_center"` and
+   real extent, so `read_opendrive` satisfies the attack's sign geometry and
+   `select_stop_approach` finds the approach on the prescribed route (validated: segment selected).
+   The attack's `build_metadata` is used as-is; no metadata file and no actor-geometry binding.
+   (If a future town exports degraded signs, fall back to reading the placed CARLA actor.)
 
 4. **Configs.** `configs/dataset/<selected>.yaml` points at the recorded-CARLA dataset (metadata
    and pointers, not raw data); `configs/runs/<run>.yaml` references it and sets
