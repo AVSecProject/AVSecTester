@@ -98,11 +98,9 @@ theme:
 extra_css:
   - stylesheets/brand.css
 
-# Click-to-sort for the leaderboard tables (tablesort, per the Material documentation).
+# Click a leaderboard metric column to rank by it, always best first.
 extra_javascript:
-  - https://cdnjs.cloudflare.com/ajax/libs/tablesort/5.3.0/tablesort.min.js
-  - https://cdnjs.cloudflare.com/ajax/libs/tablesort/5.3.0/sorts/tablesort.number.min.js
-  - javascripts/tablesort.js
+  - javascripts/leaderboard-sort.js
 
 extra:
   generator: false
