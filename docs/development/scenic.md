@@ -61,37 +61,43 @@ Four pieces:
    `param`s (approach range, hold steps). A small `avsectester.scenic` model library defines the
    attack-role classes/properties and param conventions. **Attacks never import Scenic.**
 
-2. **`scripts/scenario/materialize.py`** — samples the Scenic program into CARLA recipe(s), runs a
-   clean rollout to record them (see below), selects the approach, binds the labeled object to the
-   generated sign, and writes an `avsectester.metadata` file via `save_metadata`.
+2. **`scripts/scenario/materialize.py`** — samples the Scenic program into CARLA recipe(s) with a
+   prescribed ego approach-and-stop trajectory (from the lane geometry), places the stop sign and
+   **records its face-center pose + extent from the placed CARLA actor**, then writes both the
+   recipe (a `CarlaDataset`) and an `avsectester.metadata` file (the `AttackSegment`) via
+   `save_metadata`. For CARLA the attack's `build_metadata`/`select_stop_approach` is **not used** —
+   the run sets `metadata.load`.
 
-3. **A route-carrying CARLA dataset (the gap to build) — metadata only.** `CarlaDataset` is
-   *recipe-only*: `frame_data()` returns `Unavailable("recipe_only")`, so it has **no ego poses
-   before execution**. Option B needs a CARLA dataset whose `frame_data.ego` carries the driven
-   route, so `route_points` exist and the recorded-data path (including `select_stop_approach`)
-   works. **We store only scenario meta — the recipe plus the clean-rollout ego/actor trajectory
-   plus the map reference — and let CARLA re-render frames on demand.** No sensor data is stored:
-   the white-box optimizer renders every training frame through `context.services`
-   (`ClosedLoopSession` + `RenderRequest`), reading only `frame_data.ego` for poses, and CARLA is
-   deterministic, so replaying the recipe with the recorded prescribed motion reproduces the scene
-   exactly. This is lighter than NuRec, which must store clip data for its neural renderer, and it
-   fits "AVSecTester is not a data repo". Concretely this extends `CarlaRecipe`/`CarlaDataset` with
-   a recorded ego/actor trajectory (reusing `PrescribedMotion`) rather than adding an image store.
+3. **No new dataset is needed — route comes from the existing generate-and-cache path.**
+   `CarlaDataset.frame_data()` returns `Unavailable("recipe_only")`, but `ScopedServices.frame_data`
+   (`execution/services.py`) then **generates** the frame data by running the simulator
+   (`generate_frame_data`, cached in `FrameDataCache`). So on a CARLA scenario `frame_data(frame).ego`
+   already triggers a clean (no-attack) rollout and yields real ego poses — `route_points` for free,
+   no stored sensor data. CARLA is deterministic, so this is reproducible, and the white-box
+   optimizer renders every training frame the same way through `context.services`
+   (`ClosedLoopSession` + `RenderRequest`). This is the existing "run CARLA clean to collect route".
+
+   **The real gap is the sign geometry, not the route.** CARLA OpenDRIVE *does* yield stop-sign
+   controls (`_CONTROL_KINDS["206"]`), but with `pose_reference="signal_position"` and often no
+   extent, while `select_stop_approach` accepts only `face_center` signs and the replica needs
+   `sign_extent`. So the sign's **face-center pose + extent come from the placed CARLA actor** (the
+   `patch_host` label), and `materialize.py` writes them, with `route_points` from the prescribed
+   approach and the stop line, straight into the `AttackSegment` consumed via `metadata.load`.
 
 4. **Configs.** `configs/dataset/<selected>.yaml` points at the recorded-CARLA dataset (metadata
    and pointers, not raw data); `configs/runs/<run>.yaml` references it and sets
    `metadata.load: <scenic metadata file>`.
 
-### Why run clean first (the route question)
+### Why the route is not a problem (the question that started this)
 
 `route_points` is the sequence of ego poses along the approach — the viewpoints the patch optimizer
-renders from, not a selection artifact. A CARLA ego **drives closed-loop**, so its trajectory only
-exists after a run. A **clean (no-attack) rollout** yields real ego poses, the real stop frame and
-the real line-crossing distance — no synthetic data — and turns the generated scene into a
-*recording*. Once it is a recording, the existing recorded-data pipeline consumes it unchanged, and
-**CARLA matches NuRec, which already carries route data.** (A future variant lets the attacker
-sample a plausible approach from the lane network instead — a more realistic offline threat model,
-but an attack-side change kept out of this first integration.)
+renders from, not a selection artifact. A CARLA ego's trajectory exists only after a run, but
+`ScopedServices.frame_data` already **generates and caches a clean rollout on demand**, so the route
+is produced by real simulation, never fabricated, and `materialize.py` takes `route_points` from the
+prescribed approach trajectory it builds for the recipe (real lane geometry + a stopping profile),
+which is what CARLA replays. (A future variant lets the attacker sample a plausible approach from
+the lane network instead — a more realistic offline threat model, but an attack-side change kept out
+of this first integration.)
 
 ## Attacks stay Scenic-agnostic
 
@@ -104,17 +110,16 @@ the materialize script.
 
 ## Phased plan
 
-- **Phase 1 — no live CARLA needed (buildable and unit-testable now):** the recorded-CARLA dataset
-  class + config schema, mirroring `NuRecDataset` (`frame_data.ego`, `recorded_ego`, `scenario_map`
-  from the already-supported `read_opendrive`); the `avsectester.scenic` model library
-  (`patch_host` role + param conventions); the `materialize.py` structure and label-binding logic
-  that does not need a server. Tested with a small recorded fixture via the dataset's own
-  round-trip — no fabricated sensor data.
+- **Phase 1 — no live CARLA needed (buildable and unit-testable now):** the `avsectester.scenic`
+  model library (`patch_host` role + param conventions); a `stop_sign_approach.scenic` authoring
+  file; the pure builder that turns explicit sign geometry + ego approach + stop line into an
+  `AttackSegment` and round-trips it through `save_metadata`/`load_metadata` and `validate_segment`.
 - **Phase 2 — needs the CARLA server + GPU (pinned `carlasim/carla:1.0`, available on this host):**
-  the recorder (clean rollout → on-disk recording), end-to-end `materialize.py` on a real town,
-  `select_stop_approach` over the recorded CARLA scenario, the metadata file.
-- **Phase 3:** run attacked treatments on the recorded-CARLA dataset and wire the scenario to a
-  leaderboard game (game freezes on the `.scenic` spec + source; the metadata file is already
+  `materialize.py` end to end on a real town — Scenic sampling → recipe with the prescribed approach
+  → place the sign and read its face-center pose + extent from the CARLA actor → metadata file.
+  Confirm `generate_frame_data` yields the route and the OpenDRIVE map carries the stop line.
+- **Phase 3:** run attacked treatments (`metadata.load` + the stop-sign patch) and wire the scenario
+  to a leaderboard game (game freezes on the `.scenic` spec + source; the metadata file is already
   SHA256-tracked for provenance).
 
 ## Open items
