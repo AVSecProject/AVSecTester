@@ -4,14 +4,14 @@ Status: design. Companion to [scenic.md](scenic.md), which covers the generative
 
 ## Goal
 
-Use one Scenic scenario description two ways:
+Realize one scenario two ways, around a single shared requirement (the attack's selector):
 
-- **CARLA (generative, done):** Scenic samples a scene that satisfies the requirement → a recipe.
-- **NuRec (query, this plan):** the same scenario description *filters* a corpus of recordings,
-  selecting the **scenes and frame intervals** that satisfy the requirement.
+- **CARLA (generative, done):** Scenic places a scene that satisfies the requirement → a recipe.
+- **NuRec (query, this plan):** the same requirement *filters* a corpus of recordings, selecting
+  the **scenes and frame intervals** that satisfy it.
 
-Both yield a dataset the existing experiment pipeline runs on. The scenario is specified once;
-changing it (target, approach range) is a `.scenic`/spec edit, not attack-code change.
+Both yield a dataset the existing experiment pipeline runs on. The requirement is defined once (in
+the attack's selector); Scenic is its generative twin, not its parameters.
 
 ## What already exists (investigation)
 
@@ -39,32 +39,41 @@ variables to recorded ego/actor state, which is fragile and specific to each sce
 structure. So Scenic does not *evaluate* NuRec frames. Instead it *specifies* the requirement, and
 the shared geometry matcher applies it.
 
-## Design: requirement-driven matcher
+## Two realizations of one scenario
+
+The scenario "an ego approaching a stop sign" has two realizations, and the **requirement** that
+unifies them is the attack's selector `select_stop_approach` — the dataset-agnostic predicate over
+`scenario_map` + ego route (see [metabuilder](../../avsectester/implemented_attacks/stop_sign_patch_attack/metabuilder.py)):
 
 ```
-configs/scenario/<name>.scenic      the scenario: a filterable requirement + (for CARLA) placement
-        │
-        ├── CARLA:  sample_scene.py → materialize.py → CarlaDataset recipe        (done)
-        │
-        └── NuRec:  scripts/scenario/filter_nurec.py                              (this plan)
-                      reads the requirement; for each NuRec scene applies the
-                      matcher to scenario_map + ego route; writes the matches
-                        ▼
-              <selected>.metadata.json   segments: (scene_id, start, stop, labels)
-                      → run the existing NuRec experiment via metadata.load
+                        the scenario requirement  (select_stop_approach + the attack's params)
+                                   /                                   \
+     CARLA (generate, done):                              NuRec (select, this plan):
+       .scenic places the ego approaching a sign            scripts/scenario/filter_nurec.py
+       → sample_scene → materialize → CarlaDataset          runs the attack's selection over every
+       (the scene satisfies the requirement by              NuRec scene; keeps the scenes/frames it
+        construction)                                        matches
+                                                               ▼
+                                            <selected>.metadata.json  (scene_id, start, stop, labels)
+                                            → run the NuRec experiment via metadata.load
 ```
 
-- **Declare the requirement.** The scenario already emits `attack`, `target_kind`,
-  `approach_behavior`, and `approach_m` (a `Range`). For filtering, expose the *bounds* the
-  sample is drawn from, e.g. `param approach_m_range = [15, 45]` (min/max → the matcher's
-  `min_approach_m`/`approach_m`). The requirement is thus a few scenario params, not a sample.
-- **One matcher, two callers.** Refactor `select_stop_approach` into a requirement-parameterized
-  function (target kind + approach bounds + the stop/facing checks it already has). The attack's
-  `build_metadata` and `filter_nurec.py` both call it; CARLA behavior is unchanged.
-- **`filter_nurec.py` (project env).** Given the scenario description and a `NuRecDataset`: for
-  each scene, build `scenario_map` + the ego route and run the matcher; collect matches as
-  `AttackSegment`s and write a `metadata` file (and/or a trimmed `NuRecDataset` config that pins
-  the selected scene ids). This is the reusable "query result."
+**Scenic carries no attack parameters** (it describes the scene geometry only). So the NuRec filter
+is driven by the **attack's** requirement, not by the `.scenic`:
+
+- **The filter is the attack's selector.** `select_stop_approach` already reads only the
+  `ScenarioView` (`scenario_map` + `frames` + `frame_data`) and is parameterized by the attack
+  config (`approach_m`, `min_approach_m`, `hold_steps`). It runs unchanged on NuRec. Factor it into
+  a small standalone callable so a tool can invoke it without constructing an attack run; no change
+  to its logic or to CARLA behavior.
+- **`filter_nurec.py` (project env).** Given a `NuRecDataset` and the attack's selection params:
+  for each scene build a `ScenarioView`, run the selector, and collect the matches as
+  `AttackSegment`s → a `metadata` file (and/or a trimmed `NuRecDataset` config pinning the selected
+  scene ids). This is the reusable "query result."
+- **Where Scenic fits.** The `.scenic` is the *generative* twin of the same scenario; it does not
+  parameterize the filter. The link between the two sides is the shared requirement
+  (`select_stop_approach`), so a scenario defined once has both a CARLA realization (Scenic places
+  it) and a NuRec realization (the filter finds it).
 
 ## Feasibility and risks
 
@@ -80,9 +89,10 @@ configs/scenario/<name>.scenic      the scenario: a filterable requirement + (fo
 
 ## Phases
 
-1. **Matcher refactor** — `select_stop_approach` → a requirement-driven matcher parameterized by
-   the scenario description; `build_metadata` unchanged in behavior. Unit-tested on synthetic maps.
-2. **`filter_nurec.py`** — scenario description + `NuRecDataset` → `metadata` file of
+1. **Expose the selector** — factor `select_stop_approach` into a standalone callable invocable on
+   a `ScenarioView` without constructing an attack run; no change to its logic, its attack-config
+   parameters, or CARLA behavior. Unit-test on a synthetic `ScenarioMap` + route.
+2. **`filter_nurec.py`** — a `NuRecDataset` + the attack's selection params → a `metadata` file of
    `(scene_id, start, stop)` matches (+ optional trimmed dataset config).
 3. **Validate on a real NuRec release** — curate the selected set; run the existing NuRec
    stop-sign experiment via `metadata.load` on the curated selection.

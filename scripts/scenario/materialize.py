@@ -1,21 +1,22 @@
 """Step B of the scenario pipeline: a Scenic scene config -> a CARLA dataset recipe.
 
 General across scenarios and does not need a live CARLA server. It reads a scene produced by
-``sample_scene.py`` and compiles it into a ``CarlaDataset`` recipe:
+``sample_scene.py`` --- pure geometry (the ego pose and the approached ``stop_line_point``) ---
+and compiles it into a ``CarlaDataset`` recipe:
 
-  * the ego spawns at the scene's sampled approach pose (``ego_start``), converted to CARLA's
-    native frame;
+  * the ego spawns at the scene's approach pose (``ego_start``), converted to CARLA's native frame;
   * the target object is resolved from the map (``read_opendrive``, an offline OpenDRIVE parse)
     as the control whose stop line is nearest the scene's ``stop_line_point`` --- its id is the
     one the attack resolves from the map (CARLA landmark id == ``read_opendrive`` control id);
-  * the ego route is authored by the behavior the scene names (``approach_behavior``);
-    ``approach_and_stop`` drives from the spawn to the stop line and brakes to rest just short
-    of it. CARLA's ``generate_frame_data`` replays this prescribed route (it does not drive the
-    AV stack), so the route is the recorded route the attack selects on --- the CARLA analogue
-    of NuRec's recorded route.
+  * the ego reference route is authored by ``--approach-behavior`` (``approach_and_stop`` drives
+    from the spawn to the stop line and brakes to rest just short of it), with ``--cruise-mps`` /
+    ``--hold-steps``. These route parameters and ``--target-kind`` belong to this step, not to
+    Scenic. CARLA's ``generate_frame_data`` replays this prescribed route (it does not drive the
+    AV stack), so the route is the recorded route the attack selects on --- the CARLA analogue of
+    NuRec's recorded route.
 
-Nothing here is specific to stop signs beyond the named behavior, which the scene chooses; the
-attack never imports Scenic.
+Nothing here is specific to stop signs beyond the chosen behavior and target kind; the attack
+never imports Scenic.
 
 Usage (in the AVSecTester env; no CARLA server required):
     python scripts/scenario/materialize.py --scene scenes/stop_sign_approach_000.json \
@@ -136,24 +137,27 @@ _BEHAVIORS = {"approach_and_stop": approach_and_stop_trajectory}
 
 
 def build_recipe(scene: dict, scenario_map, map_name: str, *, camera_id: str, vehicle: str,
-                 image_size: tuple[int, int], time_step: float) -> tuple[dict, str]:
-    """Compile a selected scene into one ``CarlaRecipe`` option mapping."""
-    params = scene["params"]
+                 image_size: tuple[int, int], time_step: float, target_kind: str, behavior: str,
+                 cruise_mps: float, hold_steps: int) -> tuple[dict, str]:
+    """Compile a scene (ego pose + approached stop line) into one ``CarlaRecipe`` mapping.
+
+    The scene carries only geometry; the reference-route parameters (behavior, cruise, hold) and
+    the target kind come from this step, not from Scenic --- Scenic describes the scene, not the
+    attack or its reference route.
+    """
     ego = scene["ego_start"]
-    behavior = str(params.get("approach_behavior", "approach_and_stop"))
     if behavior not in _BEHAVIORS:
         raise SystemExit(f"Unknown approach_behavior {behavior!r}; known: {sorted(_BEHAVIORS)}")
 
     control_id, stop_center = _resolve_target(
-        scenario_map, params["stop_line_point"], params.get("target_kind", "stop_sign"))
+        scenario_map, scene["params"]["stop_line_point"], target_kind)
 
     ego_x, ego_y = float(ego["position"][0]), float(ego["position"][1])
     spawn_z = float(ego["position"][2]) + 0.3
     spawn_transform = _native_spawn(ego_x, ego_y, float(ego["heading_rad"]))
     trajectory = _BEHAVIORS[behavior](
         (ego_x, ego_y), (float(stop_center[0]), float(stop_center[1])), spawn_z,
-        time_step=time_step, cruise_mps=float(params.get("cruise_mps", 6.0)),
-        hold_steps=int(params.get("hold_steps", 20)))
+        time_step=time_step, cruise_mps=cruise_mps, hold_steps=hold_steps)
 
     width, height = image_size
     recipe = {
@@ -184,11 +188,12 @@ def build_recipe(scene: dict, scenario_map, map_name: str, *, camera_id: str, ve
                 "ego": {"type": "avsectester.datasets.carla:PrescribedMotion",
                         "options": {"trajectory": trajectory}},
             },
-            "metadata": {
-                "attack": str(params.get("attack", "")),
-                "target_kind": str(params.get("target_kind", "")),
+            "metadata": {   # provenance only; the attack resolves the sign from the map itself
+                "target_kind": target_kind,
                 "target_signal_id": str(control_id),
                 "approach_behavior": behavior,
+                "cruise_mps": cruise_mps,
+                "hold_steps": hold_steps,
             },
         },
     }
@@ -204,6 +209,11 @@ def main() -> None:
     parser.add_argument("--vehicle", default="vehicle.lincoln.mkz")
     parser.add_argument("--image-size", type=int, nargs=2, default=(1280, 720))
     parser.add_argument("--time-step", type=float, default=0.05)
+    # Reference-route parameters (how the clean ego drives the scene); not Scenic's concern.
+    parser.add_argument("--target-kind", default="stop_sign")
+    parser.add_argument("--approach-behavior", default="approach_and_stop")
+    parser.add_argument("--cruise-mps", type=float, default=6.0)
+    parser.add_argument("--hold-steps", type=int, default=20)
     parser.add_argument("--scenario-id", default="scenic_stop_sign_town10")
     parser.add_argument("--out-dataset", type=Path,
                         default=Path("configs/dataset/scenic_stop_sign_town10.yaml"))
@@ -215,14 +225,15 @@ def main() -> None:
     scenario_map = read_opendrive(args.town_xodr.read_text(encoding="utf-8"), name=args.map_name)
     recipe, control_id = build_recipe(
         scene, scenario_map, args.map_name, camera_id=args.camera_id, vehicle=args.vehicle,
-        image_size=tuple(args.image_size), time_step=args.time_step)
+        image_size=tuple(args.image_size), time_step=args.time_step, target_kind=args.target_kind,
+        behavior=args.approach_behavior, cruise_mps=args.cruise_mps, hold_steps=args.hold_steps)
 
     dataset = {"type": "CarlaDataset",
                "options": {"recipes": {args.scenario_id: recipe},
                            "map_directory": "../../data/carla_maps"}}
     header = ("# Generated by scripts/scenario/materialize.py from a Scenic scene.\n"
-              f"# Scene: {args.scene.name}; attack {recipe['options']['metadata']['attack']!r}, "
-              f"target signal id {control_id} on {args.map_name}.\n"
+              f"# Scene: {args.scene.name}; {args.target_kind} target signal id {control_id} "
+              f"on {args.map_name}.\n"
               f"# motion.ego is the prescribed approach-and-stop route "
               f"({recipe['options']['decision_steps']} decisions); CARLA replays it as the "
               "recorded route the attack selects on.\n")

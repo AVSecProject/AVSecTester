@@ -7,7 +7,7 @@ satisfy the attack's requirement. First example: the white-box stop-sign patch o
 
 ```
 configs/scenario/<name>.scenic     attack-specific: selects the scenario, places the ego,
-        │                          emits scene params                      (env: avsec-scenic)
+        │                          emits scene geometry                    (env: avsec-scenic)
         │  Step A — scripts/scenario/sample_scene.py      (general: sample any .scenic)
         ▼
 <scene>.json                       sampled params + ego start pose
@@ -19,26 +19,27 @@ configs/runs/<name>.yaml           dataset + simulator + avstack + attack  → e
 
 Three roles, kept separate:
 
-- **The `.scenic` file is the scenario** and the only attack-specific piece. It selects the
-  target and places the ego so the sampled scene genuinely meets the attack's requirement, and
-  emits the scenario as scene parameters. For the stop sign it picks an intersection carrying a
-  stop sign (OpenDRIVE signal type `206`), picks an incoming lane (each ends at a sign's stop
-  line), and puts the ego `approach_m` before it, facing the sign.
-- **The scripts are general.** `sample_scene.py` compiles any `.scenic` and writes the sampled
-  params + ego pose to JSON. `materialize.py` compiles any such scene into a `CarlaDataset`
-  recipe. Neither is stop-sign-specific; `materialize` only follows the `approach_behavior` the
-  scene names.
-- **The attack stays Scenic-agnostic.** It consumes the scene only as labels (`attack`,
-  `target_kind`, the resolved target id) and resolves the target's own geometry from the map.
-  Scenic is an optional dependency used by `sample_scene.py` alone.
+- **The `.scenic` file is the scenario geometry** and the only attack-specific piece. It places
+  the scene so it genuinely meets the attack's requirement, and emits **only geometry** --- no
+  attack parameters, because Scenic cannot do the attack's job (segment selection, optimization).
+  For the stop sign it picks an intersection carrying a stop sign (OpenDRIVE signal type `206`),
+  picks an incoming lane (each ends at a sign's stop line), places the ego on it facing the sign,
+  and emits the ego pose + `stop_line_point` (the approached stop line).
+- **The scripts are general.** `sample_scene.py` compiles any `.scenic` and writes the ego pose +
+  scene geometry to JSON. `materialize.py` compiles any such scene into a `CarlaDataset` recipe;
+  the reference-route parameters (`--approach-behavior`, `--cruise-mps`, `--hold-steps`) and
+  `--target-kind` are its own, not the scene's.
+- **The attack owns its parameters and stays Scenic-agnostic.** The selection window, hold, patch
+  size etc. live in the attack config; the attack resolves the target's geometry from the map and
+  never reads Scenic. Scenic is an optional dependency used by `sample_scene.py` alone.
 
 ## Key facts
 
 - **Scenic parses stop signs.** Its driving domain reads OpenDRIVE signals; a stop sign is
   `signal.type == "206"`, and `signal.openDriveID` equals the CARLA landmark id and the
   `read_opendrive` control id (`946/947/948` on `Town10HD_Opt`). It does **not** expose a
-  signal's position, so the scene emits `stop_line_point` (the approached incoming lane's end)
-  and `materialize` resolves the exact control from the map by that point.
+  signal's position, so the scene emits `stop_line_point` (the approached incoming lane's end) and
+  `materialize` resolves the exact control from the map by that point.
 - **The ego route is prescribed, not driven.** On a CARLA scenario `generate_frame_data` replays
   the recipe's `motion.ego`; it does not drive the AV stack. So `materialize` authors the ego's
   approach-and-stop trajectory (from the ego pose to the stop line) as the recipe's route — the
@@ -64,8 +65,8 @@ python scripts/scenario/materialize.py --scene scenes/stop_sign_approach_000.jso
 # then run configs/runs/<name>.yaml as any other experiment (needs the CARLA server)
 ```
 
-Each sampled scene satisfies the requirement by construction: the ego sits `approach_m` from a
-stop sign's stop line on an incoming lane, facing it (verified across samples).
+Each sampled scene satisfies the requirement by construction: the ego sits a sampled distance
+(15–45 m) back from a stop sign's stop line on an incoming lane, facing it (verified across samples).
 
 ## Notes
 
