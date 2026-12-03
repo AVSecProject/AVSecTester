@@ -15,35 +15,15 @@ parser), so the scenario description drives what is selected.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 import numpy as np
 
 from avsectester.attack import AttackSegment
 from avsectester.data_types import Unavailable
+from avsectester.scenario.spec import SelectionSpec
 # Geometry helpers (not selection) stay with the attack's metadata helpers.
 from avsectester.implemented_attacks.stop_sign_patch_attack.metabuilder import (
     line_distances, route_progress,
 )
-
-
-@dataclass(frozen=True)
-class SelectionSpec:
-    """A lightweight selection requirement, derived from a scenario description.
-
-    ``target_kind`` matches ``ScenarioMap`` control/stop-line kinds (e.g. ``"stop_sign"``). An
-    approach is accepted when the ego route comes within ``near_line_m`` of a target stop line it
-    is heading toward; the window begins up to ``approach_max_m`` before the line (and at least
-    ``approach_min_m``) and holds ``hold_steps`` decisions past the closest approach. No success
-    gates — selection is permissive on purpose.
-    """
-
-    target_kind: str = "stop_sign"
-    relation: str = "approaching"
-    approach_max_m: float = 60.0
-    approach_min_m: float = 0.0
-    near_line_m: float = 5.0
-    hold_steps: int = 20
 
 
 def _nearest_control(controls, line_points):

@@ -5,7 +5,7 @@ Uses the in-memory stop-approach fakes, so it needs neither NuRec data nor a CAR
 from avsectester.closed_loop.avstacks import DrivingAdapter
 from avsectester.closed_loop.timing import HistoryRequirement
 from avsectester.experiment.metadata_file import load_metadata
-from avsectester.scenario.stop_sign_approach import SelectionSpec
+from avsectester.scenario.spec import SelectionSpec
 from tests.fakes import ConstantAVStack, MemorySimulator, StopApproachDataset, stop_approach_map
 
 from scripts.scenario import filter_nurec

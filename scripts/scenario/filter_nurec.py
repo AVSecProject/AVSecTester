@@ -29,7 +29,7 @@ from avsectester.execution.frame_data_cache import FrameDataCache
 from avsectester.execution.services import ClosedLoopServices
 from avsectester.experiment.config import load_configuration
 from avsectester.experiment.metadata_file import save_metadata
-from avsectester.scenario.stop_sign_approach import SelectionSpec, select_approaches
+from avsectester.scenario.spec import SelectionSpec
 
 
 @dataclass(frozen=True)
@@ -48,16 +48,18 @@ def filter_scenes(dataset: Any, simulator: Any, avstack: Any, spec: SelectionSpe
                   seed: int = 0, timing: Any = None) -> list[SceneResult]:
     """Run the scenario selector over every scene of ``dataset``; return per-scene results.
 
-    Dataset-agnostic: it only drives the ``ScenarioView`` the selector reads (map + ego route),
-    so it works on NuRec recordings (and on any other dataset) without a simulator rollout.
+    Scenario- and dataset-agnostic: it resolves the scenario's own selector from ``spec`` and runs
+    it over each scene's ``ScenarioView`` (map + ego route), so it works on NuRec recordings (and
+    any other dataset) without a simulator rollout and without knowing the scenario.
     """
+    selector = spec.resolve()
     kwargs = {} if timing is None else {"timing": timing}
     cache = FrameDataCache()
     results: list[SceneResult] = []
     for scenario in dataset.scenarios():
         with ClosedLoopServices(dataset, simulator, avstack, cache, **kwargs) as services:
             view = services.scenario(scenario.id, seed=seed)
-            segments = tuple(select_approaches(view, spec))
+            segments = tuple(selector(view, spec))
             results.append(SceneResult(scenario.id, segments, tuple(view.reasons)))
     return results
 

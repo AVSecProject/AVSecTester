@@ -10,7 +10,8 @@ import pytest
 from avsectester.closed_loop.avstacks import DrivingAdapter
 from avsectester.closed_loop.timing import HistoryRequirement
 from avsectester.execution.services import ClosedLoopServices, ScenarioView
-from avsectester.scenario.stop_sign_approach import SelectionSpec, select_approaches
+from avsectester.scenario.spec import SelectionSpec
+from avsectester.scenario.stop_sign_approach import select_approaches
 from tests.fakes import ConstantAVStack, MemorySimulator, StopApproachDataset, stop_approach_map
 
 
