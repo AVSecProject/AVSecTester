@@ -1,38 +1,45 @@
-"""Stop-sign patch: an ego approaching a stop-sign-controlled lane.
+"""Stop-sign patch scenario: an ego approaching a stop-sign-controlled lane.
 
-Scenic owns the *scenario selection*: which stop sign (by its OpenDRIVE signal id), which
-attack feeds on the scene, and the scene parameters (how far back the approach begins, the
-cruise speed, the hold). It picks the sign from the map's OpenDRIVE signals (type "206") and
-emits its ``openDriveID`` --- the same id CARLA landmarks and AVSecTester's ``read_opendrive``
-use, so the sign Scenic chooses and the sign the attack resolves are the one object.
+This file is the attack-specific scenario. It selects an intersection carrying an OpenDRIVE
+stop sign (signal type "206"), picks one of its incoming lanes --- each ends at a sign's stop
+line --- and places the ego on that lane, ``approach_m`` before the intersection, facing the
+sign. The sampled scene therefore satisfies the stop-sign patch attack's requirement: an ego
+approaching a stop sign, within range, heading toward it.
 
-Scenic's driving domain does not expose a signal's position or controlled lane (its signal
-parsing is a work in progress), so the ego spawn and the approach-and-stop route are resolved
-on the AVSecTester side (`scripts/scenario/materialize.py`) from ``target_signal_id``. The
-``ego`` here only satisfies the driving model; its pose is not used downstream. The attack
-never imports Scenic --- it reads the labels materialize writes into the scenario metadata.
+The emitted scene parameters describe the scenario for the (general) pipeline:
+  - ``stop_line_point``: the incoming lane's end = the stop line the ego approaches. The exact
+    sign is the control whose stop line is at this point, resolved downstream from the map
+    (Scenic exposes a signal's id/type but not its position).
+  - ``candidate_signal_ids``: the map's stop-sign OpenDRIVE ids; the target is one of them. An
+    id equals the CARLA landmark id and the ``read_opendrive`` control id.
+  - ``attack`` and the approach parameters.
 
-Run through `scripts/scenario/sample_scene.py`, which supplies ``map`` and samples N scenes.
+Run through ``scripts/scenario/sample_scene.py``, which supplies ``map`` and samples N scenes.
 """
 
 model scenic.domains.driving.model
 
-# All OpenDRIVE stop-sign signals (type 206) on ordinary and connecting roads.
-stopSignals = [signal for road in network.roads + network.connectingRoads
-               for signal in road.signals if signal.type == "206"]
-require len(stopSignals) > 0
-targetSign = Uniform(*stopSignals)
+# --- scene geometry: an ego approaching a stop sign ---
+stopIntersections = [i for i in network.intersections
+                     if any(sig.type == "206" for sig in i.signals)]
+require len(stopIntersections) > 0
+intersection = Uniform(*stopIntersections)
+approachLane = Uniform(*intersection.incomingLanes)   # each incoming lane ends at a stop line
 
-# --- scenario selection + attack configuration (carried into the scene config) ---
-param attack = "stop_sign_patch"            # the implemented attack this scene feeds
-param target_kind = "stop_sign"             # the kind of object the attack targets
-param target_signal_id = str(targetSign.openDriveID)   # which sign, by OpenDRIVE id
-param approach_behavior = "approach_and_stop"          # ego route the materializer authors
-param approach_m = Range(40, 60)            # begin the executable approach this far back
-param cruise_mps = 6                        # approach cruise speed before braking
-param hold_steps = 20                       # decisions held past the stop
-param patch_width_m = 0                     # 0 => use the sign's mapped width
+approachDistance = Range(15, 45)                       # how far back the approach begins
+require approachLane.centerline.length > approachDistance + 3   # the approach must fit the lane
 
-# The driving model requires an ego. Its pose is not used downstream (materialize derives the
-# approach from target_signal_id), so place it generically to keep the sampled scene valid.
-ego = new Car on road
+stopLine = approachLane.centerline.end
+ego = new Car following roadDirection from stopLine for -approachDistance
+
+# --- emitted scene config (attack-specific; consumed by the general pipeline) ---
+param attack = "stop_sign_patch"
+param target_kind = "stop_sign"
+param approach_behavior = "approach_and_stop"
+param approach_m = approachDistance
+param cruise_mps = 6
+param hold_steps = 20
+param patch_width_m = 0
+param stop_line_point = [stopLine.x, stopLine.y]
+param candidate_signal_ids = sorted({sig.openDriveID for i in stopIntersections
+                                     for sig in i.signals if sig.type == "206"})

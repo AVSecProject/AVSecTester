@@ -1,10 +1,10 @@
-"""Step A of scenario materialization: sample a Scenic scene into a scene-config file.
+"""Step A of the scenario pipeline: sample a Scenic scene into a scene-config file.
 
 Runs in the isolated Scenic environment (conda env ``avsec-scenic``; see
-docs/development/scenic.md). It compiles a ``.scenic`` program against a CARLA-exported
-OpenDRIVE map, samples one or more scenes, and writes a small JSON "scene config" per
-scene: the sampled scene parameters plus the ego start pose. It does NOT touch the sign
-geometry or build a recipe --- that is Step B (``materialize.py``), which runs in the
+docs/development/scenic.md). It is general: it compiles any ``.scenic`` program against a
+CARLA-exported OpenDRIVE map, samples one or more scenes, and writes a small JSON "scene
+config" per scene --- the sampled scene parameters plus the ego start pose. It does not touch
+the target geometry or build a recipe; that is Step B (``materialize.py``), which runs in the
 AVSecTester environment and reads these files.
 
 The boundary between the two steps is this JSON file, so Scenic stays fully isolated from
@@ -55,11 +55,12 @@ def sample(scenic_path: Path, map_path: Path, count: int, seed: int):
     scenario = scenic.scenarioFromFile(
         str(scenic_path), params={"map": str(map_path)}, mode2D=True,
     )
+    internal = {"map", "map_options", "use2DMap"}   # Scenic/model-internal params, not scenario config
     scenes = []
     for index in range(count):
         scene, _ = scenario.generate(maxIterations=2000)
         params = {name: _jsonable(value) for name, value in scene.params.items()
-                  if name != "map"}
+                  if name not in internal}
         scenes.append({
             "scenic_file": str(scenic_path),
             "map": str(map_path),
