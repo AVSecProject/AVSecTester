@@ -71,15 +71,25 @@ python scripts/scenario/materialize.py --scene scenes/stop_sign_approach_000.jso
 Each sampled scene satisfies the requirement by construction: the ego sits 15–45 m back from a
 stop sign's stop line on an incoming lane, facing it.
 
-## NuRec filter (planned)
+## NuRec filter
 
-`scripts/scenario/filter_nurec.py` (not yet implemented): given a `NuRecDataset` and the attack's
-selection parameters, run `select_stop_approach` over every recorded scene and write the matches as
-an `avsectester.metadata` file of `(scene_id, start, stop)` segments (consumed via the
-`metadata.load` seam), and/or a trimmed `NuRecDataset` config pinning the selected scenes. Phase 1
-is to expose `select_stop_approach` as a standalone callable (no logic change), unit-tested on a
-synthetic `ScenarioMap`. No NuRec data is on this host yet, so the end-to-end filter is validated
-when a release is available.
+`scripts/scenario/filter_nurec.py` runs the attack's selector (`build_metadata` →
+`select_stop_approach`) over every scene of a `NuRecDataset` and writes the matches as an
+`avsectester.metadata` file of `(scenario_id, start, stop)` segments, consumed by a run through the
+`metadata.load` seam:
+
+```bash
+python scripts/scenario/filter_nurec.py configs/runs/nurec_stop_sign_patch_modular_2601.yaml \
+    --attack clean --seed 0 --out selected/nurec_stop_sign.metadata.json
+```
+
+Selection is **read-only** — it needs the recorded ego route + map, not a rollout, so no CARLA
+server. This is the *selection* realization of the scenario: the selector `select_stop_approach` is
+step 1 (it runs only during selection, never in the attack's run path), and `metadata.load` lets the
+run consume its result without re-selecting. Tested on in-memory stop-approach fakes
+(`tests/core/scenario/test_filter_nurec.py`); the end-to-end filter over a real release is validated
+when NuRec data is present (none on this host yet). Perturbing a recording's objects (treating it as
+a mutable scene, like CARLA spawn) is future work; this covers selection only.
 
 ## Notes
 
