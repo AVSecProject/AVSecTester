@@ -1,99 +1,83 @@
 # Scenic-driven attack scenarios
 
-Describe an attack scenario in [Scenic](https://scenic-lang.org/) and realize it two ways:
+Describe an attack scenario once in [Scenic](https://scenic-lang.org/) and realize it two ways:
 **generate** it in CARLA, or **find** it in recorded NuRec. Both produce a `ScenarioView` that the
-attack's selector (`metabuilder`) and the attack consume unchanged. First example: the white-box
-stop-sign patch.
+attack's selector and the attack consume unchanged. First example: the white-box stop-sign patch.
 
 ## Pipeline
 
 ```
-Scenic .scenic  →  scenario geometry (ego pose + approached stop line)
-   ├── CARLA (generate):  sample_scene.py → materialize.py → CarlaDataset recipe
-   └── NuRec (find):      filter_nurec.py runs the attack's selector over recordings → scenes+frames
-                                   ▼
-                             ScenarioView  (CARLA: formed by sim replay; NuRec: read from the recording)
-                                   ▼
-                metabuilder (select_stop_approach) + attack        (unchanged)
+configs/scenario/<name>.scenic      scene geometry (ego pose + approached stop line)
+   ├── CARLA (generate):  sample_scene.py ──► <scene>.json ──► materialize.py ──► CarlaDataset recipe
+   └── NuRec  (find):     filter_nurec.py runs the attack's selector over recordings ──► metadata file
+                                             │
+                                             ▼
+                      the run forms a ScenarioView and metabuilder + attack proceed unchanged
+                      (CARLA: the sim replays the prescribed route; NuRec: reads the recording)
 ```
 
-## Roles, kept separate
+The scenario is split into isolated steps: **geometry** (Scenic), **selection** (the attack's
+`select_stop_approach`, run in CARLA prepare or by `filter_nurec`), and the **attack run**. Selection
+runs only in step 1; `metadata.load` lets a run consume a saved selection without re-selecting.
 
-- **`.scenic` — scene geometry only.** The only attack-specific piece, but it carries **no attack
-  parameters** (Scenic cannot do selection or optimization). For the stop sign it selects an
-  intersection with an OpenDRIVE stop sign (signal type `206`), picks an incoming lane (each ends
-  at a stop line), places the ego on it facing the sign, and emits the ego pose + `stop_line_point`.
-- **The scripts are general.** `sample_scene.py` compiles any `.scenic` → ego pose + geometry JSON.
-  `materialize.py` compiles any scene → a `CarlaDataset` recipe, offline; its reference-route
-  parameters (`--approach-behavior`, `--cruise-mps`, `--hold-steps`, `--target-kind`) are its own.
-- **The attack owns its parameters** (selection window, hold, patch size) and resolves the target
-  geometry from the map; it never reads Scenic.
+## Components
 
-## Two faces of one scenario
+| Component | Env | Function |
+|---|---|---|
+| `configs/scenario/stop_sign_approach.scenic` | avsec-scenic | The attack-specific scenario **geometry** (no attack parameters). Picks an intersection with an OpenDRIVE stop sign (`signal.type == "206"`), an incoming lane, and places the ego on it facing the sign; emits the ego pose + `stop_line_point`. |
+| `scripts/scenario/sample_scene.py` | avsec-scenic | **Step A, general.** Compiles any `.scenic` against a map and writes one JSON scene (params + ego pose) per sample. |
+| `scripts/scenario/materialize.py` | project | **CARLA Step B, general, offline.** Compiles a scene into a `CarlaDataset` recipe: spawns the ego at the scene pose, resolves the target control from the map (`read_opendrive`) by `stop_line_point`, and authors the approach-and-stop reference route (its route params are CLI args, not Scenic's). |
+| `scripts/scenario/filter_nurec.py` | project | **NuRec selector, general, offline.** Runs the attack's selector (`build_metadata` → `select_stop_approach`) over every scene of a `NuRecDataset` and writes the matches as an `avsectester.metadata` file of `(scenario_id, start, stop)` segments. |
+| `metabuilder.select_stop_approach` (attack) | project | The dataset-agnostic **selector**: given a `ScenarioView` (`scenario_map` + ego route), find the stop-sign approach and its labels. Shared by CARLA prepare and `filter_nurec`; the attack owns its selection parameters. |
 
-Scenic **constructs** the scenario (CARLA); `metabuilder.select_stop_approach` **finds** it (NuRec)
-— the same requirement, two realizations. The selector is dataset-agnostic: it reads only the
-`ScenarioView` (`scenario_map` + `frames` + `frame_data`), so it runs identically on both. Scenic is
-generative (one sampled geometry → build a scene) and cannot be laid onto a fixed recording, so
-NuRec selection *is* the selector applied across recordings, not a separate Scenic step.
-
-## Key facts
-
-- **Scenic parses stop signs:** `signal.type == "206"`, and `signal.openDriveID` equals the CARLA
-  landmark id and the `read_opendrive` control id (`946/947/948` on `Town10HD_Opt`). It does not
-  expose a signal's position, so the scene emits `stop_line_point` and the map resolves the control.
-- **The CARLA route is prescribed, not AV-driven.** `generate_frame_data` replays the recipe's
-  `motion.ego` (it does not drive the AV stack), so `materialize` authors the approach-and-stop
-  route — the recorded route the selector sees, the CARLA analogue of NuRec's recorded route.
-- **Building the CARLA dataset needs no live CARLA:** `materialize` uses only `read_opendrive`
-  (offline) + geometry. A server is needed only to run the experiment.
-- **NuRec maps carry stop lines** (`read_clipgt` → the same `ScenarioMap` type), so the selector
-  filters them the same way.
-
-## Environments
-
-Scenic installs in its own conda env (`avsec-scenic`; a `trimesh<5` conflict), and only
-`sample_scene.py` imports it. `materialize.py`, `filter_nurec.py` and the run use the project env.
-
-## Run it (CARLA)
+## Run it — CARLA (generate)
 
 ```bash
-# Step A (Scenic env): sample scenes
+# Step A — sample scenes (Scenic env)
 conda run -n avsec-scenic python scripts/scenario/sample_scene.py \
     configs/scenario/stop_sign_approach.scenic \
     --map data/carla_maps/Town10HD_Opt.xodr --count 3 --seed 0 --out scenes
-# Step B (project env, no CARLA server): scene -> recipe
+# Step B — scene -> CarlaDataset recipe (project env, no CARLA server)
 python scripts/scenario/materialize.py --scene scenes/stop_sign_approach_000.json \
-    --map-name Town10HD_Opt --town-xodr data/carla_maps/Town10HD_Opt.xodr
-# then run configs/runs/<name>.yaml as any experiment (needs the CARLA server)
+    --map-name Town10HD_Opt --town-xodr data/carla_maps/Town10HD_Opt.xodr \
+    --out-dataset configs/dataset/scenic_stop_sign_town10.yaml
+# Run the experiment (needs the CARLA server)
+avsectester run configs/runs/scenic_stop_sign_patch_modular_town10.yaml
 ```
 
-Each sampled scene satisfies the requirement by construction: the ego sits 15–45 m back from a
-stop sign's stop line on an incoming lane, facing it.
-
-## NuRec filter
-
-`scripts/scenario/filter_nurec.py` runs the attack's selector (`build_metadata` →
-`select_stop_approach`) over every scene of a `NuRecDataset` and writes the matches as an
-`avsectester.metadata` file of `(scenario_id, start, stop)` segments, consumed by a run through the
-`metadata.load` seam:
+## Run it — NuRec (find)
 
 ```bash
+# Select the matching scenes + frame windows from the corpus (project env, no CARLA server)
 python scripts/scenario/filter_nurec.py configs/runs/nurec_stop_sign_patch_modular_2601.yaml \
     --attack clean --seed 0 --out selected/nurec_stop_sign.metadata.json
+# Run on the selection: in the NuRec run config set `metadata: {load: selected/nurec_stop_sign.metadata.json}`
+avsectester run configs/runs/nurec_stop_sign_patch_modular_2601.yaml
 ```
 
-Selection is **read-only** — it needs the recorded ego route + map, not a rollout, so no CARLA
-server. This is the *selection* realization of the scenario: the selector `select_stop_approach` is
-step 1 (it runs only during selection, never in the attack's run path), and `metadata.load` lets the
-run consume its result without re-selecting. Tested on in-memory stop-approach fakes
-(`tests/core/scenario/test_filter_nurec.py`); the end-to-end filter over a real release is validated
-when NuRec data is present (none on this host yet). Perturbing a recording's objects (treating it as
-a mutable scene, like CARLA spawn) is future work; this covers selection only.
+## Design notes
+
+- **Scenic carries scene geometry only** — it cannot do selection or optimization, so the attack
+  owns its parameters and resolves the target's geometry from the map; Scenic is imported only by
+  `sample_scene.py`. It parses stop signs as `signal.type == "206"`, whose `openDriveID` equals the
+  CARLA landmark id and the `read_opendrive` control id.
+- **One geometric model, two directions.** CARLA and NuRec expose the same `ScenarioMap`
+  (`read_opendrive` / `read_clipgt`). The CARLA path **constructs** the approach; the NuRec selector
+  **checks** the recorded ego against it — the same geometry.
+- **The CARLA route is prescribed.** `generate_frame_data` replays the recipe's `motion.ego` (it
+  does not drive the AV stack), so `materialize` authors the approach-and-stop route — the recorded
+  route the selector sees, the analogue of NuRec's recorded route.
+- **Selection is read-only** for NuRec (recorded ego route + map), so `filter_nurec` needs no server.
+- **Environments:** Scenic installs in `avsec-scenic` (a `trimesh<5` conflict); everything else uses
+  the project env. Building the CARLA dataset and filtering NuRec need no live CARLA.
 
 ## Notes
 
-- Maps are CARLA-exported OpenDRIVE (`scripts/preparation/export_carla_maps.py`), read by
-  `read_opendrive` in framework-world coordinates (y-mirrored from CARLA native).
+- Maps are CARLA-exported OpenDRIVE (`scripts/preparation/export_carla_maps.py`), read in
+  framework-world coordinates (y-mirrored from CARLA native).
 - A future town with degraded OpenDRIVE signs (no `face_center` pose/extent) would need the sign
   read from the placed CARLA actor; `Town10HD_Opt` exports clean signs.
+- Perturbing a NuRec recording's objects (treating it as a mutable scene, like CARLA spawn) is
+  future work; the NuRec path here is selection only.
+- Tests: `tests/core/scenario/test_filter_nurec.py` exercises the NuRec selector on in-memory fakes
+  (no data or server). End-to-end on a real NuRec release is validated when data is present.

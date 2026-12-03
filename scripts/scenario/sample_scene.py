@@ -12,13 +12,13 @@ the attacks, the framework core and the runtime.
 
 Usage (in the avsec-scenic env):
     python scripts/scenario/sample_scene.py configs/scenario/stop_sign_approach.scenic \
-        --map tests/core/maps/fixtures/straight_stop.xodr \
-        --count 3 --seed 0 --out /tmp/scenes
+        --map data/carla_maps/Town10HD_Opt.xodr --count 3 --seed 0 --out scenes
 """
 from __future__ import annotations
 
 import argparse
 import json
+import random
 from pathlib import Path
 
 import numpy as np
@@ -81,9 +81,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True, help="Output directory for scene JSON")
     args = parser.parse_args()
 
-    import random
     random.seed(args.seed)
-
     scenes = sample(args.scenic_file, args.map, args.count, args.seed)
     args.out.mkdir(parents=True, exist_ok=True)
     stem = args.scenic_file.stem
