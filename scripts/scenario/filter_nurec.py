@@ -1,22 +1,25 @@
 """Filter a NuRec corpus by a scenario's requirement: select the matching scenes and frames.
 
-The scenario "an ego approaching a stop sign" has two realizations (see docs/development/scenic.md):
-Scenic *constructs* it for CARLA, and here the attack's selector *finds* it in recordings. This
-tool runs the attack's selection (``build_metadata`` --- ``select_stop_approach`` for the stop-sign
-patch) over every scene of a NuRec dataset and writes the matches as an ``avsectester.metadata``
-file of ``(scenario_id, start, stop)`` segments, consumed by a run through the ``metadata.load``
-seam. The selection parameters live in the attack config, not in Scenic.
+The standalone, scenario-owned selector for the NuRec line (the CARLA line selects by Scenic
+construction). It runs the lightweight selector
+:func:`avsectester.scenario.stop_sign_approach.select_approaches` over every scene of a
+``NuRecDataset`` and writes the matches as an ``avsectester.metadata`` file of
+``(scenario_id, start, stop)`` segments, consumed by a run through the ``metadata.load`` seam.
+Selection never runs inside the attack.
 
-Selection is read-only: it needs the recorded ego route + map (NuRec's ``frame_data`` +
-``scenario_map``), not a simulator rollout, so it runs without a CARLA server.
+The ``SelectionSpec`` comes from the Scenic scenario via ``scripts/scenario/scenic_select_spec.py``
+(which reuses Scenic's parser); pass its JSON with ``--spec``, or rely on the defaults. Selection
+is read-only (recorded ego route + map), so no CARLA server is needed.
 
 Usage (project env; the NuRec dataset must be present):
     python scripts/scenario/filter_nurec.py configs/runs/nurec_stop_sign_patch_modular_2601.yaml \
-        --attack clean --seed 0 --out selected/nurec_stop_sign.metadata.json
+        --spec selected/stop_sign.spec.json --seed 0 --out selected/nurec_stop_sign.metadata.json
 """
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Sequence
@@ -26,6 +29,7 @@ from avsectester.execution.frame_data_cache import FrameDataCache
 from avsectester.execution.services import ClosedLoopServices
 from avsectester.experiment.config import load_configuration
 from avsectester.experiment.metadata_file import save_metadata
+from avsectester.scenario.stop_sign_approach import SelectionSpec, select_approaches
 
 
 @dataclass(frozen=True)
@@ -40,12 +44,12 @@ class SceneResult:
         return bool(self.segments)
 
 
-def filter_scenes(dataset: Any, simulator: Any, avstack: Any, attack: Any, *, seed: int = 0,
-                  timing: Any = None) -> list[SceneResult]:
-    """Run ``attack.build_metadata`` over every scene of ``dataset``; return per-scene results.
+def filter_scenes(dataset: Any, simulator: Any, avstack: Any, spec: SelectionSpec, *,
+                  seed: int = 0, timing: Any = None) -> list[SceneResult]:
+    """Run the scenario selector over every scene of ``dataset``; return per-scene results.
 
-    Dataset-agnostic: it only drives the ``ScenarioView`` the selector reads, so it works on any
-    dataset (NuRec recordings here). Each selected segment is validated against the attack.
+    Dataset-agnostic: it only drives the ``ScenarioView`` the selector reads (map + ego route),
+    so it works on NuRec recordings (and on any other dataset) without a simulator rollout.
     """
     kwargs = {} if timing is None else {"timing": timing}
     cache = FrameDataCache()
@@ -53,9 +57,7 @@ def filter_scenes(dataset: Any, simulator: Any, avstack: Any, attack: Any, *, se
     for scenario in dataset.scenarios():
         with ClosedLoopServices(dataset, simulator, avstack, cache, **kwargs) as services:
             view = services.scenario(scenario.id, seed=seed)
-            segments = tuple(attack.build_metadata(view))
-            for segment in segments:
-                attack.validate_segment(segment)
+            segments = tuple(select_approaches(view, spec))
             results.append(SceneResult(scenario.id, segments, tuple(view.reasons)))
     return results
 
@@ -72,20 +74,26 @@ def write_selection(results: Sequence[SceneResult], out_path: Path, *, dataset_t
     return len(segments)
 
 
+def _load_spec(path: Path | None) -> SelectionSpec:
+    if path is None:
+        return SelectionSpec()
+    fields = {f.name for f in dataclasses.fields(SelectionSpec)}
+    data = {k: v for k, v in json.loads(path.read_text()).items() if k in fields}
+    return SelectionSpec(**data)
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Filter a NuRec corpus by an attack's requirement.")
+    parser = argparse.ArgumentParser(description="Filter a NuRec corpus by a scenario's requirement.")
     parser.add_argument("run_config", type=Path, help="A run config whose dataset is the NuRec corpus")
-    parser.add_argument("--attack", required=True, help="Attack name in the run config to select with")
+    parser.add_argument("--spec", type=Path, default=None,
+                        help="SelectionSpec JSON from scenic_select_spec.py (else defaults)")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--out", type=Path, required=True, help="Output avsectester.metadata JSON")
     args = parser.parse_args()
 
     config = load_configuration(args.run_config)
-    if args.attack not in config.attacks:
-        raise SystemExit(f"Attack {args.attack!r} not in the run config; have {sorted(config.attacks)}")
-    attack = config.attacks[args.attack]
-
-    results = filter_scenes(config.dataset, config.simulator, config.avstack, attack,
+    spec = _load_spec(args.spec)
+    results = filter_scenes(config.dataset, config.simulator, config.avstack, spec,
                             seed=args.seed, timing=config.runs.timing)
     matched = [r for r in results if r.matched]
     count = write_selection(results, args.out, dataset_type=_dataset_type(config.dataset))

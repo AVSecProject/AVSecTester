@@ -19,7 +19,7 @@ from .assets import (
     DEFAULT_MASK_PATH, INITIAL_PATCHES, read_patch_mask, replica_asset, replica_pose,
     validate_replica_texture,
 )
-from .metabuilder import control_from_user_data, route_progress, select_stop_approach
+from .metabuilder import control_from_user_data, route_progress
 from .offline import DetectorPatchOptimization, RolloutPatchOptimization, run_offline
 from .online import StopSignPatchAttackRuntime
 
@@ -86,9 +86,9 @@ class StopSignPatchAttack(Attack):
         self.mask = read_patch_mask(mask_path)
         self.mask.setflags(write=False)
 
-    def build_metadata(self, scenario: ScenarioView) -> Sequence[AttackSegment]:
-        selected = select_stop_approach(scenario, self.approach_m, self.hold_steps, self.min_approach_m)
-        return () if selected is None else (selected.to_segment(),)
+    # No build_metadata: selection is a standalone, scenario-owned step
+    # (avsectester.scenario.stop_sign_approach). This attack runs on segments supplied via
+    # metadata.load, which the framework requires for attacks without build_metadata.
 
     def validate_segment(self, segment: AttackSegment) -> None:
         """Validate the sign geometry and recorded-route inputs used by both optimizers.
