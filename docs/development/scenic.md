@@ -1,77 +1,89 @@
 # Scenic-driven attack scenarios
 
-Describe an attack scenario in [Scenic](https://scenic-lang.org/) and sample CARLA scenes that
-satisfy the attack's requirement. First example: the white-box stop-sign patch on CARLA.
+Describe an attack scenario in [Scenic](https://scenic-lang.org/) and realize it two ways:
+**generate** it in CARLA, or **find** it in recorded NuRec. Both produce a `ScenarioView` that the
+attack's selector (`metabuilder`) and the attack consume unchanged. First example: the white-box
+stop-sign patch.
 
-## Design
+## Pipeline
 
 ```
-configs/scenario/<name>.scenic     attack-specific: selects the scenario, places the ego,
-        │                          emits scene geometry                    (env: avsec-scenic)
-        │  Step A — scripts/scenario/sample_scene.py      (general: sample any .scenic)
-        ▼
-<scene>.json                       sampled params + ego start pose
-        │  Step B — scripts/scenario/materialize.py       (general: scene -> recipe, offline)
-        ▼
-configs/dataset/<name>.yaml        CarlaDataset recipe (ego approach-and-stop route)
-configs/runs/<name>.yaml           dataset + simulator + avstack + attack  → existing pipeline
+Scenic .scenic  →  scenario geometry (ego pose + approached stop line)
+   ├── CARLA (generate):  sample_scene.py → materialize.py → CarlaDataset recipe
+   └── NuRec (find):      filter_nurec.py runs the attack's selector over recordings → scenes+frames
+                                   ▼
+                             ScenarioView  (CARLA: formed by sim replay; NuRec: read from the recording)
+                                   ▼
+                metabuilder (select_stop_approach) + attack        (unchanged)
 ```
 
-Three roles, kept separate:
+## Roles, kept separate
 
-- **The `.scenic` file is the scenario geometry** and the only attack-specific piece. It places
-  the scene so it genuinely meets the attack's requirement, and emits **only geometry** --- no
-  attack parameters, because Scenic cannot do the attack's job (segment selection, optimization).
-  For the stop sign it picks an intersection carrying a stop sign (OpenDRIVE signal type `206`),
-  picks an incoming lane (each ends at a sign's stop line), places the ego on it facing the sign,
-  and emits the ego pose + `stop_line_point` (the approached stop line).
-- **The scripts are general.** `sample_scene.py` compiles any `.scenic` and writes the ego pose +
-  scene geometry to JSON. `materialize.py` compiles any such scene into a `CarlaDataset` recipe;
-  the reference-route parameters (`--approach-behavior`, `--cruise-mps`, `--hold-steps`) and
-  `--target-kind` are its own, not the scene's.
-- **The attack owns its parameters and stays Scenic-agnostic.** The selection window, hold, patch
-  size etc. live in the attack config; the attack resolves the target's geometry from the map and
-  never reads Scenic. Scenic is an optional dependency used by `sample_scene.py` alone.
+- **`.scenic` — scene geometry only.** The only attack-specific piece, but it carries **no attack
+  parameters** (Scenic cannot do selection or optimization). For the stop sign it selects an
+  intersection with an OpenDRIVE stop sign (signal type `206`), picks an incoming lane (each ends
+  at a stop line), places the ego on it facing the sign, and emits the ego pose + `stop_line_point`.
+- **The scripts are general.** `sample_scene.py` compiles any `.scenic` → ego pose + geometry JSON.
+  `materialize.py` compiles any scene → a `CarlaDataset` recipe, offline; its reference-route
+  parameters (`--approach-behavior`, `--cruise-mps`, `--hold-steps`, `--target-kind`) are its own.
+- **The attack owns its parameters** (selection window, hold, patch size) and resolves the target
+  geometry from the map; it never reads Scenic.
+
+## Two faces of one scenario
+
+Scenic **constructs** the scenario (CARLA); `metabuilder.select_stop_approach` **finds** it (NuRec)
+— the same requirement, two realizations. The selector is dataset-agnostic: it reads only the
+`ScenarioView` (`scenario_map` + `frames` + `frame_data`), so it runs identically on both. Scenic is
+generative (one sampled geometry → build a scene) and cannot be laid onto a fixed recording, so
+NuRec selection *is* the selector applied across recordings, not a separate Scenic step.
 
 ## Key facts
 
-- **Scenic parses stop signs.** Its driving domain reads OpenDRIVE signals; a stop sign is
-  `signal.type == "206"`, and `signal.openDriveID` equals the CARLA landmark id and the
-  `read_opendrive` control id (`946/947/948` on `Town10HD_Opt`). It does **not** expose a
-  signal's position, so the scene emits `stop_line_point` (the approached incoming lane's end) and
-  `materialize` resolves the exact control from the map by that point.
-- **The ego route is prescribed, not driven.** On a CARLA scenario `generate_frame_data` replays
-  the recipe's `motion.ego`; it does not drive the AV stack. So `materialize` authors the ego's
-  approach-and-stop trajectory (from the ego pose to the stop line) as the recipe's route — the
-  recorded route the attack selects on, the CARLA analogue of NuRec's recorded route.
-- **No live CARLA is needed to build the dataset.** `materialize.py` uses only `read_opendrive`
-  (an offline OpenDRIVE parse) and geometry. CARLA is needed only to run the resulting experiment.
+- **Scenic parses stop signs:** `signal.type == "206"`, and `signal.openDriveID` equals the CARLA
+  landmark id and the `read_opendrive` control id (`946/947/948` on `Town10HD_Opt`). It does not
+  expose a signal's position, so the scene emits `stop_line_point` and the map resolves the control.
+- **The CARLA route is prescribed, not AV-driven.** `generate_frame_data` replays the recipe's
+  `motion.ego` (it does not drive the AV stack), so `materialize` authors the approach-and-stop
+  route — the recorded route the selector sees, the CARLA analogue of NuRec's recorded route.
+- **Building the CARLA dataset needs no live CARLA:** `materialize` uses only `read_opendrive`
+  (offline) + geometry. A server is needed only to run the experiment.
+- **NuRec maps carry stop lines** (`read_clipgt` → the same `ScenarioMap` type), so the selector
+  filters them the same way.
 
 ## Environments
 
-Scenic installs in its own conda env (`avsec-scenic`) because of a `trimesh<5` conflict; only
-`sample_scene.py` imports it. `materialize.py` and the run use the project env (`avsec311`).
+Scenic installs in its own conda env (`avsec-scenic`; a `trimesh<5` conflict), and only
+`sample_scene.py` imports it. `materialize.py`, `filter_nurec.py` and the run use the project env.
 
-## Run it
+## Run it (CARLA)
 
 ```bash
-# Step A — in the Scenic env
+# Step A (Scenic env): sample scenes
 conda run -n avsec-scenic python scripts/scenario/sample_scene.py \
     configs/scenario/stop_sign_approach.scenic \
     --map data/carla_maps/Town10HD_Opt.xodr --count 3 --seed 0 --out scenes
-# Step B — in the project env (no CARLA server needed)
+# Step B (project env, no CARLA server): scene -> recipe
 python scripts/scenario/materialize.py --scene scenes/stop_sign_approach_000.json \
     --map-name Town10HD_Opt --town-xodr data/carla_maps/Town10HD_Opt.xodr
-# then run configs/runs/<name>.yaml as any other experiment (needs the CARLA server)
+# then run configs/runs/<name>.yaml as any experiment (needs the CARLA server)
 ```
 
-Each sampled scene satisfies the requirement by construction: the ego sits a sampled distance
-(15–45 m) back from a stop sign's stop line on an incoming lane, facing it (verified across samples).
+Each sampled scene satisfies the requirement by construction: the ego sits 15–45 m back from a
+stop sign's stop line on an incoming lane, facing it.
+
+## NuRec filter (planned)
+
+`scripts/scenario/filter_nurec.py` (not yet implemented): given a `NuRecDataset` and the attack's
+selection parameters, run `select_stop_approach` over every recorded scene and write the matches as
+an `avsectester.metadata` file of `(scene_id, start, stop)` segments (consumed via the
+`metadata.load` seam), and/or a trimmed `NuRecDataset` config pinning the selected scenes. Phase 1
+is to expose `select_stop_approach` as a standalone callable (no logic change), unit-tested on a
+synthetic `ScenarioMap`. No NuRec data is on this host yet, so the end-to-end filter is validated
+when a release is available.
 
 ## Notes
 
 - Maps are CARLA-exported OpenDRIVE (`scripts/preparation/export_carla_maps.py`), read by
   `read_opendrive` in framework-world coordinates (y-mirrored from CARLA native).
-- A future town whose OpenDRIVE exports degraded signs (no `face_center` pose/extent) would need
-  the sign read from the placed CARLA actor instead; `Town10HD_Opt` exports clean signs.
-- The NuRec generative-vs-query path (Scenic as a filter over recordings) is not covered here.
+- A future town with degraded OpenDRIVE signs (no `face_center` pose/extent) would need the sign
+  read from the placed CARLA actor; `Town10HD_Opt` exports clean signs.
