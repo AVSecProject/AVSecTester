@@ -4,7 +4,7 @@
 device: cuda:0
 dataset: ../dataset/scenic_stop_sign_town10.yaml
 simulator: ../simulator/carla.yaml
-avstack: ../avstack/rule_based_yolox.yaml
+avstack: ../avstack/rule_based_yolox_carla.yaml
 attacks:
   clean: ../attack/stop_sign_modular_clean.yaml
 # RuleBasedAVStack plans a rig-frame trajectory; CARLA takes actuator commands. This
