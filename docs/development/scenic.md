@@ -1,44 +1,25 @@
-# Scenic-driven attack scenarios — design plan
-
-Status: **in progress** — the design below; code is being aligned to it. Done: metabuilder is
-annotate-only; `nurec_filter_scenes.py` (Stage-1 NuRec selection), `avsectester.experiment.selection`
-(the selection file), `data_loader.py`, and the `metadata.select` run-config option (the run
-annotates only the selected scenarios) exist and are tested on fakes. Pending: `carla_sample_scenes.py`
-(CARLA Stage 1: record config + route) and precise frame-window restriction for NuRec clips.
-
-## Background
+# Scenic-driven attack scenarios
 
 AVSecTester tests and evaluates security designs on driving systems. A concrete use is an attack
-**leaderboard**: we publish a *game* — a fixed set of scenarios plus attack-evaluation metrics —
-and users implement one attack and evaluate it against the game. For that, scenarios must be
-**reproducible** and defined independently of any particular attack.
+**leaderboard**: we publish a *game* — a fixed set of scenarios plus attack-evaluation metrics — and
+users implement one attack and evaluate it against the game. For that, scenarios must be
+**reproducible** and defined independently of any particular attack. A
+[Scenic](https://scenic-lang.org/) scenario is that definition: one attack-agnostic description of
+scene geometry, used to build or select the scenarios an attack is then run on.
 
 ## Architecture
 
-The pipeline has two stages. A [Scenic](https://scenic-lang.org/) scenario is the single,
-attack-agnostic definition; it drives Stage 1 only.
-
-**Stage 1 — scenario selection → a reproducible dataset.** A DSL-described scenario (a `.scenic`
-file) yields reproducible simulation scenarios, captured as minimal **metadata**. That metadata is a
-new dataset for evaluating a group of attacks. It is produced differently per source:
-
-- **CARLA (generate):** Scenic produces CARLA setups and runs them; we record the generated
-  scenario configuration and the normal-run route as the reproducible dataset.
-- **NuRec (filter):** the `.scenic` acts as a filter over collected NuRec recordings; we record the
-  indices of the scenes and frames that satisfy it as the reproducible dataset.
-
-**Stage 2 — attack (existing pipeline, unchanged).** Metadata annotation, then the offline and
-online stages. A loader turns the Stage-1 dataset into `ScenarioView` objects; the attack's
-`metabuilder` goes over them and labels attack-specific annotations onto scene elements, for the
-offline and online stages to consume.
+The pipeline has two stages. The `.scenic` scenario drives Stage 1 only; Stage 2 is the existing
+attack pipeline, unchanged.
 
 ```
 configs/scenario/<name>.scenic              attack-agnostic scene geometry
-   │  Stage 1 — selection (reuses Scenic's parser / API)
-   ├─ CARLA:  carla_sample_scenes.py ── run cases ──► metadata: {sim config + ego route}
-   └─ NuRec:  nurec_filter_scenes.py ── filter ──────► metadata: {scene id + [start, end] frames}
-   │
-   │  data_loader.py  (reuses dataset ─► ScenarioView; selects by the metadata)
+   │  Stage 1 — scenario selection (reuses Scenic's parser / API)
+   ├─ CARLA (generate):  sample_scene.py → materialize.py ──► a CarlaDataset recipe
+   │                                       {sim configuration + normal-run ego route}
+   └─ NuRec (filter):    nurec_filter_scenes.py ───────────► a selection file
+   │                                       {scene id + [start, stop] frames}
+   │  Loading: ClosedLoopServices.scenario → ScenarioView, restricted to the selection
    ▼
    ScenarioView objects   (ego route + ScenarioMap; one interface for CARLA and NuRec)
    │  Stage 2 — attack (unchanged)
@@ -46,82 +27,99 @@ configs/scenario/<name>.scenic              attack-agnostic scene geometry
    metabuilder (annotate only) ──► offline ──► online
 ```
 
+**Stage 1 — scenario selection.** The `.scenic` yields reproducible scenarios, captured as minimal
+metadata (never sensor data). CARLA *generates*: Scenic samples scene configurations, which are
+compiled into a CARLA dataset recipe carrying the scene configuration and a normal-run ego route.
+NuRec *filters*: the scenario acts as a selector over collected recordings, recording the scene
+index and frame window of each sequence that satisfies it.
+
+**Stage 2 — attack.** A scenario is loaded into `ScenarioView` objects; the attack's `metabuilder`
+annotates attack-specific labels onto scene elements; the offline and online stages consume them.
+
 ## Components
 
-- **`configs/scenario/<name>.scenic`** — scene geometry: the objects, their relative poses, road
-  devices, distance thresholds. A lightweight definition, **not tangled with attack design**.
-- **`scripts/scenario/carla_sample_scenes.py`** — takes a `.scenic`, produces a set of CARLA cases,
-  runs each once in CARLA so a normal driving route is recorded, and saves the result as a metadata
-  file.
-- **`scripts/scenario/nurec_filter_scenes.py`** — takes a `.scenic`, parses collected NuRec data,
-  and selects the sequences whose initial state satisfies the description; each match is a scene
-  index plus start/end frame ids. Saves the result as a metadata file.
-- **`scripts/scenario/data_loader.py`** — loads a Stage-1 metadata file plus the relevant CARLA or
-  NuRec data and produces the `ScenarioView` objects the attack runs on. Selection-aware: it yields
-  views only for the scenarios/frames the metadata names.
-- **`metabuilder.py`** (in the attack) — takes `ScenarioView`s and labels attack-specific
-  annotations on scene elements. It does **no selection** — only annotation. Downstream offline and
-  online stages are unchanged.
+- **`configs/scenario/<name>.scenic`** — scene geometry only: objects, relative poses, road devices,
+  distance thresholds. Attack-agnostic. The bundled `stop_sign_approach.scenic` describes an ego
+  approaching a stop-sign-controlled intersection.
+- **`scripts/scenario/sample_scene.py`** (CARLA, Scenic env) — compiles a `.scenic` against a CARLA
+  OpenDRIVE map and samples scene configurations (params + ego start) to JSON.
+- **`scripts/scenario/materialize.py`** (CARLA, project env) — compiles a sampled scene into a
+  `CarlaDataset` recipe: the simulation configuration plus the normal-run approach route the recipe
+  replays. The recipe is the reproducible CARLA scenario.
+- **`scripts/scenario/nurec_filter_scenes.py`** (NuRec, project env) — scans a NuRec corpus and keeps
+  the sequences whose ego route satisfies the scenario (a lightweight geometric match, no attack
+  labels, no success gates), writing the matches as a selection file.
+- **`avsectester/experiment/selection.py`** — the `avsectester.selection` file: one scene index plus
+  frame window per entry. Read/written by the Stage-1 scripts, the loader, and the engine.
+- **`scripts/scenario/data_loader.py`** — `load_selected` yields the selected `ScenarioView`s (plus
+  frame window) for a selection file, reusing `ClosedLoopServices.scenario`.
+- **`metabuilder.py`** (in the attack) — takes a selected `ScenarioView` and labels attack-specific
+  annotations on scene elements. It does **no selection** — only annotation — and is lightweight and
+  permissive (no stop/facing/history gates): whether an attack succeeds on a scene is an evaluation
+  question, not a selection one.
 
-## Reproducible-dataset metadata (minimal — never full sensor data)
+## Reproducible-scenario metadata (minimal — never full sensor data)
 
-One JSON schema for both sources; each entry locates one scenario sequence:
+- **CARLA**: the `CarlaDataset` recipe — simulation configuration (map, ego spawn, actors, sensors)
+  plus the normal-run ego route (per-decision poses + velocities). The route is kept because
+  `ScenarioView` needs it, NuRec provides it, and some attacks use it, so the two sources stay
+  compatible. Rendering re-runs CARLA on demand from the configuration.
+- **NuRec**: the `avsectester.selection` file — the clipgt scene id and `[start, stop]` frame ids of
+  each selected sequence. No labels; no sensor data.
 
-- **CARLA**: the **simulation configuration** (the `CarlaRecipe`: map, ego spawn, actors, sensors)
-  plus the **ego route** from one normal run (per-decision poses + velocities). Rendering is
-  re-done on demand from the configuration; the route is stored because `ScenarioView` needs it,
-  NuRec provides it, and some attacks use it (so the two sources stay compatible).
-- **NuRec**: the **scene index** (clipgt scene id) plus the **start/end frame ids** of the sequence.
-
-Implemented on the existing versioned `avsectester.metadata` file, extended to carry the CARLA
-configuration + route.
-
-## Loading — reuse, do not replace
+## Loading and selection — reuse, do not replace
 
 The framework already turns a dataset into `ScenarioView`s via `ClosedLoopServices.scenario(id,
-seed)`. Selection only restricts *which* scenarios it is called on. Two entry points share the one
-`avsectester.selection` file:
+seed)`. Selection only restricts *which* scenarios it is called on, through one of two entry points
+that share the `avsectester.selection` file:
 
 - **In a run config:** `metadata.select: <file>` makes the engine run the attack's `build_metadata`
-  (annotation) over exactly the scenarios the file names, instead of every `dataset.scenarios()`.
-  It is distinct from `metadata.load` (which supplies finished segments and skips `build_metadata`)
-  and composes with `metadata.save`.
-- **Standalone:** `data_loader.load_selected` yields the selected `ScenarioView`s (+ frame window)
-  for ad-hoc use.
+  (annotation) over exactly the scenarios the file names — not every `dataset.scenarios()`. It is
+  distinct from `metadata.load` (which supplies finished segments and skips `build_metadata`) and
+  composes with `metadata.save`.
+- **Standalone:** `data_loader.load_selected` yields the selected `ScenarioView`s for ad-hoc use.
 
-No new scene abstraction is introduced. For CARLA the dataset is seeded with the stored
-configuration + route, so `frame_data` uses the recorded route rather than re-simulating; rendering
-still re-runs the simulator on demand. (Frame-window restriction within a NuRec clip is carried in
-the selection file but not yet enforced on the view — `build_metadata` currently re-finds the
-window on the full scene.)
+No new scene abstraction is introduced. For CARLA, the dataset is the materialized recipe, so every
+one of its scenarios is already the selected set. Within-clip frame-window restriction for NuRec is
+carried in the selection file but not yet enforced on the view; `build_metadata` re-finds the
+window on the full scene.
 
 ## Environments
 
-Scenic is isolated in its own conda env (`avsec-scenic`; a `trimesh<5` conflict). The Stage-1
-scripts run there (they parse and run Scenic) and write the metadata JSON; `data_loader` and the
-attack pipeline run in the project env and read it. The JSON is the cross-environment boundary.
+Scenic is isolated in its own conda env (`avsec-scenic`; a `trimesh<5` conflict). Only the scripts
+that parse or run Scenic (`sample_scene.py`) run there; `materialize.py`, `nurec_filter_scenes.py`,
+`data_loader.py`, and the attack pipeline run in the project env. The JSON files (scene config,
+selection) are the cross-environment boundary.
 
-## Implementation / migration
+## Runnable example — the white-box stop-sign patch
 
-From the current branch state:
+**CARLA (generate):**
 
-1. Restore `metabuilder.build_metadata` as a lightweight **annotator** (label an already-selected
-   `ScenarioView`; no selection, no rejection gates), and remove the misplaced
-   `avsectester/scenario/stop_sign_approach.py` and `avsectester/scenario/spec.py`. **(done)**
-2. Refocus `filter_nurec.py` into `nurec_filter_scenes.py` — emit scene/frame-index metadata only.
-   **(done)**
-3. Replace `sample_scene.py` + `materialize.py` with `carla_sample_scenes.py` — record
-   `{configuration + route}`.
-4. Add `data_loader.py` and the select-by-metadata option on the loading path. **(done — the
-   `avsectester.selection` file, `data_loader.load_selected`, and the `metadata.select` config
-   option, with the engine restricting the selection pass to the named scenarios.)**
-5. Point the stop-sign run configs at a Stage-1 metadata file through `metadata.select`.
+```bash
+# Scenic env: sample scene configurations from the scenario
+conda run -n avsec-scenic python scripts/scenario/sample_scene.py \
+    configs/scenario/stop_sign_approach.scenic \
+    --map data/carla_maps/Town10HD_Opt.xodr --count 4 --out results/_scenes
 
-## Open items
+# project env: compile a sampled scene into a CARLA dataset recipe
+python scripts/scenario/materialize.py \
+    --scene results/_scenes/stop_sign_approach_000.json \
+    --out-dataset configs/dataset/scenic_stop_sign_town10.yaml
 
-- The CARLA normal-run route is produced by one clean pass (Scenic's CARLA behaviors or the
-  AVSecTester AV); only poses + velocities are kept.
-- Whether `carla_sample_scenes.py` needs the `carla` client inside `avsec-scenic`, or runs the
-  normal pass through the existing AVSecTester CARLA runtime and uses Scenic only for scene
-  generation.
-- First scenario: the white-box stop-sign patch; the `.scenic` selects a stop-sign approach.
+# run the attack against that dataset (its scenarios are the selected set)
+avsectester prepare configs/runs/scenic_stop_sign_patch_modular_town10.yaml
+```
+
+**NuRec (filter):**
+
+```bash
+# project env: filter a NuRec corpus into a selection of scenes + frame windows
+python scripts/scenario/nurec_filter_scenes.py \
+    configs/runs/nurec_stop_sign_patch_modular_2601.yaml \
+    --out results/_scenes/nurec_stop_sign.selection.json
+
+# point the run config at the selection; the attack annotates only those scenes
+#   metadata:
+#     select: results/_scenes/nurec_stop_sign.selection.json
+avsectester prepare configs/runs/nurec_stop_sign_patch_modular_2601.yaml
+```
