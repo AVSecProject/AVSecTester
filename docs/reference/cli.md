@@ -64,15 +64,17 @@ docker compose run --rm nurec-experiment run CONFIG.yaml --trafficsim-models mod
 
 `run` checks the configured NuRec renderer and traffic endpoints after configuration, output and
 preparation checks. A running service must contain every configured dataset scene. A compatible
-service is reused and left running. A scene mismatch is an error. When `run` starts services, it
-uses their default images and an NRE cache size of two. Use the service commands to select an image
-explicitly.
+service is reused and left running, even when another user started it. On a shared host, give your
+renderer endpoint a port that no other user's service uses. A scene mismatch is an error. When `run`
+starts services, it uses their default images and an NRE cache size of two. Use the service commands
+to select an image explicitly.
 
 Missing services can start only on local endpoints: `127.0.0.1`, `localhost`, `0.0.0.0` or `::1`.
 Starting traffic requires `--trafficsim-models`. GPU selection uses the explicit service option
 or `AVSECTESTER_HOST_GPU`, which the NuRec Compose service sets from `NUREC_GPU`. The value must
 be one nonnegative host GPU index. This selects the physical device independently of the model's
-YAML `device` option.
+YAML `device` option. An automatically started NRE and the driving model both use `NUREC_GPU`
+unless `--nre-gpu` selects another GPU, so choose GPUs whose free memory covers what they run.
 
 Python callers start required services themselves, for example with
 [`local_services`](python-api.md#avsectesterclosed_loopsimulatorsnurecserver).

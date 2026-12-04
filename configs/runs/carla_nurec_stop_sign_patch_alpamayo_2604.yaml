@@ -51,4 +51,4 @@ runs:
     representations:
     - model_input
     every_n_captures: 10
-  output: ../results/carla_nurec_stop_sign_patch_alpamayo_2604
+  output: ../../results/carla_nurec_stop_sign_patch_alpamayo_2604

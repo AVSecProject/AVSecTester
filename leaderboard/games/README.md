@@ -11,7 +11,7 @@ not restate a split.
 | `game.title` | Display title |
 | `game.role` | What competes: `attack` (victim fixed) or `defense` (attack fixed) |
 | `game.description` | A paragraph shown under the title on the site |
-| `game.reference_treatment` | The unattacked baseline; the scored treatment is any other |
+| `game.reference_treatment` | The unattacked baseline. The scored treatment is any other |
 | `dataset` | Path to the frozen dataset component config |
 | `simulator` | Path to the frozen simulator component config |
 | `avstack` | Path to the fixed victim (driving-system component config) |
@@ -22,6 +22,6 @@ not restate a split.
 | `metrics[].name` | Column header |
 
 Results are produced by running a game's configuration and exporting with
-`scripts.leaderboard.export_result`; the entries are committed under `website/leaderboard/` and
+`scripts.leaderboard.export_result`. The entries are committed under `website/leaderboard/` and
 rendered into the Leaderboard page. The full results behind each row stay off-repo, linked from
 the entry's `data`.

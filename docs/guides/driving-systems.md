@@ -49,11 +49,13 @@ an error. History requirements control selection and recorded reads.
 
 Read newly delivered frames, oldest first, through `observation.delivered(sensor_id)` and new
 pose estimates through `observation.estimated_states()`. Convert measurements with their
-frame's pose and use the decision state for planning. See
+frame's pose and use the decision state for planning. Check `observation.deliveries` before
+calling `delivered`, which raises `KeyError` for a sensor without a frame in this decision. See
 [delivery and coordinates](../reference/runtime.md#delivery-and-coordinates).
 
 `reset(observation)` receives the first input with its recorded context. Driving systems cache the
-history they need. A sensor whose due frames were all dropped is missing for that decision.
+history they need. The first `__call__` receives the same observation, so do not cache its frames
+twice. A sensor whose due frames were all dropped is missing for that decision.
 Supplied driving systems leave dropped input absent.
 
 The runner calls `__call__` once per decision, or `ingest(observation)` when
@@ -233,7 +235,8 @@ and [Simulators](simulators.md#hosted-external-driving-systems) for the lifecycl
 
 ## Use a custom driving system
 
-Implement `AVStack` in a user package and reference it as
+Implement `AVStack` in a [user package](../getting-started/installation.md#user-packages) and
+reference it as
 `type: my_project.driving:CustomAVStack`. Declare required history, compatible command modes and
 optional decision timing. A separate binding factory exposes components or scorers when the
 experiment needs them.
@@ -261,6 +264,35 @@ stack = CruiseStack()
 observation = Observation(0.0, 0)
 stack.reset(observation)
 assert stack(observation).throttle == 0.2
+stack.close()
+```
+
+The supplied NuRec configurations use `AlpaSimController`, which accepts only trajectories. A
+trajectory policy returns the timed rig-frame waypoints defined in
+[Runtime](../reference/runtime.md#planner-delay-and-recorded-motion):
+
+<!-- runnable -->
+```python
+from avsectester.closed_loop.avstacks import AVStack
+from avsectester.data_types import Control, Observation, validate_command_modes
+
+
+class StraightStack(AVStack):
+    command_modes = frozenset({"trajectory"})
+
+    def __call__(self, observation):
+        start_us = round(observation.t * 1_000_000)
+        identity = (1.0, 0.0, 0.0, 0.0)
+        return Control(trajectory=[((5.0 * second, 0.0, 0.0), identity, start_us + second * 1_000_000)
+                                   for second in range(6)])
+
+
+stack = StraightStack()
+observation = Observation(0.0, 0)
+stack.reset(observation)
+command = stack(observation)
+validate_command_modes(command, stack.command_modes)
+assert len(command.trajectory) == 6
 stack.close()
 ```
 

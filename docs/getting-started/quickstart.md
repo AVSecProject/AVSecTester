@@ -11,7 +11,8 @@
 Complete [Installation](installation.md), including the matching AdditionalMaps content pack,
 and select available CARLA server and experiment GPUs in the Compose settings.
 The supplied phantom configuration contains `Town03_Opt` and `Town10HD_Opt` recipes.
-Copy the configuration first:
+Copy the configuration first. Keep copies in `configs/runs/`, because relative paths resolve from
+the file's directory:
 
 ```bash
 cp configs/runs/carla_phantom.yaml configs/runs/my_carla.yaml
@@ -23,7 +24,7 @@ Your machine's endpoint and GPU live in the referenced component files, which ar
 every run config that uses them: set `options.client.connect_ip` and `options.client.connect_port`
 in `configs/simulator/carla.yaml`, and `options.pipeline_cfg.perception.gpu` in
 `configs/avstack/modular_pointpillars.yaml`. In your copy `configs/runs/my_carla.yaml`, set
-`runs.output` to `../results/my_carla`.
+`runs.output` to `../../results/my_carla`.
 
 ```bash
 docker compose up -d carla-server carla-experiment
@@ -42,17 +43,17 @@ Place NuRec 26.01 scenes under `data/nurec/26.01_release` and prepare the YOLOX 
 [Installation](installation.md#yolox-detector-weights).
 The supplied `split.train_segments: 5` requires at least six selected approaches.
 See [Data split](../reference/configuration.md#data-split).
-Copy the configuration within `configs/`:
+Copy the configuration within `configs/runs/`:
 
 ```bash
 cp configs/runs/nurec_stop_sign_patch_modular_2601.yaml configs/runs/my_stop_sign.yaml
 ```
 
-In your copy `configs/runs/my_stop_sign.yaml`, set `runs.output` to `../results/my_stop_sign`;
-the top-level `device` there selects the detector device inside the experiment container. Set
-`NUREC_GPU` in `.env`. The NRE endpoint lives in the referenced component file: set
-`options.renderer.options.endpoint` in `configs/simulator/nurec_front_2601.yaml` (shared by every
-run config that uses it).
+In your copy `configs/runs/my_stop_sign.yaml`, set `runs.output` to
+`../../results/my_stop_sign`. The top-level `device` there selects the detector device inside the
+experiment container. Set `NUREC_GPU` in `.env`. The NRE endpoint lives in the referenced
+component file `configs/simulator/nurec_front_2601.yaml`, which every run config that uses it
+shares. Set `options.renderer.options.endpoint` there.
 
 ```bash
 docker compose run --rm nurec-experiment run configs/runs/my_stop_sign.yaml
@@ -72,7 +73,7 @@ the mounted checkout on the host. Structured JSON/CSV and per-run evidence are d
 ## Reuse preparation
 
 Copy a configuration, then edit `configs/runs/carla_phantom_reuse.yaml` to set `runs.output`
-to `../results/carla_phantom_reused`:
+to `../../results/carla_phantom_reused`:
 
 ```bash
 cp configs/runs/my_carla.yaml configs/runs/carla_phantom_reuse.yaml

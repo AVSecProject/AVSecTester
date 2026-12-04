@@ -138,8 +138,13 @@ then return the oldest remaining reference. A sole reference is returned immedia
 before it has aged by the delay. Delay does not introduce a recorded-motion startup period.
 `executed_command_issue_time_us` identifies the selected reference's generation time.
 
-Trajectory coordinates retain their generation-time rig frame and timestamps. The controller
-resolves them against its ego trajectory. Actuator commands have no spatial frame.
+`Control.trajectory` is a sequence of waypoints `((x, y, z), (w, qx, qy, qz), t_us)`. Positions
+in meters and orientation quaternions use the ego rig frame at the first waypoint's time, with
+x forward, y left and z up. `t_us` is an integer timestamp in microseconds on the run clock, which
+is `Observation.t` times one million. Timestamps strictly increase. Start a trajectory at the
+observation time, as the supplied driving systems do with the identity pose. The controller
+resolves the frame against its ego trajectory, so a delayed command keeps its generation-time
+frame. Actuator commands have no spatial frame.
 
 With an explicitly empty `command_modes` on the simulator and driving system, the driving system
 returns `None`. This bypasses the delay buffer and records both produced and executed commands as

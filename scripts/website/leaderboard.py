@@ -10,6 +10,7 @@ page with that Markdown; the table is made click-to-sort by ``javascripts/tables
 """
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 from typing import Any
 
@@ -98,5 +99,11 @@ def on_page_markdown(markdown: str, *, page, config, files) -> str:  # noqa: ARG
     return markdown.replace(MARKER, build_markdown(repo_root))
 
 
-if __name__ == "__main__":
+def main() -> None:
+    argparse.ArgumentParser(
+        description="Print the Leaderboard page Markdown as the project site renders it.").parse_args()
     print(build_markdown(Path(__file__).resolve().parents[2]))
+
+
+if __name__ == "__main__":
+    main()

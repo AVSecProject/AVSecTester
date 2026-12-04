@@ -25,7 +25,9 @@ Constructor signatures, constraints and errors are in the
 
 ## Write your first attack
 
-Put user implementations in your own importable package. Reference them by a full type path:
+Put user implementations in your own package, placed as described in
+[User packages](../getting-started/installation.md#user-packages). Reference them by a full type
+path:
 
 ```yaml
 attacks:
@@ -379,6 +381,11 @@ assert log.status == "completed"
 World insertion, visibility, depth, occlusion and non-camera limitations are defined by the
 [Simulator guide](simulators.md). Pass a harmonizer through the placed object or insertion
 action. [Optimization tools](optimization.md) explains the differentiable composition path.
+
+An inserted object changes the scene even without an adversarial pattern. Compare an attack that
+inserts an object with a treatment that inserts the same object with its unmodified texture, as
+the stop-sign example's `clean` treatment does. An unattacked treatment measures the object's own
+effect.
 
 ## Persist artifacts
 

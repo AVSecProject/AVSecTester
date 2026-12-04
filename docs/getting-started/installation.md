@@ -55,6 +55,15 @@ The checkout is bind-mounted at its host absolute path. Experiments run as the c
 Files written below the checkout are available on the host. Rebuild images after changing
 dependencies. Checkout code is read through `PYTHONPATH`.
 
+### User packages
+
+Put your own Python package in a directory directly below the checkout root, such as
+`my_project/`. The experiment services import it through `PYTHONPATH`, so type paths such as
+`my_project.attacks:MyAttack` resolve. The package stays outside the tracked framework files. For
+a package outside the checkout, mount its parent directory in `docker-compose.override.yml`, as
+for external data below, and set the service's `PYTHONPATH` to `${AVSECTESTER_ROOT}` followed by
+that directory, separated by a colon.
+
 ### External data and models
 
 For files outside the checkout, create an ignored `docker-compose.override.yml` that mounts the
@@ -269,12 +278,14 @@ explicit docker compose run enables it. The image provides the Python 3.12 AlpaS
 imports this checkout without installing the `avsectester` package, which requires Python 3.11.
 
 For [CARLA + NuRec](../guides/simulators.md#carla-with-nurec), use the NuRec image and start the
-CARLA 1.0 server with `docker compose up -d carla-server`. Set `client.connect_ip` to the CARLA
-host and `client.connect_port` to the `CARLA_RPC_PORT` value in `.env`. The NuRec image includes the
-matching Python 3.12 CARLA client. Once the data and checkpoint are available, run the example.
+CARLA 1.0 server with `docker compose up -d carla-server`. In the referenced simulator component
+`configs/simulator/carla_nurec_surround_2604.yaml`, set `options.client.connect_ip` to the CARLA
+host and `options.client.connect_port` to the `CARLA_RPC_PORT` value in `.env`. The NuRec image
+includes the matching Python 3.12 CARLA client. Once the data and checkpoint are available, run
+the example.
 
 ```bash
-docker compose run --rm nurec-experiment run configs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml
+docker compose run --rm nurec-experiment run configs/runs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml
 ```
 
 Obtain access to the

@@ -118,7 +118,8 @@ class ObjectAsset:
         The image's aspect ratio determines the face height. Posts stand 3 cm behind
         the face and reach its center. Several posts are spaced across +/-35% of its
         width. Surfaces list the posts first and the panel last. ``nominal_texture`` is
-        the panel's unmodified appearance. See PlaneSurface.
+        the panel's unmodified appearance. The panel has no rear face, so it shows its front
+        colors from behind. See PlaneSurface.
         """
         face = load_rgba_image(texture)
         nominal = None if nominal_texture is None else load_rgba_image(nominal_texture)

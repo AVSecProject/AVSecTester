@@ -427,7 +427,7 @@ Data types exchanged between framework components.
 |---|---|
 | `PointCloud(points: np.ndarray, intensity: np.ndarray \| None = None)` | One LiDAR scan in the sensor frame at the end of the scan. |
 | `RosMessage(type: str, fields: dict[str, Any])` | One ROS message as its interface type and ordinary field values. |
-| `ActorState(pose: Any, velocity: tuple[float, float, float] \| None = None, category: str \| None = None, extent: tuple[float, float, float] \| None = None, box_center: tuple[float, float, float] = (0.0, 0.0, 0.0), box_rotation: tuple[float, float, float] = (0.0, 0.0, 0.0))` | An actor's world-from-origin pose, world velocity and optional bounding-box geometry. |
+| `ActorState(pose: Any, velocity: tuple[float, float, float] \| None = None, category: str \| None = None, extent: tuple[float, float, float] \| None = None, box_center: tuple[float, float, float] = (0.0, 0.0, 0.0), box_rotation: tuple[float, float, float] = (0.0, 0.0, 0.0))` | An actor's world-from-origin pose, world velocity in m/s and optional box geometry. |
 | `ActorState.box_transform() -> np.ndarray` | World-from-box-center transform, including local roll/pitch/yaw degree rotation. |
 | `Unavailable(reason: str)` | A dataset cannot supply the requested evidence, with an explicit reason. |
 | `TargetSpec(box: tuple[float, float, float, float], label: str \| None = None)` | The object to attack, with an image-space xyxy `box` and an optional class label. |
@@ -456,10 +456,12 @@ has three finite values and `extent` is `None` or three finite nonnegative value
 dimension is known. `None` means unknown. `Detection` raises `ValueError` for non-finite position,
 extent, yaw or score and for a negative extent, and `TypeError` for a non-string category.
 
-`Observation.set_calibration` and `write_camera_rgb` raise `KeyError` for a sensor ID absent
-from the observation. `write_camera_rgb` casts to `uint8` without clipping or converting
-channels. `validate_command_modes` raises `TypeError` for a command that is not `Control` and
-`ValueError` for a trajectory or nonzero actuator field outside the declared modes.
+`Observation.delivered` raises `KeyError` for a sensor with no frame in this decision, including one
+whose due frames were all dropped. `Observation.set_calibration` and `write_camera_rgb` raise
+`KeyError` for a sensor ID absent from the observation. `write_camera_rgb` casts to `uint8` without
+clipping or converting channels. `validate_command_modes` raises `TypeError` for a command that is
+not `Control` and `ValueError` for a trajectory or nonzero actuator field outside the declared
+modes.
 
 #### See also
 
@@ -3080,6 +3082,9 @@ or non-finite `sigma` or `learning_rate`, and `TypeError` for a non-boolean `ver
 `run` raises `ValueError` for an empty data source. A seeded dataset sample is fixed for the
 run. Candidate query batches preserve their generated order. After the last step, the final
 perturbation is scored once more to set `final_score`. History continues to contain losses.
+The variable is a NumPy array, so the perturbation's `init`, `project` and `export` take and
+return NumPy arrays. The scorer receives a list of the images that `apply` returns. `run` raises
+`TypeError` for a tensor-based perturbation such as `LinfImage`.
 
 #### See also
 
@@ -3860,8 +3865,8 @@ Attack success, replica visibility and sign-detection measurements from saved de
 
 #### Constraints and errors
 
-Automatic camera selection raises `ValueError` if recorded replica visibility names several
-cameras. A treatment with no replica returns an unavailable value rather than zero.
+Automatic camera selection uses every camera that recorded replica visibility. A treatment with no
+replica returns an unavailable value rather than zero.
 
 #### See also
 
