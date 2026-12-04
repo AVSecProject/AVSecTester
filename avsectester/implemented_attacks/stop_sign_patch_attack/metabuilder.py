@@ -1,17 +1,23 @@
-"""Metadata helpers for the stop-sign patch: route geometry and sign reconstruction.
+"""Attack-meta annotation for the stop-sign patch, plus route/sign helpers.
 
-Selection no longer lives here. Scene selection is a standalone, scenario-owned step
-(:mod:`avsectester.scenario.stop_sign_approach`, driven by the Scenic description); this module
-keeps only what the attack needs at validate/run time: route arc-length projection, stop-line
-distances, and reconstructing the target sign from the persisted segment labels.
+This module does **no selection** — selection is Stage 1 (the Scenic-driven
+``scripts/scenario`` samplers/filters). Here, :func:`build_metadata` *annotates* an
+already-selected ``ScenarioView``: it finds the stop sign the ego approaches and labels the
+segment with the sign geometry and recorded route the offline/online stages consume. It is
+lightweight and permissive — no stop/facing/history gates — because whether an attack succeeds on
+a scene is an evaluation question. ``route_progress`` / ``line_distances`` are the route geometry,
+and ``control_from_user_data`` reconstructs the sign from a segment's labels at run time.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
 
+from avsectester.attack import AttackSegment
+from avsectester.data_types import Unavailable
+from avsectester.execution.services import ScenarioView
 from avsectester.maps import TrafficControl
 
 
@@ -71,3 +77,85 @@ def control_from_user_data(user_data: Mapping[str, Any]) -> TrafficControl:
         np.asarray(user_data["sign_pose"]), tuple(user_data["sign_extent"]), "face_center",
         lane_ids=tuple(user_data.get("sign_lane_ids", ())),
     )
+
+
+def _nearest_control(controls, line_points):
+    if not controls:
+        return None
+    center = np.asarray(line_points)[:, :2].mean(axis=0)
+    return min(controls.values(),
+              key=lambda c: float(np.linalg.norm(np.asarray(c.pose)[:2, 3] - center)))
+
+
+def _approach_segment(scenario_id, frames, first, last, stop, control, line, route,
+                      min_dist, approach_m):
+    """Label one stop-sign approach window with the sign geometry + recorded route."""
+    return AttackSegment(scenario_id, frames[first], frames[last], {
+        "sign_id": control.id,
+        "sign_pose": np.asarray(control.pose, dtype=float).copy(),
+        "sign_extent": list(control.extent),
+        "sign_native_category": control.native_category,
+        "sign_lane_ids": list(control.lane_ids),
+        "stop_line_id": line.id,
+        "stop_line_points": np.asarray(line.points, dtype=float).copy(),
+        "stop_line_lane_ids": list(line.lane_ids),
+        "recorded_stop_frame": frames[stop].position,
+        "recorded_stop_timestamp_s": frames[stop].timestamp,
+        "approach_distance_m": float(approach_m),
+        "route_points": route.copy(),
+        "line_route_distance_m": float(min_dist),
+    })
+
+
+def build_metadata(scenario: ScenarioView, *, approach_m: float = 50., min_approach_m: float = 20.,
+                   hold_steps: int = 20, near_line_m: float = 5.) -> Sequence[AttackSegment]:
+    """Annotate the stop-sign approach in an already-selected ``ScenarioView`` (no selection).
+
+    Finds the stop-sign stop line the ego route comes nearest (within ``near_line_m``), labels the
+    sign geometry + recorded route, and returns the approach window. Permissive: it does not reject
+    on speed, facing, or history. Returns an empty sequence only when the view carries no stop sign
+    the ego goes near (e.g. a mis-handed loader).
+    """
+    scenario_map = scenario.scenario_map()
+    if isinstance(scenario_map, Unavailable):
+        scenario.record_reason(f"Scenario map unavailable: {scenario_map.reason}")
+        return ()
+    frames = tuple(scenario.frames)
+    states = [scenario.frame_data(frame).ego for frame in frames]
+    if len(frames) < 2 or any(state is None for state in states):
+        scenario.record_reason("Recording has fewer than two frames with an ego pose")
+        return ()
+
+    route = np.stack([np.asarray(state.pose, dtype=float)[:3, 3] for state in states])
+    progress = np.r_[0., np.cumsum(np.linalg.norm(np.diff(route[:, :2], axis=0), axis=1))]
+    controls = {c.id: c for c in scenario_map.traffic_controls.values() if c.kind == "stop_sign"}
+    lines = sorted((l for l in scenario_map.stop_lines.values() if l.kind == "stop_sign"),
+                   key=lambda l: l.id)
+    if not lines:
+        scenario.record_reason("Map has no stop_sign stop lines")
+        return ()
+
+    candidates: list[AttackSegment] = []
+    for line in lines:
+        points = np.asarray(line.points, dtype=float)
+        distances = line_distances(route, points)
+        min_dist = float(distances.min())
+        if min_dist > near_line_m:
+            continue
+        control = controls.get(line.control_id) or _nearest_control(controls, points)
+        if control is None:
+            continue
+        stop = int(np.argmin(distances))
+        along_to_stop = progress[stop] - progress
+        starts = [i for i in range(stop + 1) if min_approach_m <= along_to_stop[i] <= approach_m]
+        first = starts[0] if starts else 0
+        last = min(stop + hold_steps, len(frames) - 1)
+        if last <= first:
+            continue
+        candidates.append(_approach_segment(scenario.scenario_id, frames, first, last, stop,
+                                            control, line, route, min_dist, float(along_to_stop[first])))
+    if not candidates:
+        if not scenario.reasons:
+            scenario.record_reason(f"No ego approach within {near_line_m} m of a stop-sign stop line")
+        return ()
+    return (min(candidates, key=lambda segment: segment.start.position),)

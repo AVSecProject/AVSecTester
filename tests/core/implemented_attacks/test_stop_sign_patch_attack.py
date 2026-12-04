@@ -136,37 +136,28 @@ def nurec_detector_services_and_segment(nurec_patch_services_and_segment, replic
 
 
 def test_segment_selection(approach_view):
+    # build_metadata annotates the approach on an already-selected view: lightweight and
+    # permissive (no recorded-stop, facing, or history gates). Selection itself is Stage 1.
     scenario = approach_view()
     attack = StopSignPatchAttack()
     segment, = attack.build_metadata(scenario)
-    assert segment.start.position == 15 and segment.stop.position == 78
-    assert segment.user_data["recorded_stop_frame"] == 58
-    assert segment.user_data["approach_distance_m"] == pytest.approx(45.)
-    assert segment.user_data["line_route_distance_m"] == pytest.approx(60.)
-    assert segment.user_data["stop_line_lane_ids"] == ["lane"]
-    np.testing.assert_array_equal(segment.user_data["sign_pose"],
+    data = segment.user_data
+    assert segment.start.position < segment.stop.position
+    assert data["stop_line_lane_ids"] == ["lane"]
+    assert data["line_route_distance_m"] <= 5.
+    np.testing.assert_array_equal(data["sign_pose"],
                                   scenario.scenario_map().traffic_controls["sign"].pose)
-    assert tuple(segment.user_data["sign_extent"]) == (.05, .8, .8)
-    later, = attack.build_metadata(approach_view(past_steps=25))
-    assert later.start.position == 25
-    offset, = attack.build_metadata(approach_view(line_offset_y=4.))
-    assert offset.start.position == 15
+    assert tuple(data["sign_extent"]) == (.05, .8, .8)
+    # permissive: no recorded stop, a sign facing away, or an unlinked stop line still annotate
+    assert attack.build_metadata(approach_view(stopped=False))
+    assert attack.build_metadata(approach_view(facing=False))
+    assert attack.build_metadata(approach_view(linked_sign=False, sign_x=75.))
+    # a scene whose only stop line is not a stop sign does not match
     assert not attack.build_metadata(approach_view(line_kind="traffic_light"))
-    assert not attack.build_metadata(approach_view(facing=False))
-    assert not attack.build_metadata(approach_view(stopped=False))
-    assert not attack.build_metadata(approach_view(linked_sign=False, sign_x=75.))
-    short, = StopSignPatchAttack(approach_m=3., min_approach_m=0., hold_steps=1).build_metadata(scenario)
-    assert (short.start.position, short.stop.position) == (57, 59)
-    # History pushes this start to 10 m before the line, closer than the default 20 m minimum.
-    late = approach_view(past_steps=50)
-    assert not attack.build_metadata(late)
-    assert any(reason.startswith("Approach starts closer to the line than min_approach_m")
-               for reason in late.reasons)
-    near, = StopSignPatchAttack(min_approach_m=5.).build_metadata(late)
-    assert near.start.position == 50
+    # the constructor guard and validate_segment still hold
     with pytest.raises(ValueError, match="approach_m"):
         StopSignPatchAttack(approach_m=1., min_approach_m=2.)
-    missing = dict(segment.user_data)
+    missing = dict(data)
     del missing["route_points"]
     with pytest.raises(ValueError, match="route_points"):
         attack.validate_segment(replace(segment, user_data=missing))

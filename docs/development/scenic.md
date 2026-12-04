@@ -1,7 +1,9 @@
 # Scenic-driven attack scenarios — design plan
 
-Status: **design plan** (code not yet aligned). This describes how a Scenic scenario definition
-drives scenario selection for both CARLA and NuRec, feeding the existing attack pipeline.
+Status: **in progress** — the design below; code is being aligned to it. Done: metabuilder is
+annotate-only, `nurec_filter_scenes.py` (Stage-1 NuRec selection) and `data_loader.py`
+(select-by-metadata loading) exist and are tested on fakes. Pending: `carla_sample_scenes.py` and
+wiring the run flow to consume a Stage-1 selection.
 
 ## Background
 
