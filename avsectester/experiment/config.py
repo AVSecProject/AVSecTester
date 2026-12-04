@@ -83,11 +83,15 @@ class MetadataConfiguration:
 
     save: Path | None = None
     load: Path | None = None
+    select: Path | None = None
 
     def __post_init__(self) -> None:
         if self.save is not None and self.load is not None:
             raise ValueError("metadata.save and metadata.load are mutually exclusive")
-        for name in ("save", "load"):
+        if self.select is not None and self.load is not None:
+            raise ValueError("metadata.select and metadata.load are mutually exclusive "
+                             "(select runs build_metadata; load supplies finished segments)")
+        for name in ("save", "load", "select"):
             value = getattr(self, name)
             if value is not None:
                 if not isinstance(value, (str, PathLike)):
@@ -346,7 +350,7 @@ def _metadata(value: Any, directory: Path) -> MetadataConfiguration:
         return value
     if not isinstance(value, Mapping):
         raise TypeError("metadata must be a mapping or MetadataConfiguration")
-    _keys(value, {"save", "load"}, "metadata")
+    _keys(value, {"save", "load", "select"}, "metadata")
     paths = {}
     for name, path in value.items():
         if path is not None:

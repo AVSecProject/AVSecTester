@@ -1,9 +1,10 @@
 # Scenic-driven attack scenarios — design plan
 
 Status: **in progress** — the design below; code is being aligned to it. Done: metabuilder is
-annotate-only, `nurec_filter_scenes.py` (Stage-1 NuRec selection) and `data_loader.py`
-(select-by-metadata loading) exist and are tested on fakes. Pending: `carla_sample_scenes.py` and
-wiring the run flow to consume a Stage-1 selection.
+annotate-only; `nurec_filter_scenes.py` (Stage-1 NuRec selection), `avsectester.experiment.selection`
+(the selection file), `data_loader.py`, and the `metadata.select` run-config option (the run
+annotates only the selected scenarios) exist and are tested on fakes. Pending: `carla_sample_scenes.py`
+(CARLA Stage 1: record config + route) and precise frame-window restriction for NuRec clips.
 
 ## Background
 
@@ -78,11 +79,21 @@ configuration + route.
 ## Loading — reuse, do not replace
 
 The framework already turns a dataset into `ScenarioView`s via `ClosedLoopServices.scenario(id,
-seed)`. `data_loader` only adds selection: read the metadata, build the matching
-`CarlaDataset`/`NuRecDataset`, and yield `ScenarioView`s for exactly the selected scenes/frame
-windows — instead of iterating every `dataset.scenarios()`. For CARLA it seeds the dataset with the
-stored configuration + route, so `frame_data` uses the recorded route rather than re-simulating;
-rendering still re-runs the simulator on demand. No new scene abstraction is introduced.
+seed)`. Selection only restricts *which* scenarios it is called on. Two entry points share the one
+`avsectester.selection` file:
+
+- **In a run config:** `metadata.select: <file>` makes the engine run the attack's `build_metadata`
+  (annotation) over exactly the scenarios the file names, instead of every `dataset.scenarios()`.
+  It is distinct from `metadata.load` (which supplies finished segments and skips `build_metadata`)
+  and composes with `metadata.save`.
+- **Standalone:** `data_loader.load_selected` yields the selected `ScenarioView`s (+ frame window)
+  for ad-hoc use.
+
+No new scene abstraction is introduced. For CARLA the dataset is seeded with the stored
+configuration + route, so `frame_data` uses the recorded route rather than re-simulating; rendering
+still re-runs the simulator on demand. (Frame-window restriction within a NuRec clip is carried in
+the selection file but not yet enforced on the view — `build_metadata` currently re-finds the
+window on the full scene.)
 
 ## Environments
 
@@ -96,12 +107,15 @@ From the current branch state:
 
 1. Restore `metabuilder.build_metadata` as a lightweight **annotator** (label an already-selected
    `ScenarioView`; no selection, no rejection gates), and remove the misplaced
-   `avsectester/scenario/stop_sign_approach.py` and `avsectester/scenario/spec.py`.
+   `avsectester/scenario/stop_sign_approach.py` and `avsectester/scenario/spec.py`. **(done)**
 2. Refocus `filter_nurec.py` into `nurec_filter_scenes.py` — emit scene/frame-index metadata only.
+   **(done)**
 3. Replace `sample_scene.py` + `materialize.py` with `carla_sample_scenes.py` — record
    `{configuration + route}`.
-4. Add `data_loader.py` and the select-by-metadata option on the loading path.
-5. Point the stop-sign run configs at a Stage-1 metadata file through the loader.
+4. Add `data_loader.py` and the select-by-metadata option on the loading path. **(done — the
+   `avsectester.selection` file, `data_loader.load_selected`, and the `metadata.select` config
+   option, with the engine restricting the selection pass to the named scenarios.)**
+5. Point the stop-sign run configs at a Stage-1 metadata file through `metadata.select`.
 
 ## Open items
 

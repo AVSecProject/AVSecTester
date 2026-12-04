@@ -8,7 +8,6 @@ these views (Stage 2); no new scene abstraction is introduced.
 """
 from __future__ import annotations
 
-import json
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,6 +15,7 @@ from typing import Any, Iterator
 
 from avsectester.execution.frame_data_cache import FrameDataCache
 from avsectester.execution.services import ClosedLoopServices, ScenarioView
+from avsectester.experiment.selection import read_selection
 
 
 @dataclass(frozen=True)
@@ -24,14 +24,6 @@ class LoadedScenario:
     view: ScenarioView
     start: int
     stop: int
-
-
-def read_selection(path: str | Path) -> list[dict[str, Any]]:
-    """Read a selection file's entries (``scenario_id`` + frame window)."""
-    document = json.loads(Path(path).read_text())
-    if document.get("format") != "avsectester.selection":
-        raise ValueError("Selection file format must be avsectester.selection")
-    return list(document["selections"])
 
 
 @contextmanager
@@ -50,8 +42,8 @@ def load_selected(selection_path: str | Path, dataset: Any, simulator: Any, avst
         for entry in entries:
             services = resources.enter_context(
                 ClosedLoopServices(dataset, simulator, avstack, cache, **kwargs))
-            view = services.scenario(entry["scenario_id"], seed=seed)
-            loaded.append(LoadedScenario(view, int(entry["start"]), int(entry["stop"])))
+            view = services.scenario(entry.scenario_id, seed=seed)
+            loaded.append(LoadedScenario(view, entry.start, entry.stop))
         yield loaded
 
 

@@ -2,10 +2,11 @@
 
 The `.scenic` scenario works as a *filter* over collected NuRec recordings: this script scans each
 scene and keeps the sequences whose initial state satisfies the scenario, recording only the scene
-index and the start/end frame ids. That index list is the reproducible dataset; `data_loader.py`
-turns it into `ScenarioView`s, and the attack's `metabuilder` annotates them (Stage 2). Selection
-here is deliberately lightweight (a geometric match, no attack labels and no success gates) — it is
-not the attack's metabuilder, which only annotates.
+index and the start/end frame ids (the `avsectester.selection` file). That index list is the
+reproducible dataset; a run config points `metadata.select` at it (or `data_loader.py` loads it),
+and the attack's `metabuilder` annotates the selected scenes (Stage 2). Selection here is
+deliberately lightweight (a geometric match, no attack labels and no success gates) — it is not the
+attack's metabuilder, which only annotates.
 
 Reads only the `ScenarioView` (ego route + `ScenarioMap`), so it needs no CARLA server. The match
 parameters below describe the scenario's requirement (target kind + approach range); a future
@@ -18,8 +19,6 @@ Usage (project env; the NuRec dataset must be present):
 from __future__ import annotations
 
 import argparse
-import json
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -28,17 +27,9 @@ import numpy as np
 from avsectester.data_types import Unavailable
 from avsectester.execution.frame_data_cache import FrameDataCache
 from avsectester.execution.services import ClosedLoopServices
+from avsectester.experiment.selection import SELECTION_FORMAT, SceneSelection, write_selection
 
-SELECTION_FORMAT = "avsectester.selection"
-SELECTION_VERSION = 1
-
-
-@dataclass(frozen=True)
-class Selection:
-    """One selected sequence: a scene index and its frame window."""
-    scenario_id: str
-    start: int
-    stop: int
+__all__ = ["SELECTION_FORMAT", "SceneSelection", "match_approach", "filter_scenes", "write_selection"]
 
 
 def _line_distances(route_xy: np.ndarray, line_xy: np.ndarray) -> np.ndarray:
@@ -55,7 +46,7 @@ def _line_distances(route_xy: np.ndarray, line_xy: np.ndarray) -> np.ndarray:
 
 def match_approach(view: Any, *, target_kind: str = "stop_sign", near_m: float = 5.0,
                    approach_m: float = 60.0, min_approach_m: float = 0.0,
-                   hold_steps: int = 20) -> Selection | None:
+                   hold_steps: int = 20) -> SceneSelection | None:
     """Lightweight geometric match: does the ego route approach a ``target_kind`` stop line?
 
     Returns the sequence window (``start``, ``stop`` frame positions) of the nearest such approach,
@@ -73,7 +64,7 @@ def match_approach(view: Any, *, target_kind: str = "stop_sign", near_m: float =
     lines = sorted((l for l in scenario_map.stop_lines.values() if l.kind == target_kind),
                    key=lambda l: l.id)
 
-    best: Selection | None = None
+    best: SceneSelection | None = None
     for line in lines:
         distances = _line_distances(route, np.asarray(line.points, dtype=float)[:, :2])
         if float(distances.min()) > near_m:
@@ -85,17 +76,17 @@ def match_approach(view: Any, *, target_kind: str = "stop_sign", near_m: float =
         last = min(stop + hold_steps, len(frames) - 1)
         if last <= first:
             continue
-        if best is None or first < best.start:
-            best = Selection(view.scenario_id, frames[first].position, frames[last].position)
+        if best is None or frames[first].position < best.start:
+            best = SceneSelection(view.scenario_id, frames[first].position, frames[last].position)
     return best
 
 
 def filter_scenes(dataset: Any, simulator: Any, avstack: Any, *, seed: int = 0, timing: Any = None,
-                  **match_params: Any) -> list[Selection]:
+                  **match_params: Any) -> list[SceneSelection]:
     """Scan every scene of ``dataset`` and return the matched sequences (scene + frame window)."""
     kwargs = {} if timing is None else {"timing": timing}
     cache = FrameDataCache()
-    selections: list[Selection] = []
+    selections: list[SceneSelection] = []
     for scenario in dataset.scenarios():
         with ClosedLoopServices(dataset, simulator, avstack, cache, **kwargs) as services:
             view = services.scenario(scenario.id, seed=seed)
@@ -103,16 +94,6 @@ def filter_scenes(dataset: Any, simulator: Any, avstack: Any, *, seed: int = 0, 
         if selection is not None:
             selections.append(selection)
     return selections
-
-
-def write_selection(selections: list[Selection], out_path: Path, *, dataset_type: str) -> None:
-    document = {
-        "format": SELECTION_FORMAT, "version": SELECTION_VERSION, "dataset_type": dataset_type,
-        "selections": [{"scenario_id": s.scenario_id, "start": s.start, "stop": s.stop}
-                       for s in selections],
-    }
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
 
 
 def _dataset_type(dataset: Any) -> str:

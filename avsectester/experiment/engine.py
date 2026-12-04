@@ -30,6 +30,7 @@ from avsectester.maps import ScenarioMap
 from .config import ExperimentConfiguration, TreatmentConfiguration, load_configuration
 from .configuration_summary import type_name
 from .metadata_file import _read_document, save_metadata
+from .selection import selected_scenario_ids
 from .models import (
     ExperimentResult, PreparedExperiment, SelectionDecision, TreatmentResult,
     preparation_record, treatment_applies, build_units, segment_key,
@@ -110,8 +111,29 @@ class _ExperimentSegments:
     source: Mapping[str, str] | None
 
 
+def _selection_scenarios(configuration: ExperimentConfiguration
+                         ) -> tuple[tuple[Any, ...], Mapping[str, str] | None]:
+    """The scenarios selection runs over, restricted to ``metadata.select`` when set.
+
+    With no selection file, this is every ``dataset.scenarios()`` (the existing behavior). With one,
+    it is exactly the scenarios the Stage-1 file names, in file order, so the attack's
+    ``build_metadata`` annotates only those. Returns the scenarios and a provenance source.
+    """
+    all_scenarios = tuple(configuration.dataset.scenarios())
+    path = configuration.metadata.select
+    if path is None:
+        return all_scenarios, None
+    by_id = {scenario.id: scenario for scenario in all_scenarios}
+    wanted = selected_scenario_ids(path)
+    missing = [scenario_id for scenario_id in wanted if scenario_id not in by_id]
+    if missing:
+        raise ValueError(f"metadata.select names scenarios absent from the dataset: {missing}")
+    return tuple(by_id[scenario_id] for scenario_id in wanted), {"select": str(Path(path).resolve())}
+
+
 def _selected_metadata(configuration: ExperimentConfiguration, cache: FrameDataCache,
-                       seed: int, scenarios: tuple[Any, ...]) -> _ExperimentSegments:
+                       seed: int, scenarios: tuple[Any, ...],
+                       source: Mapping[str, str] | None = None) -> _ExperimentSegments:
     """Select each attack and recheck its starts against the shared deployment budget."""
     metadata: dict[str, tuple[AttackSegment, ...]] = {}
     selections: list[SelectionDecision] = []
@@ -168,7 +190,7 @@ def _selected_metadata(configuration: ExperimentConfiguration, cache: FrameDataC
                     decision, status="selected" if remains else "not_selected",
                     reasons=decision.reasons + tuple(rejected[decision.scenario_id]),
                 )
-    return _ExperimentSegments(metadata, deployment, tuple(selections), None)
+    return _ExperimentSegments(metadata, deployment, tuple(selections), source)
 
 
 def _validated_metadata(configuration: ExperimentConfiguration,
@@ -346,9 +368,12 @@ class Experiment:
                 raise ValueError("Preparation progress requires a deployment budget")
         else:
             preparation = preparation_record(configuration)
-            scenarios = validated.scenarios or tuple(configuration.dataset.scenarios())
+            if validated.scenarios:
+                scenarios, select_source = validated.scenarios, None
+            else:
+                scenarios, select_source = _selection_scenarios(configuration)
             segments = (validated.segments if validated.segments is not None else
-                        _selected_metadata(configuration, cache, seed, scenarios))
+                        _selected_metadata(configuration, cache, seed, scenarios, source=select_source))
             metadata, deployment = segments.metadata, segments.deployment
             units = build_units(configuration, metadata, scenario_ids=tuple(x.id for x in scenarios))
             prepared = PreparedExperiment(configuration, metadata, {}, segments.selections,
