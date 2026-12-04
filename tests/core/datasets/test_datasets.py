@@ -14,9 +14,37 @@ from avsectester.data_types import Control, Unavailable
 from avsectester.datasets import FrameData, FrameReference, ScenarioStart
 from avsectester.datasets.carla import CarlaDataset, CarlaRecipe, PrescribedMotion
 from avsectester.datasets.nurec import NuRecDataset, read_scene_mesh
+from avsectester.datasets.scripted_driving import ScriptedDriving
 from avsectester.geometry.poses import rotation_matrix
 from avsectester.maps import ScenarioMap
 from tests.fakes import actor_state
+
+
+def test_carla_recipe_scripted_motion_and_traffic_lights():
+    scenario = {"ego": {}, "npcs": [{"spawn": 1}], "traffic_lights": {"12": "green"}}
+    hold = PrescribedMotion(constant_control=Control(brake=1.))
+    script = ScriptedDriving(((0., 0., 0.), (50., 0., 0.)), 6.)
+    motion = {"ego": hold, "npc:0": script}
+    recipe = CarlaRecipe(scenario, 2, .1, motion)
+    assert recipe.motion["npc:0"] == script
+    assert recipe.scenario["traffic_lights"] == {"12": "green"}
+    with pytest.raises(ValueError, match="ego requires PrescribedMotion"):
+        CarlaRecipe(scenario, 2, .1, {**motion, "ego": script})
+    with pytest.raises(ValueError, match="traffic_lights"):
+        CarlaRecipe({**scenario, "traffic_lights": {12: "green"}}, 2, .1, motion)
+    with pytest.raises(ValueError, match="traffic_lights"):
+        CarlaRecipe({**scenario, "traffic_lights": {"12": "blue"}}, 2, .1, motion)
+
+
+def test_carla_scenario_start_exposes_recorded_ego_trajectory():
+    states = (actor_state((0., 0., 0.), 6.), actor_state((.6, 0., 0.), 6.))
+    recipe = CarlaRecipe({"ego": {}}, 1, .1, {"ego": PrescribedMotion(trajectory=states)})
+    dataset = CarlaDataset({"scene": recipe})
+    start = dataset.scenario_start("scene", dataset.frames("scene")[1])
+    assert len(start.recorded_ego) == 2
+    for actual, expected in zip(start.recorded_ego, states):
+        np.testing.assert_array_equal(actual.pose, expected.pose)
+        assert actual.velocity == expected.velocity
 
 
 @pytest.fixture(params=[

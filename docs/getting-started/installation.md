@@ -50,6 +50,7 @@ nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv
 | `carla-server` | carlasim/carla:1.0, pinned by digest in Compose | CARLA server |
 | `carla-experiment` | `AVSECTESTER_IMAGE:carla`, which the script sets to `avsectester-UID:carla` | CARLA driving-system environment |
 | `nurec-experiment` | `AVSECTESTER_IMAGE:nurec`, which the script sets to `avsectester-UID:nurec` | NuRec, AlpaSim controller and Alpamayo environment |
+| `scenic` | `AVSECTESTER_IMAGE:scenic` | Offline Scenic recipe generation |
 
 The checkout is bind-mounted at its host absolute path. Experiments run as the configured user.
 Files written below the checkout are available on the host. Rebuild images after changing
@@ -260,6 +261,19 @@ docker compose exec carla-experiment python -m scripts.preparation.export_carla_
 
 The files are written into the mounted checkout. Map use and unavailable-map behavior are
 described in [Datasets](../guides/datasets.md).
+
+### Scenic environment
+
+Build the separate CPU-only Scenic image after setting up the Compose environment.
+
+```bash
+docker compose build scenic
+docker compose run --rm scenic scenic generate --help
+```
+
+The `scenic` service samples recipes offline with its own geometry dependencies. It uses
+exported maps from the checkout. Run the generated recipes with `carla-experiment`.
+See [Scenic scenarios](../examples/scenic-scenarios.md) for the workflow.
 
 ## NuRec environment
 

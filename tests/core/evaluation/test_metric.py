@@ -10,7 +10,7 @@ import pytest
 
 from avsectester.data_types import Detection
 from avsectester.evaluation import (
-    ComparisonGroup, DetectionMetrics, DrivingMetrics, ReasoningPhraseRate, StopImpact,
+    ComparisonGroup, DetectionMetrics, DrivingMetrics, ReasoningPhraseRate, ScenarioRealization, StopImpact,
     StopLineMetrics, TreatmentPair,
     TrajectoryDeviation, UnavailableMetricValue, signed_stop_line_distances,
 )
@@ -20,6 +20,23 @@ from avsectester.rendering import ObjectVisibility
 from avsectester.implemented_attacks.stop_sign_patch_attack.metrics import (
     AttackSuccess, ReplicaVisibility, SignDetection,
 )
+
+
+def test_scenario_realization(make_group):
+    logs = {
+        "realized": RunLog(events=[EventRecord("termination", data={
+            "scripted_driving": {"npc:0": [0., 2.], "npc:1": [3.]}})]),
+        "not_realized": RunLog(events=[EventRecord("termination", data={
+            "scripted_driving": {"npc:0": [1., None]}})]),
+        "no_maneuvers": RunLog(events=[EventRecord("termination", data={
+            "scripted_driving": {"npc:0": []}})]),
+    }
+    assert ScenarioRealization().evaluate(make_group(logs)) == {
+        "realized": {"realized": True},
+        "not_realized": {"realized": False},
+        "no_maneuvers": {"realized": UnavailableMetricValue(
+            "No scripted maneuvers were recorded", "boolean")},
+    }
 
 
 @pytest.fixture

@@ -15,11 +15,16 @@ from avsectester.closed_loop.avstacks import DrivingAdapter
 from avsectester.closed_loop.hooks import HookSet
 from avsectester.closed_loop.timing import SensorTiming, TimingConfiguration
 from avsectester.data_types import Observation
+from avsectester.datasets.carla import CarlaRecipe, PrescribedMotion
+from avsectester.datasets.scripted_driving import AheadOfEgo, Maneuver, ScriptedDriving, SetSpeed
 from avsectester.evaluation import DrivingMetrics
 from avsectester.experiment import (
     Experiment, ExperimentConfiguration, MetadataConfiguration, SplitConfiguration, load_configuration,
 )
-from tests.fakes import ConstantAVStack, MemoryDataset, MemorySimulator, MinimalAttack, MetadataOnlyAttack
+from avsectester.type_paths import configuration_value
+from tests.fakes import (
+    ConstantAVStack, MemoryDataset, MemorySimulator, MinimalAttack, MetadataOnlyAttack, actor_state,
+)
 
 if TYPE_CHECKING:
     import pathlib as annotation_paths
@@ -149,6 +154,23 @@ def specification():
         "avstack": {"type": "tests.fakes:ConstantAVStack"},
         "attacks": {"probe": {"type": "tests.fakes:MinimalAttack"}},
     }
+
+
+def test_carla_recipe_configuration_round_trip(tmp_path):
+    trajectory = (actor_state((0., 0., 0.), 6.), actor_state((.6, 0., 0.), 6.))
+    script = ScriptedDriving(
+        ((0., 0., 0.), (10., 0., 0.)), 8.,
+        maneuvers=(Maneuver(AheadOfEgo(2.), (SetSpeed(4.),)),),
+    )
+    recipe = CarlaRecipe({"ego": {}, "npcs": [{"spawn": 0}]}, 1, .1,
+                        {"ego": PrescribedMotion(trajectory=trajectory), "npc:0": script})
+    mapping = configuration_value(recipe)
+    spec = specification()
+    spec["dataset"] = {"type": "CarlaDataset", "options": {"recipes": {"scene": mapping}}}
+    file = tmp_path / "experiment.yaml"
+    file.write_text(yaml.safe_dump(spec))
+    restored = load_configuration(file).dataset.native("scene")
+    assert configuration_value(restored) == mapping
 
 
 def test_load_configuration(tmp_path):

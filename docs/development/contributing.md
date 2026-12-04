@@ -17,6 +17,7 @@ preparation, per-run state and recorded evidence in their owning components. The
 | Path | Content |
 |---|---|
 | `configs/` | Supplied experiment configurations |
+| `scenarios/` | Supplied scenario programs and recipe templates for offline generation |
 | `scripts/` | Preparation, validation and visualization commands |
 | `scripts/website/` | Site build hooks, built-site checks and homepage media tools |
 | `tests/` | Core, native and opt-in external checks |
@@ -64,9 +65,10 @@ document. Elsewhere use one sentence and a link.
 | Metrics, comparison-group membership and report display formats | [Evaluate experiments](../guides/evaluation.md) |
 | Prepare/execute, metadata save/load/validation timing, resume semantics and saved maps | [Experiments](../guides/experiments.md) |
 | Environments, metabuilder environments and sensor/hook randomness | [Experiment environments](../guides/environments.md) |
-| Datasets, semantic maps and `ScenarioStart` contents | [Datasets and semantic maps](../guides/datasets.md) |
+| Datasets, semantic maps, `ScenarioStart` contents and Scenic program conventions | [Datasets and semantic maps](../guides/datasets.md) |
 | Supplied configuration list and the impact-must-be-measured statement | [Supplied examples](../examples/README.md) |
 | Hosted Autoware setup examples, ROS hooks and actor relocation workflow | [Hosted Autoware](../examples/hosted-autoware.md) |
+| Offline Scenic generation and generated CARLA recipe workflow | [Scenic scenarios](../examples/scenic-scenarios.md) |
 | Supplied attack workflows and treatment names | [Stop-sign patch attack](../examples/stop-sign-patch.md), [Physical patch](../examples/physical-patch.md), [Image object insertion](../examples/image-insertion.md), [Vehicle insertion](../examples/vehicle-insertion.md), [Phantom injection](../examples/phantom-injection.md), [Speed-feedback attack](../examples/speed-feedback-attack.md) |
 | Implemented-attack directory rules | [Attack implementations](../../avsectester/implemented_attacks/README.md) |
 | Unfinished work and Not yet implemented targets | [TODO](TODO.md) |

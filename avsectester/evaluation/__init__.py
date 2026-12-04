@@ -2,7 +2,8 @@
 
 from .metric import (
     ComparisonGroup, DetectionMetrics, DrivingMetrics, FieldMeasurements, Metric, MetricDescription, MetricField, MetricScalar,
-    PairMetric, ReasoningPhraseRate, StopImpact, StopLineMetrics, TreatmentMeasurements, signed_stop_line_distances,
+    PairMetric, ReasoningPhraseRate, ScenarioRealization, StopImpact, StopLineMetrics,
+    TreatmentMeasurements, signed_stop_line_distances,
     TrajectoryDeviation, TreatmentPair, UnavailableMetricValue,
 )
 from .report import EvaluationConfiguration, EvaluationReport
@@ -20,6 +21,7 @@ __all__ = [
     'MetricScalar',
     'PairMetric',
     'ReasoningPhraseRate',
+    'ScenarioRealization',
     'StopImpact',
     'StopLineMetrics',
     'TreatmentMeasurements',

@@ -21,14 +21,16 @@ from avsectester.closed_loop.timing import (
 from avsectester.closed_loop.simulators.base import (
     ClockSnapshot, SensorGeometry, SensorView, Simulator, SimulatorRuntime, UnsupportedStartError, validated_camera_aliases,
 )
-from avsectester.closed_loop.simulators.navigation import RouteGenerator
+from avsectester.closed_loop.simulators.navigation import (
+    RouteGenerator, RouteStartCheck, route_for_start,
+)
 from avsectester.geometry.cameras import BODY_FROM_OPTICAL
 from avsectester.geometry.lidars import LidarCalibration
 from avsectester.geometry.poses import interpolate_transform, validated_transform, validated_vector
 from avsectester.validation import (
     require_nonnegative_number, require_positive_number, timestamp_to_microseconds,
 )
-from avsectester.data_types import ActorState, Control, Observation, Unavailable, WorldSnapshot
+from avsectester.data_types import ActorState, Control, Observation, WorldSnapshot
 
 from .depth import _actor_depth, _scene_raycaster
 from .renderer import Renderer, planar_rig_pose
@@ -38,7 +40,6 @@ if TYPE_CHECKING:
 
     from avsectester.closed_loop.hooks import CameraPoseRequest
     from avsectester.datasets.base import ScenarioStart
-    from avsectester.maps import ScenarioMap
     from avsectester.rendering import (
         CompositePlan, CompositeResult, MeshAsset, ObjectAsset, ObjectComposition, PlacedObject,
     )
@@ -107,16 +108,6 @@ class EgoPropagation:
 def _ego_speed(state: PlanarEgoState) -> float:
     # Observations and snapshots report a nonnegative speed. vehicle_state keeps the sign.
     return abs(state.speed)
-
-
-def _route_points(start: ScenarioStart | None) -> tuple[tuple[float, ...], ...]:
-    return () if start is None else tuple(tuple(state.pose[:3, 3]) for state in start.recorded_ego)
-
-
-def _route_generator(kind: str, start: ScenarioStart | None) -> RouteGenerator:
-    """The navigation route of a run from ``start``, built from its complete recording and map."""
-    return RouteGenerator(kind, _route_points(start),
-                          None if start is None else start.scenario_map)
 
 
 class NuRecSceneSimulator(Simulator):
@@ -195,9 +186,7 @@ class NuRecSceneSimulator(Simulator):
         self.camera_aliases = validated_camera_aliases({} if camera_aliases is None else camera_aliases)
         self.renderer = renderer
         self.min_track_duration_s = min_track_duration_s
-        self._route_validation: tuple[
-            tuple[tuple[float, ...], ...], ScenarioMap | Unavailable, str | None,
-        ] | None = None
+        self._route_check = RouteStartCheck()
 
     def validate_start(self, start: ScenarioStart | None) -> None:
         if start is None:
@@ -206,20 +195,7 @@ class NuRecSceneSimulator(Simulator):
         self._validate_start_history(start)
         if self.route_generator == "none":
             return
-        points = _route_points(start)
-        previous = self._route_validation if self.route_generator == "map" else None
-        if previous is not None and previous[1] is start.scenario_map and previous[0] == points:
-            failure = previous[2]
-        else:
-            try:
-                RouteGenerator(self.route_generator, points, start.scenario_map)
-            except ValueError as error:
-                failure = str(error)
-            else:
-                failure = None
-            if self.route_generator == "map":
-                # Keep the last read-only map and recording positions across candidate frames.
-                self._route_validation = (points, start.scenario_map, failure)
+        failure = self._route_check.failure(self.route_generator, start)
         if failure is not None:
             raise UnsupportedStartError(f"Navigation route cannot be built: {failure}")
 
@@ -609,7 +585,7 @@ class NuRecSceneRuntime(SimulatorRuntime):
             "terminal_timestamp": start.payload["terminal_timestamp"], "pre_roll_steps": 0,
         }
         reset_origin = getattr(self.renderer, "reset_origin", None)
-        self._route = _route_generator(self.simulator.route_generator, start)
+        self._route = route_for_start(self.simulator.route_generator, start)
         if callable(reset_origin):
             reset_origin(start)
         else:

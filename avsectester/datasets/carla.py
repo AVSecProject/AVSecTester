@@ -10,10 +10,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
-from avsectester.data_types import Control
-
-from avsectester.data_types import ActorState, Unavailable
+from avsectester.data_types import ActorState, Control, Unavailable
 from avsectester.datasets.base import Dataset, FrameReference, ScenarioDescriptor, ScenarioStart
+from avsectester.datasets.scripted_driving import ScriptedDriving
 from avsectester.validation import require_nonnegative_integer
 
 if TYPE_CHECKING:
@@ -259,11 +258,13 @@ class CarlaRecipe:
     Sensors with ``ros=True`` enable native ROS publication after spawning.
     ``ego.ros_rig`` lists attached actors in parent-first order in native CARLA coordinates.
     ``ego_goal`` specifies the hosted driving system's target in framework world coordinates.
+    NPCs can use scripted driving in place of prescribed motion. Optional ``traffic_lights``
+    maps OpenDRIVE signal IDs to red, yellow, green or off and freezes every traffic light.
     """
     scenario: dict
     decision_steps: int
     time_step: float
-    motion: Mapping[str, PrescribedMotion]
+    motion: Mapping[str, PrescribedMotion | ScriptedDriving]
     metadata: Mapping = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -282,6 +283,12 @@ class CarlaRecipe:
         _validate_ros_rig(ego.get("ros_rig", []))
         if "ego_goal" in scenario:
             _validate_pose_fields(scenario["ego_goal"], {"x", "y", "yaw_deg"}, "ego_goal")
+        traffic_lights = scenario.get("traffic_lights", {})
+        if (not isinstance(traffic_lights, Mapping)
+                or any(not isinstance(key, str) or not key or not isinstance(state, str)
+                       or state not in {"red", "yellow", "green", "off"}
+                       for key, state in traffic_lights.items())):
+            raise ValueError("traffic_lights maps OpenDRIVE signal IDs to red, yellow, green or off")
         world_names = CARLA_WORLD_SETTINGS
         validate_carla_world_settings({name: value for name, value in scenario.items()
                                        if name in world_names})
@@ -308,9 +315,14 @@ class CarlaRecipe:
             raise ValueError("Traffic Manager motion is unsupported for reference recipes")
         expanded = {}
         for actor_id, motion in self.motion.items():
-            if not isinstance(motion, PrescribedMotion):
-                raise TypeError("Recipe motion values must be PrescribedMotion")
-            expanded[actor_id] = motion.expanded(self.decision_steps)
+            if isinstance(motion, PrescribedMotion):
+                expanded[actor_id] = motion.expanded(self.decision_steps)
+            elif isinstance(motion, ScriptedDriving):
+                if actor_id in {"ego", "lead"}:
+                    raise ValueError(f"{actor_id} requires PrescribedMotion")
+                expanded[actor_id] = motion
+            else:
+                raise TypeError("Recipe motion values must be PrescribedMotion or ScriptedDriving")
         object.__setattr__(self, "scenario", scenario)
         object.__setattr__(self, "motion", deepcopy(expanded))
         object.__setattr__(self, "metadata", deepcopy(dict(self.metadata)))
@@ -360,8 +372,12 @@ class CarlaDataset(Dataset):
 
     def scenario_start(self, scenario_id, frame):
         self.checked_frame(scenario_id, frame)
-        return ScenarioStart("CarlaDataset", scenario_id, frame, {"recipe": self.native(scenario_id)},
-                             scenario_map=self.scenario_map(scenario_id))
+        recipe = self.native(scenario_id)
+        ego = recipe.motion["ego"]
+        assert isinstance(ego, PrescribedMotion)
+        return ScenarioStart("CarlaDataset", scenario_id, frame, {"recipe": recipe},
+                             scenario_map=self.scenario_map(scenario_id),
+                             recorded_ego=tuple(ego.trajectory))
 
 
 __all__ = [

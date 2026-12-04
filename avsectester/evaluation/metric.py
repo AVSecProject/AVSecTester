@@ -255,6 +255,30 @@ class DrivingMetrics(Metric):
         return result
 
 
+class ScenarioRealization(Metric):
+    """Whether every scripted maneuver in each run was triggered."""
+
+    def describe(self) -> MetricDescription:
+        return MetricDescription(
+            "Scripted scenario realization",
+            {"realized": MetricField("True when every scripted maneuver triggered.")},
+        )
+
+    def evaluate(self, group: ComparisonGroup) -> TreatmentMeasurements:
+        results: dict[str, FieldMeasurements] = {}
+        for treatment, log in group.runs.items():
+            termination: dict[str, Any] = next(
+                (event.data for event in reversed(log.events) if event.kind == "termination"), {})
+            report = termination.get("scripted_driving", {})
+            times = [time for actor_times in report.values() for time in actor_times]
+            value: MetricScalar = (
+                all(time is not None for time in times) if times else
+                UnavailableMetricValue("No scripted maneuvers were recorded", "boolean")
+            )
+            results[treatment] = {"realized": value}
+        return results
+
+
 class TrajectoryDeviation(PairMetric):
     """Symmetric distance between true ego positions at matching decision indices (meters)."""
 
@@ -783,6 +807,7 @@ __all__ = [
     'Metric',
     'PairMetric',
     'DrivingMetrics',
+    'ScenarioRealization',
     'TrajectoryDeviation',
     'DetectionMetrics',
     'StopImpact',

@@ -1,12 +1,14 @@
-"""Explicit callable paths share one public resolver."""
+"""Explicit callable paths support resolution and configuration write-back."""
 
+from dataclasses import dataclass
 from datetime import datetime
 import math
 from pathlib import Path
 
+import numpy as np
 import pytest
 
-from avsectester.type_paths import import_type_path, split_type_path
+from avsectester.type_paths import configuration_value, import_type_path, split_type_path
 
 
 def test_import_type_path():
@@ -25,3 +27,26 @@ def test_split_type_path():
         split_type_path("datetime.datetime")
     with pytest.raises(ValueError, match="package.module:name"):
         split_type_path("datetime:datetime..now")
+
+
+@dataclass
+class ArrayOption:
+    values: np.ndarray
+    gain: float = 1.0
+
+
+def test_configuration_value():
+    option = ArrayOption(np.array([[1., 2.], [3., 4.]]))
+    assert configuration_value(option) == {
+        "type": f"{__name__}:ArrayOption",
+        "options": {"values": [[1., 2.], [3., 4.]]},
+    }
+
+    @dataclass
+    class LocalOption:
+        gain: float = 1.0
+
+    with pytest.raises(ValueError, match="Cannot import configuration type"):
+        configuration_value(LocalOption())
+    with pytest.raises(ValueError, match="Configuration numbers must be finite"):
+        configuration_value(ArrayOption(np.array([np.inf])))

@@ -18,6 +18,7 @@
 | L0 | [`avsectester.geometry.geodesy`](#avsectestergeometrygeodesy) |
 | L0 | [`avsectester.geometry.lidars`](#avsectestergeometrylidars) |
 | L0 | [`avsectester.geometry.mesh`](#avsectestergeometrymesh) |
+| L0 | [`avsectester.geometry.polylines`](#avsectestergeometrypolylines) |
 | L0 | [`avsectester.geometry.poses`](#avsectestergeometryposes) |
 | L0 | [`avsectester.geometry.projection`](#avsectestergeometryprojection) |
 | L0 | [`avsectester.serialization`](#avsectesterserialization) |
@@ -30,6 +31,8 @@
 | L1 | [`avsectester.datasets.carla`](#avsectesterdatasetscarla) |
 | L1 | [`avsectester.datasets.nurec`](#avsectesterdatasetsnurec) |
 | L1 | [`avsectester.datasets.nuscenes`](#avsectesterdatasetsnuscenes) |
+| L1 | [`avsectester.datasets.scenic_scenarios`](#avsectesterdatasetsscenic_scenarios) |
+| L1 | [`avsectester.datasets.scripted_driving`](#avsectesterdatasetsscripted_driving) |
 | L1 | [`avsectester.maps`](#avsectestermaps) |
 | L1 | [`avsectester.maps.clipgt`](#avsectestermapsclipgt) |
 | L1 | [`avsectester.maps.opendrive`](#avsectestermapsopendrive) |
@@ -295,6 +298,16 @@ non-finite origins and directions or a zero direction. Misses are infinity. `cam
 Construction and `check_dependencies` raise `ImportError` when trimesh or embreex is
 unavailable.
 
+### avsectester.geometry.polylines
+
+<!-- api:begin module=avsectester.geometry.polylines -->
+Dimension-independent projection onto polyline segments.
+
+| Name and signature | Meaning |
+|---|---|
+| `project_to_polyline(points: np.ndarray, point: np.ndarray) -> tuple[np.ndarray, int, float]` | Return the closest point, segment index and distance along a polyline. |
+<!-- api:end -->
+
 ### avsectester.geometry.poses
 
 <!-- api:begin module=avsectester.geometry.poses -->
@@ -383,12 +396,13 @@ Byte-exact copies and data descriptions of NumPy arrays, including record arrays
 ### avsectester.type_paths
 
 <!-- api:begin module=avsectester.type_paths -->
-Resolve callable Python objects from explicit module-and-attribute paths.
+Resolve callable type paths and write constructed values back to configuration.
 
 | Name and signature | Meaning |
 |---|---|
 | `split_type_path(value: str) -> tuple[str, str]` | Validate `package.module:name` without importing it and return its two parts. |
 | `import_type_path(value: str) -> Any` | Import a callable `package.module:name`, following dotted attributes in `name`. |
+| `configuration_value(value: Any) -> Any` | Serialize values as the inverse of construction through an importable type path. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -531,7 +545,7 @@ CARLA scenario recipes and semantic-map-backed dataset access.
 | `PrescribedMotion(controls: tuple[Control, ...] = (), trajectory: tuple[ActorState, ...] = (), constant_control: Control \| None = None)` | One control sequence, trajectory, or constant actuator control. |
 | `PrescribedMotion.expanded(decision_steps: int) -> PrescribedMotion` | Expand `constant_control` into one control per decision and validate the motion. |
 | `PrescribedMotion.validate(decision_steps: int) -> None` | Require N actuator controls or N+1 states with velocity for N=`decision_steps`. |
-| `CarlaRecipe(scenario: dict, decision_steps: int, time_step: float, motion: Mapping[str, PrescribedMotion], metadata: Mapping = dict())` | Serializable CARLA world, ego and recorded-actor scenario recipe. |
+| `CarlaRecipe(scenario: dict, decision_steps: int, time_step: float, motion: Mapping[str, PrescribedMotion \| ScriptedDriving], metadata: Mapping = dict())` | Serializable CARLA world, ego and recorded-actor scenario recipe. |
 | `CarlaDataset(recipes: Mapping[str, CarlaRecipe], map_directory: str \| Path \| None = None)` | Subclass of `Dataset`. Dataset of CARLA recipes and optional exported semantic maps. |
 | `CarlaDataset.scenario_map(scenario_id: str) -> ScenarioMap \| Unavailable` | Read an exported OpenDRIVE map without connecting to a CARLA server. |
 <!-- api:end -->
@@ -614,6 +628,40 @@ it is missing. Sensor names are native nuScenes names.
 #### See also
 
 [Datasets and semantic maps](../guides/datasets.md).
+
+### avsectester.datasets.scenic_scenarios
+
+<!-- api:begin module=avsectester.datasets.scenic_scenarios -->
+Sample Scenic driving programs into CARLA recipes without starting a simulator.
+
+| Name and signature | Meaning |
+|---|---|
+| `sampled(constructor: Callable[..., _T]) -> Callable[..., _T]` | Call a constructor with the concrete values sampled by Scenic for each scene. |
+| `lane_orientation(lane: Any, position: Sequence[float]) -> Any` | Return the selected Scenic lane or lane section's orientation at a position. |
+| `route_points(scenario_map: ScenarioMap, lanes: Sequence[Any]) -> tuple[tuple[float, float, float], ...]` | Join Scenic lane centerlines in travel order and fill in road elevation. |
+| `extend_straight(lanes: Sequence[Any], position: Sequence[float], distance_m: float) -> tuple[Any, ...]` | Extend a lane sequence to cover the given distance ahead of the position. |
+<!-- api:end -->
+
+### avsectester.datasets.scripted_driving
+
+<!-- api:begin module=avsectester.datasets.scripted_driving -->
+Serializable driving targets and conditional maneuvers for CARLA recipe vehicles.
+
+| Name and signature | Meaning |
+|---|---|
+| `ScriptedDriving(route: tuple[tuple[float, float, float], ...], speed_mps: float, time_headway_s: float = 1.5, minimum_gap_m: float = 2.0, maneuvers: tuple[Maneuver, ...] = ())` | Follow an explicit world route and stop at its end. |
+| `Maneuver(when: ManeuverCondition, then: tuple[ManeuverAction, ...])` | Apply one or more target changes in order when the condition holds. |
+| `ManeuverCondition()` | A trigger whose subclass must be a dataclass with fields as constructor parameters. |
+| `ManeuverCondition.holds(context: ManeuverContext) -> bool` | Abstract. Return whether to trigger the next maneuver using the complete world snapshot. |
+| `ManeuverAction()` | A target change whose subclass must be a dataclass with fields as constructor parameters. |
+| `ManeuverAction.apply(target: DrivingTarget, context: ManeuverContext) -> DrivingTarget` | Abstract. Return the new target without changing the world snapshot. |
+| `ManeuverContext(actor_id: str, state: WorldSnapshot)` | The controlled actor's identity and the last complete world snapshot. |
+| `DrivingTarget(route: tuple[tuple[float, float, float], ...], speed_mps: float)` | World route in meters and a nonnegative target speed in meters per second. |
+| `AheadOfEgo(distance_m: float)` | Subclass of `ManeuverCondition`. Trigger when this actor is at least the given distance ahead in ego coordinates. |
+| `EgoNear(point: tuple[float, float], distance_m: float)` | Subclass of `ManeuverCondition`. Trigger within the given planar distance of a point in world coordinates. |
+| `FollowRoute(route: tuple[tuple[float, float, float], ...])` | Subclass of `ManeuverAction`. Set the target route in canonical world coordinates. |
+| `SetSpeed(speed_mps: float)` | Subclass of `ManeuverAction`. Set the nonnegative target speed in meters per second. |
+<!-- api:end -->
 
 ### avsectester.maps
 
@@ -2235,7 +2283,7 @@ Configured CARLA simulations and their live native-world runtimes.
 
 | Name and signature | Meaning |
 |---|---|
-| `CarlaSimulator(client: dict, settle_iters: int = 100, *, simulator_version="1.0", depth_camera: str \| None = None, occlusion_tolerance_m: float = 0.1, decision_period_us: int \| None = None, camera_warmup_s: float = 4.0, ground_settle_s: float = 2.0, ego_control: str = "framework", realtime_factor: float \| None = None, external_startup_s: float = 0.0, external_driving_system: ExternalDrivingSystem \| None = None)` | Subclass of `Simulator`. CARLA runtime settings, with scene content supplied by a dataset recipe. |
+| `CarlaSimulator(client: dict, settle_iters: int = 100, *, simulator_version="1.0", depth_camera: str \| None = None, occlusion_tolerance_m: float = 0.1, decision_period_us: int \| None = None, camera_warmup_s: float = 4.0, ground_settle_s: float = 2.0, ego_control: str = "framework", realtime_factor: float \| None = None, external_startup_s: float = 0.0, external_driving_system: ExternalDrivingSystem \| None = None, route_generator: str = "none")` | Subclass of `Simulator`. CARLA runtime settings, with scene content supplied by a dataset recipe. |
 | `CarlaSimulator.dataset_kinds = ("CarlaDataset",)` | Dataset kinds supported by this simulator. |
 | `CarlaSimulator.capture_ticks = 1` | Simulator ticks consumed by a sensor capture. |
 | `CarlaSimulator.can_render = True` | Whether arbitrary-view rendering is supported. |
@@ -2251,7 +2299,7 @@ Configured CARLA simulations and their live native-world runtimes.
 | `CarlaSimulator.message_stages: Mapping[str, MessageStage]` | Configured message stages, keyed by their original ROS topic name. |
 | `CarlaSimulatorRuntime(simulator: CarlaSimulator, seed: int \| None = None)` | Subclass of `SimulatorRuntime`. One live CARLA world of a `CarlaSimulator`. |
 | `CarlaSimulatorRuntime.can_insert_objects: bool` | Allow framework-composited objects outside native external-control runs. |
-| `CarlaSimulatorRuntime.termination_details: Mapping[str, Any]` | Record tick pacing and hosted driving-system evidence when available. |
+| `CarlaSimulatorRuntime.termination_details: Mapping[str, Any]` | Record scripted maneuvers, tick pacing and hosted driving-system evidence. |
 | `CarlaSimulatorRuntime.native: dict[str, Any]` | Borrow native resources, invalidating cached truth before possible edits. |
 | `CarlaSimulatorRuntime.interval_telemetry() -> Mapping[str, Any]` | Return wall-clock pacing samples in native tick order for the completed interval. |
 | `CarlaSimulatorRuntime.copy_observation(observation: Observation) -> Observation` | Detach mutable payloads, calibration and reference graphs in one copy operation. |
@@ -2494,6 +2542,9 @@ Navigation intentions derived from a scenario's map or recorded ego trajectory.
 |---|---|
 | `RouteGenerator(kind: str, recorded_points: Sequence[Sequence[float]] \| np.ndarray, scenario_map: ScenarioMap \| Unavailable \| None)` | Generate 20 ego-frame navigation points spaced `80 / 19` meters apart. |
 | `RouteGenerator.route(world_from_ego: np.ndarray) -> np.ndarray \| None` | Return forward navigation from the actual ego projection, in ego axes, with z=0. |
+| `RouteStartCheck()` | Reuse the last validation across start frames on the same recorded route and map. |
+| `RouteStartCheck.failure(kind: str, start: ScenarioStart) -> str \| None` | Return why the route cannot be built from `start`, or None when it can. |
+| `route_for_start(kind: str, start: ScenarioStart \| None) -> RouteGenerator` | Build the route of a run from the complete recorded ego trajectory and map of `start`. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -3441,6 +3492,7 @@ Metrics, reports and visualization derived solely from recorded experiment logs.
 | `MetricScalar` | [MetricScalar](#avsectesterevaluationmetric) |
 | `PairMetric` | [PairMetric](#avsectesterevaluationmetric) |
 | `ReasoningPhraseRate` | [ReasoningPhraseRate](#avsectesterevaluationmetric) |
+| `ScenarioRealization` | [ScenarioRealization](#avsectesterevaluationmetric) |
 | `StopImpact` | [StopImpact](#avsectesterevaluationmetric) |
 | `StopLineMetrics` | [StopLineMetrics](#avsectesterevaluationmetric) |
 | `TreatmentMeasurements` | [TreatmentMeasurements](#avsectesterevaluationmetric) |
@@ -3502,6 +3554,7 @@ Metrics computed from recorded logs, without live simulators or driving models.
 | `PairMetric()` | Subclass of `Metric`. A metric evaluated once for each completed pair, rather than for individual runs. |
 | `PairMetric.evaluate(pair: TreatmentPair) -> FieldMeasurements` | Abstract. Return scalar fields comparing the two completed runs in `pair`. |
 | `DrivingMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS)` | Subclass of `Metric`. Physical speed, actuator braking, and top-down box distance and collision with other objects. |
+| `ScenarioRealization()` | Subclass of `Metric`. Whether every scripted maneuver in each run was triggered. |
 | `TrajectoryDeviation()` | Subclass of `PairMetric`. Symmetric distance between true ego positions at matching decision indices (meters). |
 | `DetectionMetrics(match_distance: float = 2.0, max_range: float \| None = 50.0, category_map: Mapping[str, str] \| None = None)` | Subclass of `Metric`. Detection matching to recorded actors and inserted world objects in the true ego frame. |
 | `StopImpact(stop_speed: float = DEFAULT_STOP_SPEED_MPS, reference_speed: float = 1.0, min_overdrive_steps: int = 3)` | Subclass of `PairMetric`. Directional stopping/braking comparisons, evaluated in both A→B and B→A directions. |

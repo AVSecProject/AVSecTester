@@ -101,15 +101,15 @@ Paths are relative to `avsectester/`.
 | Directory | Responsibility |
 |---|---|
 | `./` | Shared records, validation, serialization, array copies, type paths and CLI entry points |
-| `geometry/` | Camera models, LiDAR calibration, poses, projection and ray/mesh geometry |
-| `datasets/` | Stateless recordings and recipes |
+| `geometry/` | Camera models, LiDAR calibration, poses, polylines, projection and ray/mesh geometry |
+| `datasets/` | Stateless recordings, recipes, scripted maneuver specifications and offline Scenic generation |
 | `maps/` | Semantic records and map readers |
 | `rendering/` | Assets, surfaces, textures, harmonizers and composition |
 | `closed_loop/` | Hooks, environments, sensor corruptions, Docker lifecycle in `docker_containers.py` and clocks in `timing.py` |
 | `closed_loop/ros_interception/` | ROS declarations, socket transport, forwarding and observation processes, message conversion and pose projection |
 | `closed_loop/simulators/` | Contracts, recorded playback, dynamics, navigation, ground contact and object composition |
 | `closed_loop/simulators/messages.py` | Message-stage and relay transport contracts for simulators |
-| `closed_loop/simulators/carla/` | Shared CARLA world, vehicle and trajectory control, native sensors, and hosted driving systems |
+| `closed_loop/simulators/carla/` | Shared CARLA world, scripted and prescribed actor control, native sensors, and hosted driving systems |
 | `closed_loop/simulators/nurec/` | Shared NuRec scene, NRE rendering, and AlpaSim-style dynamics and traffic |
 | `closed_loop/simulators/carla_nurec/` | Coordinate alignment and recorded proxies for CARLA physics in a NuRec scene |
 | `closed_loop/avstacks/` | Driving interfaces and `DrivingAdapter` |

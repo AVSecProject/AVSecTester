@@ -40,6 +40,8 @@ nurec = [
     "embreex==4.4.0.post1",
     "protobuf>=4.22",
 ]
+# Scenic needs trimesh<5, which conflicts with rendering and nurec. Install in the scenic image.
+scenic = ["scenic==3.1.1"]
 # Native avstack libraries. Installed as editable path deps from the git submodules.
 # NOTE: install order and the heavy torch/mmcv/mmdet wheels are documented in docs/getting-started/installation.md.
 avstack = [
@@ -61,13 +63,6 @@ test = [
     "matplotlib>=3.7,<3.8",
     "opencv-python-headless>=4.9,<4.12",
     "albumentations==1.4.24",
-]
-# Scenic scenario specification for attack-scenario selection (scripts/scenario/materialize.py).
-# Only the offline materialize tool imports Scenic; the attacks, framework core and runtime never
-# do. Scenic 3 requires trimesh<5, which conflicts with the trimesh==5.1.1 pin in rendering/nurec,
-# so install this extra in its own environment (see docs/development/scenic.md), not in avsec311.
-scenario = [
-    "scenic>=3,<4",
 ]
 # Optional augmentation library for avsectester.closed_loop.sensor_corruptions (weather/sensor corruptions).
 # Albumentations 1.4 (MIT) supports the NumPy<2 environment used by Torch 2.1 and OpenMMLab.
