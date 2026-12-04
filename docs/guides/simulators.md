@@ -122,12 +122,33 @@ See [TODO](../development/TODO.md#simulators).
 
 ## CARLA
 
-A `CarlaDataset` supplies recipes describing map, spawns, sensors and prescribed motion.
+A `CarlaDataset` supplies recipes describing map, spawns, sensors and actor motion.
 `CarlaSimulator` supplies the connection and synchronous timing settings. Each reset requires a
 recipe-bearing `ScenarioStart` and uses a dedicated server.
 
 Traffic-light states are recorded under OpenDRIVE control IDs.
 Framework actor-motion and physics changes are synchronized before each native tick.
+
+### Scripted driving and navigation
+
+An NPC with `ScriptedDriving` starts at the configured speed after settling. It follows its
+explicit route, slows for vehicles ahead to keep a configured time headway and minimum bumper gap,
+and brakes to a stop at the route end. Its maneuvers are evaluated in order from the previous
+completed physics tick. Each tick can trigger at most one maneuver, whose actions run in order.
+Actor-state overrides or actuator commands take over that actor. The termination event records
+each trigger's scenario time or a missing value when it never fired.
+
+The recipe can set traffic-light states by OpenDRIVE ID. CARLA then freezes every traffic light
+in the world, so undeclared lights keep their current state until the world closes.
+Initialization records the lights applied and the IDs without a corresponding actor. Recorded
+world states contain every light.
+
+`route_generator` can expose navigation in `Observation.route` from the recipe's nominal ego
+trajectory. The `map` mode uses driving lanes from the exported map, while `recorded` follows
+the trajectory points. The default, `none`, leaves the route unset. See
+[CARLA settings](../reference/configuration.md#carla-settings) for configuration.
+
+### Native timing and sensors
 
 CARLA's post-process profile determines RGB exposure, tone mapping and sensor noise. The default
 profile adds noise to each frame, so detections near a threshold can produce different commands

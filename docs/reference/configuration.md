@@ -148,6 +148,52 @@ mutually exclusive. Dataset behavior and semantic maps are described in
 Each `CarlaRecipe` requires `scenario`, `decision_steps`, `time_step` and `motion`.
 Its `metadata` defaults to an empty mapping.
 
+### CARLA recipe motion
+
+`motion` maps stable actor IDs such as `ego`, `lead` and `npc:0` to component specifications.
+`PrescribedMotion` takes one of `constant_control`, `controls` or `trajectory`. Only NPCs can
+use `ScriptedDriving`. Scripted NPCs follow their explicit route and stop at its end.
+
+| `ScriptedDriving` option | Default or requirement |
+|---|---|
+| `route` | At least two world-coordinate XYZ points in meters |
+| `speed_mps` | Nonnegative initial and target speed in meters per second |
+| `time_headway_s` | `1.5` seconds |
+| `minimum_gap_m` | `2.0` meters between bumpers |
+| `maneuvers` | Empty sequence of `Maneuver` components |
+
+Each `Maneuver` takes one condition in `when` and a nonempty list of actions in `then`.
+This example shows fields inside a `CarlaRecipe`:
+
+```yaml
+motion:
+  ego:
+    type: avsectester.datasets.carla:PrescribedMotion
+    options:
+      constant_control:
+        type: avsectester.data_types:Control
+        options: {throttle: 0.35}
+  "npc:0":
+    type: avsectester.datasets.scripted_driving:ScriptedDriving
+    options:
+      route: [[0, 0, 0], [60, 0, 0]]
+      speed_mps: 8
+      maneuvers:
+        - type: avsectester.datasets.scripted_driving:Maneuver
+          options:
+            when:
+              type: avsectester.datasets.scripted_driving:AheadOfEgo
+              options: {distance_m: 10}
+            then:
+              - type: avsectester.datasets.scripted_driving:SetSpeed
+                options: {speed_mps: 5}
+```
+
+`scenario.traffic_lights` is an optional mapping from string OpenDRIVE IDs to `red`, `yellow`,
+`green` or `off`. Quote numeric IDs and the string `off` in YAML. Declaring any state freezes
+every traffic light in the world. See
+[scripted driving](../guides/simulators.md#scripted-driving-and-navigation).
+
 ## Metadata
 
 The JSON file contains `format: "avsectester.metadata"`, `version: 1`,
@@ -319,6 +365,7 @@ CARLA initialization and external-control options are:
 | `occlusion_tolerance_m` | `0.1` | Nonnegative occlusion tolerance in meters |
 | `camera_warmup_s` | `4.0` | Nonnegative RGB-camera warmup duration |
 | `ground_settle_s` | `2.0` | Nonnegative duration for vehicles to settle before holding |
+| `route_generator` | `"none"` | `"none"`, `"recorded"` or `"map"`. Navigation requires an ego trajectory. The map mode requires `map_directory` |
 | `external_startup_s` | `0.0` | Nonnegative fixed hold duration for an external system without a lifecycle plugin |
 | `ego_control` | `"framework"` | `"framework"` or `"ros2"` |
 | `realtime_factor` | `null` | Positive simulation-time to wall-time ratio on the cumulative pacing schedule, required for `"ros2"` |

@@ -15,6 +15,7 @@ environment. See [Implement an attack](../guides/attacks.md) for lifecycle phase
 | Configuration | `Simulator` | Driving system | Data and weights | Example |
 |---|---|---|---|---|
 | [carla_phantom.yaml](../../configs/runs/carla_phantom.yaml) | CARLA | `ModularAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Phantom injection](phantom-injection.md) |
+| [carla_scenic.yaml](../../configs/runs/carla_scenic.yaml) | CARLA | `ModularAVStack` | Town10HD_Opt OpenDRIVE export, `fetch_models.sh` | [Scenic scenarios](scenic-scenarios.md) |
 | [carla_patch.yaml](../../configs/runs/carla_patch.yaml) | CARLA | `CameraForwardCollisionAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Physical patch](physical-patch.md) |
 | [carla_patch_optimized.yaml](../../configs/runs/carla_patch_optimized.yaml) | CARLA | `CameraForwardCollisionAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Physical patch](physical-patch.md), white-box attack, algorithm used: `PGD` |
 | [carla_object_insertion.yaml](../../configs/runs/carla_object_insertion.yaml) | CARLA | `CameraForwardCollisionAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Image insertion](image-insertion.md) |

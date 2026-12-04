@@ -24,6 +24,7 @@ _BUILTINS = {
     "RuleBasedAVStack": "avsectester.closed_loop.avstacks.implemented.modules:RuleBasedAVStack",
     "CameraForwardCollisionAVStack": "avsectester.closed_loop.avstacks.implemented.camera_forward_collision:CameraForwardCollisionAVStack",
     "DrivingMetrics": "avsectester.evaluation.metric:DrivingMetrics",
+    "ScenarioRealization": "avsectester.evaluation.metric:ScenarioRealization",
     "DetectionMetrics": "avsectester.evaluation.metric:DetectionMetrics",
     "TrajectoryDeviation": "avsectester.evaluation.metric:TrajectoryDeviation",
     "StopImpact": "avsectester.evaluation.metric:StopImpact",

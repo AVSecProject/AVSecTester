@@ -27,6 +27,15 @@ For an already started CARLA experiment service, use
 The [quickstart](../getting-started/quickstart.md) provides
 first-run examples.
 
+| Command | Purpose |
+|---|---|
+| `run` | Prepare, execute and evaluate an experiment |
+| `evaluate` | Evaluate saved runs |
+| `nre` | Manage an NRE service |
+| `trafficsim` | Manage a reactive traffic service |
+| `scenic generate` | Sample and save CARLA recipes offline |
+| `version` | Show the framework version |
+
 ## Run
 
 `run CONFIG.yaml` loads configuration, prepares artifacts, executes treatments and evaluates
@@ -178,6 +187,24 @@ existing container handling follow the [NRE rules](#nre).
 `trafficsim stop CONFIG [--name NAME]` derives the name without enumerating datasets, then stops
 and removes that container. Use the same explicit name for serve and stop. Reactive traffic
 behavior is described in [Simulators](../guides/simulators.md#reactive-traffic).
+
+## Scenic
+
+`scenic generate PROGRAM...` compiles and samples each Scenic program and writes a reusable
+`CarlaDataset` component YAML. Run it in the
+[Scenic environment](../getting-started/installation.md#scenic-environment). The destination
+must be a new file. The dataset references the map directory relative to that destination.
+
+| Option | Meaning |
+|---|---|
+| `--template PATH` | Recipe YAML with `time_step`, `decision_steps`, `scenario.client.map_name` and `scenario.ego`. The generator supplies the spawn and sampled actors |
+| `--map-directory DIR` | Directory containing the template town's exported `.xodr` |
+| `--count N` | Number of recipes per program |
+| `--seed S` | Seed applied at the start of each program |
+| `--output PATH` | Destination for the component YAML |
+
+See [Generate CARLA recipes with Scenic](../guides/datasets.md#generate-carla-recipes-with-scenic)
+for input and sampling rules.
 
 ## Interruptions
 

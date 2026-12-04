@@ -1,0 +1,24 @@
+# Paths are relative to this file.
+dataset: ../dataset/carla_scenic_town10hd.yaml
+simulator: ../simulator/carla_navigation.yaml
+avstack: ../avstack/modular_pointpillars.yaml
+attacks:
+  phantom: ../attack/phantom_injection_scenic.yaml
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: ScenarioRealization
+runs:
+  treatments:
+  - name: clean
+  - name: phantom
+    attack_name: phantom
+  seeds:
+  - 0
+  recording:
+    sensor_ids:
+    - lidar-0-0
+    representations:
+    - model_input
+    every_n_captures: 1
+  output: ../../results/carla_scenic

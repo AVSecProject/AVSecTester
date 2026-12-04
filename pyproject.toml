@@ -40,6 +40,8 @@ nurec = [
     "embreex==4.4.0.post1",
     "protobuf>=4.22",
 ]
+# Scenic needs trimesh<5, which conflicts with rendering and nurec. Install in the scenic image.
+scenic = ["scenic==3.1.1"]
 # Native avstack libraries. Installed as editable path deps from the git submodules.
 # NOTE: install order and the heavy torch/mmcv/mmdet wheels are documented in docs/getting-started/installation.md.
 avstack = [

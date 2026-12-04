@@ -57,3 +57,17 @@ services:
       - "${DOCKER_CLI:?Run scripts/preparation/write_compose_env.sh}:/usr/bin/docker:ro"
     working_dir: "${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}"
     entrypoint: ["python", "-m", "avsectester.cli"]
+
+  scenic:
+    profiles: [scenic]
+    image: ${AVSECTESTER_IMAGE:-avsectester}:scenic
+    build: {context: ., target: scenic}
+    user: "${AVSECTESTER_UID:?Run scripts/preparation/write_compose_env.sh}:${AVSECTESTER_GID:?Run scripts/preparation/write_compose_env.sh}"
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=void
+      - PYTHONPATH=${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}
+      - HOME=/tmp
+    volumes:
+      - "${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}:${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}"
+    working_dir: "${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}"
+    entrypoint: ["python", "-m", "avsectester.cli"]

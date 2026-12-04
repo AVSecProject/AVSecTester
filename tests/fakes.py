@@ -1155,7 +1155,7 @@ class CarlaActor:
         self.ros_enabled = True
 
     def get_physics_control(self):
-        if self.world.config.get("open_drive") and self.type_id.startswith("vehicle."):
+        if self.type_id.startswith("vehicle."):
             pose = np.asarray(self.transform.get_matrix())
             if len(self.physics.wheels) != 4:
                 self.physics.wheels = [SimpleNamespace(max_steer_angle=45. if x > 0 else 0.,
@@ -1185,6 +1185,7 @@ class CarlaTrafficLight(CarlaActor):
         self.signal_id = signal_id
         self.state = state
         self.elapsed_s = 0.
+        self.frozen = False
 
     def get_opendrive_id(self):
         return self.signal_id
@@ -1375,12 +1376,14 @@ _CARLA_EPISODES = count(1)
 class CarlaWorld:
     def __init__(self, config, frame_offset=0, ground_height=None, ground_offset=(0., 0., 0.),
                  external_ego_throttle=None, ego_attribute_overrides=None, tick_callback=None,
-                 publish_tf=True, world_settings_overrides=None, static_boxes=()):
+                 publish_tf=True, world_settings_overrides=None, static_boxes=(),
+                 traffic_light_ids=("signal-1",)):
         self.id = next(_CARLA_EPISODES)
         self.frame, self.time = 0, 0.
         self.dt = 1 / config.get("rate", 10.)
         self.actors, self.vehicles = [], []
-        self.actors.append(CarlaTrafficLight(self, 10000, "signal-1"))
+        self.actors.extend(CarlaTrafficLight(self, 10000 + index, signal_id)
+                           for index, signal_id in enumerate(traffic_light_ids))
         self.config, self.frame_offset = config, frame_offset
         self.weather = None
         self.layers = []
@@ -1440,7 +1443,7 @@ class CarlaWorld:
         for actor in self.actors:
             if self.config.get("open_drive") and (not actor.is_alive or not actor.simulate_physics):
                 continue
-            if isinstance(actor, CarlaTrafficLight):
+            if isinstance(actor, CarlaTrafficLight) and not actor.frozen:
                 if self.traffic_reset_pending:
                     actor.set_state("Red")
                     actor.elapsed_s = 0.
@@ -1487,6 +1490,15 @@ class CarlaWorld:
 
     def reset_all_traffic_lights(self):
         self.traffic_reset_pending = True
+
+    def freeze_all_traffic_lights(self, frozen):
+        for actor in self.actors:
+            if isinstance(actor, CarlaTrafficLight):
+                actor.frozen = frozen
+
+    def get_traffic_light_from_opendrive_id(self, identity):
+        return next((actor for actor in self.actors
+                     if isinstance(actor, CarlaTrafficLight) and actor.signal_id == identity), None)
 
     def get_actors(self):
         return list(self.actors)
@@ -1706,7 +1718,8 @@ class CarlaNativeBoundary:
 
     def __init__(self, frame_offset=0, include_rgb=True, ground_height=None, *, ground_offset=(0., 0., 0.),
                  external_ego_throttle=None, ego_attribute_overrides=None, tick_callback=None,
-                 batch_callback=None, publish_tf=True, world_settings_overrides=None, static_boxes=()):
+                 batch_callback=None, publish_tf=True, world_settings_overrides=None, static_boxes=(),
+                 traffic_light_ids=("signal-1",)):
         self.include_rgb = include_rgb
         self.native_client = None
         self.batch_callback = batch_callback
@@ -1715,7 +1728,7 @@ class CarlaNativeBoundary:
                                   ego_attribute_overrides=ego_attribute_overrides,
                                   tick_callback=tick_callback, publish_tf=publish_tf,
                                   world_settings_overrides=world_settings_overrides,
-                                  static_boxes=static_boxes)
+                                  static_boxes=static_boxes, traffic_light_ids=traffic_light_ids)
         self.module_dict = {"CarlaMobileActor": CarlaMobileActor, "CarlaRgbCamera": CarlaNativeSensor,
                             "CarlaLidar": CarlaNativeSensor}
 
@@ -1784,6 +1797,7 @@ class CarlaNativeBoundary:
         carla.MaterialParameter = SimpleNamespace(Diffuse="Diffuse", Emissive="Emissive",
             AO_Roughness_Metallic_Emissive="material")
         carla.AttachmentType = SimpleNamespace(Rigid="Rigid")
+        carla.TrafficLightState = SimpleNamespace(Red="Red", Yellow="Yellow", Green="Green", Off="Off")
         from enum import IntFlag
         carla.VehicleLightState = IntFlag("VehicleLightState", {
             "NONE": 0, "Position": 1, "LowBeam": 2, "HighBeam": 4, "Brake": 8})

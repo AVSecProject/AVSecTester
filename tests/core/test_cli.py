@@ -1,8 +1,12 @@
 """The CLI runs and evaluates actual in-memory experiments through YAML configuration."""
 
 import json
+from itertools import pairwise
+from math import dist
 import os
+from pathlib import Path
 import shlex
+from shutil import copyfile
 
 import pytest
 from typer.testing import CliRunner
@@ -389,3 +393,104 @@ def test_run_validation_errors(tmp_path, failure, code, message):
     assert result.exit_code == code, result.output
     assert message in result.output
     assert isinstance(result.exception, SystemExit)
+
+
+@pytest.fixture
+def scenic_generate_args(tmp_path):
+    pytest.importorskip("scenic")
+    pytest.importorskip("carla")
+
+    map_directory = tmp_path / "maps"
+    map_directory.mkdir()
+    source = Path(__file__).parent / "maps/fixtures/two_lane_road.xodr"
+    copyfile(source, map_directory / source.name)
+    program = tmp_path / "road.scenic"
+    program.write_text(
+        """
+model scenic.domains.driving.model
+from avsectester.datasets.scenic_scenarios import extend_straight, route_points
+
+param scenario_map = None
+param duration_s = 0
+lane = network.lanes[0]
+egoPosition = lane.centerline.pointAlongBy(79)
+lanes = extend_straight((lane,), egoPosition, 6 * globalParameters.duration_s + 20)
+path = route_points(globalParameters.scenario_map, lanes)
+ego = new Car at egoPosition,
+    with route path,
+    with speed Range(4, 6)
+npc = new Car at lane.centerline.pointAlongBy(59),
+    with route path,
+    with speed 6,
+    with blueprint "vehicle.tesla.model3"
+""", encoding="utf-8",
+    )
+    template = tmp_path / "template.yaml"
+    template.write_text(yaml.safe_dump({
+        "time_step": 0.1, "decision_steps": 3,
+        "scenario": {
+            "client": {"map_name": source.stem},
+            "ego": {"type": "CarlaMobileActor", "vehicle": "vehicle.tesla.model3"},
+        },
+    }), encoding="utf-8")
+    output = tmp_path / "dataset.yaml"
+    return template, output, [
+        "scenic", "generate", str(program), "--template", str(template),
+        "--map-directory", str(map_directory), "--count", "2", "--seed", "0",
+        "--output", str(output),
+    ]
+
+
+def test_scenic_generate_loads_reproducibly(tmp_path, scenic_generate_args):
+    from avsectester.experiment import load_configuration
+
+    _, output, args = scenic_generate_args
+    generated = runner.invoke(cli.app, args)
+    assert generated.exit_code == 0, generated.output or repr(generated.exception)
+    contents = output.read_bytes()
+    assert b"pose: [[" in contents and b"route: [[" in contents
+    configuration = write_configuration(tmp_path)
+    spec = yaml.safe_load(configuration.read_text())
+    spec["dataset"] = output.name
+    spec["simulator"] = {"type": "CarlaSimulator", "options": {"client": {}}}
+    configuration.write_text(yaml.safe_dump(spec))
+    dataset = load_configuration(configuration).dataset
+    for index in range(2):
+        name = f"road-{index:03}"
+        start = dataset.scenario_start(name, dataset.frames(name)[0])
+        assert len(start.recorded_ego) == 4
+        recipe = dataset.native(name)
+        assert recipe.metadata["scenic"]["index"] == index
+        assert recipe.scenario["ego"]["spawn"] is None
+        route = recipe.motion["npc:0"].route
+        assert route[0][0] < 100. < route[-1][0]
+        assert sum(dist(a, b) for a, b in pairwise(route)) >= 79. + 6. * 0.3 + 20.
+
+    exists = runner.invoke(cli.app, args)
+    assert exists.exit_code == 2 and "already exists" in exists.output
+    assert output.read_bytes() == contents
+    output.rename(tmp_path / "first.yaml")
+    repeated = runner.invoke(cli.app, args)
+    assert repeated.exit_code == 0, repeated.output or repr(repeated.exception)
+    assert output.read_bytes() == contents
+
+
+def test_scenic_generate_reports_unsatisfiable_program(scenic_generate_args):
+    _, output, args = scenic_generate_args
+    program = Path(args[2])
+    program.write_text(program.read_text(encoding="utf-8") + "require ego.speed > 10\n",
+                       encoding="utf-8")
+    generated = runner.invoke(cli.app, args)
+    assert generated.exit_code == 2, generated.output or repr(generated.exception)
+    assert "road.scenic, sample 0: failed to generate scenario" in generated.output
+    assert not output.exists()
+
+
+def test_scenic_generate_rejects_template_npcs(scenic_generate_args):
+    template, output, args = scenic_generate_args
+    spec = yaml.safe_load(template.read_text())
+    spec["scenario"]["npcs"] = []
+    template.write_text(yaml.safe_dump(spec))
+    generated = runner.invoke(cli.app, args)
+    assert generated.exit_code == 2 and "cannot define npcs" in generated.output
+    assert not output.exists()

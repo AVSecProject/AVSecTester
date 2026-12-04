@@ -62,6 +62,10 @@ Commands absent because driving was skipped are not stop commands.
 | `StopImpact` | Stopping and braking comparisons in both directions |
 | `StopLineMetrics` | Physical stopping, crossing and signed distance relative to the selected map stop line |
 | `ReasoningPhraseRate` | Case-insensitive phrase mentions in recorded reasoning text |
+| `ScenarioRealization` | Whether every configured scripted maneuver triggered |
+
+`ScenarioRealization` reads maneuver trigger times from the termination event. A missed
+maneuver yields `realized: false`. Runs without scripted maneuvers have unavailable evidence.
 
 Built-in metrics treat recorded actors and inserted world objects alike. A treatment that
 inserts objects includes them in its measurements, so paired differences include their effect.

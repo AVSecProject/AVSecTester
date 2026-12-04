@@ -1,14 +1,17 @@
-"""Replay prescribed CARLA motion until actors are released to driving or attack commands."""
+"""Drive CARLA actors from recipe motion until they are released to other commands."""
 from __future__ import annotations
 
 from dataclasses import replace
 
 import numpy as np
 
+from avsectester.datasets.carla import PrescribedMotion
+from avsectester.datasets.scripted_driving import ScriptedDriving
 from avsectester.geometry.poses import interpolate_transform, mirror_y_points, mirror_y_transform
 from avsectester.data_types import ActorState, Control
 
 from .conversions import carla_transform
+from .scripted_driving import ScriptedDriver
 
 
 def _place(runtime, actor, state):
@@ -40,8 +43,8 @@ def _trajectory_tick(runtime, actor, state, dt, *, enable_gravity=False):
     _place(runtime, actor, replace(state, pose=pose))
 
 
-class RecipeReplay:
-    """Prescribe background motion. Release ego to driving commands after pre-roll."""
+class RecipeMotion:
+    """Drive the recipe actors and release the ego after pre-roll."""
 
     def __init__(self, simulator_runtime, recipe):
         self.simulator_runtime, self.recipe = simulator_runtime, recipe
@@ -50,6 +53,11 @@ class RecipeReplay:
         self.ticks_per_decision = simulator_runtime.simulator.decision_ticks
         self.pre_roll = True
         self.released: set[str] = set()  # actors an attack now controls
+        actors = simulator_runtime.native["actors"]
+        self._scripted = {
+            name: ScriptedDriver(name, motion, actors[name], self.tick_s)
+            for name, motion in recipe.motion.items() if isinstance(motion, ScriptedDriving)
+        }
 
     def initialize(self):
         import carla
@@ -57,7 +65,7 @@ class RecipeReplay:
             actor = self.simulator_runtime.native["actors"][name]
             self.simulator_runtime._queue_native_command(carla.command.SetAutopilot(
                 actor.id, False, self.simulator_runtime.client.traffic_manager_port))
-            if spec.trajectory:
+            if isinstance(spec, PrescribedMotion) and spec.trajectory:
                 self.simulator_runtime._queue_native_command(carla.command.SetSimulatePhysics(actor.id, False))
                 _place(self.simulator_runtime, actor, spec.trajectory[0])
             else:
@@ -68,9 +76,8 @@ class RecipeReplay:
         self.origins = None
 
     def activate(self):
-        import carla
-
-        trajectories = {name: spec for name, spec in self.recipe.motion.items() if spec.trajectory}
+        trajectories = {name: spec for name, spec in self.recipe.motion.items()
+                        if isinstance(spec, PrescribedMotion) and spec.trajectory}
         if trajectories:
             for name, spec in trajectories.items():
                 _trajectory_tick(self.simulator_runtime, self.simulator_runtime.native["actors"][name],
@@ -81,18 +88,24 @@ class RecipeReplay:
             v = actor.get_velocity()
             transform = actor.get_transform()
             motion = self.recipe.motion.get(name)
-            if self.simulator_runtime.simulator.ground_settle_ticks and motion and not motion.trajectory:
-                v = carla.Vector3D()
-            self.origins[name] = ActorState(mirror_y_transform(np.asarray(transform.get_matrix())),
-                                           tuple(mirror_y_points((v.x, v.y, v.z))))
+            pose = mirror_y_transform(np.asarray(transform.get_matrix()))
+            velocity = mirror_y_points((v.x, v.y, v.z))
+            if isinstance(motion, ScriptedDriving):
+                yaw = np.arctan2(pose[1, 0], pose[0, 0])
+                velocity = motion.speed_mps * np.array([np.cos(yaw), np.sin(yaw), 0.])
+            elif (self.simulator_runtime.simulator.ground_settle_ticks
+                  and isinstance(motion, PrescribedMotion) and not motion.trajectory):
+                velocity = np.zeros(3)
+            self.origins[name] = ActorState(pose, tuple(velocity))
         return int(bool(trajectories))
 
     def hold_origin(self):
         for name, state in self.origins.items():
             if name not in self.released:
                 # Gravity balances the suspension of a vehicle held at its settled pose.
-                enable_gravity = bool(self.simulator_runtime.simulator.ground_settle_ticks
-                                      and not self.recipe.motion[name].trajectory)
+                motion = self.recipe.motion[name]
+                enable_gravity = isinstance(motion, ScriptedDriving) or bool(
+                    self.simulator_runtime.simulator.ground_settle_ticks and not motion.trajectory)
                 _trajectory_tick(self.simulator_runtime, self.simulator_runtime.native["actors"][name],
                                  state, self.tick_s, enable_gravity=enable_gravity)
 
@@ -100,7 +113,7 @@ class RecipeReplay:
         import carla
 
         for name, spec in self.recipe.motion.items():
-            if not spec.trajectory:
+            if isinstance(spec, ScriptedDriving) or not spec.trajectory:
                 actor = self.simulator_runtime.native["actors"][name]
                 self.simulator_runtime._queue_native_command(carla.command.SetEnableGravity(actor.id, True))
 
@@ -109,11 +122,19 @@ class RecipeReplay:
             raise ValueError("CARLA step exceeds terminal recipe support")
         import carla
 
+        snapshot = None
         for identity, motion in self.recipe.motion.items():
             if identity == "ego" and not self.pre_roll or identity in self.released:
                 continue
             actor = self.simulator_runtime.native["actors"][identity]
-            if motion.trajectory:
+            if isinstance(motion, ScriptedDriving):
+                if snapshot is None:
+                    snapshot = self.simulator_runtime.state()
+                throttle, steer, brake = self._scripted[identity].control(
+                    snapshot, self.index * self.tick_s)
+                self.simulator_runtime._queue_native_command(carla.command.ApplyVehicleControl(
+                    actor.id, carla.VehicleControl(throttle=throttle, steer=steer, brake=brake)))
+            elif motion.trajectory:
                 position, remainder = divmod(self.index + 1, self.ticks_per_decision)
                 state = motion.trajectory[position]
                 if remainder:
@@ -135,13 +156,18 @@ class RecipeReplay:
 
     def ego_command(self):
         motion = self.recipe.motion["ego"]
+        assert isinstance(motion, PrescribedMotion)
         return motion.controls[self.index // self.ticks_per_decision] if motion.controls else Control()
+
+    def scripted_report(self):
+        """Return maneuver trigger times keyed by scripted actor ID."""
+        return {identity: driver.report() for identity, driver in self._scripted.items()}
 
     def release(self, identity):
         """Stop prescribing an actor's motion. Physics and gravity act on it again."""
         self.released.add(identity)
         motion = self.recipe.motion.get(identity)
-        if motion is not None and motion.trajectory:
+        if isinstance(motion, PrescribedMotion) and motion.trajectory:
             import carla
 
             actor = self.simulator_runtime.native["actors"][identity]
@@ -152,7 +178,9 @@ class RecipeReplay:
         import carla
 
         self.pre_roll = False
-        if self.recipe.motion["ego"].trajectory:
+        motion = self.recipe.motion["ego"]
+        assert isinstance(motion, PrescribedMotion)
+        if motion.trajectory:
             actor = self.simulator_runtime.ego.actor
             self.simulator_runtime._queue_native_command(carla.command.SetSimulatePhysics(actor.id, True))
             self.simulator_runtime._queue_native_command(carla.command.SetEnableGravity(actor.id, True))

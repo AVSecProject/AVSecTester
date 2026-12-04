@@ -17,18 +17,22 @@ import numpy as np
 
 from avsectester.closed_loop.simulators.base import (
     ClockSnapshot, Initialization, SensorGeometry, SensorView, Simulator, SimulatorRuntime,
+    UnsupportedStartError,
 )
 from avsectester.closed_loop.hooks import EXTERNAL_CONTROL_INPUT_ERROR
 from avsectester.closed_loop.ros_interception.declaration import (
     InterceptionDeclaration, private_topic,
 )
 from avsectester.closed_loop.simulators.messages import MessageChannel, MessageStage
+from avsectester.closed_loop.simulators.navigation import RouteStartCheck, route_for_start
 from avsectester.datasets.base import FrameData, SensorDataReference
 from avsectester.datasets.carla import (
     CARLA_WORLD_SETTINGS, CarlaRecipe, PrescribedMotion, validate_carla_world_settings,
 )
+from avsectester.datasets.scripted_driving import ScriptedDriving
 from avsectester.geometry.poses import MIRROR_Y, mirror_y_transform
 from avsectester.data_types import Control, Observation, WorldSnapshot
+from avsectester.type_paths import configuration_value
 from avsectester.validation import require_nonnegative_integer, require_nonnegative_number
 from avsectester.validation import timestamp_to_microseconds
 from avsectester.closed_loop.timing import (
@@ -39,7 +43,7 @@ from .conversions import _actor_state, _traffic_light_state
 from .external_driving_system import (
     ExternalDrivingContext, ExternalDrivingSession, ExternalDrivingSystem,
 )
-from .recipe_replay import RecipeReplay, _place
+from .recipe_motion import RecipeMotion, _place
 from .scenario import (
     _destroy_actor, _destroy_npc, _loadable_map_name, _spawn_config, _spawn_ros_rig, prepare_scenario,
 )
@@ -159,6 +163,8 @@ class CarlaSimulator(Simulator):
     ``ego_control='ros2'`` delegates ego control to a native ROS 2 driver and requires
     ``realtime_factor``. ``external_startup_s`` extends the fixed hold before the origin.
     ``external_driving_system`` manages a native ROS 2 driver during closed-loop runs.
+    ``route_generator`` selects map navigation, recorded trajectory navigation or no route
+    with ``"map"``, ``"recorded"`` or ``"none"``, respectively.
     """
 
     dataset_kinds = ("CarlaDataset",)
@@ -177,12 +183,15 @@ class CarlaSimulator(Simulator):
         ground_settle_s: float = 2.0, ego_control: str = "framework",
         realtime_factor: float | None = None, external_startup_s: float = 0.0,
         external_driving_system: ExternalDrivingSystem | None = None,
+        route_generator: str = "none",
     ) -> None:
         self.client_config, self._base_tick_us = validated_client_settings(client)
         require_nonnegative_integer(settle_iters, "settle_iters")
         require_nonnegative_number(occlusion_tolerance_m, "occlusion_tolerance_m")
         if ego_control not in {"framework", "ros2"}:
             raise ValueError("ego_control must be 'framework' or 'ros2'")
+        if route_generator not in ("map", "recorded", "none"):
+            raise ValueError("route_generator must be 'map', 'recorded' or 'none'")
         if realtime_factor is not None and (isinstance(realtime_factor, bool)
                 or not isinstance(realtime_factor, (int, float))
                 or not math.isfinite(realtime_factor) or realtime_factor <= 0):
@@ -197,6 +206,8 @@ class CarlaSimulator(Simulator):
             raise ValueError("external_startup_s applies only without external_driving_system, "
                              "which holds until the session is ready")
         self.ego_control = ego_control
+        self.route_generator = route_generator
+        self._route_start_check = RouteStartCheck()
         self.external_driving_system = external_driving_system
         self.realtime_factor = realtime_factor
         self.settle_iters = settle_iters
@@ -267,7 +278,8 @@ class CarlaSimulator(Simulator):
                     "depth_camera": self.depth_camera, "start_sensor_setup_ticks": 1,
                     "camera_warmup_s": self.camera_warmup_s, "ground_settle_s": self.ground_settle_s,
                     "ego_control": self.ego_control, "realtime_factor": self.realtime_factor,
-                    "external_startup_s": self.external_startup_s}
+                    "external_startup_s": self.external_startup_s,
+                    "route_generator": self.route_generator}
         if self.ego_control == "ros2":
             # Prepared references must include the phase after the origin reset.
             identity["reset_traffic_lights"] = True
@@ -305,6 +317,10 @@ class CarlaSimulator(Simulator):
             validate_native_sensor_tick(sensor.get("sensor_tick", 0.))
         if start.frame.position > recipe.decision_steps:
             raise ValueError("Selected start exceeds recipe support")
+        if self.route_generator != "none":
+            failure = self._route_start_check.failure(self.route_generator, start)
+            if failure is not None:
+                raise UnsupportedStartError(f"Navigation route cannot be built: {failure}")
         if self.ego_control == "ros2":
             attributes = recipe.scenario["ego"].get("blueprint_attributes", {})
             if attributes.get("role_name") not in {"hero", "ego"}:
@@ -340,7 +356,9 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
         self.replay_scenario: dict | None = None
         self._resources = ExitStack()
         self._recipe = None
-        self._recipe_replay = None
+        self._recipe_motion = None
+        self._scripted_report: dict[str, list[float | None]] = {}
+        self._navigation = None
         self._recorded_ticks: dict[int, _TickCapture] = {}
         self._interval_ticks: dict[int, _TickCapture] = {}
         self._history_payload_times = {}
@@ -434,7 +452,7 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
 
     @property
     def termination_details(self) -> Mapping[str, Any]:
-        """Record tick pacing and hosted driving-system evidence when available."""
+        """Record scripted maneuvers, tick pacing and hosted driving-system evidence."""
         details = dict(super().termination_details)
         if self._pacing is not None:
             tick_us = self.timing_capabilities.base_tick_us
@@ -446,6 +464,10 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
             details["external_driving_system"] = dict(self._external_session.report())
         elif self._external_report is not None:
             details["external_driving_system"] = dict(self._external_report)
+        scripted = (self._recipe_motion.scripted_report() if self._recipe_motion is not None
+                    else deepcopy(self._scripted_report))
+        if scripted:
+            details["scripted_driving"] = scripted
         return details
 
     @property
@@ -566,7 +588,7 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
         if actor_id not in actors:
             raise KeyError(f"Unknown CARLA actor {actor_id!r}. Available: {sorted(actors)}")
         actor = actors[actor_id]
-        self._recipe_replay.release(actor_id)
+        self._recipe_motion.release(actor_id)
         import carla
 
         self._queue_native_command(carla.command.SetAutopilot(actor.id, False, self.client.traffic_manager_port))
@@ -628,8 +650,10 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
         self._close_world()
         self._pacing = None
         self._external_report = None
+        self._scripted_report = {}
         scenario = self._resolve_scenario(start, initialization, environment)
         self._recipe = start.payload["recipe"]
+        self._navigation = route_for_start(self.simulator.route_generator, start)
         self._scenario_t0 = None
         self._trajectory_setup_ticks = 0
         client_config = scenario["client"]
@@ -699,7 +723,7 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
         for npc in self.npcs:
             npc.initialize(snap.timestamp.elapsed_seconds, snap.frame)
         self._initialize_sensors()
-        self._recipe_replay = RecipeReplay(self, self._recipe)
+        self._recipe_motion = RecipeMotion(self, self._recipe)
         self._origin_tick = start.frame.position * self.simulator.decision_ticks
         self._origin_clock_us = None
         timings = {sensor: self.timing.sensors.get(sensor, SensorTiming()) for sensor in self.sensors}
@@ -711,13 +735,13 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
         self._history_pose_times = frozenset(history_plan.pose_times_us)
         self._recorded_ticks = {}
         self._interval_ticks = {}
-        self._recipe_replay.initialize()
+        self._recipe_motion.initialize()
         self._start_external_session(scenario)
         # Base-world preparation ticks do not emit hooks or count as driving decisions.
         self._tick()
         for _ in range(self.simulator.ground_settle_ticks):
             self._tick()
-        self._trajectory_setup_ticks = self._recipe_replay.activate()
+        self._trajectory_setup_ticks = self._recipe_motion.activate()
         self._hold_tick()
         hold_ticks = max(self.simulator.camera_warmup_ticks if self.camera_sensors else 0,
                          self.simulator.external_startup_ticks)
@@ -729,10 +753,34 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
         if self._uses_native_ros2:
             self.client.world.reset_all_traffic_lights()
             self._hold_tick()
-        self._recipe_replay.finish_holding()
+        if "traffic_lights" in scenario:
+            self._freeze_traffic_lights(scenario["traffic_lights"])
+        self._recipe_motion.finish_holding()
         self._scenario_t0 = self.client.world.get_snapshot().timestamp.elapsed_seconds
         self._base_actor_ids = {actor.id for actor in self.client.world.get_actors()}
         self._save_recorded_tick()
+
+    def _freeze_traffic_lights(self, lights: Mapping[str, str]) -> None:
+        """Apply the declared states, then freeze every traffic light in the world.
+
+        CARLA freezes traffic lights only for the whole world. Undeclared lights keep their
+        current state. Closing the world unfreezes them.
+        """
+        import carla
+
+        world = self.client.world
+        applied, absent = {}, []
+        for identity, state in sorted(lights.items()):
+            actor = world.get_traffic_light_from_opendrive_id(identity)
+            if actor is None:
+                absent.append(identity)
+                continue
+            actor.set_state(getattr(carla.TrafficLightState, state.capitalize()))
+            applied[identity] = state
+        world.freeze_all_traffic_lights(True)
+        self._resources.callback(world.freeze_all_traffic_lights, False)
+        self.initialization_report["traffic_lights"] = {"applied": applied, "absent": absent}
+        self.invalidate_state()
 
     def _start_external_session(self, scenario):
         system = self.simulator.external_driving_system
@@ -791,7 +839,7 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
         sensor.listen(self._depth_queue.put)
 
     def _replay_tick(self):
-        replay = self._recipe_replay
+        replay = self._recipe_motion
         replay.before_step()
         expected = self._queue_ego_control(replay.ego_command())
         self._tick()
@@ -820,7 +868,7 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
         return tuple(due)
 
     def _save_recorded_tick(self):
-        replay = self._recipe_replay
+        replay = self._recipe_motion
         tick_us = self.timing_capabilities.base_tick_us
         offset_us = (replay.index - self._origin_tick) * tick_us
         payload_times, pose_times = self._history_payload_times, self._history_pose_times
@@ -893,7 +941,7 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
             raise ValueError("Selected CARLA start has insufficient replayed sensor geometry") from error
 
     def _hold_tick(self):
-        self._recipe_replay.hold_origin()
+        self._recipe_motion.hold_origin()
         self._tick(start_pacing=True)
 
     def _before_selected_capture(self, position):
@@ -912,14 +960,14 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
                 "gc_preexisting_frozen_objects": preexisting,
                 "gc_frozen_objects": gc.get_freeze_count(),
             }
-        self._recipe_replay.finish_holding()
+        self._recipe_motion.finish_holding()
         if self._native_ros2_run:
             import carla
 
             session = self._external_session
             if session is not None and not self._poll_external_session():
                 raise RuntimeError("Hosted CARLA driving system lost readiness before ego release")
-            self._recipe_replay.release_ego()
+            self._recipe_motion.release_ego()
             self._queue_native_command(carla.command.SetSimulatePhysics(self.ego.actor.id, True))
             self._queue_native_command(carla.command.SetEnableGravity(self.ego.actor.id, True))
             self._queue_native_command(carla.command.ApplyVehicleControl(self.ego.actor.id, carla.VehicleControl()))
@@ -968,10 +1016,10 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
         if (not self._generating_frame_data and not self.timing.force_gt_duration_us
                 and not self._uses_native_ros2):
             # Frame data generation records the prescribed ego motion. Runs drive it.
-            self._recipe_replay.release_ego()
+            self._recipe_motion.release_ego()
 
     @staticmethod
-    def _compact_motion(motions: Mapping[str, PrescribedMotion]) -> dict[str, Any]:
+    def _compact_motion(motions: Mapping[str, PrescribedMotion | ScriptedDriving]) -> dict[str, Any]:
         def control_key(control: Control):
             # Preserve scalar types and signed zeros when coalescing actuator values.
             if type(control) is not Control:
@@ -981,6 +1029,9 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
 
         report = {}
         for actor, motion in motions.items():
+            if isinstance(motion, ScriptedDriving):
+                report[actor] = configuration_value(motion)
+                continue
             if motion.trajectory:
                 report[actor] = {"trajectory": asdict(motion)["trajectory"]}
                 continue
@@ -1011,12 +1062,12 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
                     f"expected {prior}, got {phase}.")
 
     def _advance_native(self, control):
-        if self._recipe_replay.pre_roll:
-            self._recipe_replay.release_ego()
+        if self._recipe_motion.pre_roll:
+            self._recipe_motion.release_ego()
         self._advance_ticks(control)
 
     def _advance_recorded_native(self):
-        self._recipe_replay.pre_roll = True
+        self._recipe_motion.pre_roll = True
         self._advance_ticks(None)
 
     def _advance_ticks(self, control):
@@ -1027,14 +1078,14 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
         count = self.simulator.decision_ticks
         for index in range(1, count + 1):
             timestamp = origin + index * tick
-            if control is None and self._recipe_replay.pre_roll:
+            if control is None and self._recipe_motion.pre_roll:
                 self._replay_tick()
             else:
-                self._recipe_replay.before_step()
+                self._recipe_motion.before_step()
                 if control is not None:
                     self._queue_ego_control(control)
                 self._tick()
-                self._recipe_replay.after_step()
+                self._recipe_motion.after_step()
             if self._external_session is not None:
                 self._external_session.check()
             self.invalidate_state()
@@ -1286,7 +1337,8 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
             if cached is None and not sensor_ids and tick is not None:
                 state = tick.state
                 return Observation(t=state.t, frame=state.frame, sensor_data={}, calibration={},
-                                   vehicle_state=deepcopy(state.vehicle_state), ego_speed=state.ego_speed)
+                                   vehicle_state=deepcopy(state.vehicle_state), ego_speed=state.ego_speed,
+                                   route=self._observation_route(state))
             if cached is not None:
                 selected = set(sensor_ids)
                 if not selected <= cached.sensor_data.keys():
@@ -1330,7 +1382,16 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
             },
             vehicle_state=state,
             ego_speed=float(state.velocity.norm()),
+            route=self._observation_route(),
         ))
+
+    def _observation_route(self, state: WorldSnapshot | None = None) -> np.ndarray | None:
+        if self.simulator.route_generator == "none":
+            return None
+        assert self._navigation is not None
+        ego = self.state().ego if state is None else state.ego
+        assert ego is not None
+        return self._navigation.route(ego.pose)
 
     def _aligned_sensor_data(self, frame, initial=None, sensor_ids=None):
         """Wait for this tick's configured sensors, draining older queue entries without ticking.
@@ -1510,6 +1571,8 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
 
     def _close_world(self) -> None:
         # ExitStack attempts every callback even if one fails. Never retain stale actors for reset.
+        if self._recipe_motion is not None:
+            self._scripted_report = self._recipe_motion.scripted_report()
         try:
             self._resources.close()
         finally:
@@ -1519,7 +1582,8 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
             self._in_setup = False
             self._capture = None
             self._world_initialized = False
-            self._recipe_replay = None
+            self._recipe_motion = None
+            self._navigation = None
             self._depth_queue = None
             self.depth = self.depth_frame = None
             self._history_payload_times.clear()

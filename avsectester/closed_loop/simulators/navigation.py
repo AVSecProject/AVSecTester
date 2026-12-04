@@ -6,29 +6,52 @@ recomputed from the actual ego pose and never constrains the simulated vehicle's
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 import math
 
 import numpy as np
 
 from avsectester.data_types import Unavailable
+from avsectester.geometry.polylines import project_to_polyline
 from avsectester.geometry.poses import validated_transform
 from avsectester.maps import Lane, ScenarioMap
 
+if TYPE_CHECKING:
+    from avsectester.datasets.base import ScenarioStart
 
-def _project(points: np.ndarray, point: np.ndarray) -> tuple[np.ndarray, int, float]:
-    """Closest point, segment index and along-polyline distance, without extrapolation."""
-    if len(points) == 1:
-        return points[0].copy(), 0, 0.0
-    vectors = np.diff(points, axis=0)
-    squared = np.einsum("ij,ij->i", vectors, vectors)
-    fractions = np.divide(np.einsum("ij,ij->i", point - points[:-1], vectors), squared,
-                          out=np.zeros_like(squared), where=squared > 0)
-    fractions = np.clip(fractions, 0.0, 1.0)
-    projections = points[:-1] + fractions[:, None] * vectors
-    index = int(np.argmin(np.sum((projections - point) ** 2, axis=1)))
-    lengths = np.sqrt(squared)
-    distance = lengths[:index].sum() + fractions[index] * lengths[index]
-    return projections[index], index, float(distance)
+
+def _route_points(start: ScenarioStart | None) -> tuple[tuple[float, ...], ...]:
+    return () if start is None else tuple(tuple(np.asarray(state.pose)[:3, 3])
+                                          for state in start.recorded_ego)
+
+
+def route_for_start(kind: str, start: ScenarioStart | None) -> RouteGenerator:
+    """Build the route of a run from the complete recorded ego trajectory and map of ``start``."""
+    return RouteGenerator(kind, _route_points(start), None if start is None else start.scenario_map)
+
+
+class RouteStartCheck:
+    """Reuse the last validation across start frames on the same recorded route and map."""
+
+    def __init__(self) -> None:
+        self._last: tuple[str, tuple[tuple[float, ...], ...],
+                          ScenarioMap | Unavailable | None, str | None] | None = None
+
+    def failure(self, kind: str, start: ScenarioStart) -> str | None:
+        """Return why the route cannot be built from ``start``, or None when it can."""
+        points = _route_points(start)
+        scenario_map = start.scenario_map
+        last = self._last
+        if last is not None and last[0] == kind and last[1] == points and last[2] is scenario_map:
+            return last[3]
+        try:
+            route_for_start(kind, start)
+        except ValueError as error:
+            reason: str | None = str(error)
+        else:
+            reason = None
+        self._last = (kind, points, scenario_map, reason)
+        return reason
 
 
 def _tangent(points: np.ndarray, *, at_end: bool = False) -> np.ndarray:
@@ -102,7 +125,7 @@ class RouteGenerator:
             choices: list[str] = []
             nearest = None
             for identity, lane in self._lanes.items():
-                projection, segment, _ = _project(lane.centerline, point)
+                projection, segment, _ = project_to_polyline(lane.centerline, point)
                 distance = float(np.linalg.norm(projection - point))
                 if nearest is None or distance < nearest[0]:
                     nearest = (distance, identity)
@@ -126,7 +149,7 @@ class RouteGenerator:
                             else self._consistent_lane(candidates[index:]))
         projected = []
         for index, (point, identity) in enumerate(zip(points, selected)):
-            projection, _, _ = _project(self._lanes[identity].centerline, point)
+            projection, _, _ = project_to_polyline(self._lanes[identity].centerline, point)
             if np.linalg.norm(projection - point) > 10.0:
                 raise ValueError(f"Recorded waypoint {index} projects more than 10 m from the map route")
             projected.append(projection)
@@ -152,7 +175,7 @@ class RouteGenerator:
             identity = self._current_lane
             stalled.add(identity)
             lane = self._lanes[identity]
-            _, segment, _ = _project(lane.centerline, self._points[-1])
+            _, segment, _ = project_to_polyline(lane.centerline, self._points[-1])
             extra = []
             last = self._points[-1]
             for point in lane.centerline[segment + 1:]:
@@ -179,13 +202,13 @@ class RouteGenerator:
         if self.kind == "none":
             return None
         point = pose[:3, 3]
-        _, _, start_distance = _project(self._points, point)
+        _, _, start_distance = project_to_polyline(self._points, point)
         lengths = np.linalg.norm(np.diff(self._points, axis=0), axis=1)
         total = float(lengths.sum())
         while self.kind == "map" and total - start_distance < 80.0:
             if not self._extend():
                 break
-            _, _, start_distance = _project(self._points, point)
+            _, _, start_distance = project_to_polyline(self._points, point)
             lengths = np.linalg.norm(np.diff(self._points, axis=0), axis=1)
             new_total = float(lengths.sum())
             if new_total <= total + 1e-9:
@@ -202,4 +225,6 @@ class RouteGenerator:
 
 __all__ = [
     'RouteGenerator',
+    'RouteStartCheck',
+    'route_for_start',
 ]
