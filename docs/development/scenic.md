@@ -123,3 +123,17 @@ python scripts/scenario/nurec_filter_scenes.py \
 #     select: results/_scenes/nurec_stop_sign.selection.json
 avsectester prepare configs/runs/nurec_stop_sign_patch_modular_2601.yaml
 ```
+
+## Not yet implemented
+
+- **CARLA Stage 1 is two env-split scripts** (`sample_scene.py` + `materialize.py`), not a single
+  `carla_sample_scenes.py`; the recorded route is the materialized approach-and-stop trajectory
+  rather than a route captured from a live normal run, and the end-to-end CARLA generation has not
+  been validated against a running CARLA server.
+- **NuRec frame-window restriction is not enforced.** The `[start, stop]` window is recorded in the
+  selection file but the loaded `ScenarioView` still spans the whole clip; `build_metadata` re-finds
+  the window on the full scene.
+- **Match parameters are not derived from the `.scenic`.** `nurec_filter_scenes.py` takes the target
+  kind and approach range as CLI arguments; a `.scenic`-to-match-spec step (using Scenic's parser)
+  is future work.
+- **One scenario so far:** the white-box stop-sign patch (`stop_sign_approach.scenic`).
