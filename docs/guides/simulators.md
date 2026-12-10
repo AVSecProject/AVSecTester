@@ -278,6 +278,7 @@ The pinned Autoware 1.9.0 integration supports modifying these topics individual
 | `planning` | `/planning/trajectory` |
 | `control` | `/control/command/control_cmd`, `/control/trajectory_follower/lateral/predicted_trajectory`, `/system/operation_mode/state` |
 
+- The [radar kit](../examples/hosted-autoware.md#add-radar) adds two modifiable radar topics.
 - Selecting `/sensing/gnss/pose_with_covariance` redirects both GNSS covariance producers.
   The relay also forwards the companion `/sensing/gnss/pose` unchanged.
 - Selecting `/localization/kinematic_state` projects odometry changes onto the EKF's `map` to

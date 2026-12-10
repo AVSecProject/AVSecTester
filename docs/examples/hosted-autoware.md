@@ -184,6 +184,42 @@ In-process links that bypass DDS are outside this interface.
 Modification is available for the [supported topics](../guides/simulators.md#hosted-ros-topics).
 Forwarding adds latency, so compare treatments with the same forwarding settings.
 
+## Add radar
+
+Build the [derived Autoware image](../getting-started/installation.md#hosted-autoware).
+Copy [carla_autoware_radar.yaml](../../configs/carla_autoware_radar.yaml) in the same directory
+and set the host paths, GPU and ROS domain as above. Replace `UID` in the image tag with the
+user ID used to build it. This configuration selects the `avsectester_sensor_kit` sensor model
+and `lidar_radar_fusion` perception mode.
+Check a reduced copy and run the full copy as in
+[Run the supplied comparison](#run-the-supplied-comparison).
+
+Range, field of view, points per second and the capture interval are blueprint attributes of
+`radar_front_center` under `ego.ros_rig`. Change them in the configuration copy. Autoware takes
+the radar transform from `radar_front_center_link` in the kit's
+[calibration](../../ros/avsectester_sensor_kit_description/config/sensors_calibration.yaml),
+so the mounting pose in the configuration must equal it. To move the radar, change both and
+rebuild the image. Clustering thresholds, the minimum target size and track covariances are in
+the [driver parameters](../../ros/avsectester_sensor_kit_launch/config/radar_driver.param.yaml).
+Rebuild the image after changing them.
+
+Engagement waits for both the raw LiDAR topic and `/sensing/radar/detected_objects`.
+An empty detection array also establishes radar readiness. The default AWSIM kit waits for
+LiDAR only. The radar driver stops on a cloud without float32 `x`, `y`, `z` and `velocity`
+fields, so startup then fails with the missing radar topic. Observe radar topics with
+`observed_topics`, or select either of the following under `modified_topics` when using the
+radar kit.
+
+| Stage | Modifiable topic | ROS type |
+| --- | --- | --- |
+| `sensors` | `/sensing/radar/front_center/pointcloud_raw` | `sensor_msgs/msg/PointCloud2` |
+| `sensing` | `/sensing/radar/detected_objects` | `autoware_perception_msgs/msg/DetectedObjects` |
+
+The kit supports one front-facing radar. Its velocity measurements have only a radial
+component, and driver track IDs identify objects within one frame. The driver feeds the
+official Autoware converter. Autoware's default radar sorter passes only targets farther
+than 80 m and faster than 5.5 m/s into the next perception stage.
+
 ## Add sensor noise
 
 The supplied IMU, GNSS and LiDAR are noise-free, and camera noise follows each camera's

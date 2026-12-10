@@ -38,6 +38,11 @@ services:
     stdin_open: true
     tty: true
 
+  autoware:
+    profiles: [autoware]
+    image: ${AVSECTESTER_IMAGE:-avsectester}:autoware
+    build: {context: ., target: autoware}
+
   nurec-experiment:
     profiles: [nurec]
     image: ${AVSECTESTER_IMAGE:-avsectester}:nurec

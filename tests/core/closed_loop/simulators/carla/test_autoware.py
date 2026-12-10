@@ -15,6 +15,10 @@ from tests.fakes import ControllableClock, docker_process_boundary, wait_until
 
 CONTEXT = ExternalDrivingContext("127.0.0.1", 24880, "Town10HD_Opt",
                                  {"x": -1.16, "y": -28.37, "yaw_deg": -.16}, 20)
+LIDAR_TOPIC = "/sensing/lidar/top/pointcloud_raw_ex"
+RADAR_RAW_TOPIC = "/sensing/radar/front_center/pointcloud_raw"
+RADAR_DETECTED_TOPIC = "/sensing/radar/detected_objects"
+RADAR_KIT = "avsectester_sensor_kit"
 
 
 def autoware_process_boundary(tmp_path, monkeypatch):
@@ -81,8 +85,12 @@ if args[0] == "exec":
         event("mode", mode=mode, available=available, in_transition=in_transition)
 
     event("connected")
-    if autoware_mode != "no-lidar":
-        event("lidar")
+    missing_topic = os.environ.get("DOCKER_AUTOWARE_MISSING_TOPIC")
+    if autoware_mode == "no-lidar":
+        missing_topic = "/sensing/lidar/top/pointcloud_raw_ex"
+    for index, argument in enumerate(args):
+        if argument == "--ready-topic" and args[index + 1] != missing_topic:
+            event("sensor_received", topic=args[index + 1])
     event("discovery", initialize=True, autonomous=autoware_mode != "no-adapi",
           goal_subscriber=True)
     mode_event(1, False)
@@ -199,6 +207,8 @@ def test_autoware_start(boundary, monkeypatch):
                       "distortion_check_passed", "goal_requested", "route_set", "autonomous_available"]
         assert [event["event"] for event in report["readiness"]
                 if event["event"] in conditions] == conditions
+        assert [event["topic"] for event in report["readiness"]
+                if event["event"] == "sensor_received"] == [LIDAR_TOPIC]
         assert session.telemetry()["route_state"] == 2
 
         docker = [json.loads(line) for line in calls.read_text().splitlines()]
@@ -213,6 +223,10 @@ def test_autoware_start(boundary, monkeypatch):
         assert {"vehicle_model:=my_vehicle", "sensor_model:=awsim_sensor_kit",
                 "perception_mode:=lidar", "rviz:=false", "simulator_type:=carla",
                 "launch_simulator_interface:=false", "map_path:=/maps/Town10HD"} <= set(stack)
+        adapter = next(argv for argv in docker if "/avsectester-adapter/adapter.py" in argv)
+        assert adapter[adapter.index("/avsectester-adapter/adapter.py") + 1:] == [
+            "--ready-topic", LIDAR_TOPIC, "sensor_msgs/msg/PointCloud2",
+        ]
     finally:
         session.stop()
     assert not list(state.iterdir())
@@ -227,7 +241,7 @@ def test_autoware_reports_readiness_failure(boundary, monkeypatch):
     for mode, error in (
         ("no-adapi", "wait for ADAPI: Startup timed out"),
         ("distortion", "Pointcloud distortion diagnostic"),
-        ("no-lidar", "Check the ROS domain ID and DDS network"),
+        ("no-lidar", "Missing messages on required topics: /sensing/lidar/top/pointcloud_raw_ex"),
     ):
         monkeypatch.setenv("DOCKER_AUTOWARE_MODE", mode)
         session = system.start(CONTEXT)
@@ -239,6 +253,54 @@ def test_autoware_reports_readiness_failure(boundary, monkeypatch):
         finally:
             session.stop()
         assert not list(state.iterdir())
+
+
+def test_autoware_radar_readiness(boundary, monkeypatch):
+    state, calls, paths = boundary
+    system = AutowareDrivingSystem(
+        gpu=0, ros_domain_id=94, distortion_check_s=0, startup_timeout_s=1.5,
+        launch_arguments={"sensor_model": RADAR_KIT}, **paths)
+    session = system.start(CONTEXT)
+    try:
+        _ready(session)
+        readiness = session.report()["readiness"]
+        received = [event["topic"] for event in readiness if event["event"] == "sensor_received"]
+        assert received == [LIDAR_TOPIC, RADAR_DETECTED_TOPIC]
+        commands = [json.loads(line) for line in calls.read_text().splitlines()]
+        adapter = next(argv for argv in commands if "/avsectester-adapter/adapter.py" in argv)
+        assert adapter[adapter.index("/avsectester-adapter/adapter.py") + 1:] == [
+            "--ready-topic", LIDAR_TOPIC, "sensor_msgs/msg/PointCloud2",
+            "--ready-topic", RADAR_DETECTED_TOPIC, "autoware_perception_msgs/msg/DetectedObjects",
+        ]
+    finally:
+        session.stop()
+    assert not list(state.iterdir())
+
+    hints = {LIDAR_TOPIC: "Check the ROS domain ID and DDS network",
+             RADAR_DETECTED_TOPIC: "Check the radar driver and converter output in the Autoware log"}
+    for missing, hint in hints.items():
+        monkeypatch.setenv("DOCKER_AUTOWARE_MISSING_TOPIC", missing)
+        session = system.start(CONTEXT)
+        try:
+            with pytest.raises(RuntimeError, match=f"Missing messages on required topics: {missing}") as failure:
+                _ready(session)
+            assert hint in str(failure.value)
+            assert all(other not in str(failure.value) for other in hints.values() if other != hint)
+        finally:
+            session.stop()
+        assert not list(state.iterdir())
+
+    # Radar detections depend on localization, so an earlier startup phase reports its own failure.
+    monkeypatch.setenv("DOCKER_AUTOWARE_MISSING_TOPIC", RADAR_DETECTED_TOPIC)
+    monkeypatch.setenv("DOCKER_AUTOWARE_MODE", "no-adapi")
+    session = system.start(CONTEXT)
+    try:
+        with pytest.raises(RuntimeError, match="wait for ADAPI: Startup timed out") as failure:
+            _ready(session)
+        assert RADAR_DETECTED_TOPIC not in str(failure.value)
+    finally:
+        session.stop()
+    assert not list(state.iterdir())
 
 
 def test_autoware_intercepted_operation_mode(boundary, monkeypatch):
@@ -284,6 +346,10 @@ def test_autoware_topic_selection(boundary):
         AutowareDrivingSystem(modified_topics=["/arbitrary"], **options)
     with pytest.raises(ValueError, match="launch argument 'map_path' is fixed"):
         AutowareDrivingSystem(launch_arguments={"map_path": "/x"}, **options)
+    with pytest.raises(ValueError, match=(
+            r"Unsupported Autoware sensor_model 'sample_sensor_kit'.*"
+            r"avsectester_sensor_kit, awsim_sensor_kit")):
+        AutowareDrivingSystem(launch_arguments={"sensor_model": "sample_sensor_kit"}, **options)
 
     covariance = "/sensing/gnss/pose_with_covariance"
     pose = "/sensing/gnss/pose"
@@ -298,6 +364,52 @@ def test_autoware_topic_selection(boundary):
     assert routed[covariance].sensor == "gnss"
     assert routed[pose].passthrough
     assert set(system.interception.observed_sensors) == {(pose, "gnss"), (lidar, "lidar_top")}
+
+
+def test_autoware_radar_topic_selection(boundary, tmp_path):
+    _, calls, paths = boundary
+    options = {"gpu": 0, "ros_domain_id": 94, **paths}
+    topics = [RADAR_RAW_TOPIC, RADAR_DETECTED_TOPIC]
+    for topic in topics:
+        with pytest.raises(ValueError, match=(
+                rf"Modified topic {topic} requires sensor_model '{RADAR_KIT}'.*'awsim_sensor_kit'")):
+            AutowareDrivingSystem(modified_topics=[topic], **options)
+
+    system = AutowareDrivingSystem(modified_topics=topics, distortion_check_s=0,
+                                   launch_arguments={"sensor_model": RADAR_KIT}, **options)
+    assert system.identity["interception_version"] == 4
+    assert system.interception is not None
+    intercepts = {topic.name: topic for topic in system.interception.topics}
+    assert set(intercepts) == set(topics)
+    assert intercepts[RADAR_RAW_TOPIC].sensor == "radar_front_center"
+    assert intercepts[RADAR_RAW_TOPIC].type == "sensor_msgs/msg/PointCloud2"
+    assert intercepts[RADAR_DETECTED_TOPIC].type == "autoware_perception_msgs/msg/DetectedObjects"
+    assert intercepts[RADAR_DETECTED_TOPIC].publishers == (
+        "/sensing/radar/front_center/radar_tracks_msgs_converter",
+    )
+    session = system.start(CONTEXT)
+    try:
+        _ready(session)
+        commands = [json.loads(line) for line in calls.read_text().splitlines()]
+        rewrite, = (argv for argv in commands if "/avsectester-adapter/apply_interception.py" in argv)
+        assert rewrite[-1] == "/avsectester-run/interception-rewrites.json"
+        spec = Path(session.report()["logs"]["adapter"]).with_name(Path(rewrite[-1]).name)
+        root = tmp_path / "opt/autoware"
+        launch = root / "avsectester_sensor_kit_launch/share/avsectester_sensor_kit_launch"
+        launch = launch / "launch/radar.launch.xml"
+        launch.parent.mkdir(parents=True)
+        source = (Path(__file__).resolve().parents[5]
+                  / "ros/avsectester_sensor_kit_launch/launch/radar.launch.xml").read_text()
+        launch.write_text(source)
+        apply_rewrites(spec, root)
+        original = f'<arg name="output_detected_objects" default="{RADAR_DETECTED_TOPIC}"/>'
+        assert source.count(original) == 1
+        assert launch.read_text() == source.replace(original, (
+            '<arg name="output_detected_objects" '
+            f'default="/avsectester/intercepted{RADAR_DETECTED_TOPIC}"/>'
+        ))
+    finally:
+        session.stop()
 
 
 def test_autoware_interception_processes(boundary):

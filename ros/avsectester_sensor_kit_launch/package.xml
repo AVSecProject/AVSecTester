@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>avsectester_sensor_kit_launch</name>
+  <version>0.1.0</version>
+  <description>AWSIM sensing launch with a CARLA radar driver and Autoware converter</description>
+  <maintainer email="fszqz001@gmail.com">zqzqz</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>awsim_sensor_kit_launch</exec_depend>
+  <exec_depend>avsectester_carla_radar_driver</exec_depend>
+  <exec_depend>autoware_radar_tracks_msgs_converter</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

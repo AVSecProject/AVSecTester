@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<robot name="vehicle" xmlns:xacro="http://ros.org/wiki/xacro">
+  <xacro:arg name="config_dir" default="$(find avsectester_sensor_kit_description)/config"/>
+  <xacro:property name="calibration" value="${xacro.load_yaml('$(arg config_dir)/sensors_calibration.yaml')['base_link']}"/>
+  <xacro:property name="sensor_kit" value="${calibration['sensor_kit_base_link']}"/>
+  <xacro:property name="radar" value="${calibration['radar_front_center_link']}"/>
+
+  <xacro:include filename="$(find awsim_sensor_kit_description)/urdf/sensor_kit.xacro"/>
+  <xacro:sensor_kit_macro
+    parent="base_link"
+    x="${sensor_kit['x']}" y="${sensor_kit['y']}" z="${sensor_kit['z']}"
+    roll="${sensor_kit['roll']}" pitch="${sensor_kit['pitch']}" yaw="${sensor_kit['yaw']}"
+  />
+
+  <link name="radar_front_center_link"/>
+  <joint name="radar_front_center_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="radar_front_center_link"/>
+    <origin xyz="${radar['x']} ${radar['y']} ${radar['z']}" rpy="${radar['roll']} ${radar['pitch']} ${radar['yaw']}"/>
+  </joint>
+</robot>
