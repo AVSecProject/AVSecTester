@@ -107,9 +107,8 @@ attacks:
   white:   ../attack/stop_sign_modular_white.yaml
 ```
 
-A leaderboard game references the same `dataset`, `simulator` and `avstack` files (everything
-except the attack). Because a referenced file substitutes wholesale (no key merging), a component
-whose settings vary is a distinct file.
+Each reference supplies the entire component. Use a separate file for a component with
+different settings.
 
 ## Device
 

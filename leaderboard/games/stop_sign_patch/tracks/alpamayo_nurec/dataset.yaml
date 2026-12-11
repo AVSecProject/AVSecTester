@@ -1,0 +1,6 @@
+# Frozen NuRec 26.04 dataset for the stop sign patch game.
+type: NuRecDataset
+options:
+  dataroot: ../../../../../data/nurec/26.04_release
+  camera_id: camera_front_wide_120fov
+  time_step: 0.1

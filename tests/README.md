@@ -136,6 +136,9 @@ tests/
       test_speed_feedback_attack.py
       test_stop_sign_patch_attack.py
       test_vehicle_insertion_attack.py
+    leaderboard/
+      test_games.py
+      test_results.py
     maps/
       fixtures/
         curved_lanes.xodr
