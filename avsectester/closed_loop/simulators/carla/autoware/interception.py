@@ -1,4 +1,4 @@
-"""Autoware 1.9.0 output boundaries and their image launch definitions."""
+"""Autoware 1.9.0 output boundaries, supported sensor kits and their image launch definitions."""
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -8,11 +8,13 @@ from avsectester.closed_loop.ros_interception.declaration import (
 from avsectester.closed_loop.simulators.messages import require_absolute_topic
 
 
-INTERCEPTION_VERSION = 3
+INTERCEPTION_VERSION = 4
 OPERATION_MODE_TOPIC = "/system/operation_mode/state"
 
 _CARLA = "/_CREATED_BY_BARE_DDS_APP_/_CREATED_BY_BARE_DDS_APP_"
-_KIT = "awsim_sensor_kit_launch"
+_AWSIM = "awsim_sensor_kit"
+_RADAR_KIT = "avsectester_sensor_kit"
+_KIT = f"{_AWSIM}_launch"
 _LOCALIZATION = "tier4_localization_launch"
 _FUSION = "pose_twist_fusion_filter/pose_twist_fusion_filter.launch.xml"
 _PERCEPTION = "tier4_perception_launch"
@@ -25,6 +27,9 @@ _GNSS_SENSOR = "gnss"
 _POSE_TOPIC = "/localization/kinematic_state"
 _TF_TOPIC = "/tf"
 _EKF = "/localization/pose_twist_fusion_filter/ekf_localizer"
+_RAW_LIDAR = "/sensing/lidar/top/pointcloud_raw_ex"
+_RAW_RADAR = "/sensing/radar/front_center/pointcloud_raw"
+_DETECTED_RADAR = "/sensing/radar/detected_objects"
 
 
 @dataclass(frozen=True)
@@ -66,18 +71,46 @@ class _Topic:
     rewrite: _Rewrite | None = None
     argument: str | None = None
     passthrough: bool = False
+    sensor_model: str | None = None
 
     def declaration(self) -> InterceptedTopic:
         return InterceptedTopic(self.name, self.type, self.publishers, self.sensor, self.passthrough)
 
 
 _CLOUD = "sensor_msgs/msg/PointCloud2"
+_DETECTED_OBJECTS = "autoware_perception_msgs/msg/DetectedObjects"
 _IMU = "sensor_msgs/msg/Imu"
 _TRAJECTORY = "autoware_planning_msgs/msg/Trajectory"
 
+
+@dataclass(frozen=True)
+class ReadinessTopic:
+    """A topic required before engagement and the check that explains its absence.
+
+    A direct CARLA feed has a timeout after the adapter connects. A topic produced inside
+    Autoware has none, because its producers need localization. It is reported missing only
+    once every earlier startup phase has passed.
+    """
+
+    name: str
+    type: str
+    hint: str
+    timeout_s: float | None = None
+
+
+_LIDAR_READINESS = ReadinessTopic(_RAW_LIDAR, _CLOUD, "Check the ROS domain ID and DDS network.",
+                                   timeout_s=20.0)
+_SUPPORTED_SENSOR_KITS = {
+    _AWSIM: (_LIDAR_READINESS,),
+    _RADAR_KIT: (_LIDAR_READINESS, ReadinessTopic(
+        _DETECTED_RADAR, _DETECTED_OBJECTS,
+        "Check the radar driver and converter output in the Autoware log.")),
+}
+
 _TOPICS = {
     "sensors": (
-        _Topic("/sensing/lidar/top/pointcloud_raw_ex", _CLOUD, (_CARLA,), sensor="lidar_top"),
+        _Topic(_RAW_LIDAR, _CLOUD, (_CARLA,), sensor="lidar_top"),
+        _Topic(_RAW_RADAR, _CLOUD, (_CARLA,), sensor="radar_front_center", sensor_model=_RADAR_KIT),
         _Topic("/sensing/imu/tamagawa/imu_raw", _IMU, (_CARLA,), sensor="imu"),
         _Topic(_GNSS_COVARIANCE, "geometry_msgs/msg/PoseWithCovarianceStamped",
                (_CARLA, "/sensing/gnss_poser"), sensor=_GNSS_SENSOR,
@@ -85,6 +118,11 @@ _TOPICS = {
         _Topic(_GNSS_POSE, "geometry_msgs/msg/Pose", (_CARLA,), sensor=_GNSS_SENSOR, passthrough=True),
     ),
     "sensing": (
+        _Topic(_DETECTED_RADAR, _DETECTED_OBJECTS,
+               ("/sensing/radar/front_center/radar_tracks_msgs_converter",),
+               rewrite=_attribute(f"{_RADAR_KIT}_launch", "radar.launch.xml",
+                                  "arg", "output_detected_objects", attribute="default"),
+               sensor_model=_RADAR_KIT),
         _Topic("/sensing/lidar/concatenated/pointcloud", _CLOUD,
                ("/sensing/lidar/concatenated/pointcloud_relay_ring_to_concat",),
                rewrite=_attribute(_KIT, "lidar.launch.xml", "param", "output_topic")),
@@ -157,16 +195,30 @@ def _canonical_topics(names: Sequence[str], option: str) -> tuple[str, ...]:
 
 
 def validate_topics(
-    modified_topics: Sequence[str], observed_topics: Sequence[str],
+    modified_topics: Sequence[str], observed_topics: Sequence[str], sensor_model: str,
 ) -> tuple[tuple[str, ...], tuple[str, ...]]:
-    """Normalize topic selection. Only modified topics must be in the pinned table."""
+    """Normalize topic selection and check that the kit can modify the selected topics."""
     modified = _canonical_topics(modified_topics, "modified_topics")
     observed = _canonical_topics(observed_topics, "observed_topics")
     unknown = sorted(set(modified) - _MODIFIABLE_TOPICS)
     if unknown:
-        choices = ", ".join(sorted(_MODIFIABLE_TOPICS))
+        choices = ", ".join(sorted(name for name in _MODIFIABLE_TOPICS
+                                   if _TOPIC_BY_NAME[name].sensor_model in (None, sensor_model)))
         raise ValueError(f"Unknown modified topics: {', '.join(unknown)}. Choose from: {choices}")
+    for name in modified:
+        required = _TOPIC_BY_NAME[name].sensor_model
+        if required is not None and required != sensor_model:
+            raise ValueError(f"Modified topic {name} requires sensor_model {required!r}. "
+                             f"Configured sensor_model is {sensor_model!r}")
     return modified, observed
+
+
+def readiness_topics(sensor_model: str) -> tuple[ReadinessTopic, ...]:
+    """Return the required feeds for a supported Autoware sensor kit."""
+    if sensor_model not in _SUPPORTED_SENSOR_KITS:
+        choices = ", ".join(sorted(_SUPPORTED_SENSOR_KITS))
+        raise ValueError(f"Unsupported Autoware sensor_model {sensor_model!r}. Choose from: {choices}")
+    return _SUPPORTED_SENSOR_KITS[sensor_model]
 
 
 def interception_declaration(

@@ -35,7 +35,8 @@ from avsectester.validation import (
 
 from .container.apply_carla_overrides import OVERRIDE_VERSION
 from .interception import (
-    INTERCEPTION_VERSION, OPERATION_MODE_TOPIC, interception_declaration, launch_changes, validate_topics,
+    INTERCEPTION_VERSION, OPERATION_MODE_TOPIC, ReadinessTopic, interception_declaration,
+    launch_changes, readiness_topics, validate_topics,
 )
 
 
@@ -65,7 +66,6 @@ _SETUP = (
     '[ -f "$s" ] && source "$s" && break; done; exec "$@"'
 )
 _DOCKER_TIMEOUT_S = 10.0
-_LIDAR_TIMEOUT_S = 20.0
 _LOCALIZATION_ATTEMPTS = 6
 _LOCALIZATION_RETRY_S = 8.0
 # A goal published as DDS discovery completes can be lost. Republishing before engagement
@@ -129,7 +129,10 @@ class AutowareDrivingSystem:
         self.localization_tolerance_m = localization_tolerance_m
         self.localization_tolerance_deg = localization_tolerance_deg
         self.distortion_check_s = distortion_check_s
-        self.modified_topics, self.observed_topics = validate_topics(modified_topics, observed_topics)
+        sensor_model = arguments["sensor_model"]
+        self._readiness_topics = readiness_topics(sensor_model)
+        self.modified_topics, self.observed_topics = validate_topics(
+            modified_topics, observed_topics, sensor_model)
         self._interception = interception_declaration(self.modified_topics, self.observed_topics)
         _, intercepted_arguments = launch_changes(self.modified_topics)
         conflict = self.launch_arguments.keys() & intercepted_arguments.keys()
@@ -298,6 +301,8 @@ class _AutowareProcessGroup:
 
         launch = {**system.launch_arguments, **_FIXED_LAUNCH, "map_path": mounted_map}
         adapter = ["python3", "-u", f"{_MOUNTED_ADAPTER}/adapter.py"]
+        for topic in system._readiness_topics:
+            adapter.extend(("--ready-topic", topic.name, topic.type))
         if system.interception is not None:
             launch.update(self._launch_relays())
             if OPERATION_MODE_TOPIC in system.modified_topics:
@@ -500,7 +505,7 @@ class _AutowareSession:
         self._localization_attempts = 0
         self._retry_at = self._started
         self._adapter_connected: float | None = None
-        self._lidar = False
+        self._missing_sensors = {topic.name for topic in system._readiness_topics}
         self._discovery: dict[str, Any] = {}
         self._pose: dict[str, Any] | None = None
         self._localization_error: dict[str, float] | None = None
@@ -606,9 +611,11 @@ class _AutowareSession:
                 self._state.update(mrm_state=event["state"], mrm_behavior=event["behavior"])
             elif kind == "pose":
                 self._pose = event
-            elif kind == "lidar":
-                self._lidar = True
-                self._record("lidar_received")
+            elif kind == "sensor_received":
+                topic = event["topic"]
+                if topic in self._missing_sensors:
+                    self._missing_sensors.remove(topic)
+                    self._record("sensor_received", topic=topic)
             elif kind == "distortion" and self._phase == "check pointcloud distortion":
                 self._fail(f"Pointcloud distortion diagnostic {event['name']}: {event['message']}")
             elif kind == "result":
@@ -666,7 +673,7 @@ class _AutowareSession:
             elif "goal" not in self._pending.values() and now >= self._goal_sent_at + _GOAL_RETRY_S:
                 self._request_goal(now)
         elif self._phase == "wait for autonomous availability":
-            if self._lidar and self._state["autonomous_available"]:
+            if not self._missing_sensors and self._state["autonomous_available"]:
                 self._next("autonomous_available", "ready")
 
     def _request_goal(self, now: float) -> None:
@@ -684,12 +691,17 @@ class _AutowareSession:
             return True
         now = time.monotonic()
         startup_expired = now >= self._started + self._system.startup_timeout_s
-        if (not self._lidar and self._adapter_connected is not None
-                and (startup_expired or now >= self._adapter_connected + _LIDAR_TIMEOUT_S)):
-            self._fail("No /sensing/lidar/top/pointcloud_raw_ex messages. "
-                       "Check the ROS domain ID and DDS network.")
+        missing = [topic for topic in self._system._readiness_topics
+                   if topic.name in self._missing_sensors]
+        direct = [(topic, topic.timeout_s) for topic in missing if topic.timeout_s is not None]
+        connected = self._adapter_connected
+        if connected is not None and direct and (startup_expired or any(
+                now >= connected + timeout_s for _, timeout_s in direct)):
+            self._fail_missing([topic for topic, _ in direct])
         elif startup_expired:
-            if self._phase == "ready" and not relay_ready:
+            if missing and self._phase == "wait for autonomous availability":
+                self._fail_missing(missing)
+            elif self._phase == "ready" and not relay_ready:
                 self._fail("ROS interception graph did not become ready before startup timed out")
             elif self._phase == "wait for route SET":
                 self._fail(f"Goal rejected: route did not become SET after {self._goal_attempts} "
@@ -701,6 +713,11 @@ class _AutowareSession:
         self._raise_failure()
         self._readiness(ego_pose, now)
         return self._phase == "ready" and relay_ready
+
+    def _fail_missing(self, topics: Sequence[ReadinessTopic]) -> None:
+        names = ", ".join(sorted(topic.name for topic in topics))
+        hints = " ".join(dict.fromkeys(topic.hint for topic in topics))
+        self._fail(f"Missing messages on required topics: {names}. {hints}")
 
     def _check_relay(self) -> bool:
         channel = self._process_group.interception_channel

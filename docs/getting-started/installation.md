@@ -50,6 +50,7 @@ nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv
 | `carla-server` | carlasim/carla:1.0, pinned by digest in Compose | CARLA server |
 | `carla-experiment` | `AVSECTESTER_IMAGE:carla`, which the script sets to `avsectester-UID:carla` | CARLA driving-system environment |
 | `nurec-experiment` | `AVSECTESTER_IMAGE:nurec`, which the script sets to `avsectester-UID:nurec` | NuRec, AlpaSim controller and Alpamayo environment |
+| `autoware` | `AVSECTESTER_IMAGE:autoware`, which the script sets to `avsectester-UID:autoware` | Hosted Autoware with the radar sensor kit, built only |
 
 The checkout is bind-mounted at its host absolute path. Experiments run as the configured user.
 Files written below the checkout are available on the host. Rebuild images after changing
@@ -246,6 +247,16 @@ docker compose -f docker-compose.yml -f docker-compose.ros2.yml -f docker-compos
 The supplied configuration uses single-step physics at the configured tick rate. Its framework
 RGB camera captures and records once per second. Autoware uses the separate ROS sensor rig.
 Follow [Hosted Autoware](../examples/hosted-autoware.md) to copy and run the configuration.
+
+To use the radar rig, build the derived image after pulling the pinned Autoware image.
+This installs the sensor kit and CARLA radar driver into Autoware.
+
+```bash
+docker compose --profile autoware build autoware
+```
+
+The image is `avsectester-UID:autoware`, where UID is your user ID. Use that tag in the
+[radar simulator component](../../configs/simulator/carla_autoware_radar.yaml).
 
 ### CARLA semantic maps
 

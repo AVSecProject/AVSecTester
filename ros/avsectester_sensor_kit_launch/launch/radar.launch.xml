@@ -1,0 +1,15 @@
+<launch>
+  <arg name="output_detected_objects" default="/sensing/radar/detected_objects"/>
+  <arg name="radar_driver_param_file" default="$(find-pkg-share avsectester_sensor_kit_launch)/config/radar_driver.param.yaml"/>
+
+  <node pkg="avsectester_carla_radar_driver" exec="carla_radar_driver" name="carla_radar_driver" output="screen">
+    <param from="$(var radar_driver_param_file)"/>
+    <remap from="input/pointcloud" to="/sensing/radar/front_center/pointcloud_raw"/>
+    <remap from="output/tracks" to="/sensing/radar/front_center/objects_raw"/>
+  </node>
+  <include file="$(find-pkg-share autoware_radar_tracks_msgs_converter)/launch/radar_tracks_msgs_converter.launch.xml">
+    <arg name="input/radar_objects" value="/sensing/radar/front_center/objects_raw"/>
+    <arg name="input/odometry" value="/localization/kinematic_state"/>
+    <arg name="output/radar_detected_objects" value="$(var output_detected_objects)"/>
+  </include>
+</launch>

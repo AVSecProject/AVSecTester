@@ -91,6 +91,18 @@ RUN uv sync --inexact --python 3.12 --package alpasim_driver \
 WORKDIR /app
 CMD ["bash"]
 
+# Optional hosted Autoware image with the CARLA radar sensor kit.
+FROM ghcr.io/autowarefoundation/autoware@sha256:1db2988caa5dc5bae41548a8d556d0b57f55eb4dd63685426d94fd9c7a786034 AS autoware
+
+WORKDIR /tmp/avsectester-autoware
+COPY ros/ ./src/
+RUN source /opt/autoware/setup.bash \
+ && colcon build --base-paths src --install-base /opt/autoware
+RUN source /opt/autoware/setup.bash \
+ && python3 src/check_sensor_kit.py \
+ && rm -rf /tmp/avsectester-autoware
+WORKDIR /home/aw
+
 FROM nvidia/cuda:12.1.1-cudnn8-devel-ubuntu22.04 AS carla
 
 COPY --from=uv /uv /usr/local/bin/uv

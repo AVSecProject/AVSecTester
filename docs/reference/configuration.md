@@ -432,6 +432,8 @@ Configure `AutowareDrivingSystem` under `external_driving_system`:
 | `distortion_check_s` | `12.0` | Diagnostic check window in wall seconds |
 
 Launch argument names are identifiers and values are scalars. Booleans become lowercase strings.
+Supported values of `sensor_model` are `awsim_sensor_kit` and `avsectester_sensor_kit`.
+The latter requires the [derived radar image](../getting-started/installation.md#hosted-autoware).
 The plugin fixes `simulator_type`, `launch_simulator_interface`, `rviz` and `map_path`.
 You cannot supply an argument used to remap a selected topic.
 Preparation compatibility includes the image, launch arguments, configuration override version,
