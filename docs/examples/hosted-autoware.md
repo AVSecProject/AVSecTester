@@ -37,17 +37,18 @@ uses `Town10HD_Opt` only, so it does not need the AdditionalMaps package.
 
 ## Run the supplied comparison
 
-Copy [carla_autoware.yaml](../../configs/carla_autoware.yaml) and edit the copy.
+Copy [carla_autoware.yaml](../../configs/runs/carla_autoware.yaml) and edit the copy.
 
 ```bash
-cp configs/carla_autoware.yaml configs/my_autoware.yaml
+cp configs/runs/carla_autoware.yaml configs/runs/my_autoware.yaml
 ```
 
-Set the host GPU, ROS domain and model data path under
-`simulator.options.external_driving_system.options`. Use the same domain as the CARLA server and set
-`runs.output` to `../results/my_autoware`. If you changed `CARLA_RPC_PORT`, set
-`simulator.options.client.connect_port` to the same value. On a shared host, also choose an unused
-`simulator.options.client.traffic_manager_port`. CARLA and Autoware can share one GPU with enough
+Set the host GPU, ROS domain and model data path in the referenced simulator component file
+`configs/simulator/carla_autoware.yaml`, under `options.external_driving_system.options`. Use the
+same domain as the CARLA server. If you changed `CARLA_RPC_PORT`, set `options.client.connect_port`
+there to the same value. On a shared host, also choose an unused
+`options.client.traffic_manager_port` there. In your run copy, set `runs.output` to
+`../../results/my_autoware`. CARLA and Autoware can share one GPU with enough
 free memory. The experiment service runs no model in this configuration, so `CARLA_EXPERIMENT_GPU`
 can be any GPU.
 
@@ -57,14 +58,15 @@ the configured decision using `SetActorState`. Each treatment runs five times by
 
 Each run starts a new Autoware container and simulates 4800 decisions of 0.05 s in real time
 after Autoware becomes ready. The configuration has ten runs. Check a reduced copy first. Copy
-`configs/my_autoware.yaml` to `configs/my_autoware_check.yaml` and in the copy set
-`runs.repeats: 1`, keep only `clean` in `runs.treatments`, set `runs.decision_steps: 200`, set
-`runs.output` to `../results/my_autoware_check` and set `startup_timeout_s: 1200` under
-`simulator.options.external_driving_system.options`, because the first launch builds TensorRT
-engines in the model directory. Then run the check copy:
+`configs/runs/my_autoware.yaml` to `configs/runs/my_autoware_check.yaml` and in the copy set
+`runs.repeats: 1`, keep only `clean` in `runs.treatments`, set `runs.decision_steps: 200`, and set
+`runs.output` to `../../results/my_autoware_check`. In the referenced
+`configs/simulator/carla_autoware.yaml`, set `startup_timeout_s: 1200` under
+`options.external_driving_system.options`, because the first launch builds TensorRT engines in the
+model directory. Then run the check copy:
 
 ```bash
-docker compose exec carla-experiment avsectester run configs/my_autoware_check.yaml
+docker compose exec carla-experiment avsectester run configs/runs/my_autoware_check.yaml
 ```
 
 The check passes when the command exits with code 0 and reports no failed runs. Its run's
@@ -73,7 +75,7 @@ The check passes when the command exits with code 0 and reports no failed runs. 
 and run again with a new `runs.output`. Run the full copy only if you need its results:
 
 ```bash
-docker compose exec carla-experiment avsectester run configs/my_autoware.yaml
+docker compose exec carla-experiment avsectester run configs/runs/my_autoware.yaml
 ```
 
 Open `results/my_autoware/evaluation_report.html` to compare outcomes and within-treatment
@@ -104,7 +106,7 @@ hooks:
 - stage: /planning/trajectory
   type: my_project.hosted_topics:StationaryTrajectory
 runs:
-  output: ../results/my_autoware_topics
+  output: ../../results/my_autoware_topics
   recording:
     topics:
     - /sensing/imu/imu_data
@@ -128,9 +130,16 @@ def merge(base, overrides):
             base[key] = value
 
 
-base = yaml.safe_load(Path("configs/my_autoware.yaml").read_text())
-merge(base, yaml.safe_load(Path("configs/hosted-topics.yaml").read_text()))
-Path("configs/my_autoware_topics.yaml").write_text(yaml.safe_dump(base, sort_keys=False))
+path = Path("configs/runs/my_autoware.yaml")
+base = yaml.safe_load(path.read_text())
+overrides = yaml.safe_load(Path("configs/hosted-topics.yaml").read_text())
+for key in overrides:
+    # Read a referenced component so its keys merge. Its relative paths stay valid because
+    # configs/runs/ and the component directories are siblings.
+    if isinstance(base.get(key), str):
+        base[key] = yaml.safe_load((path.parent / base[key]).read_text())
+merge(base, overrides)
+Path("configs/runs/my_autoware_topics.yaml").write_text(yaml.safe_dump(base, sort_keys=False))
 PYTHON
 ```
 
@@ -159,10 +168,10 @@ a replacement trajectory with zero speed on every point. Both hooks apply to eve
 Use treatment-specific hooks or an attack for a comparison that varies the message changes.
 
 To try the hooks on a short run first, change the snippet's base to
-`configs/my_autoware_check.yaml` and its output file name, and give the result its own
+`configs/runs/my_autoware_check.yaml` and its output file name, and give the result its own
 `runs.output`.
 
-Repeat the run command with `configs/my_autoware_topics.yaml`. To read message records, pass
+Repeat the run command with `configs/runs/my_autoware_topics.yaml`. To read message records, pass
 the saved run directory containing `manifest.json` to `RunLog.read`. Run the snippet in the
 experiment service, for example after `docker compose exec carla-experiment python`. Repeated
 runs have a `repeat-R` directory, and single runs omit it.
@@ -187,16 +196,19 @@ Forwarding adds latency, so compare treatments with the same forwarding settings
 ## Add radar
 
 Build the [derived Autoware image](../getting-started/installation.md#hosted-autoware).
-Copy [carla_autoware_radar.yaml](../../configs/carla_autoware_radar.yaml) in the same directory
-and set the host paths, GPU and ROS domain as above. Replace `UID` in the image tag with the
-user ID used to build it. This configuration selects the `avsectester_sensor_kit` sensor model
-and `lidar_radar_fusion` perception mode.
+Copy the [radar run configuration](../../configs/runs/carla_autoware_radar.yaml)
+within `configs/runs/` so its component paths resolve.
+In the [radar simulator component](../../configs/simulator/carla_autoware_radar.yaml), set the
+host paths, GPU and ROS domain under `options.external_driving_system.options`. Replace `UID`
+in its `image` tag with the user ID used to build the image. The same component selects
+the `avsectester_sensor_kit` sensor model and `lidar_radar_fusion` perception mode.
 Check a reduced copy and run the full copy as in
 [Run the supplied comparison](#run-the-supplied-comparison).
 
-Range, field of view, points per second and the capture interval are blueprint attributes of
-`radar_front_center` under `ego.ros_rig`. Change them in the configuration copy. Autoware takes
-the radar transform from `radar_front_center_link` in the kit's
+The [radar dataset component](../../configs/dataset/carla_autoware_radar_town10.yaml) defines
+`radar_front_center` under `ego.ros_rig`. Its blueprint attributes set range, field of view,
+points per second and the capture interval. Point your run copy at any component copies you edit.
+Autoware takes the radar transform from `radar_front_center_link` in the kit's
 [calibration](../../ros/avsectester_sensor_kit_description/config/sensors_calibration.yaml),
 so the mounting pose in the configuration must equal it. To move the radar, change both and
 rebuild the image. Clustering thresholds, the minimum target size and track covariances are in
@@ -224,9 +236,10 @@ than 80 m and faster than 5.5 m/s into the next perception stage.
 
 The supplied IMU, GNSS and LiDAR are noise-free, and camera noise follows each camera's
 post-process profile. Sensor noise is part of the environment that every treatment shares, so
-set it in the recipe rather than in an attack. In your copy, add CARLA's noise attributes to the
+set it in the recipe rather than in an attack. In the referenced dataset component
+`configs/dataset/carla_autoware_town10.yaml`, add CARLA's noise attributes to the
 `blueprint_attributes` of the matching entry under
-`dataset.options.recipes.town10hd_autoware.options.scenario.ego.ros_rig`. These keys add gyro and
+`options.recipes.town10hd_autoware.options.scenario.ego.ros_rig`. These keys add gyro and
 accelerometer noise to the `imu` entry:
 
 ```yaml

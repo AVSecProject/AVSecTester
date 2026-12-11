@@ -136,6 +136,9 @@ tests/
       test_speed_feedback_attack.py
       test_stop_sign_patch_attack.py
       test_vehicle_insertion_attack.py
+    leaderboard/
+      test_games.py
+      test_results.py
     maps/
       fixtures/
         curved_lanes.xodr
@@ -394,12 +397,12 @@ mounts. This test does not download weights.
 
 The live integration test needs a running CARLA server, installed native models and a matching
 configuration. It is disabled unless `--run-carla` is supplied. `--carla-config` selects the
-configuration and defaults to `configs/carla_phantom.yaml`:
+configuration and defaults to `configs/runs/carla_phantom.yaml`:
 
 ```bash
 docker compose run --rm --no-deps --entrypoint python carla-experiment \
   -m pytest tests/live/test_carla_integration.py --run-carla \
-  --carla-config configs/carla_phantom.yaml -q
+  --carla-config configs/runs/carla_phantom.yaml -q
 ```
 
 Server setup is described in [Installation](../docs/getting-started/installation.md). The live test
@@ -442,14 +445,14 @@ that modifies perception must be rejected during execution.
 
 For the hosted Autoware smoke, follow
 [Hosted Autoware](../docs/getting-started/installation.md#hosted-autoware).
-Use a copy of `configs/carla_autoware.yaml` with `runs.repeats: 1`. During preparation, check
+Use a copy of `configs/runs/carla_autoware.yaml` with `runs.repeats: 1`. During preparation, check
 that no Autoware container starts. Execute clean and relocation once from the prepared origin.
 Check the readiness timeline, mode and route telemetry, actor pose and action receipt, and
 container teardown.
 
 The radar driver and calibration tests also run in the core suite without ROS.
 For a radar smoke, build the derived image and use a shortened copy of the
-[radar configuration](../docs/examples/hosted-autoware.md#add-radar).
+[radar run configuration](../configs/runs/carla_autoware_radar.yaml).
 Check LiDAR and radar readiness, the radar transform, both radar message types
 and RunLog records with radar forwarding enabled.
 

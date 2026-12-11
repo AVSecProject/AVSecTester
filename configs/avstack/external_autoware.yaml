@@ -1,0 +1,2 @@
+# Component config (avstack). Referenced by run configs under configs/.
+type: ExternalAVStack

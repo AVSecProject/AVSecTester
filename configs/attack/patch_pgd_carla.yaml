@@ -1,0 +1,32 @@
+# Component config (attack). Referenced by run configs under configs/.
+type: PatchAttack
+options:
+  decision_steps: 20
+  max_windows: 1
+  sensor: camera-0-0
+  width_m: 1.4
+  height_m: 0.7
+  max_distance: 30.0
+  optimization:
+    type: avsectester.implemented_attacks.patch_attack.offline:PatchOptimization
+    options:
+      algorithm:
+        type: avsectester.attack.optimization:PGD
+        options:
+          epochs: 1
+          batch_size: 4
+          step_size: 0.03
+          seed: 0
+      scorer_id: mmdet.rpn_objectness
+      size:
+      - 64
+      - 64
+      device: cuda:0
+  candidate_hosts:
+  - lead
+  hosts_per_window: 1
+  assets:
+    type: avsectester.rendering.textures:CheckerboardTexture
+    options:
+      size: 256
+      cells: 8

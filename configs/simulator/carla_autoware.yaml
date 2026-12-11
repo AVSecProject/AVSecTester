@@ -1,0 +1,22 @@
+# Component config (simulator). Referenced by run configs under configs/.
+type: CarlaSimulator
+options:
+  client:
+    connect_ip: 127.0.0.1
+    connect_port: 2000
+    traffic_manager_port: 8000
+    rate: 20.0
+    synchronous: true
+    substepping: false
+    seed: 0
+  ego_control: ros2
+  realtime_factor: 1.0
+  external_driving_system:
+    type: AutowareDrivingSystem
+    options:
+      gpu: 0
+      ros_domain_id: 94
+      autoware_data_directory: /srv/autoware/autoware_data
+      assets_directory: ../../data/carla_autoware
+      dds_directory: ../../data/carla_ros2
+      work_directory: ../../data/carla_autoware/runs

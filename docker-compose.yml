@@ -2,7 +2,7 @@
 #   ./scripts/preparation/fetch_models.sh          # once, on the host: pulls carla-vehicle weights → ./models
 #   scripts/preparation/write_compose_env.sh     # once; edit GPU selections in .env
 #   docker compose up -d --build       # start CARLA + the idle experiment shell
-#   docker compose exec carla-experiment avsectester run configs/carla_phantom.yaml   # the experiment
+#   docker compose exec carla-experiment avsectester run configs/runs/carla_phantom.yaml   # the experiment
 #   docker compose exec carla-experiment bash                                       # open a shell
 # After adding ROS 2 settings to .env, start with the overlays in docs/getting-started/installation.md.
 #

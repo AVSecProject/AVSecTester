@@ -25,11 +25,14 @@ decides the outcome. Objectives operate elementwise on score batches. Scores can
 confidence or a physical quantity such as distance. Pass a `monitor` callback to see the
 initial variable at index 0, then each completed PGD epoch or NES step. The callback receives
 a tensor for PGD and a NumPy array for NES. `PGD` requires a
-differentiable score, while `NES` uses score queries. `PGD`'s `tv_weight` weights
-`Perturbation.smoothness`, which defaults to total variation of the whole variable. A perturbation
-that realizes only part of it overrides the method. A `SessionScorer` connects either path to a
-declared `DrivingAdapter` binding. [Driving-system bindings](driving-systems.md) describes
-model integration. The [Python API](../reference/python-api.md) lists signatures and
+differentiable score, while `NES` uses score queries. `NES` treats the variable as a NumPy array.
+Its perturbation's `init`, `project` and `export` take and return NumPy arrays, and its scorer
+receives a list of the images that `apply` returns and returns one number per image. The supplied
+`LinfImage` and `PatchPerturbation` are tensor-based and work with `PGD` only. `PGD`'s `tv_weight`
+weights `Perturbation.smoothness`, which defaults to total variation of the whole variable. A
+perturbation that realizes only part of it overrides the method. A `SessionScorer` connects either
+path to a declared `DrivingAdapter` binding. [Driving-system bindings](driving-systems.md)
+describes model integration. The [Python API](../reference/python-api.md) lists signatures and
 optimizer constraints.
 
 This self-contained example uses a local scorer and needs no model weights:
@@ -94,7 +97,11 @@ with context.services.session(context.seed) as session:
 Scorer declarations follow
 [Driving-system bindings](driving-systems.md#components-and-scorers-for-offline-work).
 Use [candidate rollouts](attacks.md#offline-phase) when the score depends on a planned trajectory or
-physical response.
+physical response. For `NES`, implement a `Scorer` whose `target_scores` runs `session.rollout` for
+each candidate on each training segment, passes the candidate as the request's `artifacts` and
+returns one number per candidate computed from its run logs. The stop-sign
+[black-box attack](../examples/stop-sign-patch.md#prepare-the-black-box-attack) follows this
+pattern.
 
 ## Optimize a world object's texture
 

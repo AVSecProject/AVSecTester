@@ -56,6 +56,15 @@ The checkout is bind-mounted at its host absolute path. Experiments run as the c
 Files written below the checkout are available on the host. Rebuild images after changing
 dependencies. Checkout code is read through `PYTHONPATH`.
 
+### User packages
+
+Put your own Python package in a directory directly below the checkout root, such as
+`my_project/`. The experiment services import it through `PYTHONPATH`, so type paths such as
+`my_project.attacks:MyAttack` resolve. The package stays outside the tracked framework files. For
+a package outside the checkout, mount its parent directory in `docker-compose.override.yml`, as
+for external data below, and set the service's `PYTHONPATH` to `${AVSECTESTER_ROOT}` followed by
+that directory, separated by a colon.
+
 ### External data and models
 
 For files outside the checkout, create an ignored `docker-compose.override.yml` that mounts the
@@ -141,7 +150,8 @@ The Python client wheel comes from the same pinned CARLA image as the server.
 CARLA uses host networking. The server listens on `CARLA_RPC_PORT` and the next two ports. The
 traffic manager uses the configuration's `traffic_manager_port`, 8000 in the supplied files. On a
 shared host, choose ports that nobody else uses and set the same values as
-`simulator.options.client.connect_port` and `traffic_manager_port` in your configuration copy.
+`options.client.connect_port` and `traffic_manager_port` in the CARLA simulator component you use
+(for example `configs/simulator/carla.yaml`).
 For example, `ss -ltn | grep -E ':(2000|2001|2002|8000) '` prints nothing when the default
 ports are free. Select the server and experiment host GPUs through `.env`. Model device indexes
 address GPUs visible in the experiment container. Stop the services with `docker compose down`.
@@ -246,12 +256,13 @@ docker compose --profile autoware build autoware
 ```
 
 The image is `avsectester-UID:autoware`, where UID is your user ID. Use that tag in the
-[radar configuration](../examples/hosted-autoware.md#add-radar).
+[radar simulator component](../../configs/simulator/carla_autoware_radar.yaml).
 
 ### CARLA semantic maps
 
 Map export is optional. With `carla-server` running, export both configured maps and set
-`dataset.options.map_directory: ../data/carla_maps`. Replace 2000 with your `CARLA_RPC_PORT`:
+`options.map_directory: ../../data/carla_maps` in the CARLA dataset components
+(`configs/dataset/carla_*.yaml`). Replace 2000 with your `CARLA_RPC_PORT`:
 
 ```bash
 docker compose exec carla-experiment python -m scripts.preparation.export_carla_maps \
@@ -278,12 +289,14 @@ explicit docker compose run enables it. The image provides the Python 3.12 AlpaS
 imports this checkout without installing the `avsectester` package, which requires Python 3.11.
 
 For [CARLA + NuRec](../guides/simulators.md#carla-with-nurec), use the NuRec image and start the
-CARLA 1.0 server with `docker compose up -d carla-server`. Set `client.connect_ip` to the CARLA
-host and `client.connect_port` to the `CARLA_RPC_PORT` value in `.env`. The NuRec image includes the
-matching Python 3.12 CARLA client. Once the data and checkpoint are available, run the example.
+CARLA 1.0 server with `docker compose up -d carla-server`. In the referenced simulator component
+`configs/simulator/carla_nurec_surround_2604.yaml`, set `options.client.connect_ip` to the CARLA
+host and `options.client.connect_port` to the `CARLA_RPC_PORT` value in `.env`. The NuRec image
+includes the matching Python 3.12 CARLA client. Once the data and checkpoint are available, run
+the example.
 
 ```bash
-docker compose run --rm nurec-experiment run configs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml
+docker compose run --rm nurec-experiment run configs/runs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml
 ```
 
 Obtain access to the
@@ -321,7 +334,8 @@ docker compose run --rm -e HF_TOKEN --entrypoint hf nurec-experiment \
   download nvidia/Alpamayo-1.5-10B --local-dir models/Alpamayo-1.5-10B
 ```
 
-The supplied configurations set `avstack.options.checkpoint_path`. For a configuration that
+The supplied Alpamayo components (`configs/avstack/alpamayo*.yaml`) set `options.checkpoint_path`.
+For a configuration that
 relies on `AVSECTESTER_ALPAMAYO_CHECKPOINT`, explicitly forward the variable to the Compose run:
 
 ```bash

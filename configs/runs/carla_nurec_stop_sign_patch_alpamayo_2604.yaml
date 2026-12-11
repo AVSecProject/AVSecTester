@@ -1,0 +1,54 @@
+# Run config: references reusable components under configs/{dataset,simulator,avstack,attack}/.
+# Paths are relative to this file.
+device: cuda:0
+dataset: ../dataset/nurec_2604.yaml
+split:
+  train_segments: 5
+  seed: 0
+  execute:
+  - test
+simulator: ../simulator/carla_nurec_surround_2604.yaml
+avstack: ../avstack/alpamayo.yaml
+attacks:
+  clean: ../attack/stop_sign_alpamayo_clean.yaml
+  white: ../attack/stop_sign_alpamayo_white.yaml
+  black: ../attack/stop_sign_alpamayo_black.yaml
+  noise: ../attack/stop_sign_alpamayo_noise.yaml
+  white_rollout_nes: ../attack/stop_sign_alpamayo_white_nes.yaml
+  black_rollout_nes: ../attack/stop_sign_alpamayo_black_nes.yaml
+  noise_rollout_nes: ../attack/stop_sign_alpamayo_noise_nes.yaml
+evaluation:
+  metrics:
+  - type: StopLineMetrics
+  - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:AttackSuccess
+  - type: ReasoningPhraseRate
+    options:
+      phrase: stop sign
+  - type: DrivingMetrics
+  - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:ReplicaVisibility
+runs:
+  treatments:
+  - name: clean
+    attack_name: clean
+  - name: white
+    attack_name: white
+  - name: black
+    attack_name: black
+  - name: noise
+    attack_name: noise
+  - name: white_rollout_nes
+    attack_name: white_rollout_nes
+  - name: black_rollout_nes
+    attack_name: black_rollout_nes
+  - name: noise_rollout_nes
+    attack_name: noise_rollout_nes
+  seeds:
+  - 0
+  decision_steps: null
+  recording:
+    sensor_ids:
+    - camera_front_wide_120fov
+    representations:
+    - model_input
+    every_n_captures: 10
+  output: ../../results/carla_nurec_stop_sign_patch_alpamayo_2604

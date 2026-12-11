@@ -83,7 +83,7 @@ line-length = 100
 target-version = "py311"
 # Vendored upstream code lives under third_party/ (populated git submodules); only lint our package.
 extend-exclude = ["third_party", "dev"]
-src = ["avsectester", "scripts", "tests"]
+src = ["avsectester", "leaderboard", "scripts", "tests"]
 
 [tool.ruff.lint]
 # Check syntax, undefined names and unused imports. Formatting is not a CI gate.
@@ -124,6 +124,7 @@ files = [
     "avsectester/runlog/log.py",
     "avsectester/datasets/base.py", "avsectester/evaluation/",
     "avsectester/closed_loop/environment.py", "avsectester/geometry/",
+    "leaderboard/",
 ]
 python_version = "3.11"
 follow_imports = "skip"

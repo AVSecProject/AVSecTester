@@ -104,7 +104,7 @@ Defense evaluation is planned. See [Defenses](docs/guides/defenses.md).
 </div>
 
 ```yaml
-# configs/nurec_stop_sign_patch_modular_2601.yaml, abridged
+# configs/runs/nurec_stop_sign_patch_modular_2601.yaml, abridged
 dataset:
   type: NuRecDataset            # reconstructed real-world drives
 simulator:
@@ -124,7 +124,7 @@ runs:
 ```
 
 ```bash
-docker compose run --rm nurec-experiment run configs/nurec_stop_sign_patch_modular_2601.yaml
+docker compose run --rm nurec-experiment run configs/runs/nurec_stop_sign_patch_modular_2601.yaml
 ```
 
 ## Architecture

@@ -1,0 +1,17 @@
+# Component config (attack). Referenced by run configs under configs/.
+type: PatchAttack
+options:
+  decision_steps: 20
+  max_windows: 1
+  sensor: camera_front_wide_120fov
+  width_m: 1.0
+  height_m: 0.5
+  max_distance: 30.0
+  candidate_hosts:
+  - '15'
+  hosts_per_window: 1
+  assets:
+    type: avsectester.rendering.textures:CheckerboardTexture
+    options:
+      size: 256
+      cells: 8

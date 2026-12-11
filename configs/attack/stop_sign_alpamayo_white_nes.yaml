@@ -1,0 +1,25 @@
+# Component config (attack). Referenced by run configs under configs/.
+type: StopSignPatchAttack
+options:
+  approach_m: 100
+  min_approach_m: 60
+  initial_patch: white
+  harmonizer:
+    type: avsectester.rendering.harmonizers:ExposureHarmonizer
+    options:
+      reference: under
+  optimization:
+    type: avsectester.implemented_attacks.stop_sign_patch_attack.offline:RolloutPatchOptimization
+    options:
+      optimizer:
+        type: avsectester.attack.optimization:NES
+        options:
+          steps: 10
+          population_size: 8
+          sigma: 0.15
+          learning_rate: 0.1
+          batch_size: 1
+          seed: 0
+      max_training_segments: 2
+      stop_speed_mps: 0.5
+      min_stop_command_step: 5
