@@ -139,10 +139,12 @@ class DifferentiableAlpamayoPolicy:
 
         input_ids = model.fuse_traj_tokens(
             input_ids, {"ego_history_xyz": ego_history_xyz, "ego_history_rot": ego_history_rot})
-        input_embeds = model.get_input_embeddings()(input_ids)
 
+        # Pass input_ids directly (no suffix to inject, unlike CLAP): the VLM locates image-token
+        # positions from input_ids and scatters vision features computed from pixel_values, so
+        # gradients still flow image -> vision encoder -> KV cache.
         vlm_outputs = model.vlm(
-            inputs_embeds=input_embeds, attention_mask=attention_mask,
+            input_ids=input_ids, attention_mask=attention_mask,
             pixel_values=pixel_values, image_grid_thw=image_grid_thw,
             use_cache=True, output_hidden_states=False,
         )

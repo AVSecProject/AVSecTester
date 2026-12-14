@@ -72,10 +72,14 @@ an easy alternative.)
   grad-Euler + `action_to_traj`), `planned_min_speed(...)`. Borrows the avstack's loaded model when
   it is on the gradient GPU, else loads its own on `model_device`. Lives in `closed_loop` next to
   `alpamayo.py`, by the stack it mirrors.
-- **General attack optimization — `avsectester/implemented_attacks/stop_sign_patch_attack/policy_optimization.py`.**
-  `PlannerBrakingScorer(Scorer, differentiable=True)` scoring rendered approach frames through the
-  differentiable policy; `KeepDrivingObjective(OptimizationObjective)`; `optimize_patch_by_policy(...)`
-  reusing the detector attack's frame selection idea and `MaskedPatchPerturbation` + framework `PGD`.
+- **Attack side — reuse, add almost nothing.** The only genuinely new, unavoidable code is the
+  model-specific differentiable forward above. The attack itself reuses the existing stop-sign patch
+  machinery: `collect_samples` (frame selection + rendering via `ClosedLoopSession`/`RenderRequest`),
+  `MaskedPatchPerturbation` (differentiable patch compositing), the `PGD` optimizer, and the
+  `Scorer`/`OptimizationObjective` interfaces. The *only* additions are a thin
+  `Scorer` that runs rendered frames through `DifferentiableAlpamayoPolicy` (returning
+  `planned_min_speed` instead of a detection score) and a keep-driving objective — ideally the
+  existing `optimize_patch` PGD loop is reused unchanged by swapping the scorer.
 - **Dispatch — `offline.py`.** Add `PolicyGradientPatchOptimization` (requires `PGD`), dispatched by
   `run_offline` next to `DetectorPatchOptimization`/`RolloutPatchOptimization`.
 - **Configs.**
@@ -109,6 +113,8 @@ accumulation.
 - **Phase 1 — differentiable forward.** `planned_trajectory` via prefill + grad-Euler + `action_to_traj`;
   assert (a) it approximates `predict()`'s selected trajectory on one rendered frame (prefill-vs-generate
   makes this approximate, not exact) and (b) `d(planned_min_speed)/d(image)` is finite and nonzero.
+  Real inputs come from the **existing** `ClosedLoopSession`/`RenderRequest` render path (the same
+  one the detector and rollout attacks use) — **no new dependency** and no standalone dataset loader.
 - **Phase 2 — attack integration.** Scorer + objective + `optimize_patch_by_policy` + dispatch; run a
   **reduced** config (few frames, few PGD epochs) end to end.
 - **Phase 3 — evaluate.** Deploy the optimized patch in the real closed loop; compare `white_pgd`
