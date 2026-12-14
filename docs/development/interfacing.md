@@ -53,8 +53,11 @@ A single script on the host `PATH`; pure orchestration, all real logic stays in 
 |---|---|---|
 | `avsec run <config> [--gpu N] [--prepared DIR] [--resume]` | Infer the two axes → start their union of services → map `--gpu`→env → invoke the in-container CLI (`avsectester run`, which prints the report paths itself); `<config>` is a name under `configs/runs/` or a path | The per-simulator `up`+`exec` vs `run --rm` split and the per-stack profile, all decided by hand |
 | `avsec evaluate <config>` | Same inference → `avsectester evaluate <config>` (re-scores the saved outputs under the config's `runs.output`) | `docker compose exec/run … avsectester evaluate` |
-| `avsec up <carla\|autoware>` / `down` / `status` | Start / stop / list **only this checkout's** Compose project (never others' containers, per AGENTS.md). NuRec/CARLA+NuRec are per-run via `avsec run` and need no persistent `up` | `docker compose up/down/ps` + the manual "check `docker ps` first" rule |
-| `avsec nre serve\|stop`, `avsec trafficsim serve\|stop` | Host passthrough to the existing `avsectester` subcommands via the experiment container | Having to be inside a container to manage these |
+| `avsec up <config> [--gpu N] [--models DIR]` | Infer the config and start **every internal service it needs**, kept warm for reuse: the CARLA server (Compose), the NuRec renderer (`nre serve`) and CATK reactive traffic (`trafficsim serve`, needs `--models`). The CARLA server, renderer and traffic are internal to avsectester — users never name them | Knowing which of three internal services a config needs, and the separate `nre`/`trafficsim` incantations |
+| `avsec down [config]` / `avsec status` | Stop this checkout's internal services (with a config, also the renderer/traffic it started — ownership-checked) and list them — **never others' containers**, per AGENTS.md | `docker compose down/ps` + manual container bookkeeping |
+
+A one-shot `avsec run` starts and tears down these services itself (the CLI auto-manages them);
+`up` is only for keeping them warm across repeated runs, which `run` then reuses automatically.
 
 `--gpu N` resolves to the right env knob per axis: `CARLA_SERVER_GPU`/`CARLA_EXPERIMENT_GPU` for a
 CARLA server, `NUREC_GPU` for the renderer. The detector `device:` and the Autoware `gpu:` stay

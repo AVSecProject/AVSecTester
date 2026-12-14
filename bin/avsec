@@ -68,23 +68,27 @@ infer() { # <config-rel>
     AUTOWARE=yes
   fi
 
-  NO_DEPS=no; USES_CARLA_GPU=no; USES_NUREC_GPU=no
+  NO_DEPS=no; USES_CARLA_GPU=no; USES_NUREC_GPU=no; NEEDS_NRE=no
   case "$SIM_TYPE" in
     CarlaSimulator)
       SERVICE=carla-experiment; RUN_MODE=exec
       UP_SERVICES="carla-server carla-experiment"; USES_CARLA_GPU=yes ;;
     NuRecSimulator)
       SERVICE=nurec-experiment; RUN_MODE=run
-      UP_SERVICES=""; USES_NUREC_GPU=yes ;;
+      UP_SERVICES=""; USES_NUREC_GPU=yes; NEEDS_NRE=yes ;;
     CarlaNuRecSimulator)
       SERVICE=nurec-experiment; RUN_MODE=run
-      UP_SERVICES="carla-server"; USES_CARLA_GPU=yes; USES_NUREC_GPU=yes ;;
+      UP_SERVICES="carla-server"; USES_CARLA_GPU=yes; USES_NUREC_GPU=yes; NEEDS_NRE=yes ;;
     RecordedReplaySimulator)
       SERVICE=carla-experiment; RUN_MODE=exec
       UP_SERVICES="carla-experiment"; NO_DEPS=yes ;;  # recorded replay: no live server
     *)
       die "unknown simulator type '$SIM_TYPE' — extend infer() in bin/avsec" ;;
   esac
+
+  # Reactive traffic (CATK) is an opt-in internal service declared in the simulator component.
+  TRAFFIC=no
+  if grep -q 'AlpaSimTraffic' "$sim_file" 2>/dev/null; then TRAFFIC=yes; fi
 }
 
 # Compose -f list: autoware adds the ros2 + camera-profile overlays.
@@ -151,35 +155,55 @@ cmd_run_or_eval() { # <verb> <args...>
   dispatch_cli "$verb" "$cfg" "${pass[@]}"
 }
 
+# up/down manage every backing service a config needs. The CARLA server, the
+# NuRec renderer (NRE) and reactive traffic (CATK) are internal to avsectester;
+# users never name them. `avsec run` reuses whatever `up` left warm, and falls
+# back to the CLI's own per-run service management when nothing is up.
 cmd_up() {
-  local target="${1:-}" GPU=""
-  [ "${2:-}" = --gpu ] && GPU="$3"
-  case "$target" in
-    carla)    SIM_TYPE=CarlaSimulator; AUTOWARE=no;  UP_SERVICES="carla-server carla-experiment"; USES_CARLA_GPU=yes ;;
-    autoware) SIM_TYPE=CarlaSimulator; AUTOWARE=yes; UP_SERVICES="carla-server carla-experiment"; USES_CARLA_GPU=yes ;;
-    *) die "usage: avsec up <carla|autoware> [--gpu N]
-     (nurec/carla+nurec runs are per-run via 'avsec run'; they need no persistent 'up')" ;;
-  esac
-  NO_DEPS=no; USES_NUREC_GPU=no
-  compose_files; apply_gpu; ensure_up
+  local config="" GPU="" models=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --gpu) GPU="$2"; shift 2 ;; --gpu=*) GPU="${1#*=}"; shift ;;
+      --models) models="$2"; shift 2 ;; --models=*) models="${1#*=}"; shift ;;
+      *) [ -z "$config" ] && config="$1" || die "avsec up: unexpected argument '$1'"; shift ;;
+    esac
+  done
+  [ -n "$config" ] || die "usage: avsec up <config> [--gpu N] [--models DIR]
+     Starts the CARLA server / NuRec renderer / traffic this config needs, kept warm for reuse."
+  local cfg; cfg="$(resolve_config "$config")"
+  infer "$cfg"; compose_files; apply_gpu
+  note "up: simulator=$SIM_TYPE autoware=$AUTOWARE nre=$NEEDS_NRE traffic=$TRAFFIC${GPU:+ gpu=$GPU}"
+  ensure_up
+  if [ "$NEEDS_NRE" = yes ]; then
+    note "starting NuRec renderer (reused by later runs)"
+    "${COMPOSE[@]}" run --rm nurec-experiment nre serve "$cfg" ${GPU:+--gpu "$GPU"}
+  fi
+  if [ "$TRAFFIC" = yes ]; then
+    [ -n "$models" ] || die "this config enables reactive traffic — pass --models DIR (CATK weights) to pre-warm it"
+    note "starting CATK traffic (reused by later runs)"
+    "${COMPOSE[@]}" run --rm nurec-experiment trafficsim serve "$cfg" --models "$models" ${GPU:+--gpu "$GPU"}
+  fi
 }
 
 cmd_down() {
-  COMPOSE=(docker compose -f docker-compose.yml)
+  local config="${1:-}"
+  if [ -n "$config" ]; then
+    local cfg; cfg="$(resolve_config "$config")"
+    infer "$cfg"; compose_files
+    # Stop internal render/traffic containers first (ownership-checked by the CLI).
+    if [ "$TRAFFIC" = yes ]; then
+      note "stopping CATK traffic"; "${COMPOSE[@]}" run --rm nurec-experiment trafficsim stop "$cfg" || true
+    fi
+    if [ "$NEEDS_NRE" = yes ]; then
+      note "stopping NuRec renderer"; "${COMPOSE[@]}" run --rm nurec-experiment nre stop "$cfg" || true
+    fi
+  fi
   note "stopping this checkout's Compose project (leaves other users' containers untouched)"
-  "${COMPOSE[@]}" down
+  docker compose -f docker-compose.yml down
 }
 
 cmd_status() {
-  COMPOSE=(docker compose -f docker-compose.yml)
-  "${COMPOSE[@]}" ps
-}
-
-cmd_service() { # nre|trafficsim passthrough to the in-container CLI
-  local svc="$1"; shift
-  COMPOSE=(docker compose -f docker-compose.yml)
-  # Managed through the always-available experiment container.
-  "${COMPOSE[@]}" exec carla-experiment avsectester "$svc" "$@"
+  docker compose -f docker-compose.yml ps
 }
 
 # ---------------------------------------------------------------------------
@@ -250,12 +274,11 @@ Experiments (backend inferred from the config):
   avsec evaluate <config>                                    re-score saved evidence
   <config> is a name under configs/runs/ (e.g. carla_phantom) or a path.
 
-Services (this checkout's Compose project only):
-  avsec up <carla|autoware> [--gpu N]      start a persistent server stack
-  avsec down                               stop this project's services
-  avsec status                             list this project's services
-  avsec nre <serve|stop> [args]            manage the local NuRec renderer
-  avsec trafficsim <serve|stop> [args]     manage local CATK traffic
+Services (internal: CARLA server, NuRec renderer, CATK traffic — kept warm for reuse):
+  avsec up <config> [--gpu N] [--models DIR]   start everything this config needs
+  avsec down [config]                          stop them + this project's services
+  avsec status                                 list this project's services
+  (A one-shot `avsec run` starts and manages these itself; `up` is for reuse across runs.)
 
 Tools (scripts, no long `docker compose … -m` strings):
   avsec prep     <models|compose-env|ros2|autoware-assets|autoware-models|maps|persons>
@@ -274,10 +297,8 @@ main() {
     run)        cmd_run_or_eval run "$@" ;;
     evaluate)   cmd_run_or_eval evaluate "$@" ;;
     up)         cmd_up "$@" ;;
-    down)       cmd_down ;;
+    down)       cmd_down "$@" ;;
     status)     cmd_status ;;
-    nre)        cmd_service nre "$@" ;;
-    trafficsim) cmd_service trafficsim "$@" ;;
     prep)       cmd_prep "$@" ;;
     viz)        cmd_viz "$@" ;;
     validate)   cmd_validate "$@" ;;
