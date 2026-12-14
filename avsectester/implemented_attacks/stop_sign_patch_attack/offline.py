@@ -69,16 +69,19 @@ class PolicyGradientPatchOptimization:
 
     Backpropagates a planned-trajectory loss through the Alpamayo policy itself to the patch
     pixels (unlike ``DetectorPatchOptimization``, which attacks a separate detector, or
-    ``RolloutPatchOptimization``, which is black-box NES). Approach frames are selected
-    geometrically from the attack's ``min_approach_m``/``approach_m`` window, then filtered to frames
-    where the un-optimised policy already decelerates for the sign (near-term plan slowed below
-    ``target_speed_mps``) while the ego is still moving (above ``moving_floor_mps``) -- the frames with
-    something to attack. The objective is the differentiable counterpart of disobeying the stop-sign
-    rule: over the first ``plan_horizon_s`` seconds it pushes the planned speed back up toward the
-    free-flow ``target_speed_mps`` (``stop_speed_mps``/``speed_margin_mps`` remain the black-box's
-    stop-command threshold, used by the closed-loop success metric). ``sensor_id`` is the sign-bearing
-    camera the patch composites into; ``model_device`` optionally runs the gradient forward on a second
-    GPU (default: reuse the driving system's model and device).
+    ``RolloutPatchOptimization``, which is black-box NES). Which decisions to attack and the ideal
+    trajectory are the shared, model-independent scenario meta from ``metabuilder``:
+    ``approach_decisions`` ranks recorded approach frames within ``approach_m`` of the stop line by the
+    recorded ego's reaction to the sign (how far it decelerated below its approach-cruise speed while
+    still moving above ``moving_floor_mps``), keeping ``samples_per_scene`` of up to ``candidate_pool``
+    candidates; ``drive_through_target`` builds a route-based constant-velocity reference at the
+    free-flow ``target_speed_mps``. The objective is the differentiable counterpart of disobeying the
+    stop-sign rule: over the first ``plan_horizon_s`` seconds it minimizes the trajectory error (ADE)
+    between the planned trajectory and that drive-through reference, pulling the plan toward driving
+    through (``stop_speed_mps``/``speed_margin_mps`` remain the black-box's stop-command threshold,
+    used by the closed-loop success metric). ``sensor_id`` is the sign-bearing camera used to confirm
+    the patch is visible; ``model_device`` optionally runs the gradient forward on a second GPU
+    (default: reuse the driving system's model and device).
     """
 
     optimizer: GradientOptimizer
