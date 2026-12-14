@@ -91,9 +91,17 @@ infer() { # <config-rel>
   if grep -q 'AlpaSimTraffic' "$sim_file" 2>/dev/null; then TRAFFIC=yes; fi
 }
 
-# Compose -f list: autoware adds the ros2 + camera-profile overlays.
+# Compose -f list. A local, git-ignored machine overlay (docker-compose.hddmount.yml) mounts
+# the host data/model trees the configs symlink into; include it when present (a no-op on hosts
+# without it). Autoware adds the ros2 + camera-profile overlays.
+local_overlays() {  # echo the -f flags for any present local overlay
+  [ -f docker-compose.hddmount.yml ] && printf ' -f docker-compose.hddmount.yml'
+  return 0
+}
 compose_files() {
   COMPOSE=(docker compose -f docker-compose.yml)
+  # shellcheck disable=SC2046
+  COMPOSE+=($(local_overlays))
   if [ "${AUTOWARE:-no}" = yes ]; then
     COMPOSE+=(-f docker-compose.ros2.yml -f docker-compose.autoware.yml)
   fi
@@ -214,6 +222,8 @@ cmd_status() {
 run_module() { # <service> <module> [args...]
   local svc="$1" mod="$2"; shift 2
   COMPOSE=(docker compose -f docker-compose.yml)
+  # shellcheck disable=SC2046
+  COMPOSE+=($(local_overlays))  # mount host data/model trees when the local overlay is present
   "${COMPOSE[@]}" run --rm --no-deps --entrypoint python "$svc" -m "$mod" "$@"
 }
 
