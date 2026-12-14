@@ -80,6 +80,51 @@ host-network mode still lets them reach a server from `avsec up`.
 | `avsec media [args]`, `avsec apidoc` | `scripts/website/make_media.py`, `scripts/development/write_api_reference.py` | The maintainer `--entrypoint python -m …` strings |
 | `avsec select [args]` | `scripts/scenario/nurec_filter_scenes.py` → selection file (guarded: this lives on the `scenic` branch; `avsec` reports if absent) | The Scenic Stage-1 flow; full CARLA/NuRec two-env bridge lands with the scenic merge |
 
+## Worked example — white-box stop-sign patch on NuRec + Alpamayo
+
+Using the supplied `nurec_stop_sign_patch_alpamayo_2601.yaml` (simulator `NuRecSimulator`, avstack
+`AlpamayoAVStack`). It exercises the implemented layers 1–2.
+
+Two things to know first: the config bundles seven treatments (`clean, white, black, noise, …`), so
+to run only the white-box attack and its `clean` baseline you trim `runs.treatments` — and because
+`--set`/`--reduced` are Layer 4 (below), you do that the documented way, by copying the config and
+editing the copy. And Alpamayo is end-to-end and logs no detections, so its headline supplied attack
+is black-box/NES; the `white` treatment exists and runs identically through the interface.
+
+```bash
+# 1. One-time prep (detector weights; NuRec 26.01 data + Alpamayo checkpoint per Installation).
+bin/avsec prep models
+
+# 2. White-box-only copy, kept in configs/runs/ so its relative paths resolve.
+cp configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml configs/runs/my_ss_alpamayo_white.yaml
+#    In the copy: keep only the `clean` and `white` entries under runs.treatments,
+#    set runs.output: ../../results/my_ss_alpamayo_white, and for a smoke run runs.decision_steps: 60.
+
+# 3a. One-shot — avsec starts the NuRec renderer, runs, and tears it down itself:
+bin/avsec run my_ss_alpamayo_white --gpu 1
+
+# 3b. Or keep the renderer warm across repeated runs (reused automatically):
+bin/avsec up   my_ss_alpamayo_white --gpu 1
+bin/avsec run  my_ss_alpamayo_white --gpu 1
+bin/avsec down my_ss_alpamayo_white
+
+# 4. Score and visualize; reports land under results/my_ss_alpamayo_white/.
+bin/avsec evaluate my_ss_alpamayo_white
+bin/avsec viz approaches configs/runs/my_ss_alpamayo_white.yaml
+```
+
+What `avsec` infers and issues (the mapping it hides):
+
+| You type | avsec runs |
+|---|---|
+| `avsec up my_ss_alpamayo_white --gpu 1` | `NUREC_GPU=1 docker compose run --rm nurec-experiment nre serve configs/runs/my_ss_alpamayo_white.yaml --gpu 1` |
+| `avsec run my_ss_alpamayo_white --gpu 1` | `NUREC_GPU=1 docker compose run --rm nurec-experiment run configs/runs/my_ss_alpamayo_white.yaml` |
+| `avsec evaluate my_ss_alpamayo_white` | `docker compose run --rm nurec-experiment evaluate configs/runs/my_ss_alpamayo_white.yaml` |
+| `avsec down my_ss_alpamayo_white` | `… nurec-experiment nre stop …`, then `docker compose -f docker-compose.yml down` |
+
+Once Layer 4 lands, step 2's hand-edit collapses into the run line, roughly
+`avsec run nurec_stop_sign_patch_alpamayo_2601 --gpu 1 --set runs.treatments='[clean,white]' --reduced`.
+
 ## Layer 3 — agent skills (`.claude/skills/`, repo-local)
 
 Each skill is thin — it calls the Layer 1–2 one-liners, so agents and humans run identical paths.
