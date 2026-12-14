@@ -1,8 +1,9 @@
 # One-line interface — design plan
 
-Status: **draft for review**. A host-side veneer so every common task runs in one line, plus the
-delegable tasks as agent skills. It does not change the public API: the in-container `avsectester`
-CLI and the Compose files stay the substrate; this layer only wraps them (no runtime patching).
+Status: **Layers 1–2 implemented** in `bin/avsec`; Layers 3–4 planned. A host-side veneer so every
+common task runs in one line, plus the delegable tasks as agent skills. It does not change the
+public API: the in-container `avsectester` CLI and the Compose files stay the substrate; this layer
+only wraps them (no runtime patching).
 
 ## The core function
 
@@ -50,25 +51,31 @@ A single script on the host `PATH`; pure orchestration, all real logic stays in 
 
 | Command | Design | Need it removes |
 |---|---|---|
-| `avsec run <config> [--gpu N] [--out DIR] [--set k=v]… [--prepared DIR] [--resume] [--reduced]` | Infer the two axes → start their union of services → map `--gpu`/env → apply `--set`/`--out` overlay (Layer 4) → invoke in-container `avsectester run` → print report paths + a one-line metric summary | The per-simulator `up`+`exec` vs `run --rm` split and the per-stack profile, all decided by hand |
-| `avsec evaluate <config \| results-dir>` | Score one run, or compare runs; a results dir recovers its config from saved preparation | `docker compose exec/run … avsectester evaluate` |
-| `avsec up`/`down`/`status` | Start / stop / list **only** the services `avsec` started (matched by Compose project label — never others' containers, per AGENTS.md) | `docker compose up/down` + the manual "check `docker ps` first" rule |
-| `avsec nre serve\|stop`, `avsec trafficsim serve\|stop` | Host passthrough to the existing `avsectester` subcommands | Having to be inside a container to manage these |
+| `avsec run <config> [--gpu N] [--prepared DIR] [--resume]` | Infer the two axes → start their union of services → map `--gpu`→env → invoke the in-container CLI (`avsectester run`, which prints the report paths itself); `<config>` is a name under `configs/runs/` or a path | The per-simulator `up`+`exec` vs `run --rm` split and the per-stack profile, all decided by hand |
+| `avsec evaluate <config>` | Same inference → `avsectester evaluate <config>` (re-scores the saved outputs under the config's `runs.output`) | `docker compose exec/run … avsectester evaluate` |
+| `avsec up <carla\|autoware>` / `down` / `status` | Start / stop / list **only this checkout's** Compose project (never others' containers, per AGENTS.md). NuRec/CARLA+NuRec are per-run via `avsec run` and need no persistent `up` | `docker compose up/down/ps` + the manual "check `docker ps` first" rule |
+| `avsec nre serve\|stop`, `avsec trafficsim serve\|stop` | Host passthrough to the existing `avsectester` subcommands via the experiment container | Having to be inside a container to manage these |
 
-`--reduced` applies a small `runs.decision_steps` overlay for a cheap smoke run — the AGENTS.md
-"check a reduced configuration first" rule, as one flag.
+`--gpu N` resolves to the right env knob per axis: `CARLA_SERVER_GPU`/`CARLA_EXPERIMENT_GPU` for a
+CARLA server, `NUREC_GPU` for the renderer. The detector `device:` and the Autoware `gpu:` stay
+config-level (reached through Layer 4 `--set`, below). `--set`/`--out`/`--reduced` require a
+generated config overlay and are deferred to **Layer 4**; `avsec` reports this if they are used.
 
 ## Layer 2 — fold the script grab-bag into `avsec` subcommands
 
 Scripts stay where they are; `avsec` routes each to the right container/entrypoint, so a
 `docker compose run --rm --entrypoint python <svc> -m scripts.<pkg>.<mod> …` string becomes one word.
 
+Read-only tools run as a disposable `run --rm --no-deps` container, so they need no running stack;
+host-network mode still lets them reach a server from `avsec up`.
+
 | Command | Maps to | Need |
 |---|---|---|
-| `avsec prep [models\|maps\|compose-env\|autoware\|persons\|all]` | `scripts/preparation/*` (`fetch_models.sh`, `export_carla_maps.py`, `write_compose_env.sh`, `download_autoware_artifacts.py`, …) | The setup grab-bag; `all` runs the baseline set and skips present assets |
-| `avsec viz labels\|augmentations\|approaches [args]` | `scripts/visualization/*` | The long `--entrypoint python -m scripts.visualization.…` strings |
-| `avsec validate depth\|patch\|visibility [args]` | `scripts/validation/*` | Same, for validation scripts |
-| `avsec select <config> --out FILE [match flags]` | NuRec → `scripts/scenario/nurec_filter_scenes.py` (project env) → selection file. CARLA → `sample_scene.py` (`avsec-scenic` env) then `materialize.py` (project env) → recipe | The Scenic Stage-1 two-env flow, bridged behind one command (the two envs cannot merge — `trimesh<5` pin) |
+| `avsec prep <models\|compose-env\|ros2\|autoware-assets\|autoware-models\|maps\|persons>` | `scripts/preparation/*` — shell scripts run on the host; `maps`/`persons` run as `scripts.preparation.*` in `carla-experiment` | The setup grab-bag, each a different incantation |
+| `avsec viz labels\|augmentations\|approaches [args]` | `scripts/visualization/*` (`labels` auto-routes to `nurec-experiment` when `--usdz` is given, else `carla-experiment`) | The long `--entrypoint python -m scripts.visualization.…` strings |
+| `avsec validate depth\|patch\|visibility [args]` | `scripts/validation/*` (`depth`→`nurec-experiment`, the CARLA ones→`carla-experiment`) | Same, for validation scripts |
+| `avsec media [args]`, `avsec apidoc` | `scripts/website/make_media.py`, `scripts/development/write_api_reference.py` | The maintainer `--entrypoint python -m …` strings |
+| `avsec select [args]` | `scripts/scenario/nurec_filter_scenes.py` → selection file (guarded: this lives on the `scenic` branch; `avsec` reports if absent) | The Scenic Stage-1 flow; full CARLA/NuRec two-env bridge lands with the scenic merge |
 
 ## Layer 3 — agent skills (`.claude/skills/`, repo-local)
 
@@ -102,11 +109,12 @@ The in-container `avsectester` CLI, the Compose files, and every `scripts/*` ent
 substrate; `avsec` only invokes them. This is a framework change, so it follows
 [Contributing](contributing.md), landing additively under `bin/` and `.claude/skills/`.
 
-## Open decision
+## Dispatcher form (decided)
 
-Dispatcher form — **(A, recommended)** a thin `bin/avsec` **bash** wrapper (zero host Python-env
-assumptions, pure orchestration) vs **(B)** a host-side mode of the `avsectester` Typer CLI (richer
-`--help`, but must be importable on the host). The command surface is identical either way.
+**(A)** a thin `bin/avsec` **bash** wrapper — zero host Python-env assumptions, pure orchestration,
+all logic in the in-container CLI. (The alternative, a host-side mode of the `avsectester` Typer
+CLI, was set aside because it must be importable on the host.) The YAML it reads for inference is
+limited to top-level scalar keys, which is all the two-axis inference needs.
 
 ## Sequencing
 
