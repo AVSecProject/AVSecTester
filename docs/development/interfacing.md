@@ -74,6 +74,7 @@ host-network mode still lets them reach a server from `avsec up`.
 
 | Command | Maps to | Need |
 |---|---|---|
+| `avsec prep link <checkout-path> <external-source>` | symlinks an expected path (e.g. `data/nurec`, `models/Alpamayo-1.5-10B`) at an already-downloaded location; refuses to clobber real data; idempotent | Re-downloading assets that already live elsewhere on the host; machine paths stay out of the repo |
 | `avsec prep <models\|compose-env\|ros2\|autoware-assets\|autoware-models\|maps\|persons>` | `scripts/preparation/*` — shell scripts run on the host; `maps`/`persons` run as `scripts.preparation.*` in `carla-experiment` | The setup grab-bag, each a different incantation |
 | `avsec viz labels\|augmentations\|approaches [args]` | `scripts/visualization/*` (`labels` auto-routes to `nurec-experiment` when `--usdz` is given, else `carla-experiment`) | The long `--entrypoint python -m scripts.visualization.…` strings |
 | `avsec validate depth\|patch\|visibility [args]` | `scripts/validation/*` (`depth`→`nurec-experiment`, the CARLA ones→`carla-experiment`) | Same, for validation scripts |
@@ -92,8 +93,11 @@ editing the copy. And Alpamayo is end-to-end and logs no detections, so its head
 is black-box/NES; the `white` treatment exists and runs identically through the interface.
 
 ```bash
-# 1. One-time prep (detector weights; NuRec 26.01 data + Alpamayo checkpoint per Installation).
-bin/avsec prep models
+# 1. One-time prep. Fetch detector weights, or — if assets are already on the host —
+#    link them into the paths the configs expect (idempotent, never clobbers real data):
+bin/avsec prep models                                              # or skip if already present
+bin/avsec prep link data/nurec            /path/to/PhysicalAI-Autonomous-Vehicles-NuRec/sample_set
+bin/avsec prep link models/Alpamayo-1.5-10B  /path/to/Alpamayo-1.5-10B
 
 # 2. White-box-only copy, kept in configs/runs/ so its relative paths resolve.
 cp configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml configs/runs/my_ss_alpamayo_white.yaml

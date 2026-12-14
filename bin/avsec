@@ -217,9 +217,25 @@ run_module() { # <service> <module> [args...]
   "${COMPOSE[@]}" run --rm --no-deps --entrypoint python "$svc" -m "$mod" "$@"
 }
 
+prep_link() { # <checkout-rel-dest> <external-source> — symlink existing assets into expected paths
+  local dest="$1" abs target
+  abs="$(realpath -e "$2" 2>/dev/null)" || die "prep link: source does not exist: $2"
+  target="$ROOT/$dest"
+  if [ -L "$target" ]; then
+    rm -f "$target"                       # refresh an existing link
+  elif [ -e "$target" ]; then
+    die "prep link: $dest already exists and is not a symlink — move it aside first (won't clobber real data)"
+  fi
+  mkdir -p "$(dirname "$target")"
+  ln -s "$abs" "$target"
+  note "linked $dest -> $abs"
+}
+
 cmd_prep() {
   local target="${1:-}"; shift || true
   case "$target" in
+    link)            prep_link "${1:?usage: avsec prep link <checkout-path> <external-source>}" \
+                               "${2:?usage: avsec prep link <checkout-path> <external-source>}" ;;
     models)          bash scripts/preparation/fetch_models.sh "$@" ;;
     compose-env)     bash scripts/preparation/write_compose_env.sh "$@" ;;
     ros2)            bash scripts/preparation/setup_carla_ros2_network.sh "$@" ;;
@@ -227,7 +243,7 @@ cmd_prep() {
     autoware-models) python3 scripts/preparation/download_autoware_artifacts.py "$@" ;;
     maps)            run_module carla-experiment scripts.preparation.export_carla_maps "$@" ;;
     persons)         run_module carla-experiment scripts.preparation.extract_person_cutouts "$@" ;;
-    *) die "usage: avsec prep <models|compose-env|ros2|autoware-assets|autoware-models|maps|persons> [args]" ;;
+    *) die "usage: avsec prep <link|models|compose-env|ros2|autoware-assets|autoware-models|maps|persons> [args]" ;;
   esac
 }
 
@@ -281,6 +297,7 @@ Services (internal: CARLA server, NuRec renderer, CATK traffic — kept warm for
   (A one-shot `avsec run` starts and manages these itself; `up` is for reuse across runs.)
 
 Tools (scripts, no long `docker compose … -m` strings):
+  avsec prep     link <checkout-path> <external-source>   point an expected path at an existing download
   avsec prep     <models|compose-env|ros2|autoware-assets|autoware-models|maps|persons>
   avsec viz      <labels|augmentations|approaches> [args]
   avsec validate <depth|patch|visibility> [args]
