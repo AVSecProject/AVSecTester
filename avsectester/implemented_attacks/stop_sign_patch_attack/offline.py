@@ -64,6 +64,54 @@ class DetectorPatchOptimization:
 
 
 @dataclass(frozen=True)
+class PolicyGradientPatchOptimization:
+    """True white-box attack on a differentiable policy (algorithm used: PGD).
+
+    Backpropagates a planned-trajectory loss through the Alpamayo policy itself to the patch
+    pixels (unlike ``DetectorPatchOptimization``, which attacks a separate detector, or
+    ``RolloutPatchOptimization``, which is black-box NES). Approach frames are selected
+    geometrically from the attack's ``min_approach_m``/``approach_m`` window. The objective keeps the
+    planner from braking: it penalizes a planned minimum speed below ``stop_speed_mps`` plus
+    ``speed_margin_mps``. ``sensor_id`` is the sign-bearing camera the patch composites into;
+    ``model_device`` optionally runs the gradient forward on a second GPU (default: reuse the
+    driving system's model and device).
+    """
+
+    optimizer: GradientOptimizer
+    sensor_id: str | None = None
+    model_device: str | None = None
+    device: str = "cpu"
+    max_training_segments: int | None = None
+    samples_per_scene: int | Literal["all"] = "all"
+    min_visible_pixels: int = 100
+    stop_speed_mps: float = .5
+    speed_margin_mps: float = .5
+    progress_interval: int = 1
+
+    def __post_init__(self) -> None:
+        from avsectester.attack.optimization import PGD
+
+        if not isinstance(self.optimizer, PGD):
+            raise TypeError("optimizer must be PGD for policy-gradient patch optimization")
+        if self.sensor_id is not None and (not isinstance(self.sensor_id, str) or not self.sensor_id):
+            raise ValueError("sensor_id must be a nonempty string or None")
+        if self.model_device is not None and (not isinstance(self.model_device, str) or not self.model_device):
+            raise ValueError("model_device must be a nonempty string or None")
+        if not isinstance(self.device, str) or not self.device:
+            raise ValueError("device must be a nonempty string")
+        if self.max_training_segments is not None:
+            require_positive_integer(self.max_training_segments, "max_training_segments")
+        if self.samples_per_scene != "all":
+            if (isinstance(self.samples_per_scene, bool) or not isinstance(self.samples_per_scene, int)
+                    or self.samples_per_scene < 1):
+                raise ValueError('samples_per_scene must be "all" or a positive integer')
+        require_positive_integer(self.min_visible_pixels, "min_visible_pixels")
+        require_positive_number(self.stop_speed_mps, "stop_speed_mps")
+        require_nonnegative_number(self.speed_margin_mps, "speed_margin_mps")
+        require_positive_integer(self.progress_interval, "progress_interval")
+
+
+@dataclass(frozen=True)
 class RolloutPatchOptimization:
     """Black-box attack settings (algorithm used: NES)."""
 
@@ -96,14 +144,20 @@ def run_offline(attack: StopSignPatchAttack, context: OfflineContext) -> np.ndar
         from .detector_optimization import optimize_patch
 
         return optimize_patch(attack, context, initial)
+    if isinstance(attack.optimization, PolicyGradientPatchOptimization):
+        from .policy_optimization import optimize_patch_by_policy
+
+        return optimize_patch_by_policy(attack, context, initial)
     if isinstance(attack.optimization, RolloutPatchOptimization):
         from .rollout_optimization import optimize_patch_by_rollouts
 
         return optimize_patch_by_rollouts(attack, context, initial)
-    raise TypeError("optimization must be DetectorPatchOptimization or RolloutPatchOptimization")
+    raise TypeError("optimization must be DetectorPatchOptimization, "
+                    "PolicyGradientPatchOptimization or RolloutPatchOptimization")
 
 
 __all__ = [
     'DetectorPatchOptimization',
+    'PolicyGradientPatchOptimization',
     'RolloutPatchOptimization',
 ]

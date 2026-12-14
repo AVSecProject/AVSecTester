@@ -20,7 +20,8 @@ from .assets import (
     validate_replica_texture,
 )
 from .metabuilder import control_from_user_data, route_progress, select_stop_approach
-from .offline import DetectorPatchOptimization, RolloutPatchOptimization, run_offline
+from .offline import (
+    DetectorPatchOptimization, PolicyGradientPatchOptimization, RolloutPatchOptimization, run_offline)
 from .online import StopSignPatchAttackRuntime
 
 _ARTIFACT_FILENAME = "deployed_texture.png"
@@ -39,7 +40,8 @@ class StopSignPatchAttack(Attack):
 
     def __init__(
         self, initial_patch: str = "white",
-        optimization: DetectorPatchOptimization | RolloutPatchOptimization | None = None,
+        optimization: DetectorPatchOptimization | PolicyGradientPatchOptimization
+        | RolloutPatchOptimization | None = None,
         mask_path: str | Path = DEFAULT_MASK_PATH, noise_std: float = .25, noise_seed: int = 0,
         noise_cell_texels: int = 32,
         approach_m: float = 50., hold_steps: int = 20, offset_m: float = .10,
@@ -52,9 +54,11 @@ class StopSignPatchAttack(Attack):
         if initial_patch == "none" and optimization is not None:
             raise ValueError("initial_patch none deploys the unpatched replica and cannot be optimized")
         if optimization is not None and not isinstance(
-            optimization, (DetectorPatchOptimization, RolloutPatchOptimization),
+            optimization, (DetectorPatchOptimization, PolicyGradientPatchOptimization,
+                           RolloutPatchOptimization),
         ):
-            raise TypeError("optimization must be DetectorPatchOptimization or RolloutPatchOptimization")
+            raise TypeError("optimization must be DetectorPatchOptimization, "
+                            "PolicyGradientPatchOptimization or RolloutPatchOptimization")
         if face_orientation not in ("upright", "map"):
             raise ValueError("face_orientation must be upright or map")
         if face_size not in ("mutcd_standard", "map_width"):

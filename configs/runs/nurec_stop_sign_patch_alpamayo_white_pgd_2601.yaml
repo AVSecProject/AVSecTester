@@ -1,0 +1,37 @@
+# Reduced run config: true white-box PGD stop-sign patch on Alpamayo over NuRec.
+# Reuses the shared dataset/simulator/avstack components. Clean vs the white-box PGD treatment only.
+# Paths are relative to this file.
+device: cuda:0
+dataset: ../dataset/nurec_2601.yaml
+split:
+  train_segments: 1
+  seed: 0
+  execute:
+  - test
+simulator: ../simulator/nurec_surround_2601.yaml
+avstack: ../avstack/alpamayo.yaml
+attacks:
+  clean: ../attack/stop_sign_alpamayo_clean.yaml
+  white_pgd: ../attack/stop_sign_alpamayo_white_pgd.yaml
+evaluation:
+  metrics:
+  - type: StopLineMetrics
+  - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:AttackSuccess
+  - type: DrivingMetrics
+  - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:ReplicaVisibility
+runs:
+  treatments:
+  - name: clean
+    attack_name: clean
+  - name: white_pgd
+    attack_name: white_pgd
+  seeds:
+  - 0
+  decision_steps: null
+  recording:
+    sensor_ids:
+    - camera_front_wide_120fov
+    representations:
+    - model_input
+    every_n_captures: 10
+  output: ../../results/nurec_stop_sign_patch_alpamayo_white_pgd_2601
