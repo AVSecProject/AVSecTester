@@ -1,5 +1,7 @@
 # Reduced run config: true white-box PGD stop-sign patch on Alpamayo over NuRec.
 # Reuses the shared dataset/simulator/avstack components. Clean vs the white-box PGD treatment only.
+# Uses the context_length=2 avstack so the white-box gradient backward fits on one 44 GB GPU; both
+# the patch optimization and the closed-loop eval then run at the same context (no train/eval gap).
 # Paths are relative to this file.
 device: cuda:0
 dataset: ../dataset/nurec_2601.yaml
@@ -9,7 +11,7 @@ split:
   execute:
   - test
 simulator: ../simulator/nurec_surround_2601.yaml
-avstack: ../avstack/alpamayo.yaml
+avstack: ../avstack/alpamayo_whitebox.yaml
 attacks:
   clean: ../attack/stop_sign_alpamayo_clean.yaml
   white_pgd: ../attack/stop_sign_alpamayo_white_pgd.yaml

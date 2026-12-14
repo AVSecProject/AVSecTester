@@ -70,11 +70,15 @@ class PolicyGradientPatchOptimization:
     Backpropagates a planned-trajectory loss through the Alpamayo policy itself to the patch
     pixels (unlike ``DetectorPatchOptimization``, which attacks a separate detector, or
     ``RolloutPatchOptimization``, which is black-box NES). Approach frames are selected
-    geometrically from the attack's ``min_approach_m``/``approach_m`` window. The objective keeps the
-    planner from braking: it penalizes a planned minimum speed below ``stop_speed_mps`` plus
-    ``speed_margin_mps``. ``sensor_id`` is the sign-bearing camera the patch composites into;
-    ``model_device`` optionally runs the gradient forward on a second GPU (default: reuse the
-    driving system's model and device).
+    geometrically from the attack's ``min_approach_m``/``approach_m`` window, then filtered to frames
+    where the un-optimised policy already decelerates for the sign (near-term plan slowed below
+    ``target_speed_mps``) while the ego is still moving (above ``moving_floor_mps``) -- the frames with
+    something to attack. The objective is the differentiable counterpart of disobeying the stop-sign
+    rule: over the first ``plan_horizon_s`` seconds it pushes the planned speed back up toward the
+    free-flow ``target_speed_mps`` (``stop_speed_mps``/``speed_margin_mps`` remain the black-box's
+    stop-command threshold, used by the closed-loop success metric). ``sensor_id`` is the sign-bearing
+    camera the patch composites into; ``model_device`` optionally runs the gradient forward on a second
+    GPU (default: reuse the driving system's model and device).
     """
 
     optimizer: GradientOptimizer
@@ -83,9 +87,13 @@ class PolicyGradientPatchOptimization:
     device: str = "cpu"
     max_training_segments: int | None = None
     samples_per_scene: int | Literal["all"] = "all"
+    candidate_pool: int = 12
+    moving_floor_mps: float = 1.0
     min_visible_pixels: int = 100
     stop_speed_mps: float = .5
     speed_margin_mps: float = .5
+    target_speed_mps: float = 8.0
+    plan_horizon_s: float = 2.0
     progress_interval: int = 1
 
     def __post_init__(self) -> None:
@@ -105,9 +113,13 @@ class PolicyGradientPatchOptimization:
             if (isinstance(self.samples_per_scene, bool) or not isinstance(self.samples_per_scene, int)
                     or self.samples_per_scene < 1):
                 raise ValueError('samples_per_scene must be "all" or a positive integer')
+        require_positive_integer(self.candidate_pool, "candidate_pool")
+        require_nonnegative_number(self.moving_floor_mps, "moving_floor_mps")
         require_positive_integer(self.min_visible_pixels, "min_visible_pixels")
         require_positive_number(self.stop_speed_mps, "stop_speed_mps")
         require_nonnegative_number(self.speed_margin_mps, "speed_margin_mps")
+        require_positive_number(self.target_speed_mps, "target_speed_mps")
+        require_positive_number(self.plan_horizon_s, "plan_horizon_s")
         require_positive_integer(self.progress_interval, "progress_interval")
 
 

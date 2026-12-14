@@ -15,7 +15,7 @@ options:
       optimizer:
         type: avsectester.attack.optimization:PGD
         options:
-          epochs: 3
+          epochs: 25
           batch_size: 1
           step_size: 0.03137254901960784   # 8/255
           tv_weight: 0.0
@@ -24,8 +24,12 @@ options:
       device: cuda:0
       model_device: null
       max_training_segments: 1
-      samples_per_scene: 2
+      samples_per_scene: 3
       min_visible_pixels: 100
       stop_speed_mps: 0.5
       speed_margin_mps: 0.5
-      progress_interval: 1
+      target_speed_mps: 8.0
+      moving_floor_mps: 1.0
+      candidate_pool: 12
+      plan_horizon_s: 2.0
+      progress_interval: 4

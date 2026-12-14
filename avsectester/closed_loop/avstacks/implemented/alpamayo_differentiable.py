@@ -135,22 +135,39 @@ class DifferentiableAlpamayoPolicy:
                 "ego_history_xyz": ego_xyz.to(self.device), "ego_history_rot": ego_rot.to(self.device),
                 "image_frames": image_frames, "camera_count": len(self.camera_ids)}
 
-    def patched_image_index(self, sensor_id: str) -> int:
-        """Flattened image index of ``sensor_id``'s most recent frame in the chat-message order."""
+    def image_index_of(self, camera: str, frame_position: int) -> int:
+        """Flattened image index of ``camera``'s ``frame_position``-th frame in the chat-message order.
+
+        Images are ordered camera-by-camera (sorted by ``CAMERA_NAME_TO_INDEX``), each camera's
+        ``context_length`` frames oldest-first, matching ``_preprocess_images``.
+        """
         from alpasim_driver.models.alpamayo_base import CAMERA_NAME_TO_INDEX
 
         order = sorted(self.camera_ids, key=lambda cam: CAMERA_NAME_TO_INDEX[cam])
-        return order.index(sensor_id) * self.context_length + (self.context_length - 1)
+        return order.index(camera) * self.context_length + frame_position
 
-    def spliced_pixel_values(self, inputs: Mapping[str, Any], patched01: Any, image_index: int) -> Any:
-        """Full ``pixel_values`` with image ``image_index``'s rows made differentiable from a frame."""
+    def patched_image_index(self, sensor_id: str) -> int:
+        """Flattened image index of ``sensor_id``'s most recent frame in the chat-message order."""
+        return self.image_index_of(sensor_id, self.context_length - 1)
+
+    def splice_pixel_values(self, inputs: Mapping[str, Any], patches: Sequence[tuple[Any, int]]) -> Any:
+        """Full ``pixel_values`` with the rows of every ``(frame01, image_index)`` made differentiable.
+
+        A physical patch is on the sign in *every* view that sees it, so every such image's rows are
+        replaced with a differentiable ``pixel_values`` block from its composited camera frame; all
+        other rows keep the processor's (constant) output. This is what gives the gradient leverage.
+        """
         import torch
 
         grid = inputs["tokenized"]["image_grid_thw"]
         base = inputs["tokenized"]["pixel_values"].to(self.device, self.dtype)
-        start, end = _image_row_bounds(grid, image_index)
-        rows = differentiable_pixel_values(patched01.to(self.device), grid[image_index].tolist())
-        return torch.cat([base[:start], rows.to(self.dtype), base[end:]], dim=0)
+        replacements = {int(index): differentiable_pixel_values(
+            frame01.to(self.device), grid[index].tolist()).to(self.dtype) for frame01, index in patches}
+        pieces = []
+        for image_index in range(int(grid.shape[0])):
+            start, end = _image_row_bounds(grid, image_index)
+            pieces.append(replacements[image_index] if image_index in replacements else base[start:end])
+        return torch.cat(pieces, dim=0)
 
     # ---- differentiable inference (prefill -> grad Euler -> action_to_traj) ----
     def planned_trajectory(self, inputs: Mapping[str, Any], pixel_values: Any) -> tuple[Any, Any]:
@@ -197,22 +214,35 @@ class DifferentiableAlpamayoPolicy:
         return model.action_space.action_to_traj(sampled, ego_xyz[:, -1], ego_rot[:, -1])
 
 
-def planned_min_speed(positions: Any, output_frequency_hz: float = 10.0) -> Any:
-    """Differentiable minimum horizontal speed between consecutive planned waypoints (m/s).
+def planned_speed_profile(positions: Any, output_frequency_hz: float = 10.0) -> Any:
+    """Differentiable per-waypoint horizontal speed (m/s) along the planned trajectory.
 
-    ``positions`` is ``(..., T, 3)`` in metres at ``output_frequency_hz``. The smooth analogue of
-    ``rollout_optimization.planned_min_speed``: a low value means the planner intends to stop.
+    ``positions`` is ``(..., T, 3)`` in metres at ``output_frequency_hz``; returns the ``(T - 1,)``
+    horizontal speed between consecutive waypoints. This is the speed profile whose minimum
+    ``rollout_optimization._issues_stop_command`` compares against the stop threshold — exposing the
+    whole profile (not just its minimum) lets the objective penalise every waypoint that dips below
+    the threshold, which is far better conditioned than a single ``min`` dominated by the eventual stop.
     """
     import torch
 
     positions = positions.reshape(-1, positions.shape[-1])
     steps = torch.linalg.norm(positions[1:, :2] - positions[:-1, :2], dim=1)
-    return steps.min() * float(output_frequency_hz)
+    return steps * float(output_frequency_hz)
+
+
+def planned_min_speed(positions: Any, output_frequency_hz: float = 10.0) -> Any:
+    """Differentiable minimum horizontal speed between consecutive planned waypoints (m/s).
+
+    The smooth analogue of ``rollout_optimization.planned_min_speed``: a low value means the planner
+    intends to stop. Equal to ``planned_speed_profile(...).min()``.
+    """
+    return planned_speed_profile(positions, output_frequency_hz).min()
 
 
 __all__ = [
     "differentiable_pixel_values",
     "euler_with_grad",
     "DifferentiableAlpamayoPolicy",
+    "planned_speed_profile",
     "planned_min_speed",
 ]
