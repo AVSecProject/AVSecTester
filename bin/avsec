@@ -231,17 +231,25 @@ cmd_prep() {
   esac
 }
 
-cmd_viz() {
-  local what="${1:-}"; shift || true
-  case "$what" in
-    labels)
-      local svc=carla-experiment
-      printf '%s\n' "$@" | grep -q -- '--usdz' && svc=nurec-experiment
-      run_module "$svc" scripts.visualization.visualize_scene_labels "$@" ;;
-    augmentations) run_module carla-experiment scripts.visualization.visualize_augmentations "$@" ;;
-    approaches)    run_module carla-experiment scripts.visualization.plot_stop_line_approaches "$@" ;;
-    *) die "usage: avsec viz <labels|augmentations|approaches> [args]" ;;
-  esac
+# General visualization: animate every saved run (per treatment) under the config's
+# runs.output into a GIF + filmstrip. Backend-agnostic and attack-agnostic -- it reads only
+# saved RunLogs, so it applies to any experiment, not one demo. The service is inferred from
+# the config purely to pick the image that can import the package (no stack is started).
+cmd_visualize() {
+  local config="" pass=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --output|--fps) pass+=("$1" "$2"); shift 2 ;;
+      --output=*|--fps=*) pass+=("$1"); shift ;;
+      --*) pass+=("$1"); shift ;;
+      *) [ -z "$config" ] && config="$1" || pass+=("$1"); shift ;;
+    esac
+  done
+  [ -n "$config" ] || die "usage: avsec visualize <config> [--output DIR] [--fps N]
+     Animates each saved run (per treatment) under the config's runs.output into a GIF + filmstrip."
+  local cfg; cfg="$(resolve_config "$config")"
+  infer "$cfg"
+  run_module "$SERVICE" scripts.visualization.animate_runs "$cfg" "${pass[@]}"
 }
 
 cmd_validate() {
@@ -272,6 +280,7 @@ avsec — one-line interface for AVSecTester (layers 1 and 2)
 Experiments (backend inferred from the config):
   avsec run <config> [--gpu N] [--prepared DIR] [--resume]   run one experiment
   avsec evaluate <config>                                    re-score saved evidence
+  avsec visualize <config> [--output DIR] [--fps N]          animate saved runs to GIF
   <config> is a name under configs/runs/ (e.g. carla_phantom) or a path.
 
 Services (internal: CARLA server, NuRec renderer, CATK traffic — kept warm for reuse):
@@ -282,7 +291,6 @@ Services (internal: CARLA server, NuRec renderer, CATK traffic — kept warm for
 
 Tools (scripts, no long `docker compose … -m` strings):
   avsec prep     <models|compose-env|ros2|autoware-assets|autoware-models|maps|persons>
-  avsec viz      <labels|augmentations|approaches> [args]
   avsec validate <depth|patch|visibility> [args]
   avsec select   <args>        scenario selection (needs the scenic branch)
   avsec media <args> | avsec apidoc
@@ -296,11 +304,11 @@ main() {
   case "$verb" in
     run)        cmd_run_or_eval run "$@" ;;
     evaluate)   cmd_run_or_eval evaluate "$@" ;;
+    visualize)  cmd_visualize "$@" ;;
     up)         cmd_up "$@" ;;
     down)       cmd_down "$@" ;;
     status)     cmd_status ;;
     prep)       cmd_prep "$@" ;;
-    viz)        cmd_viz "$@" ;;
     validate)   cmd_validate "$@" ;;
     select)     cmd_select "$@" ;;
     media)      cmd_media "$@" ;;

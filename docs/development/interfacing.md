@@ -53,6 +53,7 @@ A single script on the host `PATH`; pure orchestration, all real logic stays in 
 |---|---|---|
 | `avsec run <config> [--gpu N] [--prepared DIR] [--resume]` | Infer the two axes → start their union of services → map `--gpu`→env → invoke the in-container CLI (`avsectester run`, which prints the report paths itself); `<config>` is a name under `configs/runs/` or a path | The per-simulator `up`+`exec` vs `run --rm` split and the per-stack profile, all decided by hand |
 | `avsec evaluate <config>` | Same inference → `avsectester evaluate <config>` (re-scores the saved outputs under the config's `runs.output`) | `docker compose exec/run … avsectester evaluate` |
+| `avsec visualize <config> [--output DIR] [--fps N]` | Same inference → animate every saved run under the config's `runs.output` into a GIF + filmstrip per treatment (`scripts.visualization.animate_runs`). Reads only saved `RunLog` camera frames, so it is attack- and backend-agnostic — it applies to any experiment, not one attack | Hand-written `RunLog`+`save_gif` snippets, and any per-attack visualization verb |
 | `avsec up <config> [--gpu N] [--models DIR]` | Infer the config and start **every internal service it needs**, kept warm for reuse: the CARLA server (Compose), the NuRec renderer (`nre serve`) and CATK reactive traffic (`trafficsim serve`, needs `--models`). The CARLA server, renderer and traffic are internal to avsectester — users never name them | Knowing which of three internal services a config needs, and the separate `nre`/`trafficsim` incantations |
 | `avsec down [config]` / `avsec status` | Stop this checkout's internal services (with a config, also the renderer/traffic it started — ownership-checked) and list them — **never others' containers**, per AGENTS.md | `docker compose down/ps` + manual container bookkeeping |
 
@@ -75,7 +76,6 @@ host-network mode still lets them reach a server from `avsec up`.
 | Command | Maps to | Need |
 |---|---|---|
 | `avsec prep <models\|compose-env\|ros2\|autoware-assets\|autoware-models\|maps\|persons>` | `scripts/preparation/*` — shell scripts run on the host; `maps`/`persons` run as `scripts.preparation.*` in `carla-experiment` | The setup grab-bag, each a different incantation |
-| `avsec viz labels\|augmentations\|approaches [args]` | `scripts/visualization/*` (`labels` auto-routes to `nurec-experiment` when `--usdz` is given, else `carla-experiment`) | The long `--entrypoint python -m scripts.visualization.…` strings |
 | `avsec validate depth\|patch\|visibility [args]` | `scripts/validation/*` (`depth`→`nurec-experiment`, the CARLA ones→`carla-experiment`) | Same, for validation scripts |
 | `avsec media [args]`, `avsec apidoc` | `scripts/website/make_media.py`, `scripts/development/write_api_reference.py` | The maintainer `--entrypoint python -m …` strings |
 | `avsec select [args]` | `scripts/scenario/nurec_filter_scenes.py` → selection file (guarded: this lives on the `scenic` branch; `avsec` reports if absent) | The Scenic Stage-1 flow; full CARLA/NuRec two-env bridge lands with the scenic merge |
@@ -109,9 +109,9 @@ bin/avsec up   my_ss_alpamayo_white --gpu 1
 bin/avsec run  my_ss_alpamayo_white --gpu 1
 bin/avsec down my_ss_alpamayo_white
 
-# 4. Score and visualize; reports land under results/my_ss_alpamayo_white/.
-bin/avsec evaluate my_ss_alpamayo_white
-bin/avsec viz approaches configs/runs/my_ss_alpamayo_white.yaml
+# 4. Score and visualize; reports and GIFs land under results/my_ss_alpamayo_white/.
+bin/avsec evaluate  my_ss_alpamayo_white
+bin/avsec visualize my_ss_alpamayo_white
 ```
 
 What `avsec` infers and issues (the mapping it hides):
