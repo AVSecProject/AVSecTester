@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager
 from copy import deepcopy
 from dataclasses import asdict, dataclass, field, replace
+import logging
 from pathlib import Path
 from threading import Lock
 from typing import Any, TYPE_CHECKING
@@ -35,6 +36,8 @@ from avsectester.closed_loop.simulators.base import DeploymentPlan, SensorView, 
 if TYPE_CHECKING:
     from avsectester.maps import ScenarioMap
     from avsectester.rendering.compositing import ObjectVisibility
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -181,6 +184,7 @@ def ensure_fresh(resource: Any) -> Any:
 def create_simulator_runtime(simulator: Simulator, seed: int | None,
                              resources: ExitStack) -> SimulatorRuntime:
     """Create a fresh simulator runtime and register its close on ``resources``."""
+    logger.info("starting simulator runtime %s...", type(simulator).__name__)
     simulator_runtime = simulator.create_runtime(seed)
     if not isinstance(simulator_runtime, SimulatorRuntime):
         raise TypeError("Simulator.create_runtime must return a SimulatorRuntime")
@@ -191,7 +195,9 @@ def create_simulator_runtime(simulator: Simulator, seed: int | None,
 
 def create_avstack(adapter: driving_adapter.DrivingAdapter, seed: int, resources: ExitStack) -> AVStack:
     """Create a fresh driving system and register its close on ``resources``."""
+    logger.info("building driving system (loads the model if not cached)...")
     avstack = adapter.factory(seed)
+    logger.info("driving system ready")
     if not isinstance(avstack, AVStack):
         raise TypeError("DrivingAdapter.factory must return an AVStack")
     ensure_fresh(avstack)
