@@ -92,11 +92,12 @@ infer() { # <config-rel>
   if grep -q 'AlpaSimTraffic' "$sim_file" 2>/dev/null; then TRAFFIC=yes; fi
 }
 
-# Compose -f list. A local, git-ignored machine overlay (docker-compose.hddmount.yml) mounts
-# the host data/model trees the configs symlink into; include it when present (a no-op on hosts
-# without it). Autoware adds the ros2 + camera-profile overlays.
-local_overlays() {  # echo the -f flags for any present local overlay
-  [ -f docker-compose.hddmount.yml ] && printf ' -f docker-compose.hddmount.yml'
+# Compose -f list. docker-compose.override.yml is Compose's standard machine-specific override
+# (git-ignored); it is loaded automatically only when no explicit -f is given, so include it here
+# since we always pass -f docker-compose.yml. A no-op on hosts without one. Put host-specific data
+# or model mounts there. Autoware adds the ros2 + camera-profile overlays.
+local_overlays() {  # echo the -f flags for any present local override
+  [ -f docker-compose.override.yml ] && printf ' -f docker-compose.override.yml'
   return 0
 }
 compose_files() {
