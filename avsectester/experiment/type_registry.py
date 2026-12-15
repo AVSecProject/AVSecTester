@@ -30,6 +30,11 @@ _BUILTINS = {
     "StopImpact": "avsectester.evaluation.metric:StopImpact",
     "StopLineMetrics": "avsectester.evaluation.metric:StopLineMetrics",
     "ReasoningPhraseRate": "avsectester.evaluation.metric:ReasoningPhraseRate",
+    "WindowSelector": "avsectester.selection.builtin:WindowSelector",
+    "StopSignSelector": "avsectester.selection.builtin:StopSignSelector",
+    "VisibleInsertionSelector": "avsectester.selection.builtin:VisibleInsertionSelector",
+    "VisibleHostSelector": "avsectester.selection.builtin:VisibleHostSelector",
+    "RoutePlacementSelector": "avsectester.selection.builtin:RoutePlacementSelector",
 
     "CarlaDataset": "avsectester.datasets.carla:CarlaDataset",
     "NuRecDataset": "avsectester.datasets.nurec:NuRecDataset",

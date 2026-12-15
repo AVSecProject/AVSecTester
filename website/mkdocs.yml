@@ -29,6 +29,7 @@ nav:
       - Architecture: docs/concepts/architecture.md
   - Guides:
       - Datasets: docs/guides/datasets.md
+      - Segments: docs/guides/segments.md
       - Experiments: docs/guides/experiments.md
       - Attacks: docs/guides/attacks.md
       - Optimization: docs/guides/optimization.md

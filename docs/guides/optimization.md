@@ -181,7 +181,7 @@ implementation:
 
 ```python
 report = context.report
-report.set_value("training_segments", len(context.metadata), unit="segments",
+report.set_value("training_segments", len(context.segments), unit="segments",
                  description="Segments used by this offline phase.")
 report.set_series("confidence", objective_history, x_label="iteration",
                   y_label="Mean confidence", y_unit="ratio (0–1)",

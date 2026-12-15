@@ -108,7 +108,8 @@ path = "avsectester/__init__.py"
 [tool.mypy]
 files = [
     "avsectester/attack/attack.py", "avsectester/attack/runtime.py",
-    "avsectester/attack/segments.py", "avsectester/attack/insertion/placement.py", "avsectester/cli.py",
+    "avsectester/segments/", "avsectester/selection/",
+    "avsectester/attack/insertion/placement.py", "avsectester/cli.py",
     "avsectester/experiment/__init__.py", "avsectester/experiment/config.py",
     "avsectester/experiment/engine.py", "avsectester/experiment/models.py",
     "avsectester/experiment/output_directory.py", "avsectester/experiment/type_registry.py",

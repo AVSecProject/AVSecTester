@@ -1,0 +1,1909 @@
+{
+  "dataset_configuration": {
+    "component": "../dataset/nurec_2604.yaml",
+    "sha256": "f0fa62a6587ec54488592ee069c807eb1ee20ac4c8f157fe716cb4f2c651b003"
+  },
+  "dataset_type": "avsectester.datasets.nurec:NuRecDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "all": {
+      "scenarios": 28,
+      "segments": 28
+    }
+  },
+  "segments": [
+    {
+      "part": null,
+      "scenario_id": "clipgt-0051f106-98bf-4001-825b-dff634ec8f18",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-0051f106-98bf-4001-825b-dff634ec8f18",
+        "timestamp": 2435839.90766
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-0051f106-98bf-4001-825b-dff634ec8f18",
+        "timestamp": 2435855.90766
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9992655483962436,
+              0.03830146541799607,
+              -0.0011668483999654738,
+              68.39308473821579
+            ],
+            [
+              -0.0383069411037619,
+              0.9992529990207543,
+              -0.005101197045941036,
+              -1.3565904617024653
+            ],
+            [
+              0.0009705934408225739,
+              0.005142148856524064,
+              0.99998630803302,
+              -0.12719222587792323
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-07054c19-f27f-42cc-8413-35e05c924d06",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-07054c19-f27f-42cc-8413-35e05c924d06",
+        "timestamp": 35075.333232
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-07054c19-f27f-42cc-8413-35e05c924d06",
+        "timestamp": 35091.333232
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9999753753524558,
+              -0.002824282907917411,
+              -0.006424337691247293,
+              65.90906262299934
+            ],
+            [
+              0.0028257039357975503,
+              0.9999959851913321,
+              0.0002121284617420106,
+              0.4536705220970089
+            ],
+            [
+              0.006423712787971864,
+              -0.00023027651445245618,
+              0.9999793412299799,
+              -0.4473032157466817
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28",
+        "timestamp": 2431.301532
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28",
+        "timestamp": 2447.301532
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9996548455068808,
+              0.01825162583376134,
+              0.01889624325200123,
+              26.165282251692332
+            ],
+            [
+              -0.018793911105744902,
+              0.9994047534646048,
+              0.02892970199815294,
+              -1.6973777043056149
+            ],
+            [
+              -0.018356981232320983,
+              -0.02927485109743432,
+              0.9994028238569567,
+              -0.27097432961302
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-0bd5202f-5f7c-4748-b78d-20d1f921b4db",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-0bd5202f-5f7c-4748-b78d-20d1f921b4db",
+        "timestamp": 15980.981021
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-0bd5202f-5f7c-4748-b78d-20d1f921b4db",
+        "timestamp": 15996.981021
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9999461082398972,
+              -0.0043737034356665675,
+              0.009415483744365577,
+              25.286271451374688
+            ],
+            [
+              0.004518705852087049,
+              0.9998706683083299,
+              -0.015434634886379524,
+              3.821242372079161
+            ],
+            [
+              -0.009346759508294212,
+              0.015476348888234851,
+              0.9998365469974498,
+              -0.020350093459468924
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-1370aa93-94e4-4dcb-9855-ede07046cbff",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-1370aa93-94e4-4dcb-9855-ede07046cbff",
+        "timestamp": 17850.093423
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-1370aa93-94e4-4dcb-9855-ede07046cbff",
+        "timestamp": 17866.093423
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9928936319968846,
+              0.11758154396805416,
+              0.018352549090620875,
+              48.514480269502116
+            ],
+            [
+              -0.11715318365527799,
+              0.9928499198406399,
+              -0.022894720611261608,
+              -1.1104567374888994
+            ],
+            [
+              -0.020913323491683712,
+              0.02058196274711346,
+              0.9995694151533492,
+              -0.5958097329846532
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-1e5435de-0e4f-4f9c-943b-c44275544715",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-1e5435de-0e4f-4f9c-943b-c44275544715",
+        "timestamp": 22232.234963
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-1e5435de-0e4f-4f9c-943b-c44275544715",
+        "timestamp": 22248.234963
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9978470328806033,
+              0.00718124203001965,
+              0.06518994350574818,
+              76.19711721520363
+            ],
+            [
+              -0.007297455629660861,
+              0.9999721800566019,
+              0.001544750523571461,
+              -1.0007884592446246
+            ],
+            [
+              -0.06517703669782396,
+              -0.002017145446719836,
+              0.9978716776277085,
+              -2.0691716707182293
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-22ab49c5-2c92-463b-b890-0b2208c436b1",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-22ab49c5-2c92-463b-b890-0b2208c436b1",
+        "timestamp": 6386.511026
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-22ab49c5-2c92-463b-b890-0b2208c436b1",
+        "timestamp": 6402.511026
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9980262284448799,
+              0.014629831641004305,
+              -0.06107057689464129,
+              25.62923795155838
+            ],
+            [
+              -0.014978021755508001,
+              0.9998740532310371,
+              -0.005247527001247078,
+              -1.9344271471774228
+            ],
+            [
+              0.06098611481624284,
+              0.006151886011066653,
+              0.9981196562026654,
+              1.2342817841722915
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-29aea879-fe4e-4e81-adff-e8aaed8a529d",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-29aea879-fe4e-4e81-adff-e8aaed8a529d",
+        "timestamp": 5321.108714
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-29aea879-fe4e-4e81-adff-e8aaed8a529d",
+        "timestamp": 5337.108714
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9999995342509193,
+              0.0009639755492270647,
+              -4.7424520775893274e-05,
+              60.769362652408006
+            ],
+            [
+              -0.0009647283038761528,
+              0.99980158259856,
+              -0.019896349733415957,
+              -0.12545005564927933
+            ],
+            [
+              2.8235516263832973e-05,
+              0.019896386218486852,
+              0.9998020469163885,
+              -0.1059773560936715
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-325a6911-8ee8-4a04-8b84-55dbfcada98f",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-325a6911-8ee8-4a04-8b84-55dbfcada98f",
+        "timestamp": 13554.007058
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-325a6911-8ee8-4a04-8b84-55dbfcada98f",
+        "timestamp": 13570.007058
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.999956850815637,
+              -0.007329397358766214,
+              0.005707577527376931,
+              26.40700586286066
+            ],
+            [
+              0.007279160433476838,
+              0.999935018709932,
+              0.00877337910680036,
+              -1.1782325816556039
+            ],
+            [
+              -0.005771510223278878,
+              -0.00873145417013951,
+              0.9999452241887139,
+              -0.01466819119088691
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-3e265bc2-2a8b-4c5c-8e6b-1de009b6672d",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-3e265bc2-2a8b-4c5c-8e6b-1de009b6672d",
+        "timestamp": 5954.837215
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-3e265bc2-2a8b-4c5c-8e6b-1de009b6672d",
+        "timestamp": 5970.837215
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9937601397320209,
+              0.11153815386735082,
+              0.00015783427138370883,
+              37.148991954938644
+            ],
+            [
+              -0.11148997822179656,
+              0.993370559200702,
+              -0.02801636788357586,
+              -4.812924129093782
+            ],
+            [
+              -0.0032816818702280596,
+              0.02782395272328683,
+              0.9996074520625359,
+              -0.10111375842265226
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-3e9966a3-c42d-4fd1-b588-6f5cc02b7c25",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-3e9966a3-c42d-4fd1-b588-6f5cc02b7c25",
+        "timestamp": 51556.219926
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-3e9966a3-c42d-4fd1-b588-6f5cc02b7c25",
+        "timestamp": 51572.219926
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9999449122439799,
+              0.010347051142467145,
+              0.0017638055546622667,
+              36.89900407921456
+            ],
+            [
+              -0.010307009146846267,
+              0.9997184550131503,
+              -0.02137232482830933,
+              -0.6461860159226773
+            ],
+            [
+              -0.0019844495020825102,
+              0.02135296791490844,
+              0.9997700299175799,
+              -0.16402584763486705
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-4411c098-6920-40ea-84eb-e136cd89950d",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-4411c098-6920-40ea-84eb-e136cd89950d",
+        "timestamp": 17294.506811
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-4411c098-6920-40ea-84eb-e136cd89950d",
+        "timestamp": 17310.506811
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.8960813457242297,
+              0.4423346717630119,
+              -0.03712492426069272,
+              76.72374626767858
+            ],
+            [
+              -0.44035357925058144,
+              0.8963641250982591,
+              0.05118672169649519,
+              -17.577316843779343
+            ],
+            [
+              0.05591911199451881,
+              -0.029519373183404255,
+              0.9979988274144431,
+              1.7874874045981668
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-56263647-352f-45b7-95c5-1d077a512b66",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-56263647-352f-45b7-95c5-1d077a512b66",
+        "timestamp": 2536.530653
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-56263647-352f-45b7-95c5-1d077a512b66",
+        "timestamp": 2552.530653
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9998915445237959,
+              -0.004631912130974317,
+              0.013980149492364188,
+              26.663577301194866
+            ],
+            [
+              0.004425379923476029,
+              0.9998811510542591,
+              0.014768201615047834,
+              -1.6057766142008734
+            ],
+            [
+              -0.014046892978549136,
+              -0.014704732449818294,
+              0.9997932064388257,
+              -0.4555453148389726
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-6d986fb9-6694-4570-910b-d8bf4ffa8550",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-6d986fb9-6694-4570-910b-d8bf4ffa8550",
+        "timestamp": 35163.107527
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-6d986fb9-6694-4570-910b-d8bf4ffa8550",
+        "timestamp": 35179.107527
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9999285963914148,
+              0.006104296623543759,
+              -0.010273250772109698,
+              36.51833697645627
+            ],
+            [
+              -0.006144457451579999,
+              0.9999735865401786,
+              -0.003882249940133899,
+              -0.5552280329979852
+            ],
+            [
+              0.010249281014811882,
+              0.003945096285737385,
+              0.999939692408485,
+              0.2293911682290899
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-7d257301-a9d1-433b-8f08-85023a4d0fac",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-7d257301-a9d1-433b-8f08-85023a4d0fac",
+        "timestamp": 21950.468844
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-7d257301-a9d1-433b-8f08-85023a4d0fac",
+        "timestamp": 21966.468844
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9996121918521335,
+              0.027806020070323057,
+              0.0015136539969114573,
+              30.91964825787748
+            ],
+            [
+              -0.027812267545330484,
+              0.9996040185856254,
+              0.004275956203650075,
+              -1.8959352299156111
+            ],
+            [
+              -0.0013941572940423703,
+              -0.00431639610292754,
+              0.9999897124721444,
+              -0.16062450968449943
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-7fd4d554-b155-45c6-a46a-646486029d85",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-7fd4d554-b155-45c6-a46a-646486029d85",
+        "timestamp": 17932.507869
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-7fd4d554-b155-45c6-a46a-646486029d85",
+        "timestamp": 17948.507869
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.4122305149966139,
+              0.9105413079501335,
+              0.031313400040346974,
+              13.22625282497888
+            ],
+            [
+              -0.9110720479076811,
+              0.4121233219958964,
+              0.010104008529824871,
+              -21.883273528546948
+            ],
+            [
+              -0.0037048653053281897,
+              -0.03269394414149126,
+              0.9994585434071502,
+              -0.1860110404280744
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-81a1d7cc-9af5-4c01-8b67-9ce038bf03a0",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-81a1d7cc-9af5-4c01-8b67-9ce038bf03a0",
+        "timestamp": 14037.622266
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-81a1d7cc-9af5-4c01-8b67-9ce038bf03a0",
+        "timestamp": 14053.622266
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9978198396696276,
+              -0.06599343540401546,
+              -0.0006588211095816923,
+              80.05815996489217
+            ],
+            [
+              0.0659919258827432,
+              0.9978179529456234,
+              -0.002097259567199143,
+              2.2883395606399914
+            ],
+            [
+              0.0007957888946935785,
+              0.0020492103312547394,
+              0.9999975837256075,
+              -0.3213420850524728
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-904af7cf-d4ad-4ebc-867a-c77044eac8bb",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-904af7cf-d4ad-4ebc-867a-c77044eac8bb",
+        "timestamp": 3733.082836
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-904af7cf-d4ad-4ebc-867a-c77044eac8bb",
+        "timestamp": 3749.082836
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9973088477996128,
+              0.07290014032854124,
+              0.007786632178787079,
+              25.283774095064853
+            ],
+            [
+              -0.07324404272452495,
+              0.9953762692900339,
+              0.06214010572586591,
+              2.1562359878831883
+            ],
+            [
+              -0.003220606461008799,
+              -0.0625432016635927,
+              0.9980370612455685,
+              -0.19209881397562945
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-9b7ea42a-144c-4ff8-8e31-85e554877bee",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-9b7ea42a-144c-4ff8-8e31-85e554877bee",
+        "timestamp": 9592.591086
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-9b7ea42a-144c-4ff8-8e31-85e554877bee",
+        "timestamp": 9608.591086
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9946682216400939,
+              0.10127199771584852,
+              -0.019470781647748313,
+              79.63581011451149
+            ],
+            [
+              -0.1008664887170978,
+              0.9946827092147987,
+              0.02079084998242348,
+              -4.334688982501545
+            ],
+            [
+              0.021472780751842613,
+              -0.018716048401017458,
+              0.9995942322857981,
+              1.270510339656114
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-9d453fb9-0c3c-4766-afba-0b16d01b9817",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-9d453fb9-0c3c-4766-afba-0b16d01b9817",
+        "timestamp": 24592.818373
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-9d453fb9-0c3c-4766-afba-0b16d01b9817",
+        "timestamp": 24608.818373
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9998837383652472,
+              -0.015039269637794353,
+              -0.0025159732708096775,
+              49.49797475889383
+            ],
+            [
+              0.015030562893991123,
+              0.9998811019878537,
+              -0.003444425444824028,
+              -0.05004517891152026
+            ],
+            [
+              0.002567475769601154,
+              0.0034062084958045237,
+              0.9999909028645488,
+              -0.010865670670252707
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-ad447ab2-4c1a-435a-8542-bb507b9ecdd7",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-ad447ab2-4c1a-435a-8542-bb507b9ecdd7",
+        "timestamp": 3835.851867
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-ad447ab2-4c1a-435a-8542-bb507b9ecdd7",
+        "timestamp": 3851.851867
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9991236378775353,
+              -0.038212368709950685,
+              0.017081308847222053,
+              75.4203168735078
+            ],
+            [
+              0.038456751543753956,
+              0.9991591518495322,
+              -0.014215046114076476,
+              1.2901764596119065
+            ],
+            [
+              -0.016523755476930253,
+              0.014859480236472756,
+              0.9997530501839144,
+              -1.3259583122640919
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-adb72a39-1e21-46ef-80f2-9c86a8e9504a",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-adb72a39-1e21-46ef-80f2-9c86a8e9504a",
+        "timestamp": 4892.697194
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-adb72a39-1e21-46ef-80f2-9c86a8e9504a",
+        "timestamp": 4908.697194
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.0013529786192480657,
+              0.9994307317985149,
+              -0.03371026231788521,
+              13.382776395222384
+            ],
+            [
+              -0.9999717411774789,
+              0.001601461137290718,
+              0.007345214000084626,
+              -14.833184379049722
+            ],
+            [
+              0.007395018278351241,
+              0.0336993717880693,
+              0.9994046558055212,
+              0.4309308356968829
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-b40f4729-29c4-4846-a04b-72c78832a062",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-b40f4729-29c4-4846-a04b-72c78832a062",
+        "timestamp": 9730.198366
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-b40f4729-29c4-4846-a04b-72c78832a062",
+        "timestamp": 9746.198366
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              -0.2667532947620064,
+              0.9637529431062447,
+              0.004790030027616858,
+              18.005570957085023
+            ],
+            [
+              -0.9629381640612721,
+              -0.26672700458153864,
+              0.040084875218295755,
+              -10.832963699484626
+            ],
+            [
+              0.03990954682680099,
+              0.006080269814012548,
+              0.9991847969175013,
+              0.5108730778944351
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-cda8a096-0982-4a91-b721-624dac7c83b8",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-cda8a096-0982-4a91-b721-624dac7c83b8",
+        "timestamp": 9774.891792
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-cda8a096-0982-4a91-b721-624dac7c83b8",
+        "timestamp": 9790.891792
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9989993607775594,
+              -0.037842116778496755,
+              0.023838023486651583,
+              25.1890343684976
+            ],
+            [
+              0.037908420344693036,
+              0.9992784881907996,
+              -0.0023355312201375467,
+              0.008431308809381644
+            ],
+            [
+              -0.023732442626025696,
+              0.003236856010512096,
+              0.999713105810947,
+              -0.4418752978618557
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-e682c5d7-042f-4d5a-8425-f44a68ce8f95",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-e682c5d7-042f-4d5a-8425-f44a68ce8f95",
+        "timestamp": 240240.914643
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-e682c5d7-042f-4d5a-8425-f44a68ce8f95",
+        "timestamp": 240256.914643
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9998405413417619,
+              0.013838003511185434,
+              0.011287229431389167,
+              59.023376091155825
+            ],
+            [
+              -0.014152872729280393,
+              0.9994989844825484,
+              0.028310355205534307,
+              -0.5706220562127473
+            ],
+            [
+              -0.010889815559557913,
+              -0.028465587595887624,
+              0.9995354532180936,
+              -0.13275348814514498
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-e7c1aba4-a984-4aa0-b22f-929310dc0fa2",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-e7c1aba4-a984-4aa0-b22f-929310dc0fa2",
+        "timestamp": 13534.982101
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-e7c1aba4-a984-4aa0-b22f-929310dc0fa2",
+        "timestamp": 13550.982101
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9990789603888448,
+              -0.04290456494390482,
+              0.0006551452659655201,
+              78.49718073178924
+            ],
+            [
+              0.04290686208316621,
+              0.9990709608562051,
+              -0.004026954188396163,
+              3.9514384834017893
+            ],
+            [
+              -0.00048176189286639343,
+              0.004051355431647564,
+              0.9999916771776879,
+              -0.0036252354730637675
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-f3fd4dbd-5c4e-4774-8b41-ebb9b515e9cb",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-f3fd4dbd-5c4e-4774-8b41-ebb9b515e9cb",
+        "timestamp": 12310.489338
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-f3fd4dbd-5c4e-4774-8b41-ebb9b515e9cb",
+        "timestamp": 12326.489338
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.38393546547449214,
+              -0.9233260821367062,
+              0.007905972234046548,
+              38.48066970838706
+            ],
+            [
+              0.9230283953231903,
+              0.38401296824284825,
+              0.02350790608313872,
+              7.385388676698572
+            ],
+            [
+              -0.024741458687423876,
+              -0.0017280819996988283,
+              0.9996923896652514,
+              -0.010599127388719933
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "clipgt-f922e4bc-7bf3-4c4d-a254-63fadb4fd2fe",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-f922e4bc-7bf3-4c4d-a254-63fadb4fd2fe",
+        "timestamp": 5435161.670317
+      },
+      "stop": {
+        "frame_id": 161,
+        "position": 161,
+        "scenario_id": "clipgt-f922e4bc-7bf3-4c4d-a254-63fadb4fd2fe",
+        "timestamp": 5435177.670317
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9121913505870154,
+              -0.4094660083199719,
+              0.015637389320002356,
+              23.61467871962948
+            ],
+            [
+              0.4095793188160005,
+              0.9122621068733651,
+              -0.004757095877745577,
+              7.149327147574192
+            ],
+            [
+              -0.012317528666808531,
+              0.010744132979339828,
+              0.999866412124172,
+              -0.3052767414285864
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../dataset/nurec_2604.yaml",
+    "selector": {
+      "options": {
+        "decision_steps": 160,
+        "distance_m": 25.0,
+        "lateral_offset_m": 0.0,
+        "max_segments": 1,
+        "time_ahead_s": 4.0
+      },
+      "type": "avsectester.selection.builtin:RoutePlacementSelector"
+    },
+    "simulator": "../simulator/nurec_scene_insertion_2604.yaml"
+  },
+  "selections": [
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-0009402a-a514-443b-9a4c-0e792f5ae581",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-0051f106-98bf-4001-825b-dff634ec8f18",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-05f35348-9de0-4f68-ac65-f31316dbb59e",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-07054c19-f27f-42cc-8413-35e05c924d06",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-0b5186fe-c91e-4765-a780-bc92a24b5a30",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-0bd5202f-5f7c-4748-b78d-20d1f921b4db",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-0c60eb4c-3545-49a2-a270-a65f888964c2",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-1370aa93-94e4-4dcb-9855-ede07046cbff",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-17ad7fea-5672-4a12-8578-a3b3993b1027",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-193d4a94-55e0-4a37-a9d5-bc1414d7c33a",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-1e5435de-0e4f-4f9c-943b-c44275544715",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-1fcacc17-2f22-437e-84f3-a8451431f39b",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-22ab49c5-2c92-463b-b890-0b2208c436b1",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-26004ca8-cf2f-4f1e-b7aa-07761e139d7e",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-29aea879-fe4e-4e81-adff-e8aaed8a529d",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-2cc38bf3-2d83-4488-86f9-c57c8f89995c",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-2eaf1872-7780-43df-bdf1-9f48975e6436",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-325a6911-8ee8-4a04-8b84-55dbfcada98f",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement navigation is unavailable: Recorded waypoint 81 projects more than 10 m from the map route (count=1)"
+      ],
+      "scenario_id": "clipgt-3582a449-6e1a-4dca-8c53-efc49a623b88",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-3c292d83-970e-4c9b-82df-90f5ad9e7379",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-3e265bc2-2a8b-4c5c-8e6b-1de009b6672d",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-3e9966a3-c42d-4fd1-b588-6f5cc02b7c25",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-4411c098-6920-40ea-84eb-e136cd89950d",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-47650c67-906f-4a73-a012-be29fad601ff",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-48a3f74a-4474-4810-8f89-f7eb58b3dfc9",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-4a24b408-1989-4393-9594-ca99a2c71930",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-4a863a41-f6b3-4323-9a54-848d8c3d15a9",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-4f7cb072-89c6-40f5-b6a5-d8c775784c2a",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-56263647-352f-45b7-95c5-1d077a512b66",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-596af0c7-c33f-4160-84d9-5ab525e9675e",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-63ac00e5-2b62-4b85-acd5-b1594313ffc9",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-6d986fb9-6694-4570-910b-d8bf4ffa8550",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-6f34d20b-4c3d-48e7-b7bd-e29208915358",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-73356b2a-e06f-43f8-9a5c-64e8b65a5923",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-743997a7-f90e-44cc-873a-2b4f38496ea7",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-74a670cd-ee9c-4344-be08-119a7fe25c38",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-7685e516-96ca-4656-a545-7e08b9a7c60b",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-7c2cf6cd-e19f-4309-991c-1122ebd4e642",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-7d257301-a9d1-433b-8f08-85023a4d0fac",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-7e27eb97-a5db-45f1-bac2-3a62089c1183",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-7fd4d554-b155-45c6-a46a-646486029d85",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-810fd111-9269-494e-8de2-91d82b31fd87",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-81a1d7cc-9af5-4c01-8b67-9ce038bf03a0",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement navigation is unavailable: Navigation route folds back on itself by more than 150 degrees (count=1)"
+      ],
+      "scenario_id": "clipgt-85a26192-7b37-43a2-bd5d-96cd858cb86b",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-8ba55c12-2cd3-4dce-aadd-c17dbb19642f",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-904af7cf-d4ad-4ebc-867a-c77044eac8bb",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-9b7ea42a-144c-4ff8-8e31-85e554877bee",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-9c6b0313-a5be-410d-8e40-430b2adc6144",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-9d453fb9-0c3c-4766-afba-0b16d01b9817",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-a8584b3c-90cd-4e26-a56b-19fc9c7b5b52",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-ad447ab2-4c1a-435a-8542-bb507b9ecdd7",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-adb72a39-1e21-46ef-80f2-9c86a8e9504a",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-b40f4729-29c4-4846-a04b-72c78832a062",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-b45734f4-01d2-48f7-9296-2ae79a7a89b9",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-c326465f-e1cd-4191-8778-9b4be26d2836",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-cda8a096-0982-4a91-b721-624dac7c83b8",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-d2a7ae02-b6ed-4ffc-b245-be1b4b676c8f",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-d7533867-041f-4913-a50e-c86e4634c59d",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-e682c5d7-042f-4d5a-8425-f44a68ce8f95",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-e7c1aba4-a984-4aa0-b22f-929310dc0fa2",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-ef53b2ec-8645-42d0-9aba-a5dc51fd48c8",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-f00d080e-aa4f-4f21-9135-8837436091d0",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-f3fd4dbd-5c4e-4774-8b41-ebb9b515e9cb",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-f922e4bc-7bf3-4c4d-a254-63fadb4fd2fe",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)",
+        "Vehicle placement distance exceeds the available navigation route (count=1)"
+      ],
+      "scenario_id": "clipgt-fa1f799f-b2f3-48d7-a61b-e06c619a5514",
+      "status": "no_segments"
+    }
+  ],
+  "version": 1
+}

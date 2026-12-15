@@ -31,8 +31,18 @@ docker compose run --rm scenic scenic generate \
 ```
 
 The generated `CarlaDataset` component holds every sampled value and references the exported map.
-See [Scenic program conventions](../guides/datasets.md#generate-carla-recipes-with-scenic)
-to write your own program.
+
+### Write a Scenic program
+
+Use the [Scenic program conventions](../guides/datasets.md#generate-carla-recipes-with-scenic)
+to define the nominal ego route, vehicle spawns and scripted maneuvers. Keep scenario geometry
+in the program. Evaluation windows and targets are chosen afterward by a
+[segment selector](../guides/segments.md), so experiments can reuse the same recipes.
+
+The stop-sign program ends the nominal route at the stop line. The supplied CARLA driving
+systems do not respond to stop signs, so there is no supplied CARLA stop-sign evaluation run.
+Use `scenarios/carla/town10hd_camera_recipe.yaml` to generate recipes with an explicit front
+camera mount for geometry-based selection.
 
 ## Check a reduced configuration
 
@@ -46,6 +56,15 @@ cp configs/runs/carla_scenic.yaml configs/runs/my_carla_scenic.yaml
 Set `dataset` to `../../tmp/scenic_example/dataset.yaml`. Check that the simulator component
 points to your CARLA server and Traffic Manager ports. If they differ from the supplied values,
 copy `configs/simulator/carla_navigation.yaml`, set the ports in the copy and reference it.
+Copy `configs/selection/carla_scenic.yaml` beside the supplied selection configuration and set
+its `dataset` and `simulator` to the same components. Select the windows and set the run's
+`segments` path to `../../tmp/scenic_example/segments.json`.
+
+```bash
+docker compose exec carla-experiment avsectester segments select \
+  configs/selection/my_carla_scenic.yaml --output tmp/scenic_example/segments.json
+```
+
 Set `runs.output` to `../../results/my_carla_scenic`. The reduced dataset contains fewer recipes.
 The run configuration supplies both treatments, and each recipe keeps its full decision window.
 

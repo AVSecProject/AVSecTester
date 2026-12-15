@@ -54,7 +54,8 @@ can be any GPU.
 
 The Town10HD configuration runs Autoware in LiDAR mode. The clean treatment leaves a stationary
 vehicle outside ego's route. The relocation treatment moves it into ego's lane instantly at
-the configured decision using `SetActorState`. Each treatment runs five times by default.
+the configured decision using `SetActorState`. Both use the segment file referenced by the run.
+Each treatment runs five times by default.
 
 Each run starts a new Autoware container and simulates 4800 decisions of 0.05 s in real time
 after Autoware becomes ready. The configuration has ten runs. Check a reduced copy first. Copy

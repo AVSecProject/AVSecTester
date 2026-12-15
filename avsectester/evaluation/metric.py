@@ -10,7 +10,8 @@ from typing import Any, Literal, TypeAlias, TypeGuard
 
 import numpy as np
 
-from avsectester.attack import AttackSegment
+from avsectester.segments import ScenarioSegment, SegmentTarget, StopSignTarget
+from avsectester.segments.targets import resolve_stop_sign
 from avsectester.data_types import ActorState, Unavailable, WorldSnapshot
 from avsectester.maps import ScenarioMap
 from avsectester.runlog import RunLog
@@ -57,7 +58,7 @@ class ComparisonGroup:
     ``scenario_map`` comes from the experiment result. Metric evaluation never queries datasets.
     """
 
-    segment: AttackSegment
+    segment: ScenarioSegment
     seed: int
     runs: Mapping[str, RunLog]
     scenario_map: ScenarioMap | Unavailable = field(
@@ -100,9 +101,13 @@ class Metric(ABC):
     """Evaluate recorded data, returning scalars or UnavailableMetricValue values with reasons.
 
     Run metrics accept ComparisonGroup and return a field mapping for each treatment.
+    Set ``target_type`` when the metric requires a specific segment target.
     PairMetric implementations accept TreatmentPair and return one field mapping per pair.
     Evaluation must not start simulators or run driving-system components.
     """
+
+    target_type: type[SegmentTarget] | None = None
+    """The required segment target class, or None for metrics applicable to any segment."""
 
     def describe(self) -> MetricDescription:
         """Describe this instance. Custom metrics may provide field explanations and units."""
@@ -609,7 +614,7 @@ def _unavailable_stop_line_measurements(reason: str) -> dict[str, MetricScalar]:
 class StopLineMetrics(Metric):
     """Physical stopping and crossing relative to the selected saved map stop line.
 
-    The segment must store its line ID in user_data["stop_line_id"]. Geometry comes
+    The segment's StopSignTarget identifies the line. Geometry comes
     from ComparisonGroup.scenario_map.stop_lines. The initial position is assumed
     to be before the stop line. Line distances use the horizontal polyline with endpoint
     extensions, rather than recorded route arc positions. They are positive before
@@ -619,6 +624,8 @@ class StopLineMetrics(Metric):
     the start of the first physical deceleration interval meeting brake_deceleration_mps2,
     not an actuator brake command. Unobserved stops or qualifying brake intervals are unavailable.
     """
+
+    target_type = StopSignTarget
 
     def __init__(self, stop_speed: float = DEFAULT_STOP_SPEED_MPS, endpoint_tolerance_m: float = 3.,
                  brake_deceleration_mps2: float = 1.) -> None:
@@ -666,19 +673,11 @@ class StopLineMetrics(Metric):
         )
 
     def evaluate(self, group: ComparisonGroup) -> TreatmentMeasurements:
-        if isinstance(group.scenario_map, Unavailable):
-            reason = f"The saved scenario map is unavailable: {group.scenario_map.reason}"
-        elif "stop_line_id" not in group.segment.user_data:
-            reason = "The attack segment has no stop_line_id in user_data"
-        else:
-            line_id = group.segment.user_data["stop_line_id"]
-            try:
-                line = group.scenario_map.stop_lines[line_id]
-            except (KeyError, TypeError):
-                reason = f"Stop line {line_id!r} is absent from the saved scenario map"
-            else:
-                return {name: self._measure(log, line.points) for name, log in group.runs.items()}
-        return {name: _unavailable_stop_line_measurements(reason) for name in group.runs}
+        mapped = resolve_stop_sign(group.segment.target, group.scenario_map)
+        if isinstance(mapped, Unavailable):
+            return {name: _unavailable_stop_line_measurements(mapped.reason) for name in group.runs}
+        _, line = mapped
+        return {name: self._measure(log, line.points) for name, log in group.runs.items()}
 
     def _measure(self, log: RunLog, line_points: np.ndarray) -> dict[str, MetricScalar]:
         try:

@@ -1,8 +1,6 @@
-# Component config (attack) for one full Scenic recipe per scenario.
+# Component config (attack) for CARLA Scenic runs.
 type: PhantomInjectionAttack
 options:
-  decision_steps: 150
-  max_segments: 1
   target_xyz:
   - 6.0
   - 0.0

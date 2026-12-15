@@ -15,11 +15,13 @@ from avsectester.evaluation import (
     TrajectoryDeviation, UnavailableMetricValue, signed_stop_line_distances,
 )
 from avsectester.runlog import CaptureRecord, EventRecord, RunLog
-from avsectester.maps import ScenarioMap, StopLine
+from avsectester.maps import StopLine
 from avsectester.rendering import ObjectVisibility
+from avsectester.segments import StopSignTarget
 from avsectester.implemented_attacks.stop_sign_patch_attack.metrics import (
     AttackSuccess, ReplicaVisibility, SignDetection,
 )
+from tests.fakes import stop_approach_map
 
 
 def test_scenario_realization(make_group):
@@ -55,9 +57,10 @@ def stop_line_group(segment):
     def make(runs, *, line_x=1.25, line_end_y=1.):
         line = StopLine("line", np.array([[line_x, -line_end_y, 0.],
                                           [line_x, line_end_y, 0.]]), "stop", "stop_sign")
-        selected = replace(segment, user_data={"stop_line_id": line.id})
-        return ComparisonGroup(selected, 0, runs,
-                               ScenarioMap(stop_lines={line.id: line}))
+        target = StopSignTarget("sign", line.id, segment.start.position, line_x)
+        selected = replace(segment, target=target)
+        scenario_map = replace(stop_approach_map(), stop_lines={line.id: line})
+        return ComparisonGroup(selected, 0, runs, scenario_map)
     return make
 
 
@@ -73,16 +76,9 @@ def with_inserted_objects(log, objects):
 
 
 @pytest.fixture
-def sign_group(segment):
-    """A stop-sign attack segment that stores its stop line points in user_data."""
-    points = np.array([[1.25, -1., 0.], [1.25, 1., 0.]])
-    return lambda runs: ComparisonGroup(replace(segment, user_data={"stop_line_points": points}), 0, runs)
-
-
-@pytest.fixture
-def metric_inputs(make_actor, make_log, make_group, make_pair, stop_line_group, sign_group):
+def metric_inputs(make_actor, make_log, make_group, make_pair, stop_line_group):
     return {"actor": make_actor, "log": make_log, "group": make_group, "pair": make_pair,
-            "stop_line_group": stop_line_group, "sign_group": sign_group}
+            "stop_line_group": stop_line_group}
 
 
 def with_reasoning(log):
@@ -175,7 +171,7 @@ CASES = [
         {"visible_steps": 1}, id="replica-visibility"),
     pytest.param(
         SignDetection, {"camera_id": "front", "min_visible_pixels": 5},
-        lambda data: data["sign_group"]({"attacked": with_sign_detections(data["log"]([2., 2., 2.]))}),
+        lambda data: data["stop_line_group"]({"attacked": with_sign_detections(data["log"]([2., 2., 2.]))}),
         lambda data: data["group"]({"attacked": data["log"]([2., 2.])}), itemgetter("attacked"),
         {"detected_steps": 2, "detection_rate": .5, "first_detection_line_distance_m": .25},
         id="sign-detection"),

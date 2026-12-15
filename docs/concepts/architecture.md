@@ -57,10 +57,11 @@ attacks. Each simulator and driving-system integration retains its native implem
 | `AVStack` | Driving inference and per-run history |
 | `ObservationPipeline` | Model-visible sensor processing, localization and observation hooks |
 | `DrivingAdapter` | `AVStack` construction and component/scorer bindings |
-| `Attack` | Parameters, segment selection and offline preparation |
+| `Attack` | Parameters, target requirements and offline preparation |
 | `AttackRuntime` | One run's online phase |
 | `ClosedLoopServices` | Isolated sensor, render, component and rollout requests |
-| `ScenarioView` | One scenario's timeline, frame data and selection reasons |
+| `SegmentSelector` | Chooses scenario windows and targets before preparation |
+| `SelectionView` | One scenario's timeline, map, calibration and clean render access |
 | `Experiment` | Preparation, treatment execution and persistence |
 | `HookSet` | Ordered callbacks, lifecycle and run-scoped random generators |
 | `RunLog` | Independent step and event snapshots |
@@ -74,8 +75,8 @@ The [Python API](../reference/python-api.md) lists public modules and contracts.
 | Term | Meaning |
 |---|---|
 | Scenario | One dataset scene or simulator recipe |
-| Segment | A scenario window with attack-owned `user_data` |
-| Unit | A distinct segment, including its complete `user_data` |
+| Segment | A scenario window with an optional typed target and partition |
+| Unit | One segment from the shared segment set |
 | Treatment | A named attack/environment setting |
 | Comparison group | A unit, seed and repeat with the applicable treatments |
 | Offline phase | Preparation of artifacts before execution. It may be a no-op |
@@ -83,8 +84,6 @@ The [Python API](../reference/python-api.md) lists public modules and contracts.
 | Attack action | A modification requested by an attacker |
 | Command | A driving-system output or the command executed by the simulator |
 | Attack impact | A measured consequence for driving |
-| Metabuilder | An attack's `build_metadata` method for scenario-segment selection |
-| Metadata | Selected segments and their attack-owned data |
 | Artifact | Prepared data reused by online phases |
 | Environment | World settings and sensor corruptions |
 | Unattacked treatment | A treatment with no enabled attack |
@@ -115,10 +114,12 @@ Paths are relative to `avsectester/`.
 | `closed_loop/avstacks/` | Driving interfaces and `DrivingAdapter` |
 | `closed_loop/avstacks/implemented/` | Supplied driving systems, including `modules/` |
 | `attack/` | `Attack` contracts and structured `offline_report` outputs |
-| `attack/insertion/` | Assets, placement, visibility and insertion actions |
+| `segments/` | Shared scenario windows, generic targets and segment files |
+| `attack/insertion/` | Assets, placements and placement targets, visibility and insertion actions |
 | `attack/optimization/` | Optimization interfaces, algorithms and scorer bindings |
 | `runlog/` | Recording and reading steps, events, captures and native messages |
 | `execution/` | Runner, services, frame-data caching and native message processing |
+| `selection/` | Scenario selection, partitioning and built-in selectors |
 | `evaluation/` | Metrics, comparison groups, reports and plots |
 | `implemented_attacks/` | One concrete attack per `snake_case` class directory |
 | `experiment/` | Configuration, preparation, execution and saved outputs |
@@ -138,12 +139,14 @@ The declared type-only exception below permits annotations without a runtime dep
 | L0′ | `data_types.py` | L0–L0′ |
 | L1 | `datasets/`, `maps/`, `rendering/` | L0–L1 |
 | L2 | `closed_loop/` | L0–L2 |
-| L3 | `attack/`, `runlog/` | L0–L3 |
+| L3 | `segments/` | L0–L3 |
+| L3′ | `attack/`, `runlog/` | L0–L3′ |
 | L4 | `execution/` | L0–L4 |
-| L5 | `evaluation/` | L0–L5 |
-| L6 | `implemented_attacks/` | L0–L6 |
-| L7 | `experiment/` | L0–L7 |
-| L8 | `cli.py` | L0–L8 |
+| L5 | `selection/` | L0–L5 |
+| L6 | `evaluation/` | L0–L6 |
+| L7 | `implemented_attacks/` | L0–L7 |
+| L8 | `experiment/` | L0–L8 |
+| L9 | `cli.py` | L0–L9 |
 
 | Importer | Imported module | Condition |
 |---|---|---|

@@ -1,13 +1,16 @@
 """The game loader validates specifications and their framework compatibility."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 import yaml
 
 from avsectester.experiment import Experiment, load_configuration
+from avsectester.segments import StopSignTarget
 from leaderboard import load_leaderboard
 from leaderboard.specification import load_game
+from tests.fakes import MemoryDataset, dataset_segments
 
 
 ROOT = Path(__file__).resolve().parents[3] / "leaderboard"
@@ -110,14 +113,16 @@ def test_bundled_game_tracks_match_framework():
     assert leaderboard
     for game, _ in leaderboard:
         for track in game.tracks:
+            segment, = dataset_segments(MemoryDataset(), max_segments=1)
             config = load_configuration({
                 "dataset": track.dataset,
                 "simulator": track.simulator,
                 "avstack": track.avstack,
                 "attacks": {"sample": {"type": "tests.fakes:MinimalAttack"}},
                 "evaluation": {"metrics": game.evaluation.metrics},
+                "segments": (replace(segment, target=StopSignTarget("sign", "line", segment.start.position, 0.)),),
             })
-            Experiment.validate(config)
+            Experiment.validate_configuration(config)
             metrics = config.evaluation.metrics
             assert metrics is not None
             for column in game.evaluation.display_columns:

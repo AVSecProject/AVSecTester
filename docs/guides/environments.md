@@ -31,13 +31,10 @@ The YAML keys and defaults are defined in
 
 ## Selection and the offline phase
 
-Metabuilders do not inherit the experiment environment. Selection requests must supply any
-desired environment explicitly. `OfflineContext.environment` merges `runs.environment` with the
+Set selection conditions in the [selection configuration](segments.md). Experiment environments
+apply to the supplied segments. `OfflineContext.environment` merges `runs.environment` with the
 attack's environment. Pass it to sensor reads, renders or candidate rollouts when those
 conditions are required.
-
-Changing an environment does not reselect segments. The attack owns eligibility decisions. See
-[selection and metadata](attacks.md).
 
 ## Sensor processing
 
@@ -58,24 +55,6 @@ Built-in image corruptions approximate weather, lighting and sensor effects in i
 are separate from native world settings. The
 [corruption API](../reference/python-api.md#avsectesterclosed_loopsensor_corruptions) lists the
 classes and parameters.
-
-This complete configuration uses the repository's memory components and a built-in corruption.
-It loads without a simulator service, model weights or GPU.
-
-<!-- runnable -->
-```yaml
-dataset: {type: "tests.fakes:MemoryDataset"}
-simulator: {type: "tests.fakes:MemorySimulator"}
-avstack: {type: "tests.fakes:ConstantAVStack"}
-attacks:
-  probe: {type: "tests.fakes:MinimalAttack"}
-runs:
-  environment:
-    sensors:
-      - type: GaussianNoise
-        options: {severity: 0.2}
-        camera: front
-```
 
 `AlbumentationsCorruption` selects an Albumentations transform through its transform option and
 requires the augment extra. It uses the same sensor-environment mechanism. See

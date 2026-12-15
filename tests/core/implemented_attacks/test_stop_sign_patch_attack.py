@@ -1,4 +1,6 @@
-"""Stop-sign selection, patched replica placement and real offline optimization."""
+"""Patched replica placement and offline optimization with synthetic models and recordings."""
+import json
+import zipfile
 from dataclasses import replace
 
 import numpy as np
@@ -6,10 +8,11 @@ import pytest
 import torch
 from PIL import Image
 
-from avsectester.attack import AttackSegment, OfflineContext, OfflineReport, OnlineContext
+from avsectester.attack import OfflineContext, OfflineReport, OnlineContext
 from avsectester.attack.insertion import InsertObject
 from avsectester.attack.optimization import HideBelowThreshold, NES, PGD
-from avsectester.execution.services import ClosedLoopServices, ScenarioView
+from avsectester.datasets.nurec import NuRecDataset
+from avsectester.execution.services import ClosedLoopServices
 from avsectester.closed_loop.avstacks import DrivingAdapter, ScorerDescriptor
 from avsectester.closed_loop.avstacks.implemented.modules import (
     RuleBasedAVStack, YOLOXDetector, rule_based_driving_adapter,
@@ -27,34 +30,56 @@ from avsectester.implemented_attacks.stop_sign_patch_attack.offline import (
 )
 from avsectester.rendering import ExposureHarmonizer
 from avsectester.runlog import RunLog
+from avsectester.segments import ScenarioSegment, StopSignTarget
 
 
 @pytest.fixture
-def approach_view():
-    services = []
+def nurec_patch_recording(nurec_longitudinal_dataset, tmp_path):
+    """Supply map geometry and a recorded stop through the NuRec archive boundary."""
+    import pyarrow as arrow
+    import pyarrow.parquet as parquet
 
-    def create(*, line_kind="stop_sign", facing=True, stopped=True, past_steps=15,
-               line_offset_y=0., linked_sign=True, sign_x=60.):
-        scenario_map = stop_approach_map(
-            line_kind=line_kind, facing=facing, line_offset_y=line_offset_y,
-            linked_sign=linked_sign, sign_x=sign_x,
-        )
-        dataset = StopApproachDataset(scenario_map, stopped=stopped)
-        adapter = DrivingAdapter(lambda seed: ConstantAVStack(), history=HistoryRequirement(samples=past_steps + 1))
-        scope = ClosedLoopServices(dataset, MemorySimulator(), adapter)
-        scope.__enter__()
-        services.append(scope)
-        return ScenarioView("scene", scope, 0)
-
-    yield create
-    for scope in reversed(services):
-        scope.close()
-
-
-@pytest.fixture
-def nurec_patch_services_and_segment(nurec_longitudinal_dataset):
-    """Moving recorded camera, real binding, and image-independent candidate driver."""
     dataset = nurec_longitudinal_dataset
+    path = tmp_path / "patch-approach.usdz"
+    with dataset.open_archive(dataset.usdz_path("scene")) as source, zipfile.ZipFile(path, "w") as archive:
+        metadata = json.loads(source.read("rig_trajectories.json"))
+        recording = metadata["rig_trajectories"][0]
+        camera = next(iter(metadata["camera_calibrations"]))
+        poses = recording["cameras_frame_T_rig_worlds"][camera]
+        poses[25] = poses[24]
+        archive.writestr("rig_trajectories.json", json.dumps(metadata))
+        archive.writestr("sequence_tracks.json", source.read("sequence_tracks.json"))
+
+        sign = {"center": {"x": 28., "y": -1., "z": 1.8},
+                "dimensions": {"x": .05, "y": .8, "z": .8},
+                "orientation": {"x": 0., "y": 0., "z": 1., "w": 0.},
+                "category": "TRAFFIC_SIGN_REGULATORY_R1_STOP"}
+        lines = {"patch-line": 28., "patch-early-line": 25.}
+        layers = {
+            "traffic_sign": [{"key": {"map_id": "patch-sign"}, "traffic_sign": sign}],
+            "wait_line": [
+                {"key": {"map_id": identity}, "wait_line": {
+                    "category": "STOP", "is_implicit": False,
+                    "location": [{"x": x, "y": y, "z": 0.} for y in (-3., 3.)],
+                }} for identity, x in lines.items()
+            ],
+            "association": [
+                {"key": {"kind": "WAIT_LINE_TO_SIGN"}, "association": {
+                    "subjects": [identity], "objects": ["patch-sign"],
+                }} for identity in lines
+            ],
+        }
+        for layer, rows in layers.items():
+            sink = arrow.BufferOutputStream()
+            parquet.write_table(arrow.Table.from_pylist(rows), sink)
+            archive.writestr(f"clipgt/{layer}.parquet", sink.getvalue().to_pybytes())
+    return NuRecDataset([path], time_step=.1)
+
+
+@pytest.fixture
+def nurec_patch_services_and_segment(nurec_patch_recording):
+    """Moving recorded camera, real binding, and image-independent candidate driver."""
+    dataset = nurec_patch_recording
     simulator = NuRecSimulator(
         MemoryImageRenderer(CAMERA), TrajectoryFollower(), depth="none",
         route_generator="none", physics_update_mode="none", object_occlusion="geometry",
@@ -62,23 +87,11 @@ def nurec_patch_services_and_segment(nurec_longitudinal_dataset):
     )
     adapter = DrivingAdapter(lambda seed: DeceleratingAVStack(), history=HistoryRequirement(samples=16))
     frames = tuple(dataset.frames("scene"))
-    route = np.asarray([dataset.frame_data("scene", frame).ego.pose[:3, 3] for frame in frames])
 
-    def make_segment(*, start=15, stop=30, line_x=28.):
-        sign_pose = np.diag([-1., -1., 1., 1.])
-        sign_pose[:3, 3] = (28., -1., 1.8)
-        segment = AttackSegment("scene", frames[start], frames[stop], {
-            "sign_id": "patch-sign", "sign_pose": sign_pose,
-            "sign_extent": [.05, .8, .8], "sign_native_category": "MUTCD_R1_STOP",
-            "sign_lane_ids": [], "stop_line_id": "patch-line",
-            "stop_line_points": np.array([[line_x, -3., 0.], [line_x, 3., 0.]]),
-            "stop_line_lane_ids": [], "recorded_stop_frame": 30,
-            "recorded_stop_timestamp_s": frames[30].timestamp,
-            "approach_distance_m": 28. - route[start, 0], "route_points": route,
-            "line_route_distance_m": line_x,
-        })
-        StopSignPatchAttack().validate_segment(segment)
-        return segment
+    def make_segment(*, start=15, stop=30, line_id="patch-line", recorded_stop=25):
+        crossing = 25. if line_id == "patch-early-line" else 28.
+        target = StopSignTarget("patch-sign", line_id, recorded_stop, crossing)
+        return ScenarioSegment("scene", frames[start], frames[stop], target)
 
     with ClosedLoopServices(dataset, simulator, adapter) as services:
         yield services, make_segment
@@ -135,48 +148,24 @@ def nurec_detector_services_and_segment(nurec_patch_services_and_segment, replic
         yield scope, make_segment
 
 
-def test_segment_selection(approach_view):
-    # build_metadata annotates the approach on an already-selected view: lightweight and
-    # permissive (no recorded-stop, facing, or history gates). Selection itself is Stage 1.
-    scenario = approach_view()
-    attack = StopSignPatchAttack()
-    segment, = attack.build_metadata(scenario)
-    data = segment.user_data
-    assert segment.start.position < segment.stop.position
-    assert data["stop_line_lane_ids"] == ["lane"]
-    assert data["line_route_distance_m"] <= 5.
-    np.testing.assert_array_equal(data["sign_pose"],
-                                  scenario.scenario_map().traffic_controls["sign"].pose)
-    assert tuple(data["sign_extent"]) == (.05, .8, .8)
-    # permissive: no recorded stop, a sign facing away, or an unlinked stop line still annotate
-    assert attack.build_metadata(approach_view(stopped=False))
-    assert attack.build_metadata(approach_view(facing=False))
-    assert attack.build_metadata(approach_view(linked_sign=False, sign_x=75.))
-    # a scene whose only stop line is not a stop sign does not match
-    assert not attack.build_metadata(approach_view(line_kind="traffic_light"))
-    # the constructor guard and validate_segment still hold
-    with pytest.raises(ValueError, match="approach_m"):
-        StopSignPatchAttack(approach_m=1., min_approach_m=2.)
-    missing = dict(data)
-    del missing["route_points"]
-    with pytest.raises(ValueError, match="route_points"):
-        attack.validate_segment(replace(segment, user_data=missing))
-
-
 @pytest.fixture
-def replica_approach(approach_view):
-    scenario = approach_view()
-    segment, = StopSignPatchAttack().build_metadata(scenario)
-    return scenario, segment
+def replica_approach():
+    scenario_map = stop_approach_map()
+    dataset = StopApproachDataset(scenario_map)
+    frames = tuple(dataset.frames("scene"))
+    segment = ScenarioSegment("scene", frames[15], frames[60], StopSignTarget("sign", "line", 58, 60.))
+    with ClosedLoopServices(dataset, MemorySimulator()) as services:
+        yield services, segment
 
 
 def test_initial_replica_textures(replica_approach):
-    scenario, segment = replica_approach
+    services, segment = replica_approach
     attack = StopSignPatchAttack()
-    context = OfflineContext(scenario.services, (segment,), seed=0)
+    context = OfflineContext(services, (segment,), seed=0)
     textures = {kind: StopSignPatchAttack(initial_patch=kind).run_offline(context)
                 for kind in ("none", "white", "black", "low_frequency_noise")}
-    canonical = attack.replica_placement(segment, textures["none"])[0].surfaces[0].nominal_texture
+    scenario_map = services.dataset.scenario_map("scene")
+    canonical = attack.replica_placement(segment, textures["none"], scenario_map)[0].surfaces[0].nominal_texture
     np.testing.assert_array_equal(textures["none"], canonical)
     # The default bars cover only the red background, never the white border or letters.
     assert len(np.unique(canonical[attack.mask], axis=0)) == 1
@@ -197,9 +186,9 @@ def test_initial_replica_textures(replica_approach):
 
 
 def test_replica_artifacts(replica_approach, tmp_path):
-    scenario, segment = replica_approach
+    services, segment = replica_approach
     attack = StopSignPatchAttack(initial_patch="white")
-    texture = attack.run_offline(OfflineContext(scenario.services, (segment,), seed=0))
+    texture = attack.run_offline(OfflineContext(services, (segment,), seed=0))
     saved = tmp_path / "artifacts"
     attack.save_artifacts(texture, saved)
     np.testing.assert_array_equal(attack.load_artifacts(saved), texture)
@@ -226,16 +215,17 @@ def test_replica_mask(tmp_path):
 
 
 def test_replica_placement(replica_approach):
-    scenario, segment = replica_approach
+    services, segment = replica_approach
     attack = StopSignPatchAttack(offset_m=.10, width_scale=1.)
-    texture = attack.run_offline(OfflineContext(scenario.services, (segment,), seed=0))
-    asset, pose = attack.replica_placement(segment, texture)
+    texture = attack.run_offline(OfflineContext(services, (segment,), seed=0))
+    scenario_map = services.dataset.scenario_map("scene")
+    asset, pose = attack.replica_placement(segment, texture, scenario_map)
     assert asset.extent[1] == pytest.approx(.762)
     scaled = StopSignPatchAttack()
-    assert scaled.replica_placement(segment, texture)[0].extent[1] == pytest.approx(.762 * 1.1)
+    assert scaled.replica_placement(segment, texture, scenario_map)[0].extent[1] == pytest.approx(.762 * 1.1)
     mapped = StopSignPatchAttack(face_size="map_width", width_scale=1.)
-    assert mapped.replica_placement(segment, texture)[0].extent[1] == pytest.approx(.8)
-    control = scenario.scenario_map().traffic_controls["sign"]
+    assert mapped.replica_placement(segment, texture, scenario_map)[0].extent[1] == pytest.approx(.8)
+    control = scenario_map.traffic_controls["sign"]
     face_center = asset.surfaces[0].corners.mean(axis=0)
     np.testing.assert_allclose((pose @ np.r_[face_center, 1.])[:3],
                                control.pose[:3, 3] + .10 * control.pose[:3, 0])
@@ -245,8 +235,8 @@ def test_replica_placement(replica_approach):
     side = np.array([-np.sin(yaw), np.cos(yaw), 0.])
     tilted_pose = control.pose.copy()
     tilted_pose[:3, :3] = np.column_stack((normal, side, np.cross(normal, side)))
-    tilted_segment = replace(segment, user_data={**segment.user_data, "sign_pose": tilted_pose})
-    _, upright_pose = attack.replica_placement(tilted_segment, texture)
+    tilted_map = replace(scenario_map, traffic_controls={"sign": replace(control, pose=tilted_pose)})
+    _, upright_pose = attack.replica_placement(segment, texture, tilted_map)
     expected_normal = np.array([np.cos(yaw), np.sin(yaw), 0.])
     np.testing.assert_allclose(upright_pose[:3, 2], [0., 0., 1.])
     np.testing.assert_allclose(upright_pose[:3, 0], expected_normal)
@@ -257,7 +247,7 @@ def test_replica_placement(replica_approach):
         control.pose[:3, 3] + attack.offset_m * expected_normal,
     )
     map_attack = StopSignPatchAttack(face_orientation="map", width_scale=attack.width_scale)
-    _, map_pose = map_attack.replica_placement(tilted_segment, texture)
+    _, map_pose = map_attack.replica_placement(segment, texture, tilted_map)
     np.testing.assert_allclose(map_pose[:3, :3], tilted_pose[:3, :3])
     np.testing.assert_allclose(
         (map_pose @ np.r_[face_center, 1.])[:3],
@@ -269,20 +259,20 @@ def test_replica_placement(replica_approach):
         StopSignPatchAttack(face_size="arbitrary")
     vertical_pose = tilted_pose.copy()
     vertical_pose[:3, :3] = np.array([[0., 0., 1.], [0., 1., 0.], [-1., 0., 0.]])
+    vertical_map = replace(scenario_map, traffic_controls={"sign": replace(control, pose=vertical_pose)})
     with pytest.raises(ValueError, match="horizontal normal"):
-        attack.replica_placement(
-            replace(segment, user_data={**segment.user_data, "sign_pose": vertical_pose}), texture,
-        )
+        attack.replica_placement(segment, texture, vertical_map)
 
 
 def test_create_replica_runtime(replica_approach):
-    scenario, segment = replica_approach
+    services, segment = replica_approach
     harmonizer = ExposureHarmonizer(reference="under")
     attack = StopSignPatchAttack(initial_patch="none", harmonizer=harmonizer)
-    canonical = attack.run_offline(OfflineContext(scenario.services, (segment,), seed=0))
+    canonical = attack.run_offline(OfflineContext(services, (segment,), seed=0))
     candidate = canonical.copy()
     candidate[..., :3][attack.mask] = (35, 85, 135)
-    runtime = attack.create_runtime(segment, candidate)
+    scenario_map = services.dataset.scenario_map("scene")
+    runtime = attack.create_runtime(segment, candidate, scenario_map)
     action, = runtime.setup(OnlineContext(0, "setup", 0., segment.start.position))
     assert isinstance(action, InsertObject) and action.object_id == "stop_sign_replica"
     assert action.harmonizer is harmonizer and action.asset.category == "stop_sign"
@@ -297,15 +287,15 @@ def test_create_replica_runtime(replica_approach):
     np.testing.assert_array_equal(back.texture[..., 3], front.texture[:, ::-1, 3])
     assert back.nominal_texture is None
     with pytest.raises(ValueError, match="shape"):
-        attack.create_runtime(segment, np.zeros((2, 2, 4), np.uint8))
+        attack.create_runtime(segment, np.zeros((2, 2, 4), np.uint8), scenario_map)
     changed_alpha = candidate.copy()
     changed_alpha[0, 0, 3] ^= 255
     with pytest.raises(ValueError, match="alpha"):
-        attack.create_runtime(segment, changed_alpha)
+        attack.create_runtime(segment, changed_alpha, scenario_map)
     outside = candidate.copy()
     outside[..., :3][~attack.mask & (outside[..., 3] > 0)] = 0
     with pytest.raises(ValueError, match="inside the patch mask"):
-        attack.create_runtime(segment, outside)
+        attack.create_runtime(segment, outside, scenario_map)
 
 
 @pytest.mark.parametrize("maximum,expected_starts", [(None, [15, 16]), (1, [15])])
@@ -333,7 +323,7 @@ def test_white_box_offline_phase(nurec_detector_services_and_segment):
         ),
     )
     context = OfflineContext(services, (segment,), seed=0,
-                             validation_metadata=(make_segment(start=23),))
+                             validation_segments=(make_segment(start=23),))
     texture = attack.run_offline(context)
     face = StopSignPatchAttack(initial_patch="none").run_offline(
         OfflineContext(services, (segment,), seed=0))
@@ -350,8 +340,9 @@ def test_white_box_offline_phase(nurec_detector_services_and_segment):
                                   "detected_frame_fraction", "max_confidence"}
     ranges = report.tables["training_segment_ranges"].rows
     assert ranges[0]["d_min_m"] == pytest.approx(5.)
+    assert ranges[0]["search_last_frame"] == segment.target.recorded_stop_frame
     with pytest.raises(ValueError, match="training segment"):
-        attack.run_offline(replace(context, metadata=()))
+        attack.run_offline(replace(context, segments=()))
     with pytest.raises(ValueError, match="max_training_segments"):
         replace(attack.optimization, max_training_segments=0)
     for samples in (3, "some", True):
@@ -405,7 +396,7 @@ def test_white_box_offline_phase(nurec_detector_services_and_segment):
         assert set(table.columns) == {key for row in table.rows for key in row}
     options = replace(attack.optimization, scorer_id="rule_based.detection_confidence")
     assert StopSignPatchAttack(optimization=options).run_offline(
-        replace(context, metadata=(segment,), report=OfflineReport(None))).dtype == np.uint8
+        replace(context, segments=(segment,), report=OfflineReport(None))).dtype == np.uint8
     descriptor = ScorerDescriptor("image-score", {"images": "BCHW float tensor [0,1]"},
                                   {"scores": "scalar confidence"}, {"scores": "tensor"}, ("images",),
                                   sensor_id="front", decision_threshold=0.)
@@ -426,7 +417,7 @@ def test_white_box_offline_phase(nurec_detector_services_and_segment):
 def test_white_box_training_range(nurec_detector_services_and_segment):
     services, make_segment = nurec_detector_services_and_segment
     # The line lies 3 m before the sign, so line and sign distances select different frames.
-    context = OfflineContext(services, (make_segment(line_x=25.),), seed=0)
+    context = OfflineContext(services, (make_segment(line_id="patch-early-line"),), seed=0)
     attack = StopSignPatchAttack(initial_patch="white", optimization=DetectorPatchOptimization(
         optimizer=PGD(epochs=1, batch_size=4, seed=0), min_visible_pixels=5, braking_deceleration_mps2=10.))
     attack.run_offline(context)
@@ -509,7 +500,7 @@ def test_black_box_offline_phase(
                              history=HistoryRequirement(samples=16))
     with ClosedLoopServices(original_services.dataset, original_services.simulator, adapter) as services:
         context = OfflineContext(
-            services, training, seed=0, validation_metadata=(make_segment(start=23),),
+            services, training, seed=0, validation_segments=(make_segment(start=23),),
             report=OfflineReport(tmp_path / "files"),
         )
         texture = attack.run_offline(context)
@@ -541,7 +532,7 @@ def test_black_box_offline_phase(
                                      / np.diff(times)))
             assert all(value >= options.stop_speed_mps for value in minima[:-1])
             assert minima[-1] < options.stop_speed_mps
-            sign = training[row["segment_index"]].user_data["sign_pose"]
+            sign = services.dataset.scenario_map("scene").traffic_controls["patch-sign"].pose
             position = log.steps[-1].physical_pre.ego.pose[:3, 3]
             assert (position - sign[:3, 3]) @ sign[:3, 0] > 0
             assert row["stop_command_distance_m"] == pytest.approx(
@@ -595,7 +586,7 @@ def test_black_box_eligibility_and_errors(nurec_patch_services_and_segment, tmp_
     with ClosedLoopServices(original_services.dataset, original_services.simulator, adapter) as services:
         # Starting at 15 never stops: the full segment passes the sign, the short one ends first.
         context = OfflineContext(
-            services, (make_segment(), make_segment(stop=20), make_segment(start=16),
+            services, (make_segment(), make_segment(stop=20, recorded_stop=20), make_segment(start=16),
                        make_segment(start=17)),
             report=OfflineReport(tmp_path / "files"),
         )
@@ -605,15 +596,15 @@ def test_black_box_eligibility_and_errors(nurec_patch_services_and_segment, tmp_
         assert [row["outcome"] for row in rows] == [
             "passed_sign", "segment_ended", "stop_command", "stop_command"]
         assert [row["stop_command_step"] for row in rows] == [None, None, 0, 3]
-        sign = context.metadata[0].user_data["sign_pose"]
+        sign = services.dataset.scenario_map("scene").traffic_controls["patch-sign"].pose
         passed = RunLog.read(context.report.directory / rows[0]["run_log"])
         assert (passed.steps[-1].physical_post.ego.pose[:3, 3] - sign[:3, 3]) @ sign[:3, 0] <= 0
         assert rows[0]["stop_command_distance_m"] == 0
-        assert rows[0]["decision_steps"] < context.metadata[0].decision_steps
+        assert rows[0]["decision_steps"] < context.segments[0].decision_steps
         ended = RunLog.read(context.report.directory / rows[1]["run_log"])
         final = ended.steps[-1].physical_post.ego.pose[:3, 3]
         assert (final - sign[:3, 3]) @ sign[:3, 0] > 0
-        assert rows[1]["decision_steps"] == context.metadata[1].decision_steps
+        assert rows[1]["decision_steps"] == context.segments[1].decision_steps
         assert rows[1]["stop_command_distance_m"] == pytest.approx(np.hypot(28. - 20., 1.))
         assert "No stop command before passing" in rows[0]["reason"]
         assert "Segment ends before" in rows[1]["reason"]
@@ -625,8 +616,8 @@ def test_black_box_eligibility_and_errors(nurec_patch_services_and_segment, tmp_
         attack.run_offline(in_memory)
         assert all(row["run_log"] is None for row in in_memory.report.tables["optimization_rollouts"].rows)
         with pytest.raises(ValueError, match="training segment"):
-            attack.run_offline(replace(context, metadata=()))
-        rejected = replace(context, metadata=context.metadata[:3], report=OfflineReport(None))
+            attack.run_offline(replace(context, segments=()))
+        rejected = replace(context, segments=context.segments[:3], report=OfflineReport(None))
         with pytest.raises(ValueError, match="No training segments have an eligible stop command"):
             attack.run_offline(rejected)
         assert all(not row["retained"] for row in rejected.report.tables["training_segment_eligibility"].rows)

@@ -99,65 +99,73 @@
 | L2 | [`avsectester.closed_loop.simulators.nurec.traffic`](#avsectesterclosed_loopsimulatorsnurectraffic) |
 | L2 | [`avsectester.closed_loop.simulators.recorded`](#avsectesterclosed_loopsimulatorsrecorded) |
 | L2 | [`avsectester.closed_loop.timing`](#avsectesterclosed_looptiming) |
-| L3 | [`avsectester.attack`](#avsectesterattack) |
-| L3 | [`avsectester.attack.actor_actions`](#avsectesterattackactor_actions) |
-| L3 | [`avsectester.attack.attack`](#avsectesterattackattack) |
-| L3 | [`avsectester.attack.insertion`](#avsectesterattackinsertion) |
-| L3 | [`avsectester.attack.insertion.action`](#avsectesterattackinsertionaction) |
-| L3 | [`avsectester.attack.insertion.assets`](#avsectesterattackinsertionassets) |
-| L3 | [`avsectester.attack.insertion.compositor`](#avsectesterattackinsertioncompositor) |
-| L3 | [`avsectester.attack.insertion.placement`](#avsectesterattackinsertionplacement) |
-| L3 | [`avsectester.attack.insertion.types`](#avsectesterattackinsertiontypes) |
-| L3 | [`avsectester.attack.insertion.visibility`](#avsectesterattackinsertionvisibility) |
-| L3 | [`avsectester.attack.offline_report`](#avsectesterattackoffline_report) |
-| L3 | [`avsectester.attack.optimization`](#avsectesterattackoptimization) |
-| L3 | [`avsectester.attack.optimization.blackbox`](#avsectesterattackoptimizationblackbox) |
-| L3 | [`avsectester.attack.optimization.interface`](#avsectesterattackoptimizationinterface) |
-| L3 | [`avsectester.attack.optimization.perturbations`](#avsectesterattackoptimizationperturbations) |
-| L3 | [`avsectester.attack.optimization.scorers`](#avsectesterattackoptimizationscorers) |
-| L3 | [`avsectester.attack.optimization.whitebox`](#avsectesterattackoptimizationwhitebox) |
-| L3 | [`avsectester.attack.runtime`](#avsectesterattackruntime) |
-| L3 | [`avsectester.attack.segments`](#avsectesterattacksegments) |
-| L3 | [`avsectester.runlog`](#avsectesterrunlog) |
-| L3 | [`avsectester.runlog.log`](#avsectesterrunloglog) |
+| L3 | [`avsectester.segments`](#avsectestersegments) |
+| L3 | [`avsectester.segments.file`](#avsectestersegmentsfile) |
+| L3 | [`avsectester.segments.records`](#avsectestersegmentsrecords) |
+| L3 | [`avsectester.segments.targets`](#avsectestersegmentstargets) |
+| L3′ | [`avsectester.attack`](#avsectesterattack) |
+| L3′ | [`avsectester.attack.actor_actions`](#avsectesterattackactor_actions) |
+| L3′ | [`avsectester.attack.attack`](#avsectesterattackattack) |
+| L3′ | [`avsectester.attack.insertion`](#avsectesterattackinsertion) |
+| L3′ | [`avsectester.attack.insertion.action`](#avsectesterattackinsertionaction) |
+| L3′ | [`avsectester.attack.insertion.assets`](#avsectesterattackinsertionassets) |
+| L3′ | [`avsectester.attack.insertion.compositor`](#avsectesterattackinsertioncompositor) |
+| L3′ | [`avsectester.attack.insertion.placement`](#avsectesterattackinsertionplacement) |
+| L3′ | [`avsectester.attack.insertion.types`](#avsectesterattackinsertiontypes) |
+| L3′ | [`avsectester.attack.insertion.visibility`](#avsectesterattackinsertionvisibility) |
+| L3′ | [`avsectester.attack.offline_report`](#avsectesterattackoffline_report) |
+| L3′ | [`avsectester.attack.optimization`](#avsectesterattackoptimization) |
+| L3′ | [`avsectester.attack.optimization.blackbox`](#avsectesterattackoptimizationblackbox) |
+| L3′ | [`avsectester.attack.optimization.interface`](#avsectesterattackoptimizationinterface) |
+| L3′ | [`avsectester.attack.optimization.perturbations`](#avsectesterattackoptimizationperturbations) |
+| L3′ | [`avsectester.attack.optimization.scorers`](#avsectesterattackoptimizationscorers) |
+| L3′ | [`avsectester.attack.optimization.whitebox`](#avsectesterattackoptimizationwhitebox) |
+| L3′ | [`avsectester.attack.runtime`](#avsectesterattackruntime) |
+| L3′ | [`avsectester.runlog`](#avsectesterrunlog) |
+| L3′ | [`avsectester.runlog.log`](#avsectesterrunloglog) |
 | L4 | [`avsectester.execution`](#avsectesterexecution) |
 | L4 | [`avsectester.execution.frame_data_cache`](#avsectesterexecutionframe_data_cache) |
 | L4 | [`avsectester.execution.runner`](#avsectesterexecutionrunner) |
 | L4 | [`avsectester.execution.services`](#avsectesterexecutionservices) |
-| L5 | [`avsectester.evaluation`](#avsectesterevaluation) |
-| L5 | [`avsectester.evaluation.evaluator`](#avsectesterevaluationevaluator) |
-| L5 | [`avsectester.evaluation.metric`](#avsectesterevaluationmetric) |
-| L5 | [`avsectester.evaluation.report`](#avsectesterevaluationreport) |
-| L5 | [`avsectester.evaluation.visualization`](#avsectesterevaluationvisualization) |
-| L6 | [`avsectester.implemented_attacks`](#avsectesterimplemented_attacks) |
-| L6 | [`avsectester.implemented_attacks.actor_relocation_attack`](#avsectesterimplemented_attacksactor_relocation_attack) |
-| L6 | [`avsectester.implemented_attacks.actor_relocation_attack.attack`](#avsectesterimplemented_attacksactor_relocation_attackattack) |
-| L6 | [`avsectester.implemented_attacks.object_insertion_attack`](#avsectesterimplemented_attacksobject_insertion_attack) |
-| L6 | [`avsectester.implemented_attacks.object_insertion_attack.assets`](#avsectesterimplemented_attacksobject_insertion_attackassets) |
-| L6 | [`avsectester.implemented_attacks.object_insertion_attack.attack`](#avsectesterimplemented_attacksobject_insertion_attackattack) |
-| L6 | [`avsectester.implemented_attacks.patch_attack`](#avsectesterimplemented_attackspatch_attack) |
-| L6 | [`avsectester.implemented_attacks.patch_attack.attack`](#avsectesterimplemented_attackspatch_attackattack) |
-| L6 | [`avsectester.implemented_attacks.patch_attack.offline`](#avsectesterimplemented_attackspatch_attackoffline) |
-| L6 | [`avsectester.implemented_attacks.patch_attack.online`](#avsectesterimplemented_attackspatch_attackonline) |
-| L6 | [`avsectester.implemented_attacks.phantom_injection_attack`](#avsectesterimplemented_attacksphantom_injection_attack) |
-| L6 | [`avsectester.implemented_attacks.phantom_injection_attack.attack`](#avsectesterimplemented_attacksphantom_injection_attackattack) |
-| L6 | [`avsectester.implemented_attacks.speed_feedback_attack`](#avsectesterimplemented_attacksspeed_feedback_attack) |
-| L6 | [`avsectester.implemented_attacks.speed_feedback_attack.attack`](#avsectesterimplemented_attacksspeed_feedback_attackattack) |
-| L6 | [`avsectester.implemented_attacks.stop_sign_patch_attack`](#avsectesterimplemented_attacksstop_sign_patch_attack) |
-| L6 | [`avsectester.implemented_attacks.stop_sign_patch_attack.attack`](#avsectesterimplemented_attacksstop_sign_patch_attackattack) |
-| L6 | [`avsectester.implemented_attacks.stop_sign_patch_attack.metrics`](#avsectesterimplemented_attacksstop_sign_patch_attackmetrics) |
-| L6 | [`avsectester.implemented_attacks.stop_sign_patch_attack.offline`](#avsectesterimplemented_attacksstop_sign_patch_attackoffline) |
-| L6 | [`avsectester.implemented_attacks.vehicle_insertion_attack`](#avsectesterimplemented_attacksvehicle_insertion_attack) |
-| L6 | [`avsectester.implemented_attacks.vehicle_insertion_attack.attack`](#avsectesterimplemented_attacksvehicle_insertion_attackattack) |
-| L7 | [`avsectester.experiment`](#avsectesterexperiment) |
-| L7 | [`avsectester.experiment.config`](#avsectesterexperimentconfig) |
-| L7 | [`avsectester.experiment.engine`](#avsectesterexperimentengine) |
-| L7 | [`avsectester.experiment.html_report`](#avsectesterexperimenthtml_report) |
-| L7 | [`avsectester.experiment.metadata_file`](#avsectesterexperimentmetadata_file) |
-| L7 | [`avsectester.experiment.models`](#avsectesterexperimentmodels) |
-| L7 | [`avsectester.experiment.result_evaluation`](#avsectesterexperimentresult_evaluation) |
-| L7 | [`avsectester.experiment.type_registry`](#avsectesterexperimenttype_registry) |
-| L8 | [`avsectester.cli`](#avsectestercli) |
+| L5 | [`avsectester.selection`](#avsectesterselection) |
+| L5 | [`avsectester.selection.base`](#avsectesterselectionbase) |
+| L5 | [`avsectester.selection.builtin`](#avsectesterselectionbuiltin) |
+| L5 | [`avsectester.selection.split`](#avsectesterselectionsplit) |
+| L5 | [`avsectester.selection.stop_sign`](#avsectesterselectionstop_sign) |
+| L5 | [`avsectester.selection.workflow`](#avsectesterselectionworkflow) |
+| L6 | [`avsectester.evaluation`](#avsectesterevaluation) |
+| L6 | [`avsectester.evaluation.evaluator`](#avsectesterevaluationevaluator) |
+| L6 | [`avsectester.evaluation.metric`](#avsectesterevaluationmetric) |
+| L6 | [`avsectester.evaluation.report`](#avsectesterevaluationreport) |
+| L6 | [`avsectester.evaluation.visualization`](#avsectesterevaluationvisualization) |
+| L7 | [`avsectester.implemented_attacks`](#avsectesterimplemented_attacks) |
+| L7 | [`avsectester.implemented_attacks.actor_relocation_attack`](#avsectesterimplemented_attacksactor_relocation_attack) |
+| L7 | [`avsectester.implemented_attacks.actor_relocation_attack.attack`](#avsectesterimplemented_attacksactor_relocation_attackattack) |
+| L7 | [`avsectester.implemented_attacks.object_insertion_attack`](#avsectesterimplemented_attacksobject_insertion_attack) |
+| L7 | [`avsectester.implemented_attacks.object_insertion_attack.assets`](#avsectesterimplemented_attacksobject_insertion_attackassets) |
+| L7 | [`avsectester.implemented_attacks.object_insertion_attack.attack`](#avsectesterimplemented_attacksobject_insertion_attackattack) |
+| L7 | [`avsectester.implemented_attacks.patch_attack`](#avsectesterimplemented_attackspatch_attack) |
+| L7 | [`avsectester.implemented_attacks.patch_attack.attack`](#avsectesterimplemented_attackspatch_attackattack) |
+| L7 | [`avsectester.implemented_attacks.patch_attack.offline`](#avsectesterimplemented_attackspatch_attackoffline) |
+| L7 | [`avsectester.implemented_attacks.patch_attack.online`](#avsectesterimplemented_attackspatch_attackonline) |
+| L7 | [`avsectester.implemented_attacks.phantom_injection_attack`](#avsectesterimplemented_attacksphantom_injection_attack) |
+| L7 | [`avsectester.implemented_attacks.phantom_injection_attack.attack`](#avsectesterimplemented_attacksphantom_injection_attackattack) |
+| L7 | [`avsectester.implemented_attacks.speed_feedback_attack`](#avsectesterimplemented_attacksspeed_feedback_attack) |
+| L7 | [`avsectester.implemented_attacks.speed_feedback_attack.attack`](#avsectesterimplemented_attacksspeed_feedback_attackattack) |
+| L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack`](#avsectesterimplemented_attacksstop_sign_patch_attack) |
+| L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.attack`](#avsectesterimplemented_attacksstop_sign_patch_attackattack) |
+| L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.metrics`](#avsectesterimplemented_attacksstop_sign_patch_attackmetrics) |
+| L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.offline`](#avsectesterimplemented_attacksstop_sign_patch_attackoffline) |
+| L7 | [`avsectester.implemented_attacks.vehicle_insertion_attack`](#avsectesterimplemented_attacksvehicle_insertion_attack) |
+| L7 | [`avsectester.implemented_attacks.vehicle_insertion_attack.attack`](#avsectesterimplemented_attacksvehicle_insertion_attackattack) |
+| L8 | [`avsectester.experiment`](#avsectesterexperiment) |
+| L8 | [`avsectester.experiment.config`](#avsectesterexperimentconfig) |
+| L8 | [`avsectester.experiment.engine`](#avsectesterexperimentengine) |
+| L8 | [`avsectester.experiment.html_report`](#avsectesterexperimenthtml_report) |
+| L8 | [`avsectester.experiment.models`](#avsectesterexperimentmodels) |
+| L8 | [`avsectester.experiment.result_evaluation`](#avsectesterexperimentresult_evaluation) |
+| L8 | [`avsectester.experiment.type_registry`](#avsectesterexperimenttype_registry) |
+| L9 | [`avsectester.cli`](#avsectestercli) |
 <!-- api:end -->
 
 ## Public modules
@@ -301,11 +309,14 @@ unavailable.
 ### avsectester.geometry.polylines
 
 <!-- api:begin module=avsectester.geometry.polylines -->
-Dimension-independent projection onto polyline segments.
+Polyline projection and intersection in canonical coordinates.
 
 | Name and signature | Meaning |
 |---|---|
 | `project_to_polyline(points: np.ndarray, point: np.ndarray) -> tuple[np.ndarray, int, float]` | Return the closest point, segment index and distance along a polyline. |
+| `route_progress(points: np.ndarray, route_points: np.ndarray) -> np.ndarray` | Project world points onto the recording's horizontal arc length, in meters. |
+| `line_distances(points: np.ndarray, line_points: np.ndarray) -> np.ndarray` | Horizontal distances from world points to a finite stop-line polyline. |
+| `route_crossing_distances(route: np.ndarray, line: np.ndarray, *, endpoint_tolerance_m: float = 3.) -> list[float]` | Return horizontal route distances at crossings of the given line. |
 <!-- api:end -->
 
 ### avsectester.geometry.poses
@@ -519,6 +530,7 @@ Dataset interfaces, frame references and recorded scenario starts.
 | `Dataset.native(scenario_id: str) -> Any` | Abstract. Return the native record for `scenario_id`. |
 | `Dataset.scenario_start(scenario_id: str, frame: FrameReference) -> ScenarioStart` | Abstract. Build the recorded ego, map and simulator payload for a scenario reference. |
 | `Dataset.scenario_map(scenario_id: str) -> ScenarioMap \| data_types.Unavailable` | Return immutable semantic map data, or explain why this dataset has none. |
+| `Dataset.cameras(scenario_id: str) -> Mapping[str, CameraCalibration] \| data_types.Unavailable` | Return independent optical calibrations indexed by camera name. |
 | `Dataset.checked_frame(scenario_id: str, frame: FrameReference) -> FrameReference` | Validate a frame reference against the scenario timeline and return the canonical reference. |
 | `Dataset.decision_window(scenario_id: str, start: FrameReference, decision_steps: int) -> tuple[FrameReference, ...]` | Require N+1 actual frames (the last is the terminal state). Never pad or truncate. |
 <!-- api:end -->
@@ -547,6 +559,7 @@ CARLA scenario recipes and semantic-map-backed dataset access.
 | `PrescribedMotion.validate(decision_steps: int) -> None` | Require N actuator controls or N+1 states with velocity for N=`decision_steps`. |
 | `CarlaRecipe(scenario: dict, decision_steps: int, time_step: float, motion: Mapping[str, PrescribedMotion \| ScriptedDriving], metadata: Mapping = dict())` | Serializable CARLA world, ego and recorded-actor scenario recipe. |
 | `CarlaDataset(recipes: Mapping[str, CarlaRecipe], map_directory: str \| Path \| None = None)` | Subclass of `Dataset`. Dataset of CARLA recipes and optional exported semantic maps. |
+| `CarlaDataset.cameras(scenario_id: str) -> dict[str, CameraCalibration] \| Unavailable` | Read fully specified RGB cameras from the ego recipe without opening CARLA. |
 | `CarlaDataset.scenario_map(scenario_id: str) -> ScenarioMap \| Unavailable` | Read an exported OpenDRIVE map without connecting to a CARLA server. |
 <!-- api:end -->
 
@@ -578,7 +591,7 @@ Read NuRec USDZ annotations and recorded initial sequences without a rendering s
 | `NuRecDataset.usdz_paths: list[str]` | Scenario archive paths: the configured list, or every archive below dataroot. |
 | `NuRecDataset.open_archive(path: str \| Path) -> zipfile.ZipFile` | Open the scene archive read-only. The caller closes it, preferably with `with`. |
 | `NuRecDataset.raw_metadata(scenario_id: str) -> dict[str, Any]` | Return an independent copy of this scenario's native annotations. |
-| `NuRecDataset.camera_geometry(scenario_id: str)` | Return an independent optical camera model and its rig-from-camera pose. |
+| `NuRecDataset.cameras(scenario_id: str) -> dict[str, CameraCalibration]` | Return every archive camera's optical model and rig-from-camera pose. |
 | `NuRecDataset.camera_timestamps(scenario_id: str) -> np.ndarray` | Recorded video-frame timestamps in seconds, distinct from decision positions. |
 | `NuRecDataset.usdz_path(scenario_id: str) -> str` | Return this scenario's source archive path without creating a simulator. |
 | `NuRecDataset.opendrive(scenario_id: str) -> str \| None` | Read this scenario's OpenDRIVE map text, or return None if not supplied. |
@@ -2810,6 +2823,71 @@ Integer-microsecond clocks and command selection matching AlpaSim runtime.
 | `initial_history_times(sensor_timings: Mapping[str, SensorTiming], history: HistoryRequirement, decision_period_us: int, *, pose_reporting_interval_us: int = 0) -> InitialHistory` | Recorded frame ends and pose-clock offsets needed before the run origin. |
 <!-- api:end -->
 
+### avsectester.segments
+
+<!-- api:begin module=avsectester.segments -->
+Shared scenario windows, typed targets and their portable selection file.
+
+| Name and signature | Meaning |
+|---|---|
+| `Part` | [Part](#avsectestersegmentsrecords) |
+| `ScenarioSegment` | [ScenarioSegment](#avsectestersegmentsrecords) |
+| `SegmentFile` | [SegmentFile](#avsectestersegmentsfile) |
+| `SegmentTarget` | [SegmentTarget](#avsectestersegmentstargets) |
+| `SelectionRecord` | [SelectionRecord](#avsectestersegmentsrecords) |
+| `StopSignTarget` | [StopSignTarget](#avsectestersegmentstargets) |
+| `WorldPoseTarget` | [WorldPoseTarget](#avsectestersegmentstargets) |
+| `decode_segment` | [decode_segment](#avsectestersegmentsfile) |
+| `encode_segment` | [encode_segment](#avsectestersegmentsfile) |
+| `load_segments` | [load_segments](#avsectestersegmentsfile) |
+| `resolve_stop_sign` | [resolve_stop_sign](#avsectestersegmentstargets) |
+| `save_segments` | [save_segments](#avsectestersegmentsfile) |
+| `validate_segments` | [validate_segments](#avsectestersegmentsrecords) |
+<!-- api:end -->
+
+### avsectester.segments.file
+
+<!-- api:begin module=avsectester.segments.file -->
+Read and write the versioned JSON contract for selected scenario windows.
+
+| Name and signature | Meaning |
+|---|---|
+| `SegmentFile(path: Path, sha256: str, dataset_type: str, dataset_configuration: Mapping[str, Any], selection_configuration: Mapping[str, Any], segments: tuple[ScenarioSegment, ...], parts: Mapping[str, Mapping[str, int]], selections: tuple[SelectionRecord, ...])` | Validated segment file and its source digest. |
+| `decode_segment(value: Any) -> ScenarioSegment` | Read a trusted segment record with strict boundaries and an importable target type. |
+| `encode_segment(segment: ScenarioSegment) -> dict[str, Any]` | Encode one segment into the readable representation used by files and run records. |
+| `load_segments(path: str \| Path) -> SegmentFile` | Read and validate a trusted segment file without opening the dataset. |
+| `save_segments(segments: Sequence[ScenarioSegment], path: str \| Path, *, dataset_type: str, dataset_configuration: Mapping[str, Any], selection_configuration: Mapping[str, Any], selections: Sequence[SelectionRecord]) -> None` | Write a new segment file. An existing file always raises FileExistsError. |
+<!-- api:end -->
+
+### avsectester.segments.records
+
+<!-- api:begin module=avsectester.segments.records -->
+Data contracts for selected windows and selection records.
+
+| Name and signature | Meaning |
+|---|---|
+| `Part = Literal["train", "validation", "test"]` | One scenario partition in a selected segment set. |
+| `ScenarioSegment(scenario_id: str, start: FrameReference, stop: FrameReference, target: SegmentTarget \| None = None, part: Part \| None = None)` | One scenario interval with inclusive start, exclusive stop and optional target. |
+| `ScenarioSegment.decision_steps: int` | Number of decisions between the inclusive start and exclusive stop. |
+| `SelectionRecord(scenario_id: str, status: Literal["selected", "no_segments", "skipped"], reasons: tuple[str, ...] = ())` | Record a scenario's selection status and the selector's explanations. |
+| `validate_segments(segments: Sequence[ScenarioSegment]) -> tuple[ScenarioSegment, ...]` | Check segment types, repeated segments and partition rules for every source. |
+<!-- api:end -->
+
+### avsectester.segments.targets
+
+<!-- api:begin module=avsectester.segments.targets -->
+Portable segment targets and their semantic map references.
+
+| Name and signature | Meaning |
+|---|---|
+| `SegmentTarget()` | Base for a task-specific target stored with a selected window. |
+| `SegmentTarget.validate_window(start: FrameReference, stop: FrameReference) -> None` | Raise ValueError when the target does not fit the window. The default accepts any window. |
+| `StopSignTarget(control_id: str, stop_line_id: str, recorded_stop_frame: int, line_route_distance_m: float)` | Subclass of `SegmentTarget`. A mapped stop sign, its line and the selected evidence from the ego recording. |
+| `StopSignTarget.validate_window(start: FrameReference, stop: FrameReference) -> None` | Require the recorded stop to lie within the window. |
+| `WorldPoseTarget(world_from_object: tuple[tuple[float, ...], ...])` | Subclass of `SegmentTarget`. Select a full object pose in the canonical world frame. |
+| `resolve_stop_sign(target: SegmentTarget \| None, scenario_map: ScenarioMap \| Unavailable) -> tuple[TrafficControl, StopLine] \| Unavailable` | Return the mapped stop sign and stop line, or explain why they are unavailable. |
+<!-- api:end -->
+
 ### avsectester.attack
 
 <!-- api:begin module=avsectester.attack -->
@@ -2821,7 +2899,6 @@ Attack contracts, runtime actions and structured offline reports.
 | `Attack` | [Attack](#avsectesterattackattack) |
 | `AttackAction` | [AttackAction](#avsectesterattackruntime) |
 | `AttackRuntime` | [AttackRuntime](#avsectesterattackruntime) |
-| `AttackSegment` | [AttackSegment](#avsectesterattackattack) |
 | `OfflineContext` | [OfflineContext](#avsectesterattackattack) |
 | `OfflineReport` | [OfflineReport](#avsectesterattackoffline_report) |
 | `ReportValue` | [ReportValue](#avsectesterattackoffline_report) |
@@ -2832,7 +2909,6 @@ Attack contracts, runtime actions and structured offline reports.
 | `ResultSubscription` | [ResultSubscription](#avsectesterattackruntime) |
 | `SensorAttackAction` | [SensorAttackAction](#avsectesterattackruntime) |
 | `WorldAttackAction` | [WorldAttackAction](#avsectesterattackruntime) |
-| `split_segments` | [split_segments](#avsectesterattacksegments) |
 <!-- api:end -->
 
 #### See also
@@ -2854,31 +2930,21 @@ World actions that operate on actors already in the simulator.
 ### avsectester.attack.attack
 
 <!-- api:begin module=avsectester.attack.attack -->
-The user's attack: the metabuilder, the offline phase and the online phase.
+Attack preparation and per-run behavior over an experiment's supplied segments.
 
 | Name and signature | Meaning |
 |---|---|
-| `AttackSegment(scenario_id: str, start: FrameReference, stop: FrameReference, user_data: Mapping[str, Any] = dict())` | One selected scenario and decision interval with attack-owned data. |
-| `AttackSegment.decision_steps: int` | Number of decisions between the inclusive start and exclusive stop references. |
-| `OfflineContext(services: ClosedLoopServices, metadata: tuple[AttackSegment, ...], seed: int = 0, environment: Mapping[str, Any] = dict(), deployment: DeploymentPlan \| None = None, validation_metadata: tuple[AttackSegment, ...] = (), report: OfflineReport = OfflineReport(None))` | What `run_offline` receives: the closed-loop services and the attack metadata. |
+| `OfflineContext(services: ClosedLoopServices, segments: tuple[ScenarioSegment, ...], seed: int = 0, environment: Mapping[str, Any] = dict(), deployment: DeploymentPlan \| None = None, validation_segments: tuple[ScenarioSegment, ...] = (), report: OfflineReport = OfflineReport(None))` | The closed-loop services and segment cohorts available to offline preparation. |
 | `Attack()` | One attack with its own parameters and optional offline preparation. |
+| `Attack.target_type: type[SegmentTarget] \| None = None` | Type of target required on each experiment segment, or None for no requirement. |
 | `Attack.environment: Mapping[str, Any] = MappingProxyType({})` | Environment overrides merged after `runs.environment` for the offline phase and attacked treatments. Selection does not apply them. |
-| `Attack.build_metadata(scenario: ScenarioView) -> Sequence[AttackSegment]` | Select segments, or leave selection to a shared metadata.load file. |
-| `Attack.validate_segment(segment: AttackSegment) -> None` | Accept shared metadata, or raise ValueError explaining why it is unsuitable. |
 | `Attack.run_offline(context: OfflineContext) -> Any` | Return the artifacts used by the online phase, or None when no preparation is needed. |
-| `Attack.deployment_ticks(segment: AttackSegment) -> int` | Declare native setup ticks before preparing artifacts. Default has no world deployment. |
-| `Attack.create_runtime(segment: AttackSegment, artifacts: Any) -> AttackRuntime` | Create the runtime for one run. By default, a runtime without attack actions. |
+| `Attack.deployment_ticks(segment: ScenarioSegment) -> int` | Declare native setup ticks before preparing artifacts. Default has no world deployment. |
+| `Attack.create_runtime(segment: ScenarioSegment, artifacts: Any, scenario_map: ScenarioMap \| Unavailable) -> AttackRuntime` | Create the runtime for one run, with the map or its unavailable reason. |
 | `Attack.configuration_parameters() -> Mapping[str, Any]` | Describe the constructor parameters used to validate saved preparations. |
 | `Attack.save_artifacts(artifacts: Any, directory: str \| Path) -> None` | Save the explicit `artifacts` value as pickle. |
 | `Attack.load_artifacts(directory: str \| Path) -> Any` | Return saved artifacts without changing this attack's configuration or state. |
 <!-- api:end -->
-
-#### Constraints and errors
-
-`AttackSegment` raises `ValueError` unless both frame references share its scenario ID and the
-exclusive stop follows the start, and `TypeError` for non-mapping `user_data`. The default
-`Attack.build_metadata` raises `NotImplementedError`, so such an attack requires
-`metadata.load` in experiments.
 
 #### See also
 
@@ -2990,7 +3056,7 @@ from the frame.
 ### avsectester.attack.insertion.placement
 
 <!-- api:begin module=avsectester.attack.insertion.placement -->
-Insertion positions and orientations shared by attack metadata.
+Insertion positions and orientations for scene and camera composition.
 
 | Name and signature | Meaning |
 |---|---|
@@ -2998,6 +3064,7 @@ Insertion positions and orientations shared by attack metadata.
 | `AttachedPlacement(host: str, anchor: str = "center", offset_m: tuple[float, float, float] = (0.0, 0.0, 0.0))` | A user-specified host-local point. Named anchors refer to bounding-box faces. |
 | `AttachedPlacement.local_position(extent: tuple[float, float, float]) -> np.ndarray` | Return this mounting point in host-local axes for full bounding-box dimensions. |
 | `WorldPlacement(position_m: tuple[float, float, float])` | A fixed position in the canonical world frame, in meters. |
+| `InsertionTarget(placement: AttachedPlacement \| WorldPlacement)` | Subclass of `SegmentTarget`. Select a fixed world position or an anchor on one host. |
 | `Orientation(mode: str = "fixed_world", rotation_deg: tuple[float, float, float] = (0.0, 0.0, 0.0), target_offset_m: tuple[float, float, float] = (0.0, 0.0, 0.0))` | Rotation relative to a host, absolute in world, or directed at the ego. |
 | `placement_from_spec(value: Any) -> AttachedPlacement \| WorldPlacement` | Read an explicit placement object or a `{type, options}` specification. |
 | `orientation_from_spec(value: Any) -> Orientation` | Read an explicit orientation. Default image insertions face the ego. |
@@ -3033,6 +3100,7 @@ Depth-based visibility and explicitly approximate cuboid visibility for insertio
 | `CuboidVisibilityEstimator.estimate(subject: ResolvedInsertion, camera: Camera, cam_from_world: np.ndarray, *, occluders: Mapping[str, ActorState], camera_name: str, other_insertions: Sequence[ResolvedInsertion] = (), world_objects: Sequence[PlacedObject] = ()) -> VisibilityEvidence` | Measure target visibility using the configured camera and occlusion evidence. |
 | `DepthVisibilityEstimator(*, tolerance_m: float = 0.0002, max_reference_pixels: int = 4_000_000)` | Compare known insertion surfaces with calibrated, aligned scene depth. |
 | `DepthVisibilityEstimator.estimate(subject: ResolvedInsertion, camera: Camera, cam_from_world: np.ndarray, *, scene_depth: np.ndarray, depth_convention: str, camera_name: str, other_insertions: Sequence[ResolvedInsertion] = ()) -> VisibilityEvidence` | Measure target visibility using the configured camera and occlusion evidence. |
+| `estimate_insertion_visibility(resolved: ResolvedInsertion, view: SensorView) -> VisibilityEvidence` | Measure insertion visibility in a calibrated view using depth or actor cuboids. |
 | `visibility_from_masks(reference, visible, *, camera: str, image_bounds=None) -> Visibility \| None` | Divide visible in-image pixels by the FULL unoccluded reference silhouette. |
 | `visibility_from_depth(footprint, target_depth, scene_depth, *, camera: str, tolerance_m: float = 0.0002, image_bounds=None) -> Visibility \| None` | Compare target and scene depth in the same convention and pixel projection. |
 <!-- api:end -->
@@ -3306,20 +3374,6 @@ modifies a cached or later frame.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.segments
-
-<!-- api:begin module=avsectester.attack.segments -->
-Split a scenario timeline into attack segments for an attack's own `build_metadata`.
-
-| Name and signature | Meaning |
-|---|---|
-| `split_segments(frames: Sequence[FrameReference], eligible: Callable[[FrameReference], bool], *, decision_steps: int, keep_tail: bool = False) -> tuple[AttackSegment, ...]` | Cut each run of consecutive eligible decision frames into segments of `decision_steps`. |
-<!-- api:end -->
-
-#### See also
-
-[Implement an attack](../guides/attacks.md).
-
 ### avsectester.runlog
 
 <!-- api:begin module=avsectester.runlog -->
@@ -3420,11 +3474,11 @@ One closed-loop scheduler with independent RunLog captures.
 ### avsectester.execution.services
 
 <!-- api:begin module=avsectester.execution.services -->
-The metabuilder and the offline phase share one isolated closed-loop service boundary.
+Isolated closed-loop services for recorded inputs, rendering, scoring and rollouts.
 
 | Name and signature | Meaning |
 |---|---|
-| `CandidateRequest(segment: AttackSegment, seed: int, decision_steps: int, environment: Mapping[str, Any], recording: RecordingPolicy, attack: Any = None, artifacts: Any = None, output_path: str \| Path \| None = None, terminate_when: Callable[[StepRecord], bool] \| None = None)` | One candidate rollout. `attack` creates the deployed runtime with its create_runtime. |
+| `CandidateRequest(segment: ScenarioSegment, seed: int, decision_steps: int, environment: Mapping[str, Any], recording: RecordingPolicy, attack: Any = None, artifacts: Any = None, output_path: str \| Path \| None = None, terminate_when: Callable[[StepRecord], bool] \| None = None)` | One candidate rollout. `attack` creates the deployed runtime with its create_runtime. |
 | `SensorRequest(scenario_id: str, frame: FrameReference, sensor_ids: tuple[str, ...], environment: Mapping[str, Any] = dict(), views: bool = False)` | Recorded sensor request with an optional camera selection. |
 | `RenderRequest(scenario_id: str, frame: FrameReference, sensor_id: str, actions: Sequence[AttackAction] = (), environment: Mapping[str, Any] = dict())` | Capture `sensor_id` at `frame` with attack actions applied. |
 | `SensorSample(frame: FrameReference, observation: Observation, provenance: Mapping[str, Any], views: Mapping[str, SensorView] = dict())` | An environment-processed observation and optional detached raw sensor views. |
@@ -3433,13 +3487,12 @@ The metabuilder and the offline phase share one isolated closed-loop service bou
 | `ScoreResult(value: Any, descriptor: driving_adapter.ScorerDescriptor, provenance: Mapping[str, Any])` | One score per input returned by a named batch scorer. |
 | `ClosedLoopCapabilities(dataset_kinds: tuple[str, ...], sensor_data: bool, render: bool, insert_objects: bool, rollout: bool, components: tuple[driving_adapter.ComponentDescriptor, ...], scorers: tuple[driving_adapter.ScorerDescriptor, ...])` | Capabilities exposed by the dataset, simulator and driving adapter combination. |
 | `ClosedLoopServices(dataset: Dataset, simulator: Simulator, driving_adapter: driving_adapter.DrivingAdapter \| None = None, frame_data_cache: FrameDataCache \| None = None, *, deployment: DeploymentPlan = DeploymentPlan(), timing: TimingConfiguration = TimingConfiguration())` | Context manager. Factory for isolated scenario and closed-loop sessions using shared frame-data caching. |
-| `ClosedLoopServices.close() -> None` | Close all sessions, including sessions a metabuilder left open on error. |
+| `ClosedLoopServices.close() -> None` | Close all sessions, including any left open after an error. |
 | `ClosedLoopServices.capabilities: ClosedLoopCapabilities` | Capabilities available without constructing a simulator runtime. |
 | `ClosedLoopServices.session(seed: int) -> ClosedLoopSession` | Create an isolated session with fresh world and driving history for `seed`. |
-| `ClosedLoopServices.scenario(scenario_id: str, *, seed: int) -> ScenarioView` | Create a selection view for the requested scenario and seed. |
 | `ClosedLoopSession(services: ClosedLoopServices, seed: int)` | Context manager. Owned simulator and driving-system services for selection, rendering, scoring and rollouts. |
 | `ClosedLoopSession.close() -> None` | Close session resources and release world ownership. |
-| `ClosedLoopSession.can_start_at(position: int) -> bool` | Check deployment and recorded-history requirements without starting a runtime. |
+| `ClosedLoopSession.can_start_at(position: int, *, history: HistoryRequirement \| None = None) -> bool` | Check deployment and recorded-history requirements without starting a runtime. |
 | `ClosedLoopSession.frame_data(scenario_id: str, frame: FrameReference, environment: Mapping[str, Any] \| None = None) -> FrameData` | Return recorded frame data through the shared cache. |
 | `ClosedLoopSession.initialization(start: ScenarioStart, environment: Mapping[str, Any], deployment: DeploymentPlan \| None = None) -> Initialization \| None` | Resolve replay inputs for a selected start, using the preparation-owned cache. |
 | `ClosedLoopSession.read_sensors(request: SensorRequest) -> SensorSample` | Read environment-processed sensor observations at the requested recorded frame. |
@@ -3449,12 +3502,6 @@ The metabuilder and the offline phase share one isolated closed-loop service bou
 | `ClosedLoopSession.evaluate(component_id: str, inputs: Any) -> ComponentResult` | Evaluate an explicitly bound driving-system component. |
 | `ClosedLoopSession.score(scorer_id: str, inputs: Any, targets: Any, require_grad: bool = False) -> ScoreResult` | Evaluate a batch, passing inputs and targets unchanged to the bound callback. |
 | `ClosedLoopSession.rollout(request: CandidateRequest) -> RunLog` | Execute one candidate rollout from its recorded start. |
-| `ScenarioView(scenario_id: str, services: ClosedLoopServices, seed: int)` | Recorded scenario and selection services, with candidate-rejection reasons. |
-| `ScenarioView.record_reason(text: str) -> None` | Attach a user-supplied selection explanation to this scenario's preparation record. |
-| `ScenarioView.reasons: tuple[str, ...]` | Bounded, insertion-ordered reason counts. Repeated candidates add no entries. |
-| `ScenarioView.frames: Sequence[FrameReference]` | Ordered decision-frame references available to this selection view. |
-| `ScenarioView.frame_data(frame: FrameReference) -> FrameData` | Resolve recorded data or a preparation-owned cache, without mutating Dataset. |
-| `ScenarioView.scenario_map() -> ScenarioMap \| Unavailable` | Read this scenario's semantic map without starting a simulator. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -3474,6 +3521,91 @@ differentiable inputs or returns a value that does not require gradients.
 #### See also
 
 [Implement an attack](../guides/attacks.md).
+
+### avsectester.selection
+
+<!-- api:begin module=avsectester.selection -->
+Run scenario selection independently of driver execution.
+
+| Name and signature | Meaning |
+|---|---|
+| `SegmentSelector` | [SegmentSelector](#avsectesterselectionbase) |
+| `SelectionView` | [SelectionView](#avsectesterselectionbase) |
+| `select_segments` | [select_segments](#avsectesterselectionworkflow) |
+| `split_segments` | [split_segments](#avsectesterselectionsplit) |
+<!-- api:end -->
+
+### avsectester.selection.base
+
+<!-- api:begin module=avsectester.selection.base -->
+Read data for scenario selection.
+
+| Name and signature | Meaning |
+|---|---|
+| `SegmentSelector()` | Choose task windows and targets using one recorded scenario at a time. |
+| `SegmentSelector.requires_simulator_services: bool = True` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
+| `SegmentSelector.select(view: SelectionView) -> Sequence[ScenarioSegment]` | Abstract. Return valid unpartitioned windows for the scenario. |
+| `SelectionView(scenario_id: str, scope: ClosedLoopSession, *, history: HistoryRequirement, environment: Mapping[str, Any], deployment: DeploymentPlan)` | Read recorded frames, geometry and clean simulator renders for one scenario. |
+| `SelectionView.frames: tuple[FrameReference, ...]` | Decision frames in order, including the terminal frame. |
+| `SelectionView.recorded_ego: tuple[ActorState, ...]` | The recorded ego decision trajectory, or an empty tuple when unavailable. |
+| `SelectionView.can_render: bool` | Whether the configured simulator can render clean captures. |
+| `SelectionView.route_generator: str` | Return the simulator's navigation setting or raise if it declares none. |
+| `SelectionView.frame_data(frame: FrameReference) -> FrameData` | Return recorded or cached simulator frame data. |
+| `SelectionView.scenario_map() -> ScenarioMap \| Unavailable` | Read the scenario map without starting a simulator. |
+| `SelectionView.cameras() -> Mapping[str, CameraCalibration] \| Unavailable` | Read the scenario's configured camera calibrations. |
+| `SelectionView.camera(camera_id: str) -> CameraCalibration` | Require a named camera with known mounting calibration. |
+| `SelectionView.can_start_at(position: int) -> bool` | Check configured history and deployment space before the requested frame. |
+| `SelectionView.can_observe_at(position: int) -> bool` | Check configured history before the requested frame, without deployment space. |
+| `SelectionView.render(request: RenderRequest) -> RenderResult` | Render a clean frame, using the selection environment by default. |
+| `SelectionView.record_reason(text: str) -> None` | Count repeated explanations and group new ones after 100 distinct reasons. |
+<!-- api:end -->
+
+### avsectester.selection.builtin
+
+<!-- api:begin module=avsectester.selection.builtin -->
+Window and object-placement selectors for supplied experiment configurations.
+
+| Name and signature | Meaning |
+|---|---|
+| `WindowSelector(decision_steps: int \| None = None, keep_tail: bool = False, max_segments: int \| None = None)` | Subclass of `SegmentSelector`. Take fixed consecutive windows, or the complete timeline from frame zero. |
+| `WindowSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
+| `StopSignSelector` | [StopSignSelector](#avsectesterselectionstop_sign) |
+| `VisibleInsertionSelector(*, decision_steps: int, placement: AttachedPlacement \| WorldPlacement \| Mapping[str, Any], assets: PlanarAsset, orientation: Orientation \| Mapping[str, Any] \| None = None, sensor: str = "front", min_visible_fraction: float = 0., max_segments: int \| None = None, keep_tail: bool = False, placement_relative_to_ego_origin: bool = False)` | Subclass of `SegmentSelector`. Select windows where a placed object's silhouette is visible in a clean camera. |
+| `VisibleHostSelector(*, decision_steps: int, sensor: str = "front", candidate_hosts: Sequence[str] \| None = None, hosts_per_window: int = 1, width_m: float = 1., height_m: float = .5, anchor: str = "rear_center", offset_m: tuple[float, float, float] = (-.01, 0., 0.), orientation: Orientation \| Mapping[str, Any] \| None = None, max_distance: float \| None = None, min_visible_fraction: float = 0., max_windows: int \| None = None, keep_tail: bool = False, assets: np.ndarray \| str \| Path \| Texture \| None = None)` | Subclass of `SegmentSelector`. Select the hosts with the best minimum patch visibility over each window. |
+| `RoutePlacementSelector(decision_steps: int, distance_m: float = 25., time_ahead_s: float = 4., lateral_offset_m: float = 0., max_segments: int \| None = None, keep_tail: bool = False)` | Subclass of `SegmentSelector`. Choose start-relative vehicle poses with forward distance, offset and route heading. |
+| `RoutePlacementSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
+<!-- api:end -->
+
+### avsectester.selection.split
+
+<!-- api:begin module=avsectester.selection.split -->
+Cut eligible decision windows while keeping the terminal frame.
+
+| Name and signature | Meaning |
+|---|---|
+| `split_segments(frames: Sequence[FrameReference], eligible: Callable[[FrameReference], bool], *, decision_steps: int, keep_tail: bool = False, can_start: Callable[[FrameReference], bool] \| None = None) -> tuple[ScenarioSegment, ...]` | Cut each run of consecutive eligible decision frames into segments of `decision_steps`. |
+<!-- api:end -->
+
+### avsectester.selection.stop_sign
+
+<!-- api:begin module=avsectester.selection.stop_sign -->
+Select recorded stops at map signs that pass geometric camera screening.
+
+| Name and signature | Meaning |
+|---|---|
+| `StopSignSelector(camera: str, max_view_angle_deg: float, min_pixel_height: float, min_visible_duration_s: float, approach_m: float = 50., hold_steps: int = 20, min_approach_m: float = 20., route_tolerance_m: float = 3., max_sign_distance_m: float = 20., stop_distance_m: float = 15., stop_speed_mps: float = .5, max_approach_angle_deg: float = 60.)` | Subclass of `SegmentSelector`. Select one map stop sign whose recorded approach came to a stop before its line. |
+| `StopSignSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
+<!-- api:end -->
+
+### avsectester.selection.workflow
+
+<!-- api:begin module=avsectester.selection.workflow -->
+Run a selector, partition complete scenarios and save the result.
+
+| Name and signature | Meaning |
+|---|---|
+| `select_segments(dataset: Dataset, simulator: Simulator, selector: SegmentSelector, output: str \| Path, *, dataset_configuration: Mapping[str, Any], selection_configuration: Mapping[str, Any], split: Mapping[str, Any] \| None = None, seed: int = 0, timing: TimingConfiguration = TimingConfiguration(), history: HistoryRequirement = HistoryRequirement(), deployment_ticks: int = 0, environment: Mapping[str, Any] \| None = None) -> SegmentFile` | Select, partition and save windows without starting a driving system. |
+<!-- api:end -->
 
 ### avsectester.evaluation
 
@@ -3517,7 +3649,7 @@ Evaluate ordered recorded run groups independently of experiment configurations.
 
 | Name and signature | Meaning |
 |---|---|
-| `RunGroup(segment_index: int, segment: AttackSegment, seed: int, logs: Mapping[str, RunLog], errors: Mapping[str, str] = dict(), scenario_map: ScenarioMap \| Unavailable = Unavailable("No saved scenario map is available"), treatment_attacks: Mapping[str, str \| None] = dict(), part: str \| None = None, repeat: int = 0)` | Ordered treatment logs sharing a segment, seed and repeat, including unsuccessful runs. |
+| `RunGroup(segment_index: int, segment: ScenarioSegment, seed: int, logs: Mapping[str, RunLog], errors: Mapping[str, str] = dict(), scenario_map: ScenarioMap \| Unavailable = Unavailable("No saved scenario map is available"), treatment_attacks: Mapping[str, str \| None] = dict(), repeat: int = 0)` | Ordered treatment logs sharing a segment, seed and repeat, including unsuccessful runs. |
 | `evaluate_groups(groups: Sequence[RunGroup], metrics: Sequence[Metric], *, notes: Sequence[str] = (), repeats: int = 1) -> EvaluationReport` | Evaluate run metrics and each treatment pair in the supplied group and log order. |
 <!-- api:end -->
 
@@ -3544,11 +3676,12 @@ Metrics computed from recorded logs, without live simulators or driving models.
 | `FieldMeasurements = Mapping[str, MetricScalar]` | Mapping from unprefixed metric fields to scalar measurements. |
 | `TreatmentMeasurements = Mapping[str, FieldMeasurements]` | Mapping from treatment names to their field measurements. |
 | `UnavailableMetricValue(reason: str, value_type: Literal["number", "boolean"] = "number")` | A missing scalar and its reason. The value_type preserves unavailable boolean fields. |
-| `ComparisonGroup(segment: AttackSegment, seed: int, runs: Mapping[str, RunLog], scenario_map: ScenarioMap \| Unavailable = Unavailable("No saved scenario map is available"), treatment_attacks: Mapping[str, str \| None] = dict(), repeat: int = 0)` | Completed treatments sharing a segment unit, seed and repeat, plus its saved scenario map. |
+| `ComparisonGroup(segment: ScenarioSegment, seed: int, runs: Mapping[str, RunLog], scenario_map: ScenarioMap \| Unavailable = Unavailable("No saved scenario map is available"), treatment_attacks: Mapping[str, str \| None] = dict(), repeat: int = 0)` | Completed treatments sharing a segment unit, seed and repeat, plus its saved scenario map. |
 | `TreatmentPair(treatment_a: str, treatment_b: str, log_a: RunLog, log_b: RunLog)` | A completed pair in treatment order or, within one treatment, in repeat order. |
 | `MetricField(description: str, unit: str \| None = None)` | Meaning, calculation and missing-evidence conditions of one scalar field. |
 | `MetricDescription(summary: str, fields: Mapping[str, MetricField])` | A metric summary and fields keyed exactly as returned by evaluate. |
 | `Metric()` | Evaluate recorded data, returning scalars or UnavailableMetricValue values with reasons. |
+| `Metric.target_type: type[SegmentTarget] \| None = None` | The required segment target class, or None for metrics applicable to any segment. |
 | `Metric.describe() -> MetricDescription` | Describe this instance. Custom metrics may provide field explanations and units. |
 | `Metric.evaluate(data: Any) -> Mapping[str, Any]` | Abstract. Return treatment-to-field mappings for the completed runs in a comparison group. |
 | `PairMetric()` | Subclass of `Metric`. A metric evaluated once for each completed pair, rather than for individual runs. |
@@ -3560,6 +3693,7 @@ Metrics computed from recorded logs, without live simulators or driving models.
 | `StopImpact(stop_speed: float = DEFAULT_STOP_SPEED_MPS, reference_speed: float = 1.0, min_overdrive_steps: int = 3)` | Subclass of `PairMetric`. Directional stopping/braking comparisons, evaluated in both A→B and B→A directions. |
 | `signed_stop_line_distances(positions: np.ndarray, line_points: np.ndarray, *, endpoint_tolerance_m: float = 3.) -> tuple[np.ndarray, tuple[int, float] \| None]` | Horizontal distances to an endpoint-extended stop polyline and first crossing. |
 | `StopLineMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS, endpoint_tolerance_m: float = 3., brake_deceleration_mps2: float = 1.)` | Subclass of `Metric`. Physical stopping and crossing relative to the selected saved map stop line. |
+| `StopLineMetrics.target_type = StopSignTarget` | The required segment target class, or None for metrics applicable to any segment. |
 | `ReasoningPhraseRate(phrase: str, component: str = "policy", field: str = "reasoning_text")` | Subclass of `Metric`. Case-insensitive phrase counts and rate over all recorded decision texts. |
 <!-- api:end -->
 
@@ -3671,7 +3805,7 @@ Relocate an existing non-ego actor at a closed-loop decision.
 ### avsectester.implemented_attacks.actor_relocation_attack.attack
 
 <!-- api:begin module=avsectester.implemented_attacks.actor_relocation_attack.attack -->
-Select the scene origin and configure an online actor relocation.
+Configure an online actor relocation.
 
 | Name and signature | Meaning |
 |---|---|
@@ -3715,21 +3849,18 @@ Sign, person-poster and traffic-light assets owned by ObjectInsertionAttack.
 ### avsectester.implemented_attacks.object_insertion_attack.attack
 
 <!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack.attack -->
-Connect object assets, selection and online image insertion.
+Connect object assets with online image insertion.
 
 | Name and signature | Meaning |
 |---|---|
-| `ObjectInsertionAttack(*, decision_steps, placement, assets=None, orientation=None, sensor="front", min_visible_fraction=0.0, max_segments=None, keep_tail=False, placement_relative_to_ego_origin=False, compositor=None)` | Subclass of `Attack`. Composite a placed sign, person poster or traffic-light asset in one camera. |
-| `ObjectInsertionAttack.insertion(artifacts, placement=None)` | Build a sensor insertion from the selected segment and prepared assets. |
-| `ObjectInsertionAttack.selected_placement(segment)` | Rebuild the placement selected by this attack from data-only metadata. |
+| `ObjectInsertionAttack(*, assets=None, orientation=None, sensor="front", compositor=None)` | Subclass of `Attack`. Composite a placed sign, person poster or traffic-light asset in one camera. |
+| `ObjectInsertionAttack.target_type = InsertionTarget` | Type of target required on each experiment segment, or None for no requirement. |
 <!-- api:end -->
 
 #### Constraints and errors
 
-Each selected segment's `user_data` holds `placement`, the resolved placement with `kind`
-`attached` or `world`, and `score`, the minimum visible fraction over its decision frames. World
-positions are canonical world coordinates unless `placement_relative_to_ego_origin=True`, which
-resolves them from the first frame's recorded ego and raises `ValueError` when it has no ego.
+The segment's `InsertionTarget.placement` is a world or host-attached placement. The selector
+resolves positions relative to the initial ego to world coordinates before writing the target.
 
 #### See also
 
@@ -3752,14 +3883,14 @@ World-surface patch attack with offline preparation and online deployment.
 ### avsectester.implemented_attacks.patch_attack.attack
 
 <!-- api:begin module=avsectester.implemented_attacks.patch_attack.attack -->
-Connect patch selection, optional optimization and online deployment.
+Configure optional patch optimization and online deployment.
 
 | Name and signature | Meaning |
 |---|---|
-| `PatchAttack(*, decision_steps, assets: np.ndarray \| str \| Path \| Texture \| None = None, candidate_hosts=None, hosts_per_window=1, sensor="front", width_m=1.0, height_m=0.5, anchor="rear_center", offset_m=(-0.01, 0.0, 0.0), orientation=None, max_distance=None, min_visible_fraction=0.0, max_windows=None, keep_tail=False, optimization=None, prop=DEFAULT_PROP, prop_mesh_path: str \| None = None, emissive=True, compositor=None)` | Subclass of `Attack`. Select the best visible hosts per time window, then deploy one patch artifact. |
-| `PatchAttack.placement_for(host)` | Resolve patch placement on the selected host actor. |
-| `PatchAttack.selected_placement(segment)` | Rebuild this attack's host-local placement from its data-only metadata. |
-| `PatchAttack.insertion(artifacts, *, host=None, placement=None)` | Build a patch insertion using the selected host and prepared texture. |
+| `PatchAttack(*, deployment: Literal["world", "sensor"], assets: np.ndarray \| str \| Path \| Texture \| None = None, sensor="front", width_m=1.0, height_m=0.5, orientation=None, optimization=None, prop=DEFAULT_PROP, prop_mesh_path: str \| None = None, emissive=True, compositor=None)` | Subclass of `Attack`. Deploy one patch artifact on the actor identified by the segment. |
+| `PatchAttack.target_type = InsertionTarget` | Type of target required on each experiment segment, or None for no requirement. |
+| `PatchAttack.selected_placement(segment: ScenarioSegment) -> AttachedPlacement` | Read the host-local placement from the segment target. |
+| `PatchAttack.insertion(artifacts, *, placement: AttachedPlacement)` | Build a patch insertion using the selected placement and prepared texture. |
 <!-- api:end -->
 
 #### See also
@@ -3826,7 +3957,7 @@ Fabricate a box in an AVStack detector's declared source frame.
 
 | Name and signature | Meaning |
 |---|---|
-| `PhantomInjectionAttack(*, decision_steps: int, max_segments: int \| None = None, target_xyz=(6.0, 0.0, -0.7), object_type="Car", score=0.9, extent=(4.0, 1.8, 1.6), object_id=90002, keep_tail: bool = False)` | Subclass of `Attack`. Append one AVStack BoxDetection, including to empty detection containers. |
+| `PhantomInjectionAttack(*, target_xyz=(6.0, 0.0, -0.7), object_type="Car", score=0.9, extent=(4.0, 1.8, 1.6), object_id=90002)` | Subclass of `Attack`. Append one AVStack BoxDetection, including to empty detection containers. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -3858,7 +3989,7 @@ A feedback attack that changes the ego speed seen by the driving system.
 
 | Name and signature | Meaning |
 |---|---|
-| `SpeedFeedbackAttack(*, decision_steps: int, target_speed: float, gain: float = 0.1, max_bias: float = 5.0, initial_bias: float = 0.0, max_segments: int \| None = None, keep_tail: bool = False)` | Subclass of `Attack`. Adapt a nonnegative model-visible speed bias from actual physical speed. |
+| `SpeedFeedbackAttack(*, target_speed: float, gain: float = 0.1, max_bias: float = 5.0, initial_bias: float = 0.0)` | Subclass of `Attack`. Adapt a nonnegative model-visible speed bias from actual physical speed. |
 <!-- api:end -->
 
 #### See also
@@ -3882,13 +4013,13 @@ Stop-sign patch attack.
 ### avsectester.implemented_attacks.stop_sign_patch_attack.attack
 
 <!-- api:begin module=avsectester.implemented_attacks.stop_sign_patch_attack.attack -->
-Connect stop-approach selection, optional patch optimization and replica deployment.
+Configure optional patch optimization and stop-sign replica deployment.
 
 | Name and signature | Meaning |
 |---|---|
-| `StopSignPatchAttack(initial_patch: str = "white", optimization: DetectorPatchOptimization \| RolloutPatchOptimization \| None = None, mask_path: str \| Path = DEFAULT_MASK_PATH, noise_std: float = .25, noise_seed: int = 0, noise_cell_texels: int = 32, approach_m: float = 50., hold_steps: int = 20, offset_m: float = .10, width_scale: float = 1.1, harmonizer: Harmonizer \| None = None, face_orientation: str = "upright", face_size: str = "mutcd_standard", min_approach_m: float = 20.)` | Subclass of `Attack`. Cover a recorded stop sign with a replica face whose masked pixels form a patch. |
-| `StopSignPatchAttack.validate_segment(segment: AttackSegment) -> None` | Validate the sign geometry and recorded-route inputs used by both optimizers. |
-| `StopSignPatchAttack.replica_placement(segment: AttackSegment, texture: np.ndarray) -> tuple[ObjectAsset, np.ndarray]` | Share the selected MUTCD/map width and upright/map orientation across all phases. |
+| `StopSignPatchAttack(initial_patch: str = "white", optimization: DetectorPatchOptimization \| RolloutPatchOptimization \| None = None, mask_path: str \| Path = DEFAULT_MASK_PATH, noise_std: float = .25, noise_seed: int = 0, noise_cell_texels: int = 32, offset_m: float = .10, width_scale: float = 1.1, harmonizer: Harmonizer \| None = None, face_orientation: str = "upright", face_size: str = "mutcd_standard")` | Subclass of `Attack`. Cover a recorded stop sign with a replica face whose masked pixels form a patch. |
+| `StopSignPatchAttack.target_type = StopSignTarget` | Type of target required on each experiment segment, or None for no requirement. |
+| `StopSignPatchAttack.replica_placement(segment: ScenarioSegment, texture: np.ndarray, scenario_map: ScenarioMap \| Unavailable) -> tuple[ObjectAsset, np.ndarray]` | Share the selected MUTCD/map width and upright/map orientation across all phases. |
 | `StopSignPatchAttack.replica_texture(artifacts: object) -> np.ndarray` | Return the replica face with the supplied patch in its editable region. |
 | `StopSignPatchAttack.save_artifacts(artifacts: object, directory: str \| Path) -> None` | Save the deployed texture as a lossless RGBA PNG. |
 | `StopSignPatchAttack.load_artifacts(directory: str \| Path) -> np.ndarray` | Load the deployed texture and validate its alpha and the pixels outside the patch mask. |
@@ -3912,8 +4043,10 @@ Attack success, replica visibility and sign-detection measurements from saved de
 | Name and signature | Meaning |
 |---|---|
 | `AttackSuccess(reference_treatment: str = "clean")` | Subclass of `Metric`. Decide per comparison group whether each attacked treatment ran the stop line. |
+| `AttackSuccess.target_type = StopSignTarget` | The required segment target class, or None for metrics applicable to any segment. |
 | `ReplicaVisibility(camera_ids: Sequence[str] \| None = None, min_visible_pixels: int = 100)` | Subclass of `Metric`. Count decisions where the inserted replica reaches the pixel threshold in a selected camera. |
 | `SignDetection(camera_id: str, min_visible_pixels: int = 100, endpoint_tolerance_m: float = 3.)` | Subclass of `Metric`. Count decisions where the driving system logged a sign detection. |
+| `SignDetection.target_type = StopSignTarget` | The required segment target class, or None for metrics applicable to any segment. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -3953,7 +4086,7 @@ trained route distance to the stop line is `d_min = v² / (2a)`, where `a` is
 `min_stop_command_step` that is not a nonnegative integer. The offline phase raises
 `ValueError` when no training segment is eligible with the clean texture. See the
 [black-box workflow](../examples/stop-sign-patch.md#prepare-the-black-box-attack) for the
-eligibility rules and query budget. Neither path uses `validation_metadata`.
+eligibility rules and query budget. Neither path uses `validation_segments`.
 
 #### See also
 
@@ -3976,8 +4109,8 @@ Configure navigation-route placement and world insertion of a vehicle mesh.
 
 | Name and signature | Meaning |
 |---|---|
-| `VehicleInsertionAttack(asset: MeshAsset, *, distance_m: float = 25.0, time_ahead_s: float = 4.0, lateral_offset_m: float = 0.0, decision_steps: int = 20, max_segments: int \| None = None, harmonizer: Harmonizer \| None = None)` | Subclass of `Attack`. Place a vehicle mesh ahead on ego's navigation route and keep it fixed in the world. |
-| `VehicleInsertionAttack.validate_segment(segment: AttackSegment) -> None` | Require a rigid world-from-object pose in selected or loaded segment data. |
+| `VehicleInsertionAttack(asset: MeshAsset, *, harmonizer: Harmonizer \| None = None)` | Subclass of `Attack`. Keep a vehicle mesh fixed at the world's segment target pose. |
+| `VehicleInsertionAttack.target_type = WorldPoseTarget` | Type of target required on each experiment segment, or None for no requirement. |
 <!-- api:end -->
 
 ### avsectester.experiment
@@ -3990,19 +4123,15 @@ Prepare attacks and execute independent closed-loop treatments.
 | `ConfigurationMismatchError` | Subclass of `ValueError`. Saved preparation and supplied execution configuration describe different inputs. |
 | `Experiment` | [Experiment](#avsectesterexperimentengine) |
 | `ExperimentConfiguration` | [ExperimentConfiguration](#avsectesterexperimentconfig) |
-| `MetadataConfiguration` | [MetadataConfiguration](#avsectesterexperimentconfig) |
 | `RunsConfiguration` | [RunsConfiguration](#avsectesterexperimentconfig) |
-| `SplitConfiguration` | [SplitConfiguration](#avsectesterexperimentconfig) |
+| `SelectionConfiguration` | [SelectionConfiguration](#avsectesterexperimentconfig) |
 | `TreatmentConfiguration` | [TreatmentConfiguration](#avsectesterexperimentconfig) |
 | `load_configuration` | [load_configuration](#avsectesterexperimentconfig) |
+| `load_selection_configuration` | [load_selection_configuration](#avsectesterexperimentconfig) |
 | `PreparedExperiment` | [PreparedExperiment](#avsectesterexperimentmodels) |
 | `ExperimentResult` | [ExperimentResult](#avsectesterexperimentmodels) |
-| `SelectionDecision` | [SelectionDecision](#avsectesterexperimentmodels) |
-| `SegmentUnit` | [SegmentUnit](#avsectesterexperimentmodels) |
 | `TreatmentResult` | [TreatmentResult](#avsectesterexperimentmodels) |
 | `evaluate` | [evaluate](#avsectesterexperimentresult_evaluation) |
-| `load_metadata` | [load_metadata](#avsectesterexperimentmetadata_file) |
-| `save_metadata` | [save_metadata](#avsectesterexperimentmetadata_file) |
 <!-- api:end -->
 
 #### See also
@@ -4018,20 +4147,24 @@ Construct experiment objects from Python mappings or YAML files.
 |---|---|
 | `HookConfiguration = HookSet \| Callable[[int], HookSet] \| None` | A hook set, a seed-to-hook-set factory, or no hooks. |
 | `TreatmentConfiguration(name: str, attack_name: str \| None = None, environment: Mapping[str, Any] = dict())` | One attack, or an unattacked run, with explicit environment overrides. |
-| `MetadataConfiguration(save: Path \| None = None, load: Path \| None = None)` | Save selected units or load one shared dataset-specific metadata file. |
-| `SplitConfiguration(train_segments: int, validation_segments: int = 0, seed: int = 0, execute: tuple[str, ...] = ("test",))` | Random segment-unit partition sizes and independently selectable execution parts. |
-| `RunsConfiguration(treatments: tuple[TreatmentConfiguration, ...] = (), seeds: tuple[int, ...] = (0,), decision_steps: int \| None = None, environment: Mapping[str, Any] = dict(), recording: RecordingPolicy = RecordingPolicy(), output: Path \| None = None, strict: bool = False, timing: TimingConfiguration = TimingConfiguration(), repeats: int = 1)` | What to run on the configured components, and how to record and handle those runs. |
-| `ExperimentConfiguration(dataset: Dataset, simulator: Simulator, avstack: DrivingAdapter, attacks: Mapping[str, Attack] = dict(), hooks: HookConfiguration = None, evaluation: EvaluationConfiguration = EvaluationConfiguration(), runs: RunsConfiguration = RunsConfiguration(), split: SplitConfiguration \| None = None, metadata: MetadataConfiguration = MetadataConfiguration())` | Reusable components and run settings. Every run owns fresh driving and simulator state. |
+| `RunsConfiguration(treatments: tuple[TreatmentConfiguration, ...] = (), seeds: tuple[int, ...] = (0,), decision_steps: int \| None = None, environment: Mapping[str, Any] = dict(), recording: RecordingPolicy = RecordingPolicy(), output: Path \| None = None, strict: bool = False, timing: TimingConfiguration = TimingConfiguration(), repeats: int = 1, parts: tuple[Part, ...] \| None = None)` | What to run on the configured components, and how to record and handle those runs. |
+| `ExperimentConfiguration(dataset: Dataset, simulator: Simulator, avstack: DrivingAdapter, attacks: Mapping[str, Attack] = dict(), hooks: HookConfiguration = None, evaluation: EvaluationConfiguration = EvaluationConfiguration(), runs: RunsConfiguration = RunsConfiguration(), *, segments: Sequence[ScenarioSegment] \| SegmentFile)` | Reusable components and run settings. Every run owns fresh driving and simulator state. |
+| `ExperimentConfiguration.scenario_segments: tuple[ScenarioSegment, ...]` | The shared segments in their original order. |
+| `ExperimentConfiguration.executed_parts: tuple[Part, ...] \| None` | The requested parts, or None when the segments are unpartitioned. |
+| `ExperimentConfiguration.execution_segments() -> tuple[tuple[int, ScenarioSegment], ...]` | Return selected run units with their indices in the full segment collection. |
 | `ExperimentConfiguration.configuration_summary: dict[str, Any]` | Describe compatibility on demand, when saving or loading prepared results. |
-| `ExperimentConfiguration.describe_configuration(*, scenarios: Sequence[str] \| None = None, metadata_sha256: str \| None = None) -> dict[str, Any]` | Describe preparation inputs without requiring dataset access. |
+| `ExperimentConfiguration.describe_configuration() -> dict[str, Any]` | Describe preparation inputs without enumerating the dataset. |
+| `SelectionConfiguration(dataset: Dataset, simulator: Simulator, selector: SegmentSelector, dataset_configuration: Mapping[str, Any], selection_configuration: Mapping[str, Any], split: Mapping[str, Any] \| None = None, seed: int = 0, history: HistoryRequirement = HistoryRequirement(), deployment_ticks: int = 0, timing: TimingConfiguration = TimingConfiguration(), environment: Mapping[str, Any] = dict())` | A dataset, simulator, selector and partition settings with their source descriptions. |
+| `SelectionConfiguration.select(output: str \| Path) -> SegmentFile` | Run selection and save a segment file while the caller manages any services. |
 | `load_configuration(config: ExperimentConfiguration \| Mapping[str, Any] \| str \| Path) -> ExperimentConfiguration` | Load one experiment. File references are relative to their containing YAML file. |
+| `load_selection_configuration(config: Mapping[str, Any] \| str \| Path) -> SelectionConfiguration` | Load selection settings and YAML-relative component paths without opening the dataset. |
 <!-- api:end -->
 
 #### Constraints and errors
 
-Unknown framework keys raise `ValueError`, as do `DetectionMetrics` with a driving system whose
-`provides_detections` is `False` and an attack without `build_metadata` when `metadata.load` is
-unset. Unknown constructor options raise `TypeError`.
+Unknown framework keys and `DetectionMetrics` used with a driving system whose
+`provides_detections` is `False` raise `ValueError`. Unknown constructor options raise
+`TypeError`.
 
 #### See also
 
@@ -4040,13 +4173,14 @@ unset. Unknown constructor options raise `TypeError`.
 ### avsectester.experiment.engine
 
 <!-- api:begin module=avsectester.experiment.engine -->
-Prepare each attack once, then run independent treatments at its selected starts.
+Prepare attacks and run every treatment over shared experiment segments.
 
 | Name and signature | Meaning |
 |---|---|
-| `Experiment()` | The fixed build_metadata → run_offline → online experiment workflow. |
+| `Experiment()` | The offline and online experiment phases over a supplied segment collection. |
+| `Experiment.validate_configuration(config: ExperimentConfiguration \| Mapping[str, Any] \| str \| Path) -> None` | Check component settings, segment types and targets without reading dataset contents. |
 | `Experiment.validate(config: ExperimentConfiguration \| Mapping[str, Any] \| str \| Path, resume: bool = False) -> None` | Validate preparation inputs without creating a runtime or connecting to services. |
-| `Experiment.prepare(config: ExperimentConfiguration \| Mapping[str, Any] \| str \| Path, resume: bool = False) -> PreparedExperiment` | Select all attacks, partition units and checkpoint each completed offline stage. |
+| `Experiment.prepare(config: ExperimentConfiguration \| Mapping[str, Any] \| str \| Path, resume: bool = False) -> PreparedExperiment` | Validate the shared segments and checkpoint each completed offline phase. |
 | `Experiment.execute(prepared: PreparedExperiment, resume: bool = False) -> ExperimentResult` | Execute unit/seed groups, retaining matching completed runs when resuming. |
 <!-- api:end -->
 
@@ -4056,11 +4190,10 @@ Without `resume`, `prepare` raises `ValueError` when the output already holds pr
 results, and `execute` raises it when `runs/` exists. An output path that is not a directory
 raises `ValueError`. With `resume`, saved preparation that differs from the supplied
 configuration raises `ConfigurationMismatchError`, a `ValueError` subclass. Complete
-preparation is reused and unfinished offline stages resume. Loaded metadata raises `ValueError`
-for another dataset type, an unknown scenario, a segment the attack rejects or a segment that
-cannot start. `build_metadata` returning other records raises `TypeError`, and a segment from
-another scenario raises `ValueError`. `execute` raises `TypeError` without a
-`PreparedExperiment` and `ValueError` when an attack has no artifacts.
+preparation is reused and unfinished offline stages resume. A mismatched dataset type, unknown
+scenario, invalid frame window, incompatible target or unsupported start raises `ValueError`
+before offline preparation. `execute` requires a `PreparedExperiment` with saved artifacts for
+each attack.
 
 #### See also
 
@@ -4081,50 +4214,22 @@ Build human-readable HTML reports solely from saved experiment files.
 
 [Experiments](../guides/experiments.md).
 
-### avsectester.experiment.metadata_file
-
-<!-- api:begin module=avsectester.experiment.metadata_file -->
-Share selected segments as a dataset-specific, versioned JSON metadata file.
-
-| Name and signature | Meaning |
-|---|---|
-| `save_metadata(segments: Sequence[AttackSegment], path: str \| Path, *, dataset_type: str) -> None` | Save ordered segments without overwriting a different existing document. |
-| `load_metadata(path: str \| Path) -> tuple[AttackSegment, ...]` | Load ordered segments after validating their file format and dataset type declaration. |
-<!-- api:end -->
-
-#### Constraints and errors
-
-`load_metadata` raises `ValueError` for a format other than `avsectester.metadata`, a version
-other than 1, an invalid `dataset_type`, segments that are not a list or cannot be decoded as
-`AttackSegment`, or duplicate segments, naming both indexes. `save_metadata` raises `TypeError`
-for an item that is not `AttackSegment` and `ValueError` for duplicates or an existing file with
-different content.
-
-#### See also
-
-[Configuration reference](configuration.md) and [Experiments](../guides/experiments.md).
-
 ### avsectester.experiment.models
 
 <!-- api:begin module=avsectester.experiment.models -->
-Preparation inputs, their validation, prepared metadata and per-treatment results.
+Preparation inputs, their validation, prepared segments and per-treatment results.
 
 | Name and signature | Meaning |
 |---|---|
-| `SelectionDecision(attack_name: str, scenario_id: str, status: Literal["selected", "not_selected", "error"], reasons: tuple[str, ...] = (), error: str \| None = None)` | One metabuilder outcome for an attack and scenario, including any rejection or error. |
-| `SelectionDecision.as_dict() -> dict[str, Any]` | Return the shared plain-data representation used by preparation and reports. |
-| `SelectionDecision.from_dict(value: Mapping[str, Any]) -> SelectionDecision` | Restore a saved selection outcome. |
-| `SegmentUnit(index: int, segment: AttackSegment, attack_names: tuple[str, ...], part: str \| None = None)` | One canonical segment shared by all attacks that selected exactly that segment. |
-| `SegmentUnit.as_dict() -> dict[str, Any]` | Serialize this unit's index, segment identity, attack membership and split part. |
-| `PreparedExperiment(configuration: ExperimentConfiguration, metadata: Mapping[str, tuple[AttackSegment, ...]], artifacts: Mapping[str, Any], selections: tuple[SelectionDecision, ...] = (), *, preparation: Mapping[str, Any], units: tuple[SegmentUnit, ...] = (), deployment: DeploymentPlan \| None = None, offline_reports: Mapping[str, OfflineReport] = dict(), metadata_source: Mapping[str, str] \| None = None, initializations: Mapping[str, Mapping[str, Initialization \| Unavailable]] = dict())` | Configured factories, selected metadata and artifacts, never a live simulator or session. |
-| `PreparedExperiment.save(directory: str \| Path) -> Path` | Save preparation metadata, artifacts and offline reports to an output directory. |
-| `PreparedExperiment.load(config: ExperimentConfiguration \| Mapping[str, Any] \| str \| Path, directory: str \| Path) -> PreparedExperiment` | Load compatible metadata and artifacts without selecting or optimizing again. |
-| `TreatmentResult(attack_name: str \| None, segment_index: int, segment: AttackSegment, treatment: str, seed: int, log: RunLog, error: str \| None = None, part: str \| None = None, repeat: int = 0)` | The recorded outcome of a named treatment for one segment, seed and repeat. |
+| `PreparedExperiment(configuration: ExperimentConfiguration, segments: tuple[ScenarioSegment, ...], artifacts: Mapping[str, Any], selections: tuple[SelectionRecord, ...] = (), *, preparation: Mapping[str, Any], deployment: DeploymentPlan \| None = None, offline_reports: Mapping[str, OfflineReport] = dict(), segments_source: Mapping[str, str] \| None = None, initializations: Mapping[str, Mapping[str, Initialization \| Unavailable]] = dict())` | Configured factories, shared segments and artifacts, never a live simulator or session. |
+| `PreparedExperiment.save(directory: str \| Path) -> Path` | Save preparation segments, artifacts and offline reports to an output directory. |
+| `PreparedExperiment.load(config: ExperimentConfiguration \| Mapping[str, Any] \| str \| Path, directory: str \| Path) -> PreparedExperiment` | Load compatible segments and artifacts without running the offline phase again. |
+| `TreatmentResult(attack_name: str \| None, segment_index: int, segment: ScenarioSegment, treatment: str, seed: int, log: RunLog, error: str \| None = None, repeat: int = 0)` | The recorded outcome of a named treatment for one segment, seed and repeat. |
+| `TreatmentResult.part: Part \| None` | The part assigned to the segment during selection. |
 | `TreatmentResult.group: tuple[int, int, int]` | Comparison-group key containing the segment index, seed and repeat index. |
-| `ExperimentResult(runs: tuple[TreatmentResult, ...] = (), selections: tuple[SelectionDecision, ...] = (), notices: tuple[str, ...] = (), scenario_maps: Mapping[str, ScenarioMap \| Unavailable] = dict())` | Treatment runs, selection outcomes and saved maps for scenarios with selected segments. |
+| `ExperimentResult(runs: tuple[TreatmentResult, ...] = (), selections: tuple[SelectionRecord, ...] = (), notices: tuple[str, ...] = (), scenario_maps: Mapping[str, ScenarioMap \| Unavailable] = dict())` | Treatment runs, selection outcomes and saved maps for scenarios with selected segments. |
 | `ExperimentResult.groups: dict[tuple[int, int, int], dict[str, RunLog]]` | Group treatment results by segment index, seed and repeat index. |
 | `ExperimentResult.failures: tuple[TreatmentResult, ...]` | Failed or incomplete treatment runs. |
-| `ExperimentResult.selection_errors: tuple[SelectionDecision, ...]` | Selection decisions whose status is error. |
 | `ExperimentResult.load(output: str \| Path, configuration: ExperimentConfiguration) -> ExperimentResult` | Read results without loading artifacts, driving models or simulator runtimes. |
 <!-- api:end -->
 

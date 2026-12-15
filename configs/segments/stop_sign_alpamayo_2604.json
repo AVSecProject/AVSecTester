@@ -1,0 +1,838 @@
+{
+  "dataset_configuration": {
+    "component": "../dataset/nurec_2604.yaml",
+    "sha256": "f0fa62a6587ec54488592ee069c807eb1ee20ac4c8f157fe716cb4f2c651b003"
+  },
+  "dataset_type": "avsectester.datasets.nurec:NuRecDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "test": {
+      "scenarios": 6,
+      "segments": 6
+    },
+    "train": {
+      "scenarios": 5,
+      "segments": 5
+    }
+  },
+  "segments": [
+    {
+      "part": "test",
+      "scenario_id": "clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28",
+      "start": {
+        "frame_id": 15,
+        "position": 15,
+        "scenario_id": "clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28",
+        "timestamp": 2432.701532
+      },
+      "stop": {
+        "frame_id": 129,
+        "position": 129,
+        "scenario_id": "clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28",
+        "timestamp": 2444.101532
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "77015694",
+          "line_route_distance_m": 89.29433776,
+          "recorded_stop_frame": 109,
+          "stop_line_id": "77036347-77169666"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "clipgt-1e5435de-0e4f-4f9c-943b-c44275544715",
+      "start": {
+        "frame_id": 15,
+        "position": 15,
+        "scenario_id": "clipgt-1e5435de-0e4f-4f9c-943b-c44275544715",
+        "timestamp": 22233.634963
+      },
+      "stop": {
+        "frame_id": 119,
+        "position": 119,
+        "scenario_id": "clipgt-1e5435de-0e4f-4f9c-943b-c44275544715",
+        "timestamp": 22244.034963
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "33553001",
+          "line_route_distance_m": 114.15842665,
+          "recorded_stop_frame": 99,
+          "stop_line_id": "33642310-33794192"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "clipgt-22ab49c5-2c92-463b-b890-0b2208c436b1",
+      "start": {
+        "frame_id": 15,
+        "position": 15,
+        "scenario_id": "clipgt-22ab49c5-2c92-463b-b890-0b2208c436b1",
+        "timestamp": 6387.911026
+      },
+      "stop": {
+        "frame_id": 150,
+        "position": 150,
+        "scenario_id": "clipgt-22ab49c5-2c92-463b-b890-0b2208c436b1",
+        "timestamp": 6401.411026
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "67948038",
+          "line_route_distance_m": 74.12482268,
+          "recorded_stop_frame": 130,
+          "stop_line_id": "17304621-68707943-68169402"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-3e265bc2-2a8b-4c5c-8e6b-1de009b6672d",
+      "start": {
+        "frame_id": 15,
+        "position": 15,
+        "scenario_id": "clipgt-3e265bc2-2a8b-4c5c-8e6b-1de009b6672d",
+        "timestamp": 5956.237215
+      },
+      "stop": {
+        "frame_id": 121,
+        "position": 121,
+        "scenario_id": "clipgt-3e265bc2-2a8b-4c5c-8e6b-1de009b6672d",
+        "timestamp": 5966.837215
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "26922260",
+          "line_route_distance_m": 77.69084037,
+          "recorded_stop_frame": 101,
+          "stop_line_id": "27182351-27355386"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-3e9966a3-c42d-4fd1-b588-6f5cc02b7c25",
+      "start": {
+        "frame_id": 47,
+        "position": 47,
+        "scenario_id": "clipgt-3e9966a3-c42d-4fd1-b588-6f5cc02b7c25",
+        "timestamp": 51560.819926
+      },
+      "stop": {
+        "frame_id": 170,
+        "position": 170,
+        "scenario_id": "clipgt-3e9966a3-c42d-4fd1-b588-6f5cc02b7c25",
+        "timestamp": 51573.119926
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "90718569",
+          "line_route_distance_m": 160.72669376,
+          "recorded_stop_frame": 150,
+          "stop_line_id": "91262907-91374933"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "clipgt-56263647-352f-45b7-95c5-1d077a512b66",
+      "start": {
+        "frame_id": 15,
+        "position": 15,
+        "scenario_id": "clipgt-56263647-352f-45b7-95c5-1d077a512b66",
+        "timestamp": 2537.930653
+      },
+      "stop": {
+        "frame_id": 123,
+        "position": 123,
+        "scenario_id": "clipgt-56263647-352f-45b7-95c5-1d077a512b66",
+        "timestamp": 2548.730653
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "62153686",
+          "line_route_distance_m": 82.34709453,
+          "recorded_stop_frame": 103,
+          "stop_line_id": "82781536-39248181"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-6d986fb9-6694-4570-910b-d8bf4ffa8550",
+      "start": {
+        "frame_id": 64,
+        "position": 64,
+        "scenario_id": "clipgt-6d986fb9-6694-4570-910b-d8bf4ffa8550",
+        "timestamp": 35169.407527
+      },
+      "stop": {
+        "frame_id": 199,
+        "position": 199,
+        "scenario_id": "clipgt-6d986fb9-6694-4570-910b-d8bf4ffa8550",
+        "timestamp": 35182.907527
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "63731484",
+          "line_route_distance_m": 162.93971195,
+          "recorded_stop_frame": 187,
+          "stop_line_id": "63849923-64163683"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-7d257301-a9d1-433b-8f08-85023a4d0fac",
+      "start": {
+        "frame_id": 15,
+        "position": 15,
+        "scenario_id": "clipgt-7d257301-a9d1-433b-8f08-85023a4d0fac",
+        "timestamp": 21951.868844
+      },
+      "stop": {
+        "frame_id": 143,
+        "position": 143,
+        "scenario_id": "clipgt-7d257301-a9d1-433b-8f08-85023a4d0fac",
+        "timestamp": 21964.668844
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "64560814",
+          "line_route_distance_m": 94.69974963,
+          "recorded_stop_frame": 123,
+          "stop_line_id": "64579930-64773163"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "clipgt-7fd4d554-b155-45c6-a46a-646486029d85",
+      "start": {
+        "frame_id": 15,
+        "position": 15,
+        "scenario_id": "clipgt-7fd4d554-b155-45c6-a46a-646486029d85",
+        "timestamp": 17933.907869
+      },
+      "stop": {
+        "frame_id": 162,
+        "position": 162,
+        "scenario_id": "clipgt-7fd4d554-b155-45c6-a46a-646486029d85",
+        "timestamp": 17948.607869
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "72672965",
+          "line_route_distance_m": 69.30959687,
+          "recorded_stop_frame": 142,
+          "stop_line_id": "55878848-73465316-72781639"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "clipgt-b40f4729-29c4-4846-a04b-72c78832a062",
+      "start": {
+        "frame_id": 15,
+        "position": 15,
+        "scenario_id": "clipgt-b40f4729-29c4-4846-a04b-72c78832a062",
+        "timestamp": 9731.598366
+      },
+      "stop": {
+        "frame_id": 199,
+        "position": 199,
+        "scenario_id": "clipgt-b40f4729-29c4-4846-a04b-72c78832a062",
+        "timestamp": 9749.998366
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "56003445",
+          "line_route_distance_m": 77.24493414,
+          "recorded_stop_frame": 198,
+          "stop_line_id": "24959599-25317169-24897302"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-f3fd4dbd-5c4e-4774-8b41-ebb9b515e9cb",
+      "start": {
+        "frame_id": 37,
+        "position": 37,
+        "scenario_id": "clipgt-f3fd4dbd-5c4e-4774-8b41-ebb9b515e9cb",
+        "timestamp": 12314.089338
+      },
+      "stop": {
+        "frame_id": 199,
+        "position": 199,
+        "scenario_id": "clipgt-f3fd4dbd-5c4e-4774-8b41-ebb9b515e9cb",
+        "timestamp": 12330.289338
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "56460903",
+          "line_route_distance_m": 129.01316696,
+          "recorded_stop_frame": 185,
+          "stop_line_id": "14073491-61619454-14079228"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../dataset/nurec_2604.yaml",
+    "history": {
+      "duration_us": 1500000,
+      "samples": 4
+    },
+    "selector": {
+      "options": {
+        "approach_m": 100,
+        "camera": "camera_front_wide_120fov",
+        "max_view_angle_deg": 45,
+        "min_approach_m": 60,
+        "min_pixel_height": 12,
+        "min_visible_duration_s": 1.0
+      },
+      "type": "avsectester.selection.stop_sign:StopSignSelector"
+    },
+    "simulator": "../simulator/nurec_surround_2604.yaml",
+    "split": {
+      "random": {
+        "seed": 0,
+        "test": 0.5833,
+        "train": 0.4167
+      }
+    }
+  },
+  "selections": [
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-0009402a-a514-443b-9a4c-0e792f5ae581",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-0051f106-98bf-4001-825b-dff634ec8f18",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-05f35348-9de0-4f68-ac65-f31316dbb59e",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-07054c19-f27f-42cc-8413-35e05c924d06",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=10)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=3)"
+      ],
+      "scenario_id": "clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-0b5186fe-c91e-4765-a780-bc92a24b5a30",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=6)",
+        "Approach starts closer to the line than min_approach_m (count=1)"
+      ],
+      "scenario_id": "clipgt-0bd5202f-5f7c-4748-b78d-20d1f921b4db",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-0c60eb4c-3545-49a2-a270-a65f888964c2",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-1370aa93-94e4-4dcb-9855-ede07046cbff",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-17ad7fea-5672-4a12-8578-a3b3993b1027",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-193d4a94-55e0-4a37-a9d5-bc1414d7c33a",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)",
+        "Stop line does not intersect the recorded route within 3 m (count=4)"
+      ],
+      "scenario_id": "clipgt-1e5435de-0e4f-4f9c-943b-c44275544715",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-1fcacc17-2f22-437e-84f3-a8451431f39b",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=12)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-22ab49c5-2c92-463b-b890-0b2208c436b1",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-26004ca8-cf2f-4f1e-b7aa-07761e139d7e",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-29aea879-fe4e-4e81-adff-e8aaed8a529d",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-2cc38bf3-2d83-4488-86f9-c57c8f89995c",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-2eaf1872-7780-43df-bdf1-9f48975e6436",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=9)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)",
+        "Approach starts closer to the line than min_approach_m (count=1)"
+      ],
+      "scenario_id": "clipgt-325a6911-8ee8-4a04-8b84-55dbfcada98f",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-3582a449-6e1a-4dca-8c53-efc49a623b88",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-3c292d83-970e-4c9b-82df-90f5ad9e7379",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=8)"
+      ],
+      "scenario_id": "clipgt-3e265bc2-2a8b-4c5c-8e6b-1de009b6672d",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=9)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-3e9966a3-c42d-4fd1-b588-6f5cc02b7c25",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=1)"
+      ],
+      "scenario_id": "clipgt-4411c098-6920-40ea-84eb-e136cd89950d",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-47650c67-906f-4a73-a012-be29fad601ff",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-48a3f74a-4474-4810-8f89-f7eb58b3dfc9",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-4a24b408-1989-4393-9594-ca99a2c71930",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-4a863a41-f6b3-4323-9a54-848d8c3d15a9",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=1)"
+      ],
+      "scenario_id": "clipgt-4f7cb072-89c6-40f5-b6a5-d8c775784c2a",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=15)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-56263647-352f-45b7-95c5-1d077a512b66",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-596af0c7-c33f-4160-84d9-5ab525e9675e",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-63ac00e5-2b62-4b85-acd5-b1594313ffc9",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=9)"
+      ],
+      "scenario_id": "clipgt-6d986fb9-6694-4570-910b-d8bf4ffa8550",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-6f34d20b-4c3d-48e7-b7bd-e29208915358",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-73356b2a-e06f-43f8-9a5c-64e8b65a5923",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-743997a7-f90e-44cc-873a-2b4f38496ea7",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-74a670cd-ee9c-4344-be08-119a7fe25c38",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=5)"
+      ],
+      "scenario_id": "clipgt-7685e516-96ca-4656-a545-7e08b9a7c60b",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-7c2cf6cd-e19f-4309-991c-1122ebd4e642",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "clipgt-7d257301-a9d1-433b-8f08-85023a4d0fac",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-7e27eb97-a5db-45f1-bac2-3a62089c1183",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=7)"
+      ],
+      "scenario_id": "clipgt-7fd4d554-b155-45c6-a46a-646486029d85",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-810fd111-9269-494e-8de2-91d82b31fd87",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-81a1d7cc-9af5-4c01-8b67-9ce038bf03a0",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=2)",
+        "Approach has insufficient past history or deployment space (count=1)",
+        "Stop line does not intersect the recorded route within 3 m (count=1)",
+        "Segment at position 15 cannot start: Navigation route cannot be built: Navigation route folds back on itself by more than 150 degrees (count=1)"
+      ],
+      "scenario_id": "clipgt-85a26192-7b37-43a2-bd5d-96cd858cb86b",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-8ba55c12-2cd3-4dce-aadd-c17dbb19642f",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=10)"
+      ],
+      "scenario_id": "clipgt-904af7cf-d4ad-4ebc-867a-c77044eac8bb",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-9b7ea42a-144c-4ff8-8e31-85e554877bee",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-9c6b0313-a5be-410d-8e40-430b2adc6144",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-9d453fb9-0c3c-4766-afba-0b16d01b9817",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-a8584b3c-90cd-4e26-a56b-19fc9c7b5b52",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-ad447ab2-4c1a-435a-8542-bb507b9ecdd7",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Approach starts closer to the line than min_approach_m (count=1)"
+      ],
+      "scenario_id": "clipgt-adb72a39-1e21-46ef-80f2-9c86a8e9504a",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=11)",
+        "Approach starts closer to the line than min_approach_m (count=1)"
+      ],
+      "scenario_id": "clipgt-b40f4729-29c4-4846-a04b-72c78832a062",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-b45734f4-01d2-48f7-9296-2ae79a7a89b9",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-c326465f-e1cd-4191-8778-9b4be26d2836",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=4)",
+        "Recording does not cross the candidate stop line (count=2)"
+      ],
+      "scenario_id": "clipgt-cda8a096-0982-4a91-b721-624dac7c83b8",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-d2a7ae02-b6ed-4ffc-b245-be1b4b676c8f",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-d7533867-041f-4913-a50e-c86e4634c59d",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-e682c5d7-042f-4d5a-8425-f44a68ce8f95",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-e7c1aba4-a984-4aa0-b22f-929310dc0fa2",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-ef53b2ec-8645-42d0-9aba-a5dc51fd48c8",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-f00d080e-aa4f-4f21-9135-8837436091d0",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=3)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-f3fd4dbd-5c4e-4774-8b41-ebb9b515e9cb",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=13)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-f922e4bc-7bf3-4c4d-a254-63fadb4fd2fe",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-fa1f799f-b2f3-48d7-a61b-e06c619a5514",
+      "status": "no_segments"
+    }
+  ],
+  "version": 1
+}

@@ -10,10 +10,14 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
+import numpy as np
+
 from avsectester.data_types import ActorState, Control, Unavailable
 from avsectester.datasets.base import Dataset, FrameReference, ScenarioDescriptor, ScenarioStart
 from avsectester.datasets.scripted_driving import ScriptedDriving
-from avsectester.validation import require_nonnegative_integer
+from avsectester.geometry.cameras import BODY_FROM_OPTICAL, CameraCalibration, PinholeCamera
+from avsectester.geometry.poses import make_pose, rotation_matrix, validated_vector
+from avsectester.validation import require_nonnegative_integer, require_positive_integer
 
 if TYPE_CHECKING:
     from avsectester.maps import ScenarioMap
@@ -57,6 +61,15 @@ _WEATHER_RANGES: dict[str, tuple[float, float]] = {
         "rayleigh_scattering_scale",
     )},
 }
+
+
+_CAMERA_FIELDS = ("name", "reference", "image_size_x", "image_size_y", "fov")
+
+
+def sensor_source_id(sensor: Mapping[str, Any]) -> int:
+    """Return the source ID that ends a recipe sensor's name, which is 0 when omitted."""
+    source_id = sensor.get("source_ID")
+    return 0 if source_id is None else source_id
 
 
 def _settings_mapping(value: Any, allowed: set[str] | frozenset[str], name: str) -> Mapping[str, Any]:
@@ -349,6 +362,45 @@ class CarlaDataset(Dataset):
 
     def native(self, scenario_id):
         return deepcopy(self._recipes[scenario_id])
+
+    def cameras(self, scenario_id: str) -> dict[str, CameraCalibration] | Unavailable:
+        """Read fully specified RGB cameras from the ego recipe without opening CARLA.
+
+        A camera needs ``name``, ``reference``, ``image_size_x``, ``image_size_y`` and ``fov``.
+        Others are omitted. Keys match the simulator's sensor names, ``<name>-<source_ID>``. The
+        mounting reference uses right-handed ego coordinates and roll, pitch and yaw in degrees.
+        """
+        ego = self._recipes[scenario_id].scenario.get("ego", {})
+        cameras = {}
+        for sensor in ego.get("sensors", ()):
+            if sensor.get("type") not in {"CarlaRgbCamera", "PinholeRgbCamera"}:
+                continue
+            if any(sensor.get(field) is None for field in _CAMERA_FIELDS):
+                continue
+            reference, name = sensor["reference"], sensor["name"]
+            if not isinstance(name, str) or not name:
+                raise ValueError(f"CARLA scenario {scenario_id!r} requires a nonempty camera name")
+            identity = f"{name}-{sensor_source_id(sensor)}"
+            if identity in cameras:
+                raise ValueError(f"CARLA scenario {scenario_id!r} has duplicate camera {identity!r}")
+            if not isinstance(reference, Mapping) or reference.get("type") != "CarlaReferenceFrame":
+                raise ValueError(f"CARLA camera {identity!r} requires a CarlaReferenceFrame reference")
+            width, height, fov = sensor["image_size_x"], sensor["image_size_y"], sensor["fov"]
+            require_positive_integer(width, "image_size_x")
+            require_positive_integer(height, "image_size_y")
+            _finite_number(fov, "fov", 0, 180)
+            if not 0 < fov < 180:
+                raise ValueError("CARLA camera horizontal fov must be between 0 and 180 degrees")
+            focal = (width / 2) / np.tan((fov / 2) * math.pi / 180)
+            intrinsic = np.array([[focal, 0, width / 2], [0, focal, height / 2], [0, 0, 1]])
+            rotation = rotation_matrix(reference.get("rotation", (0, 0, 0)))
+            location = validated_vector(reference.get("location", (0, 0, 0)), "location")
+            rig_from_camera = make_pose(rotation, location) @ BODY_FROM_OPTICAL
+            cameras[identity] = CameraCalibration(PinholeCamera(intrinsic, width, height),
+                                                   rig_from_camera)
+        if not cameras:
+            return Unavailable(f"No ego RGB camera in the recipe declares {', '.join(_CAMERA_FIELDS)}")
+        return cameras
 
     @lru_cache(maxsize=8)
     def scenario_map(self, scenario_id: str) -> ScenarioMap | Unavailable:

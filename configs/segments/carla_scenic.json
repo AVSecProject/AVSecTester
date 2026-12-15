@@ -1,0 +1,162 @@
+{
+  "dataset_configuration": {
+    "component": "../dataset/carla_scenic_town10hd.yaml",
+    "sha256": "245cdc1e64fe76b94c170c8bc6e606f698a217de64c2288f7158895dfb3ec480"
+  },
+  "dataset_type": "avsectester.datasets.carla:CarlaDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "all": {
+      "scenarios": 6,
+      "segments": 6
+    }
+  },
+  "segments": [
+    {
+      "part": null,
+      "scenario_id": "cut_in-000",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "cut_in-000",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 150,
+        "position": 150,
+        "scenario_id": "cut_in-000",
+        "timestamp": 15.0
+      },
+      "target": null
+    },
+    {
+      "part": null,
+      "scenario_id": "cut_in-001",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "cut_in-001",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 150,
+        "position": 150,
+        "scenario_id": "cut_in-001",
+        "timestamp": 15.0
+      },
+      "target": null
+    },
+    {
+      "part": null,
+      "scenario_id": "cut_in-002",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "cut_in-002",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 150,
+        "position": 150,
+        "scenario_id": "cut_in-002",
+        "timestamp": 15.0
+      },
+      "target": null
+    },
+    {
+      "part": null,
+      "scenario_id": "stop_sign_intersection-000",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "stop_sign_intersection-000",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 150,
+        "position": 150,
+        "scenario_id": "stop_sign_intersection-000",
+        "timestamp": 15.0
+      },
+      "target": null
+    },
+    {
+      "part": null,
+      "scenario_id": "stop_sign_intersection-001",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "stop_sign_intersection-001",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 150,
+        "position": 150,
+        "scenario_id": "stop_sign_intersection-001",
+        "timestamp": 15.0
+      },
+      "target": null
+    },
+    {
+      "part": null,
+      "scenario_id": "stop_sign_intersection-002",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "stop_sign_intersection-002",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 150,
+        "position": 150,
+        "scenario_id": "stop_sign_intersection-002",
+        "timestamp": 15.0
+      },
+      "target": null
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../dataset/carla_scenic_town10hd.yaml",
+    "selector": {
+      "options": {
+        "decision_steps": 150,
+        "max_segments": 1
+      },
+      "type": "avsectester.selection.builtin:WindowSelector"
+    },
+    "simulator": "../simulator/carla_navigation.yaml"
+  },
+  "selections": [
+    {
+      "reasons": [],
+      "scenario_id": "cut_in-000",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "cut_in-001",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "cut_in-002",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "stop_sign_intersection-000",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "stop_sign_intersection-001",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "stop_sign_intersection-002",
+      "status": "selected"
+    }
+  ],
+  "version": 1
+}

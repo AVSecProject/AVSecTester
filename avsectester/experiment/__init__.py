@@ -1,28 +1,26 @@
 """Prepare attacks and execute independent closed-loop treatments."""
 
-from .config import ExperimentConfiguration, MetadataConfiguration, RunsConfiguration, SplitConfiguration, TreatmentConfiguration, load_configuration
+from .config import (
+    ExperimentConfiguration, RunsConfiguration, SelectionConfiguration, TreatmentConfiguration,
+    load_configuration, load_selection_configuration,
+)
 from .engine import Experiment
 from .output_directory import ConfigurationMismatchError
-from .models import ExperimentResult, PreparedExperiment, SelectionDecision, SegmentUnit, TreatmentResult
+from .models import ExperimentResult, PreparedExperiment, TreatmentResult
 from .result_evaluation import evaluate
-from .metadata_file import load_metadata, save_metadata
 
 
 __all__ = [
     'ConfigurationMismatchError',
     'Experiment',
     'ExperimentConfiguration',
-    'MetadataConfiguration',
     'RunsConfiguration',
-    'SplitConfiguration',
+    'SelectionConfiguration',
     'TreatmentConfiguration',
     'load_configuration',
+    'load_selection_configuration',
     'PreparedExperiment',
     'ExperimentResult',
-    'SelectionDecision',
-    'SegmentUnit',
     'TreatmentResult',
     'evaluate',
-    'load_metadata',
-    'save_metadata',
 ]

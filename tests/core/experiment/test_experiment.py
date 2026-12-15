@@ -8,125 +8,127 @@ from shutil import copytree
 import numpy as np
 import pytest
 
-from avsectester.attack import AttackSegment
 from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter
 from avsectester.closed_loop.avstacks.implemented.external_control import ExternalAVStack
 from avsectester.closed_loop.hooks import Hook, HookSet
-from avsectester.closed_loop.simulators import UnsupportedStartError
 from avsectester.closed_loop.simulators.carla import CarlaSimulator
 from avsectester.closed_loop.timing import HistoryRequirement, TimingConfiguration
 from avsectester.datasets.carla import CarlaDataset
 from avsectester.experiment import (
     ConfigurationMismatchError, Experiment, ExperimentConfiguration, ExperimentResult, PreparedExperiment,
-    MetadataConfiguration, load_metadata, save_metadata,
-    RunsConfiguration, SplitConfiguration, TreatmentConfiguration, evaluate,
+    RunsConfiguration, TreatmentConfiguration, evaluate,
 )
+from avsectester.evaluation import EvaluationConfiguration, StopLineMetrics
 from avsectester.maps import ScenarioMap
+from avsectester.segments import (
+    ScenarioSegment, SelectionRecord, StopSignTarget, encode_segment, load_segments, save_segments,
+)
 from tests.fakes import (
-    CarlaNativeBoundary, ConstantAVStack, ExternallyControlledMemorySimulator, MemoryDataset, MemorySimulator,
-    MinimalAttack, MetadataOnlyAttack,
+    CarlaNativeBoundary, ConstantAVStack, MemoryDataset, MemorySimulator, MinimalAttack,
+    dataset_segments, write_test_segments,
 )
 
 
-def configuration(attack, *, dataset=None, treatments=(), **options):
+def configuration(attack, *, dataset=None, segments=None, max_segments=2, treatments=(), **options):
+    dataset = dataset or MemoryDataset()
+    if segments is None:
+        segments = dataset_segments(dataset, max_segments=max_segments)
     return ExperimentConfiguration(
-        dataset or MemoryDataset(), MemorySimulator(),
+        dataset, MemorySimulator(),
         DrivingAdapter(lambda seed: ConstantAVStack()), {"probe": attack},
-        runs=RunsConfiguration(treatments=treatments, **options),
+        segments=segments, runs=RunsConfiguration(treatments=treatments, **options),
     )
 
 
 def test_validate(tmp_path):
     dataset = MemoryDataset()
-    frames = dataset.frames("scene")
-    source = tmp_path / "metadata.json"
-    save_metadata((AttackSegment("scene", frames[0], frames[2]),), source,
-                  dataset_type="tests.fakes:MemoryDataset")
-    simulator = MemorySimulator(runtime_error="runtime must not be created during validation")
-    config = replace(configuration(MetadataOnlyAttack(), dataset=dataset),
-                     simulator=simulator, metadata=MetadataConfiguration(load=source), runs=RunsConfiguration(strict=True))
+    segment, *_ = dataset_segments(dataset)
+    source = tmp_path / "segments.json"
+    write_test_segments(source, dataset, (segment,))
+    segments = load_segments(source)
+    config = replace(
+        configuration(MinimalAttack(), dataset=dataset, segments=segments),
+        simulator=MemorySimulator(runtime_error="runtime must not be created during validation"),
+    )
     assert Experiment.validate(config) is None
+
     wrong_type = tmp_path / "wrong-type.json"
-    save_metadata((AttackSegment("scene", frames[0], frames[2]),), wrong_type,
-                  dataset_type="user.data:OtherDataset")
+    save_segments(
+        (segment,), wrong_type, dataset_type="user.data:OtherDataset",
+        dataset_configuration={}, selection_configuration={},
+        selections=(SelectionRecord("scene", "selected"),),
+    )
     with pytest.raises(ValueError, match="dataset_type.*does not match"):
-        Experiment.validate(replace(config, metadata=MetadataConfiguration(load=wrong_type)))
-    with pytest.raises(ValueError, match="segment 0.*probe.*Missing required.*allowed"):
-        Experiment.validate(replace(config, attacks={"probe": MetadataOnlyAttack("allowed")}))
+        Experiment.validate(replace(config, segments=load_segments(wrong_type)))
 
-    with pytest.raises(ValueError, match="segment 0.*insufficient recorded history"):
-        Experiment.validate(replace(config, avstack=DrivingAdapter(lambda seed: ConstantAVStack(), history=HistoryRequirement(samples=2))))
-    invalid = AttackSegment("absent", replace(frames[0], scenario_id="absent"),
-                            replace(frames[2], scenario_id="absent"))
-    bad = tmp_path / "absent.json"
-    save_metadata((invalid,), bad, dataset_type="tests.fakes:MemoryDataset")
-    with pytest.raises(ValueError, match="segment 0.*Unknown scenario"):
-        Experiment.validate(replace(config, metadata=MetadataConfiguration(load=bad)))
+    class StopSignAttack(MinimalAttack):
+        target_type = StopSignTarget
 
-    output = tmp_path / "saved"
-    saved_config = replace(config, runs=replace(config.runs, output=output))
-    Experiment.prepare(saved_config)
-    without_start_validation = replace(saved_config, simulator=MemorySimulator(start_error="start must not be revalidated"))
-    assert Experiment.validate(without_start_validation, resume=True) is None
-    (output / "prepared.json").unlink()
-    invalid_environment = replace(
-        without_start_validation, runs=replace(
-            without_start_validation.runs,
-            treatments=(TreatmentConfiguration("invalid", environment={"world": {"unsupported": 1}}),)))
-    with pytest.raises(ValueError, match="does not support world settings"):
-        Experiment.validate(invalid_environment, resume=True)
-    assert Experiment.validate(without_start_validation, resume=True) is None
+    with pytest.raises(ValueError, match="Segment 0.*Attack 'probe' requires StopSignTarget"):
+        Experiment.validate(replace(config, attacks={"probe": StopSignAttack()}))
+    with pytest.raises(ValueError, match="Segment 0.*Metric .*StopLineMetrics.*requires StopSignTarget"):
+        Experiment.validate(replace(config, evaluation=EvaluationConfiguration((StopLineMetrics(),))))
+    strict_history = DrivingAdapter(lambda seed: ConstantAVStack(), history=HistoryRequirement(samples=2))
+    with pytest.raises(ValueError, match="Segment 0.*insufficient recorded history"):
+        Experiment.validate(replace(config, avstack=strict_history))
+
+    invalid = ScenarioSegment("absent", replace(segment.start, scenario_id="absent"),
+                              replace(segment.stop, scenario_id="absent"))
+    with pytest.raises(ValueError, match="Segment 0.*Unknown scenario"):
+        Experiment.validate(replace(config, segments=(invalid,)))
+    wrong_stop = replace(segment, stop=replace(segment.stop, timestamp=segment.stop.timestamp + .1))
+    with pytest.raises(ValueError, match="Segment 0.*stop does not match the dataset terminal frame"):
+        Experiment.validate(replace(config, segments=(wrong_stop,)))
+
+    unavailable_start = replace(config, simulator=MemorySimulator(start_error="Recorded start is unavailable"))
+    with pytest.raises(ValueError, match="Segment 0.*Recorded start is unavailable"):
+        Experiment.validate(unavailable_start)
+    short_recording = replace(
+        config, runs=replace(config.runs, timing=TimingConfiguration(force_gt_duration_us=700_000)),
+    )
+    with pytest.raises(ValueError, match="Segment 0.*does not cover the force-GT interval"):
+        Experiment.validate(short_recording)
+    with pytest.raises(ValueError, match="at least one segment"):
+        Experiment.validate(replace(config, segments=()))
 
 
-def test_prepare():
+def test_validate_configuration_checks_declared_types_without_reading_data():
+    dataset = MemoryDataset(scenarios_error="configuration validation must not access the dataset")
+    config = configuration(MinimalAttack(), dataset=dataset, segments=dataset_segments(MemoryDataset()))
+    assert Experiment.validate_configuration(config) is None
+
+    class InvalidTargetAttack(MinimalAttack):
+        target_type = str
+
+    incompatible = replace(config, attacks={"probe": InvalidTargetAttack()})
+    with pytest.raises(TypeError, match="Attack 'probe' target_type must be a SegmentTarget class or None"):
+        Experiment.prepare(incompatible)
+
+
+def test_prepare(tmp_path):
     class PreparationAttack(MinimalAttack):
         def run_offline(self, context):
             return {"asset": self.assets, "origins": [
                 (segment.scenario_id, segment.start.position, segment.stop.position)
-                for segment in context.metadata
+                for segment in context.segments
             ]}
 
-    config = configuration(
-        PreparationAttack(assets="source", fail_scenarios=("broken",)),
-        dataset=MemoryDataset(scenario_ids=("first", "broken", "last")),
+    dataset = MemoryDataset(scenario_ids=("first", "broken", "last"))
+    segments = tuple(segment for segment in dataset_segments(dataset) if segment.scenario_id != "broken")
+    records = (
+        SelectionRecord("first", "selected"),
+        SelectionRecord("broken", "no_segments", ("No candidate",)),
+        SelectionRecord("last", "selected"),
     )
+    path = tmp_path / "segments.json"
+    write_test_segments(path, dataset, segments, selections=records)
+    config = configuration(PreparationAttack(assets="source"), dataset=dataset, segments=load_segments(path))
     prepared = Experiment.prepare(config)
-    origins = [(segment.scenario_id, segment.start.position, segment.stop.position)
-               for segment in prepared.metadata["probe"]]
-    assert origins == [("first", 0, 2), ("first", 2, 4), ("last", 0, 2), ("last", 2, 4)]
-    assert prepared.artifacts["probe"] == {"asset": "source", "origins": origins}
-    assert [(decision.scenario_id, decision.status) for decision in prepared.selections] == [
-        ("first", "selected"), ("broken", "error"), ("last", "selected"),
-    ]
-    assert "RuntimeError: synthetic selection failed" == prepared.selections[1].error
-    restricted = replace(config, avstack=DrivingAdapter(lambda seed: ConstantAVStack(), history=HistoryRequirement(samples=2)))
-    filtered = Experiment.prepare(restricted)
-    assert [segment.start.position for segment in filtered.metadata["probe"]] == [2, 2]
-    assert "insufficient recorded history" in filtered.selections[0].reasons[0]
-    delayed = Experiment.prepare(replace(config, runs=replace(
-        config.runs, strict=False, timing=TimingConfiguration(force_gt_duration_us=500000))))
-    assert all(segment.start.position == 0 for segment in delayed.metadata["probe"])
-    assert any("does not cover the force-GT" in reason
-               for selection in delayed.selections for reason in selection.reasons)
-    origin_only = Experiment.prepare(replace(config, simulator=ExternallyControlledMemorySimulator()))
-    assert [segment.start.position for segment in origin_only.metadata["probe"]] == [0, 0]
-    assert any("only at the scenario origin" in reason
-               for selection in origin_only.selections for reason in selection.reasons)
-    with pytest.raises(RuntimeError, match="selection failed"):
-        Experiment.prepare(replace(config, runs=replace(config.runs, strict=True)))
-
-    # Starts the simulator cannot use are skipped with the simulator's reason.
-    class UnusableLastScenario(MemorySimulator):
-        def validate_start(self, start):
-            super().validate_start(start)
-            if start.scenario_id == "last":
-                raise UnsupportedStartError("synthetic route failure")
-
-    skipped = Experiment.prepare(replace(config, simulator=UnusableLastScenario()))
-    assert {segment.scenario_id for segment in skipped.metadata["probe"]} == {"first"}
-    last = next(decision for decision in skipped.selections if decision.scenario_id == "last")
-    assert last.status == "not_selected"
-    assert any("cannot start: synthetic route failure" in reason for reason in last.reasons)
+    assert prepared.segments == segments
+    assert prepared.artifacts["probe"] == {"asset": "source", "origins": [
+        ("first", 0, 2), ("first", 2, 4), ("last", 0, 2), ("last", 2, 4),
+    ]}
+    assert prepared.selections == records
 
 
 def test_prepared_origin_references(tmp_path, monkeypatch, carla_dataset):
@@ -141,11 +143,12 @@ def test_prepared_origin_references(tmp_path, monkeypatch, carla_dataset):
     output = tmp_path / "prepared"
     config = ExperimentConfiguration(
         dataset, simulator, DrivingAdapter(lambda seed: ExternalAVStack()),
-        {"probe": MinimalAttack()}, runs=RunsConfiguration(
+        {"probe": MinimalAttack()}, segments=dataset_segments(dataset, max_segments=1),
+        runs=RunsConfiguration(
             treatments=(TreatmentConfiguration("clean"),), strict=True, output=output))
     Experiment.prepare(config)
 
-    # An added execution seed can reuse selection and offline artifacts.
+    # An added execution seed can reuse the offline artifacts.
     expanded = replace(config, runs=replace(config.runs, seeds=(0, 17)))
     Experiment.prepare(expanded, resume=True)
     execution = replace(expanded, runs=replace(expanded.runs, output=None))
@@ -166,9 +169,17 @@ def test_prepared_origin_references(tmp_path, monkeypatch, carla_dataset):
 
 
 def test_execute(tmp_path):
+    received_maps = []
+
+    class MapAwareAttack(MinimalAttack):
+        def create_runtime(self, segment, artifacts, scenario_map):
+            received_maps.append(scenario_map)
+            return super().create_runtime(segment, artifacts, scenario_map)
+
     marker = tmp_path / "stopped.jsonl"
+    scenario_map = ScenarioMap(road_boundaries=(np.array([[0., 0., 0.], [1., 0., 0.]]),))
     config = configuration(
-        MinimalAttack(stop_marker_path=marker), dataset=MemoryDataset(maps={"scene": ScenarioMap()}),
+        MapAwareAttack(stop_marker_path=marker), dataset=MemoryDataset(maps={"scene": scenario_map}),
         seeds=(2, 7), treatments=(
             TreatmentConfiguration("clean"), TreatmentConfiguration("attacked", "probe"),
             TreatmentConfiguration("failed", environment={"world": {"fail": True}}),
@@ -181,6 +192,9 @@ def test_execute(tmp_path):
                 for treatment in ("clean", "attacked", "failed")}
     assert {(run.segment_index, run.seed, run.treatment) for run in result.runs} == expected
     assert {run.treatment for run in result.failures} == {"failed"}
+    assert len(received_maps) == 4
+    for received in received_maps:
+        np.testing.assert_array_equal(received.road_boundaries, scenario_map.road_boundaries)
     for run in result.runs:
         if run.treatment == "failed":
             assert run.log.status == "failed" and "RuntimeError" in run.error
@@ -209,10 +223,11 @@ def test_execute(tmp_path):
 
 
 def test_multiple_attacks(tmp_path):
-    # Identical selected segments form one comparison group and share its clean run.
+    dataset = MemoryDataset()
     config = ExperimentConfiguration(
-        MemoryDataset(), MemorySimulator(), DrivingAdapter(lambda seed: ConstantAVStack()),
-        {"green": MinimalAttack(max_segments=1), "blue": MinimalAttack(max_segments=1)},
+        dataset, MemorySimulator(), DrivingAdapter(lambda seed: ConstantAVStack()),
+        {"green": MinimalAttack(), "blue": MinimalAttack()},
+        segments=dataset_segments(dataset, max_segments=1),
         runs=RunsConfiguration(treatments=(
             TreatmentConfiguration("clean"), TreatmentConfiguration("green", "green"),
             TreatmentConfiguration("blue", "blue"),
@@ -238,58 +253,30 @@ def test_multiple_attacks(tmp_path):
     assert report.as_dict() == evaluate(saved, config).as_dict()
 
 
-def test_split(tmp_path):
-    class SplitAttack(MinimalAttack):
+def test_run_parts(tmp_path):
+    class CohortAttack(MinimalAttack):
         def run_offline(self, context):
-            return {"train": context.metadata, "validation": context.validation_metadata}
+            return {"train": context.segments, "validation": context.validation_segments}
 
-    config = ExperimentConfiguration(
-        MemoryDataset(scenario_ids=("z", "a")), MemorySimulator(),
-        DrivingAdapter(lambda seed: ConstantAVStack()),
-        {"first": SplitAttack(variants_per_window=2), "second": SplitAttack(variants_per_window=2)},
-        split=SplitConfiguration(2, validation_segments=1, seed=0),
-        runs=RunsConfiguration(treatments=(
-            TreatmentConfiguration("clean"), TreatmentConfiguration("first", "first"),
-            TreatmentConfiguration("second", "second"),
-        ), output=tmp_path / "split"),
+    parts = ("train", "validation", "test")
+    dataset = MemoryDataset(scenario_ids=parts)
+    segments = tuple(
+        replace(segment, part=segment.scenario_id) for segment in dataset_segments(dataset, max_segments=1)
+    )
+    config = configuration(
+        CohortAttack(), dataset=dataset, segments=segments, output=tmp_path / "runs",
     )
     prepared = Experiment.prepare(config)
-    assert len(prepared.units) == 8
-    assert [(unit.segment.scenario_id, unit.segment.start.position, unit.segment.stop.position,
-             unit.segment.user_data["variant"]) for unit in prepared.units] == [
-        (scenario, start, start + 2, variant)
-        for scenario in ("z", "a") for start in (0, 2) for variant in (0, 1)
-    ]
-    assert all(unit.attack_names == ("first", "second") for unit in prepared.units)
-    assert [unit.part for unit in prepared.units] == [
-        "test", "test", "train", "validation", "train", "test", "test", "test",
-    ]
-    # Two variants at the same window are independent units, including across parts.
-    assert prepared.units[2].part != prepared.units[3].part
-    for name in config.attacks:
-        assert len(prepared.metadata[name]) == 8
-        assert prepared.artifacts[name] == {
-            "train": tuple(unit.segment for unit in prepared.units if unit.part == "train"),
-            "validation": tuple(unit.segment for unit in prepared.units if unit.part == "validation"),
-        }
-    repeated = Experiment.prepare(replace(config, runs=replace(config.runs, output=None)))
-    assert [unit.part for unit in repeated.units] == [unit.part for unit in prepared.units]
+    assert prepared.segments == segments
+    assert prepared.artifacts == {"probe": {"train": segments[:1], "validation": segments[1:2]}}
     result = Experiment.execute(prepared)
-    assert len(result.runs) == 15
     assert {run.part for run in result.runs} == {"test"}
-    assert {run.segment_index for run in result.runs} == {0, 1, 5, 6, 7}
-    assert all(run.log.metadata["part"] == "test" for run in result.runs)
+    assert {run.segment_index for run in result.runs} == {2}
+    assert all(run.log.metadata["segment"]["part"] == "test" for run in result.runs)
 
-    # Execution selection may change without invalidating the prepared partition.
-    train_config = replace(config, split=replace(config.split, execute=("train",)),
-                           runs=replace(config.runs, output=tmp_path / "train"))
-    training = PreparedExperiment.load(train_config, tmp_path / "split")
+    train_config = replace(config, runs=replace(config.runs, parts=("train",), output=tmp_path / "train"))
+    training = PreparedExperiment.load(train_config, config.runs.output)
     assert {run.part for run in Experiment.execute(training).runs} == {"train"}
-    with pytest.raises(ConfigurationMismatchError, match="split"):
-        PreparedExperiment.load(replace(config, split=replace(config.split, seed=1)), tmp_path / "split")
-    with pytest.raises(ValueError, match="8"):
-        Experiment.prepare(replace(config, split=SplitConfiguration(7, validation_segments=1),
-                                   runs=replace(config.runs, output=None)))
 
 
 def test_shared_deployment_budget():
@@ -301,56 +288,26 @@ def test_shared_deployment_budget():
         def deployment_ticks(self, segment):
             return 3
 
+    dataset = MemoryDataset()
+    first, too_early, last = dataset_segments(dataset, max_segments=3)
     config = ExperimentConfiguration(
-        MemoryDataset(), MemorySimulator(), DrivingAdapter(lambda seed: ConstantAVStack()),
-        {"fast": BudgetAttack(max_segments=3), "slow": SlowDeploymentAttack(max_segments=3)},
-        runs=RunsConfiguration(treatments=(
-            TreatmentConfiguration("clean"), TreatmentConfiguration("fast", "fast"),
-            TreatmentConfiguration("slow", "slow"),
-        )),
+        dataset, MemorySimulator(), DrivingAdapter(lambda seed: ConstantAVStack()),
+        {"fast": BudgetAttack(), "slow": SlowDeploymentAttack()},
+        segments=(first, last),
     )
     prepared = Experiment.prepare(config)
     assert prepared.artifacts == {"fast": 3, "slow": 3}
-    assert {name: [segment.start.position for segment in segments]
-            for name, segments in prepared.metadata.items()} == {"fast": [0, 4], "slow": [0, 4]}
-    fast_selection = next(row for row in prepared.selections if row.attack_name == "fast")
-    assert any("insufficient recorded history or deployment window" in reason
-               for reason in fast_selection.reasons)
-
-    # One attack may declare different budgets in different scenes. Its earlier scene
-    # must still be checked against the experiment-wide maximum after all selection.
-    class VaryingDeploymentAttack(BudgetAttack):
-        def build_metadata(self, scenario):
-            start = 1 if scenario.scenario_id == "a" else 3
-            return (AttackSegment(scenario.scenario_id, scenario.frames[start], scenario.frames[start + 1]),)
-
-        def deployment_ticks(self, segment):
-            return segment.start.position
-
-    varying = Experiment.prepare(configuration(
-        VaryingDeploymentAttack(), dataset=MemoryDataset(scenario_ids=("a", "b")),
-    ))
-    assert varying.deployment.ticks == 3
-    assert varying.artifacts == {"probe": 3}
-    assert [(segment.scenario_id, segment.start.position) for segment in varying.metadata["probe"]] == [
-        ("b", 3),
-    ]
-    rejected = next(row for row in varying.selections if row.scenario_id == "a")
-    assert rejected.status == "not_selected"
-    assert any("budget 3" in reason for reason in rejected.reasons)
+    assert prepared.segments == (first, last)
+    with pytest.raises(ValueError, match="Segment 1.*shared deployment budget 3"):
+        Experiment.prepare(replace(config, segments=(first, too_early, last)))
 
 
 def test_prepare_resume(tmp_path):
     class CheckpointAttack(MinimalAttack):
         def __init__(self, marker_path, ready_path=None, artifact_value="prepared"):
-            super().__init__(max_segments=1)
+            super().__init__()
             self.marker_path, self.ready_path = marker_path, ready_path
             self.artifact_value = artifact_value
-
-        def build_metadata(self, scenario):
-            with self.marker_path.with_suffix(".selection").open("x") as stream:
-                stream.write("selected")
-            return super().build_metadata(scenario)
 
         def run_offline(self, context):
             if self.ready_path is not None and not self.ready_path.exists():
@@ -361,10 +318,12 @@ def test_prepare_resume(tmp_path):
 
     empty_marker, first_marker, second_marker, ready = (
         tmp_path / name for name in ("empty", "first", "second", "ready"))
+    dataset = MemoryDataset()
     config = ExperimentConfiguration(
-        MemoryDataset(), MemorySimulator(), DrivingAdapter(lambda seed: ConstantAVStack()),
+        dataset, MemorySimulator(), DrivingAdapter(lambda seed: ConstantAVStack()),
         {"empty": CheckpointAttack(empty_marker, artifact_value=None),
          "first": CheckpointAttack(first_marker), "second": CheckpointAttack(second_marker, ready)},
+        segments=dataset_segments(dataset, max_segments=1),
         runs=RunsConfiguration(output=tmp_path / "prepare", strict=True),
     )
     with pytest.raises(RuntimeError, match="offline dependency unavailable"):
@@ -377,17 +336,13 @@ def test_prepare_resume(tmp_path):
     assert progress["completed_attacks"] == ["empty", "first"]
     assert progress["attacks_with_artifacts"] == ["first"]
     assert not (output / "attacks/empty/artifacts").exists()
-    assert all((output / "attacks" / name / "metadata.json").is_file() for name in config.attacks)
+    assert progress["segments"] == [encode_segment(segment) for segment in config.scenario_segments]
     first_saved = first_marker.read_bytes()
     with pytest.raises(ConfigurationMismatchError, match="seed"):
         Experiment.prepare(replace(config, runs=replace(config.runs, seeds=(1,))), resume=True)
     with pytest.raises(RuntimeError, match="offline dependency unavailable"):
         Experiment.prepare(config, resume=True)
     assert not (output / "attacks/empty/artifacts").exists()
-    # Legacy progress still restores a completed phase whose stored artifact is None.
-    config.attacks["empty"].save_artifacts(None, output / "attacks/empty/artifacts")
-    del progress["attacks_with_artifacts"]
-    progress_path.write_text(json.dumps(progress))
     ready.touch()
     prepared = Experiment.prepare(config, resume=True)
     assert first_marker.read_bytes() == first_saved
@@ -416,7 +371,7 @@ def test_prepare_resume(tmp_path):
 
 
 def test_execute_resume(tmp_path):
-    config = configuration(MinimalAttack(max_segments=1), output=tmp_path / "resume", treatments=(
+    config = configuration(MinimalAttack(), max_segments=1, output=tmp_path / "resume", treatments=(
         TreatmentConfiguration("clean"),
         TreatmentConfiguration("failed", environment={"world": {"fail": True}}),
         TreatmentConfiguration("interrupted", environment={"world": {"interrupt": True}}),
@@ -461,7 +416,7 @@ def test_repeated_runs(tmp_path):
         return value
 
     output = tmp_path / "repeat-runs"
-    default = replace(configuration(MinimalAttack(max_segments=1), output=output, treatments=(
+    default = replace(configuration(MinimalAttack(), max_segments=1, output=output, treatments=(
         TreatmentConfiguration("clean", environment={"world": {"weather": "clear"}}),
         TreatmentConfiguration("attacked", "probe", environment={"world": {"weather": "rain"}}),
     )), simulator=MemorySimulator(can_repeat_runs=True), hooks=HookSet((Hook("simulator.setup", record_start),)))
@@ -510,7 +465,7 @@ def test_repeated_runs(tmp_path):
 
 
 def test_execute_resume_revalidates_run_settings(tmp_path):
-    config = configuration(MinimalAttack(max_segments=1), output=tmp_path / "resume", treatments=(
+    config = configuration(MinimalAttack(), max_segments=1, output=tmp_path / "resume", treatments=(
         TreatmentConfiguration("clean"), TreatmentConfiguration("pending", "probe")))
     prepared = Experiment.prepare(config)
     Experiment.execute(prepared)
@@ -571,12 +526,12 @@ def test_execute_resume_revalidates_run_settings(tmp_path):
 def test_offline_reports(tmp_path):
     class ReportingAttack(MinimalAttack):
         def __init__(self, ready_path):
-            super().__init__(max_segments=1)
+            super().__init__()
             self.ready_path = ready_path
 
         def run_offline(self, context):
-            context.report.set_value("training_segments", len(context.metadata))
-            context.report.set_table("samples", [{"frame": context.metadata[0].start.position}])
+            context.report.set_value("training_segments", len(context.segments))
+            context.report.set_table("samples", [{"frame": context.segments[0].start.position}])
             evidence = context.report.directory / "evidence.txt"
             evidence.write_text("completed" if self.ready_path.exists() else "partial")
             if not self.ready_path.exists():
@@ -585,7 +540,7 @@ def test_offline_reports(tmp_path):
 
     ready = tmp_path / "ready"
     output = tmp_path / "output"
-    config = configuration(ReportingAttack(ready), output=output)
+    config = configuration(ReportingAttack(ready), max_segments=1, output=output)
     with pytest.raises(KeyboardInterrupt, match="offline interrupted"):
         Experiment.prepare(config)
     failed = output / "attacks" / "probe" / "offline_report"
@@ -616,87 +571,49 @@ def test_offline_reports(tmp_path):
             (context.report.directory.parent / "report.json").mkdir()
             raise RuntimeError("original offline failure")
 
-    blocked_config = configuration(UnpersistableAttack(max_segments=1), output=tmp_path / "blocked")
+    blocked_config = configuration(UnpersistableAttack(), max_segments=1, output=tmp_path / "blocked")
     with pytest.raises(RuntimeError, match="original offline failure") as caught:
         Experiment.prepare(blocked_config)
     assert any("Failed to save the partial offline report" in note
                for note in caught.value.__notes__)
 
 
-def test_prepare_with_external_metadata(tmp_path):
-    path = tmp_path / "metadata.json"
-    original = configuration(MinimalAttack(), output=tmp_path / "selected")
-    original = replace(original, metadata=MetadataConfiguration(save=path))
-    selected = Experiment.prepare(original)
-    assert load_metadata(path) == tuple(unit.segment for unit in selected.units)
-    # Reusing complete preparations never selects or rewrites an external metadata file.
-    saved_bytes = path.read_bytes()
-    path.unlink()
-    assert len(Experiment.prepare(original, resume=True).units) == len(selected.units)
-    assert not path.exists()
-    PreparedExperiment.load(original, original.runs.output)
-    assert not path.exists()
-    path.write_bytes(saved_bytes)
-
-    loaded_config = replace(
-        original, attacks={"one": MetadataOnlyAttack(), "two": MetadataOnlyAttack()},
-        metadata=MetadataConfiguration(load=path),
-        runs=RunsConfiguration(output=tmp_path / "loaded"),
-    )
-    loaded = Experiment.prepare(loaded_config)
-    assert tuple(unit.segment for unit in loaded.units) == tuple(unit.segment for unit in selected.units)
-    assert all(unit.attack_names == ("one", "two") for unit in loaded.units)
-    assert loaded.selections == ()
-    result = Experiment.execute(loaded)
-    assert set(result.groups) == {(0, 0, 0), (1, 0, 0)}
-    assert all(set(runs) == {"clean", "one", "two"}
-               for runs in result.groups.values())
-    partitioned = Experiment.prepare(replace(
-        loaded_config, split=SplitConfiguration(1), runs=RunsConfiguration(),
-    ))
-    assert [unit.part for unit in partitioned.units].count("train") == 1
-    assert len(Experiment.execute(partitioned).groups) == 1
-
-
-def test_metadata_compatibility(tmp_path):
-    frames = MemoryDataset().frames("scene")
-    path = tmp_path / "original.json"
-    save_metadata((AttackSegment("scene", frames[0], frames[2]),), path,
-                  dataset_type="tests.fakes:MemoryDataset")
-    config = replace(configuration(MinimalAttack(max_segments=1), output=tmp_path / "results"),
-                     metadata=MetadataConfiguration(load=path))
+def test_prepare_from_segment_file(tmp_path):
+    config = configuration(MinimalAttack(), max_segments=1, output=tmp_path / "results")
+    path = tmp_path / "segments.json"
+    write_test_segments(path, config.dataset, config.scenario_segments)
+    source = load_segments(path)
+    config = replace(config, segments=source)
     prepared = Experiment.prepare(config)
     Experiment.execute(prepared)
-    summary = json.loads((config.runs.output / "prepared.json").read_text())["configuration"]
     payload = path.read_bytes()
-    assert summary["metadata"] == {"sha256": hashlib.sha256(payload).hexdigest()}
+    manifest = json.loads((config.runs.output / "prepared.json").read_text())
+    assert manifest["segments_source"] == {
+        "path": str(path.resolve()), "sha256": hashlib.sha256(payload).hexdigest(),
+    }
+    assert manifest["segments"] == [encode_segment(segment) for segment in source.segments]
+    assert manifest["selections"] == [{"scenario_id": "scene", "status": "selected", "reasons": []}]
+
     relocated = tmp_path / "relocated.json"
     path.rename(relocated)
-    moved = replace(config, metadata=MetadataConfiguration(load=relocated))
+    moved = replace(config, segments=load_segments(relocated))
     restored = PreparedExperiment.load(moved, config.runs.output)
-    assert restored.metadata_source == prepared.metadata_source == {
-        "load": str(path.resolve()), "sha256": hashlib.sha256(payload).hexdigest()}
-    assert len(Experiment.prepare(moved, resume=True).units) == 1
+    assert restored.segments_source == prepared.segments_source
+    assert Experiment.prepare(moved, resume=True).segments == source.segments
+    without_source = replace(moved, segments=source.segments)
+    with pytest.raises(ConfigurationMismatchError, match="segments source"):
+        ExperimentResult.load(config.runs.output, without_source)
+
+    # The saved output can be evaluated after the source file is moved.
     relocated.unlink()
-    # Saving a loaded preparation and evaluating saved evidence do not need the source file.
     restored.save(tmp_path / "copied-preparation")
     saved_result = ExperimentResult.load(config.runs.output, moved)
     report = evaluate(saved_result, moved)
     assert report.groups and not report.metric_errors
-    without_load = replace(moved, metadata=MetadataConfiguration())
-    with pytest.raises(ConfigurationMismatchError, match="metadata.load"):
-        ExperimentResult.load(config.runs.output, without_load)
-    no_source = replace(without_load, runs=replace(config.runs, output=tmp_path / "no-source"))
-    Experiment.execute(Experiment.prepare(no_source))
-    with pytest.raises(ConfigurationMismatchError, match="metadata.load"):
-        ExperimentResult.load(no_source.runs.output, moved)
-    # Byte identity, rather than semantic JSON identity, defines preparation compatibility.
+
     relocated.write_bytes(payload + b"\n")
-    with pytest.raises(ConfigurationMismatchError, match="metadata"):
+    with pytest.raises(ConfigurationMismatchError, match="Segments file.*changed"):
         Experiment.prepare(moved, resume=True)
-    relocated.write_text(json.dumps({"format": "invalid"}))
-    with pytest.raises(ConfigurationMismatchError, match="Current metadata file cannot be validated"):
-        PreparedExperiment.load(moved, config.runs.output)
 
 
 def test_validate_environments():

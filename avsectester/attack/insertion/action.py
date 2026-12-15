@@ -11,7 +11,7 @@ from avsectester.attack.runtime import SensorAttackAction, WorldAttackAction
 from avsectester.geometry.poses import validated_transform, validated_vector
 from .assets import Insertion, resolve_insertion
 from .compositor import PatchCompositor, render_resolved
-from .visibility import CuboidVisibilityEstimator, DepthVisibilityEstimator
+from .visibility import estimate_insertion_visibility
 
 
 if TYPE_CHECKING:
@@ -107,16 +107,8 @@ class InsertionAttackAction(SensorAttackAction):
 
     def evidence(self, view, resolved=None):
         """Return insertion placement and visibility evidence for the action record."""
-        if view.camera is None or view.cam_from_world is None:
-            raise ValueError("InsertionAttackAction requires a calibrated camera SensorView")
         resolved = self.resolve(view) if resolved is None else resolved
-        if view.depth is not None:
-            return DepthVisibilityEstimator().estimate(
-                resolved, view.camera, view.cam_from_world, scene_depth=view.depth,
-                depth_convention="z", camera_name=view.sensor)
-        return CuboidVisibilityEstimator().estimate(
-            resolved, view.camera, view.cam_from_world, occluders=view.actors,
-            camera_name=view.sensor, world_objects=tuple(view.objects.values()))
+        return estimate_insertion_visibility(resolved, view)
 
     def apply(self, data: Any, view):
         resolved = self.resolve(view)

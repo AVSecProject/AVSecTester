@@ -13,6 +13,7 @@ import avsectester.data_types as data_types
 from avsectester.validation import require_nonnegative_integer
 
 if TYPE_CHECKING:
+    from avsectester.geometry.cameras import CameraCalibration
     from avsectester.maps import ScenarioMap
 
 
@@ -123,6 +124,10 @@ class Dataset(ABC):
     def scenario_map(self, scenario_id: str) -> ScenarioMap | data_types.Unavailable:
         """Return immutable semantic map data, or explain why this dataset has none."""
         return data_types.Unavailable("This dataset provides no map")
+
+    def cameras(self, scenario_id: str) -> Mapping[str, CameraCalibration] | data_types.Unavailable:
+        """Return independent optical calibrations indexed by camera name."""
+        return data_types.Unavailable("This dataset provides no camera calibration")
 
     def checked_frame(self, scenario_id: str, frame: FrameReference) -> FrameReference:
         """Validate a frame reference against the scenario timeline and return the canonical reference."""

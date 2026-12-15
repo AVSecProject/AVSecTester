@@ -8,23 +8,23 @@ import numpy as np
 
 from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter
 from avsectester.closed_loop.timing import HistoryRequirement, TimingConfiguration
-from avsectester.attack import AttackSegment
 from avsectester.execution.runner import RecordingPolicy
 from avsectester.experiment import (
     ConfigurationMismatchError, Experiment, ExperimentConfiguration, ExperimentResult,
-    MetadataConfiguration, PreparedExperiment, RunsConfiguration, TreatmentConfiguration,
-    load_configuration, save_metadata,
+    PreparedExperiment, RunsConfiguration, TreatmentConfiguration, load_configuration,
 )
 from avsectester.data_types import Unavailable
 from avsectester.maps import Lane, ScenarioMap, StopLine, TrafficControl
 from avsectester.runlog import RunLog
-from tests.fakes import ConstantAVStack, MemoryDataset, MemorySimulator, MinimalAttack
+from tests.fakes import ConstantAVStack, MemoryDataset, MemorySimulator, MinimalAttack, dataset_segments
 
 
 def configuration(*, dataset=None, **options):
+    dataset = dataset or MemoryDataset()
     return ExperimentConfiguration(
-        dataset or MemoryDataset(), MemorySimulator(), DrivingAdapter(lambda seed: ConstantAVStack()),
-        {"probe": MinimalAttack(assets={"value": 3})}, runs=RunsConfiguration(**options),
+        dataset, MemorySimulator(), DrivingAdapter(lambda seed: ConstantAVStack()),
+        {"probe": MinimalAttack(assets={"value": 3})},
+        segments=dataset_segments(dataset), runs=RunsConfiguration(**options),
     )
 
 
@@ -44,8 +44,7 @@ def test_prepared_experiment_save_and_load(tmp_path):
     saved_preparation = manifest["preparation"]
     assert loaded.preparation == saved_preparation == prepared.preparation
     assert loaded.artifacts == prepared.artifacts
-    assert loaded.metadata == prepared.metadata
-    assert [unit.as_dict() for unit in loaded.units] == [unit.as_dict() for unit in prepared.units]
+    assert loaded.segments == prepared.segments
     assert loaded.deployment == prepared.deployment
     assert measurements(Experiment.execute(loaded)) == measurements(Experiment.execute(prepared))
     execution_config = replace(config, runs=replace(
@@ -78,34 +77,22 @@ def test_prepared_experiment_save_and_load(tmp_path):
     artifact_prepared.save(artifact_output)
     assert (empty_directory / "artifacts.pkl").read_bytes() == stale
     assert PreparedExperiment.load(artifact_config, artifact_output).artifacts["empty"] is None
-    # Older manifests require every stored artifact, including a saved None.
-    empty.save_artifacts(None, empty_directory)
-    legacy = json.loads(artifact_manifest.read_text())
-    del legacy["attacks_with_artifacts"]
-    artifact_manifest.write_text(json.dumps(legacy))
-    assert PreparedExperiment.load(artifact_config, artifact_output).artifacts == artifact_prepared.artifacts
-
     specification = {
         "dataset": config.dataset, "simulator": config.simulator, "avstack": config.avstack,
+        "segments": config.scenario_segments,
         "attacks": {"probe": {"type": "tests.fakes:MinimalAttack", "options": {
-            "decision_steps": 2, "max_segments": 1,
+            "assets": 1, "stop_marker_path": "marker",
         }}},
     }
     ordered = Experiment.prepare(load_configuration(specification)).save(tmp_path / "ordered")
-    specification["attacks"]["probe"]["options"] = {"max_segments": 1, "decision_steps": 2}
+    specification["attacks"]["probe"]["options"] = {"stop_marker_path": "marker", "assets": 1}
     reordered = PreparedExperiment.load(load_configuration(specification), ordered)
     reordered.save(tmp_path / "reordered")
     assert (tmp_path / "reordered/prepared.json").read_bytes() == (ordered / "prepared.json").read_bytes()
-    for max_segments in (True, 1.0):
-        specification["attacks"]["probe"]["options"]["max_segments"] = max_segments
+    for assets in (True, 1.0):
+        specification["attacks"]["probe"]["options"]["assets"] = assets
         with pytest.raises(ConfigurationMismatchError, match="configuration differs"):
             PreparedExperiment.load(load_configuration(specification), ordered)
-
-    invalid = replace(prepared, metadata={"probe": (
-        replace(prepared.metadata["probe"][0], user_data={"path": tmp_path}),
-    )})
-    with pytest.raises(TypeError, match="user_data"):
-        invalid.save(tmp_path / "invalid")
 
     changed = replace(config, attacks={"probe": MinimalAttack(assets={"value": 4})})
     with pytest.raises(ConfigurationMismatchError, match="configuration differs"):
@@ -121,16 +108,6 @@ def test_prepared_experiment_save_and_load(tmp_path):
         history=HistoryRequirement(samples=3)))
     with pytest.raises(ConfigurationMismatchError, match="history"):
         PreparedExperiment.load(different_history, destination)
-    legacy_manifest = json.loads((destination / "prepared.json").read_text())
-    legacy_manifest["preparation"].pop("timing")
-    legacy_manifest["preparation"].pop("history")
-    legacy_path = prepared.save(tmp_path / "legacy")
-    (legacy_path / "prepared.json").write_text(json.dumps(legacy_manifest))
-    assert PreparedExperiment.load(config, legacy_path).metadata == prepared.metadata
-    with pytest.raises(ConfigurationMismatchError, match="default runs.timing"):
-        PreparedExperiment.load(different_timing, legacy_path)
-    with pytest.raises(ConfigurationMismatchError, match="lacks required history"):
-        PreparedExperiment.load(different_history, legacy_path)
     different_environment = replace(
         config, runs=replace(config.runs, environment={"world": {"weather": "rain"}}),
     )
@@ -138,14 +115,11 @@ def test_prepared_experiment_save_and_load(tmp_path):
         PreparedExperiment.load(different_environment, destination)
 
     dataset = MemoryDataset(decision_steps=10)
-    frames = dataset.frames("scene")
-    source = tmp_path / "late-segment.json"
-    save_metadata((AttackSegment("scene", frames[6], frames[8]),), source,
-                  dataset_type="tests.fakes:MemoryDataset")
-    late = replace(configuration(dataset=dataset), metadata=MetadataConfiguration(load=source))
-    saved = Experiment.prepare(late).save(tmp_path / "late")
-    with pytest.raises(ValueError, match="Frame is outside"):
-        PreparedExperiment.load(replace(late, dataset=MemoryDataset(decision_steps=4)), saved)
+    late = replace(configuration(dataset=dataset), segments=dataset_segments(dataset, max_segments=4)[3:])
+    late_output = Experiment.prepare(late).save(tmp_path / "late")
+    changed_timeline = replace(late, dataset=MemoryDataset(decision_steps=4))
+    with pytest.raises(ValueError, match=r"Segment 0 \(scene, 6–8\).*outside"):
+        PreparedExperiment.load(changed_timeline, late_output)
 
 
 def test_experiment_result_load(tmp_path):
@@ -176,17 +150,9 @@ def test_experiment_result_load(tmp_path):
     np.testing.assert_array_equal(loaded.scenario_maps["scene"].lanes["lane"].centerline, centerline)
     assert loaded.scenario_maps["scene"].traffic_controls["stop"].stop_line_id == "line"
     assert loaded.scenario_maps["scene"].stop_lines["line"].control_id == "stop"
-    manifest_path = config.runs.output / "prepared.json"
-    saved_manifest = json.loads(manifest_path.read_text())
-    legacy_manifest = json.loads(manifest_path.read_text())
-    legacy_manifest["preparation"].pop("timing")
-    legacy_manifest["preparation"].pop("history")
-    manifest_path.write_text(json.dumps(legacy_manifest))
-    offline_config = replace(config, dataset=MemoryDataset(scenario_ids=(), scenarios_error="offline"),
-        avstack=DrivingAdapter(config.avstack.factory, history=HistoryRequirement(samples=100)))
+    offline_config = replace(config, dataset=MemoryDataset(scenario_ids=(), scenarios_error="offline"))
     offline = ExperimentResult.load(config.runs.output, offline_config)
     assert measurements(offline) == measurements(original)
-    manifest_path.write_text(json.dumps(saved_manifest))
     assert isinstance(loaded.scenario_maps["unmapped"], Unavailable)
     assert loaded.scenario_maps["unmapped"].reason == original.scenario_maps["unmapped"].reason
     clean_only = replace(config, runs=replace(
@@ -214,7 +180,7 @@ def test_experiment_result_load(tmp_path):
         ExperimentResult.load(config.runs.output, changed)
     path = config.runs.output / "prepared.json"
     saved = json.loads(path.read_text())
-    saved["units"][0]["part"] = "train"
+    saved["segments"][0]["stop"]["timestamp"] += .1
     path.write_text(json.dumps(saved))
-    with pytest.raises(ConfigurationMismatchError, match="units or partition"):
+    with pytest.raises(ConfigurationMismatchError, match="Saved segments differ"):
         ExperimentResult.load(config.runs.output, config)

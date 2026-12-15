@@ -1,5 +1,6 @@
 # Paths are relative to this file.
 dataset: ../dataset/carla_scenic_town10hd.yaml
+segments: ../segments/carla_scenic.json
 simulator: ../simulator/carla_navigation.yaml
 avstack: ../avstack/modular_pointpillars.yaml
 attacks:

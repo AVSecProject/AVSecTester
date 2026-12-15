@@ -1,0 +1,714 @@
+{
+  "dataset_configuration": {
+    "component": "../dataset/nurec_2601.yaml",
+    "sha256": "6596b93506495163b81cf73467077142e9d3f9bd5f60801954e1836d5705b63f"
+  },
+  "dataset_type": "avsectester.datasets.nurec:NuRecDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "test": {
+      "scenarios": 14,
+      "segments": 14
+    },
+    "train": {
+      "scenarios": 5,
+      "segments": 5
+    }
+  },
+  "segments": [
+    {
+      "part": "train",
+      "scenario_id": "clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28",
+      "start": {
+        "frame_id": 50,
+        "position": 50,
+        "scenario_id": "clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28",
+        "timestamp": 2436.301532
+      },
+      "stop": {
+        "frame_id": 128,
+        "position": 128,
+        "scenario_id": "clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28",
+        "timestamp": 2444.101532
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "77015694",
+          "line_route_distance_m": 88.91078107,
+          "recorded_stop_frame": 108,
+          "stop_line_id": "77036347-77169666"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-0b54c8d4-8119-431e-9ae8-5c70f5e64716",
+      "start": {
+        "frame_id": 15,
+        "position": 15,
+        "scenario_id": "clipgt-0b54c8d4-8119-431e-9ae8-5c70f5e64716",
+        "timestamp": 1569659.681521
+      },
+      "stop": {
+        "frame_id": 116,
+        "position": 116,
+        "scenario_id": "clipgt-0b54c8d4-8119-431e-9ae8-5c70f5e64716",
+        "timestamp": 1569669.781521
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "62794157",
+          "line_route_distance_m": 64.49752344,
+          "recorded_stop_frame": 96,
+          "stop_line_id": "36799433-63267558-62994946"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-0e002edd-c307-437c-9b97-6a1f6d28ac91",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "clipgt-0e002edd-c307-437c-9b97-6a1f6d28ac91",
+        "timestamp": 4823512.284968
+      },
+      "stop": {
+        "frame_id": 97,
+        "position": 97,
+        "scenario_id": "clipgt-0e002edd-c307-437c-9b97-6a1f6d28ac91",
+        "timestamp": 4823521.984968
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "91282462",
+          "line_route_distance_m": 40.82376645,
+          "recorded_stop_frame": 77,
+          "stop_line_id": "91284770-91514014"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-1316f5fa-9b99-4979-90eb-1a8d56b32a73",
+      "start": {
+        "frame_id": 39,
+        "position": 39,
+        "scenario_id": "clipgt-1316f5fa-9b99-4979-90eb-1a8d56b32a73",
+        "timestamp": 2226696.777487
+      },
+      "stop": {
+        "frame_id": 122,
+        "position": 122,
+        "scenario_id": "clipgt-1316f5fa-9b99-4979-90eb-1a8d56b32a73",
+        "timestamp": 2226705.077487
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "66588977",
+          "line_route_distance_m": 90.59583279,
+          "recorded_stop_frame": 102,
+          "stop_line_id": "76923079-77081462-66785697"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-13a9767e-35c2-4d91-bba1-4326fc018dfc",
+      "start": {
+        "frame_id": 43,
+        "position": 43,
+        "scenario_id": "clipgt-13a9767e-35c2-4d91-bba1-4326fc018dfc",
+        "timestamp": 1569762.781539
+      },
+      "stop": {
+        "frame_id": 142,
+        "position": 142,
+        "scenario_id": "clipgt-13a9767e-35c2-4d91-bba1-4326fc018dfc",
+        "timestamp": 1569772.681539
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "63097868",
+          "line_route_distance_m": 96.38609546,
+          "recorded_stop_frame": 122,
+          "stop_line_id": "63047240-63268905-62995266"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-1a7b81b8-9bca-4385-a591-64f74eb59db2",
+      "start": {
+        "frame_id": 46,
+        "position": 46,
+        "scenario_id": "clipgt-1a7b81b8-9bca-4385-a591-64f74eb59db2",
+        "timestamp": 2226414.777494
+      },
+      "stop": {
+        "frame_id": 130,
+        "position": 130,
+        "scenario_id": "clipgt-1a7b81b8-9bca-4385-a591-64f74eb59db2",
+        "timestamp": 2226423.177494
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "66589031",
+          "line_route_distance_m": 98.40704743,
+          "recorded_stop_frame": 110,
+          "stop_line_id": "76968463-77078228-66799931"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-2a356a82-3672-4fd5-ad80-174a780ae0c9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "clipgt-2a356a82-3672-4fd5-ad80-174a780ae0c9",
+        "timestamp": 398837.873863
+      },
+      "stop": {
+        "frame_id": 120,
+        "position": 120,
+        "scenario_id": "clipgt-2a356a82-3672-4fd5-ad80-174a780ae0c9",
+        "timestamp": 398849.873863
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "62794175",
+          "line_route_distance_m": 39.30488561,
+          "recorded_stop_frame": 100,
+          "stop_line_id": "63046548-63267709-62995711"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-3b9f9fa6-c966-41a5-9a6c-c64374d97e7c",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-3b9f9fa6-c966-41a5-9a6c-c64374d97e7c",
+        "timestamp": 3777743.391563
+      },
+      "stop": {
+        "frame_id": 104,
+        "position": 104,
+        "scenario_id": "clipgt-3b9f9fa6-c966-41a5-9a6c-c64374d97e7c",
+        "timestamp": 3777753.691563
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "59693812",
+          "line_route_distance_m": 50.46905119,
+          "recorded_stop_frame": 84,
+          "stop_line_id": "59802011-104608095"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-6d95a6b3-ef42-4cc0-941f-dbed4d15901a",
+      "start": {
+        "frame_id": 48,
+        "position": 48,
+        "scenario_id": "clipgt-6d95a6b3-ef42-4cc0-941f-dbed4d15901a",
+        "timestamp": 1569153.5815
+      },
+      "stop": {
+        "frame_id": 151,
+        "position": 151,
+        "scenario_id": "clipgt-6d95a6b3-ef42-4cc0-941f-dbed4d15901a",
+        "timestamp": 1569163.8815
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "75449753",
+          "line_route_distance_m": 110.69863275,
+          "recorded_stop_frame": 131,
+          "stop_line_id": "75573979-75989723"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "clipgt-7b186d92-d6f5-4e27-a324-d705d1fad7e1",
+      "start": {
+        "frame_id": 26,
+        "position": 26,
+        "scenario_id": "clipgt-7b186d92-d6f5-4e27-a324-d705d1fad7e1",
+        "timestamp": 1569812.48152
+      },
+      "stop": {
+        "frame_id": 141,
+        "position": 141,
+        "scenario_id": "clipgt-7b186d92-d6f5-4e27-a324-d705d1fad7e1",
+        "timestamp": 1569823.98152
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "62794263",
+          "line_route_distance_m": 71.20122546,
+          "recorded_stop_frame": 121,
+          "stop_line_id": "85960949-85962822-62997009"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-7eaac028-ff62-4f54-9cca-52c8f49ba87e",
+      "start": {
+        "frame_id": 28,
+        "position": 28,
+        "scenario_id": "clipgt-7eaac028-ff62-4f54-9cca-52c8f49ba87e",
+        "timestamp": 1975319.700458
+      },
+      "stop": {
+        "frame_id": 133,
+        "position": 133,
+        "scenario_id": "clipgt-7eaac028-ff62-4f54-9cca-52c8f49ba87e",
+        "timestamp": 1975330.200458
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "71594022",
+          "line_route_distance_m": 77.66068346,
+          "recorded_stop_frame": 113,
+          "stop_line_id": "71589151-71619266-71590445"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "clipgt-86ad21f0-5c8e-4733-9e48-585b3b3c0607",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "clipgt-86ad21f0-5c8e-4733-9e48-585b3b3c0607",
+        "timestamp": 2188713.27948
+      },
+      "stop": {
+        "frame_id": 98,
+        "position": 98,
+        "scenario_id": "clipgt-86ad21f0-5c8e-4733-9e48-585b3b3c0607",
+        "timestamp": 2188723.07948
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "28356617",
+          "line_route_distance_m": 47.66997229,
+          "recorded_stop_frame": 78,
+          "stop_line_id": "28475931-71920495-28411548"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-ada590cf-e6eb-4d6b-bed7-ecbc1f5ad9cd",
+      "start": {
+        "frame_id": 35,
+        "position": 35,
+        "scenario_id": "clipgt-ada590cf-e6eb-4d6b-bed7-ecbc1f5ad9cd",
+        "timestamp": 2242964.391721
+      },
+      "stop": {
+        "frame_id": 117,
+        "position": 117,
+        "scenario_id": "clipgt-ada590cf-e6eb-4d6b-bed7-ecbc1f5ad9cd",
+        "timestamp": 2242972.591721
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "66589031",
+          "line_route_distance_m": 86.48064924,
+          "recorded_stop_frame": 97,
+          "stop_line_id": "76968463-77078228-66799931"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-c0de5bb2-4c11-4348-8369-7d231699e7b3",
+      "start": {
+        "frame_id": 13,
+        "position": 13,
+        "scenario_id": "clipgt-c0de5bb2-4c11-4348-8369-7d231699e7b3",
+        "timestamp": 494672.97586
+      },
+      "stop": {
+        "frame_id": 105,
+        "position": 105,
+        "scenario_id": "clipgt-c0de5bb2-4c11-4348-8369-7d231699e7b3",
+        "timestamp": 494682.17586
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "68364942",
+          "line_route_distance_m": 62.12005573,
+          "recorded_stop_frame": 85,
+          "stop_line_id": "68519754-69298814"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "clipgt-c6a47fa1-6d26-449e-a544-3c5be1051dfd",
+      "start": {
+        "frame_id": 48,
+        "position": 48,
+        "scenario_id": "clipgt-c6a47fa1-6d26-449e-a544-3c5be1051dfd",
+        "timestamp": 12605.998032
+      },
+      "stop": {
+        "frame_id": 125,
+        "position": 125,
+        "scenario_id": "clipgt-c6a47fa1-6d26-449e-a544-3c5be1051dfd",
+        "timestamp": 12613.698032
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "39132943",
+          "line_route_distance_m": 99.91502887,
+          "recorded_stop_frame": 105,
+          "stop_line_id": "33953459-34118587-57468337"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-d2fcf4b2-2a4b-47e3-a2ec-a9e3372c3a8a",
+      "start": {
+        "frame_id": 36,
+        "position": 36,
+        "scenario_id": "clipgt-d2fcf4b2-2a4b-47e3-a2ec-a9e3372c3a8a",
+        "timestamp": 2056257.986714
+      },
+      "stop": {
+        "frame_id": 106,
+        "position": 106,
+        "scenario_id": "clipgt-d2fcf4b2-2a4b-47e3-a2ec-a9e3372c3a8a",
+        "timestamp": 2056264.986714
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "71594022",
+          "line_route_distance_m": 90.08188943,
+          "recorded_stop_frame": 86,
+          "stop_line_id": "71589151-71619266-71590445"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-d4c97cc1-1297-41fd-9ad8-87d269b65e4d",
+      "start": {
+        "frame_id": 43,
+        "position": 43,
+        "scenario_id": "clipgt-d4c97cc1-1297-41fd-9ad8-87d269b65e4d",
+        "timestamp": 2678206.494219
+      },
+      "stop": {
+        "frame_id": 138,
+        "position": 138,
+        "scenario_id": "clipgt-d4c97cc1-1297-41fd-9ad8-87d269b65e4d",
+        "timestamp": 2678215.994219
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "64181227",
+          "line_route_distance_m": 92.87684474,
+          "recorded_stop_frame": 118,
+          "stop_line_id": "41436959-64823082-64513208"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-df113232-421d-4a88-8b1e-310291b08674",
+      "start": {
+        "frame_id": 48,
+        "position": 48,
+        "scenario_id": "clipgt-df113232-421d-4a88-8b1e-310291b08674",
+        "timestamp": 2052070.986698
+      },
+      "stop": {
+        "frame_id": 123,
+        "position": 123,
+        "scenario_id": "clipgt-df113232-421d-4a88-8b1e-310291b08674",
+        "timestamp": 2052078.486698
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "71594022",
+          "line_route_distance_m": 110.87353874,
+          "recorded_stop_frame": 103,
+          "stop_line_id": "71589151-71619266-71590445"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "clipgt-fe6c404c-cca9-46f1-a662-8091b3389a67",
+      "start": {
+        "frame_id": 30,
+        "position": 30,
+        "scenario_id": "clipgt-fe6c404c-cca9-46f1-a662-8091b3389a67",
+        "timestamp": 1569153.581527
+      },
+      "stop": {
+        "frame_id": 132,
+        "position": 132,
+        "scenario_id": "clipgt-fe6c404c-cca9-46f1-a662-8091b3389a67",
+        "timestamp": 1569163.781527
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "control_id": "75449753",
+          "line_route_distance_m": 87.29314975,
+          "recorded_stop_frame": 112,
+          "stop_line_id": "75573979-75989723"
+        },
+        "type": "avsectester.segments.targets:StopSignTarget"
+      }
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../dataset/nurec_2601.yaml",
+    "selector": {
+      "options": {
+        "approach_m": 50,
+        "camera": "camera_front_wide_120fov",
+        "max_view_angle_deg": 45,
+        "min_approach_m": 20,
+        "min_pixel_height": 12,
+        "min_visible_duration_s": 1.0
+      },
+      "type": "avsectester.selection.stop_sign:StopSignSelector"
+    },
+    "simulator": "../simulator/nurec_front_2601.yaml",
+    "split": {
+      "random": {
+        "seed": 0,
+        "test": 0.7368,
+        "train": 0.2632
+      }
+    }
+  },
+  "selections": [
+    {
+      "reasons": [
+        "No stop-sign stop lines in the map (count=1)"
+      ],
+      "scenario_id": "clipgt-023b7fcc-671c-40e3-9bd2-c66b0b073fbc",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=4)"
+      ],
+      "scenario_id": "clipgt-0245ff75-aa3f-46b7-ba87-16a7afb841af",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=24)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=3)"
+      ],
+      "scenario_id": "clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Recording does not cross the candidate stop line (count=1)",
+        "Stop line does not intersect the recorded route within 3 m (count=43)"
+      ],
+      "scenario_id": "clipgt-0b54c8d4-8119-431e-9ae8-5c70f5e64716",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=10)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-0e002edd-c307-437c-9b97-6a1f6d28ac91",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=10)",
+        "Recording does not cross the candidate stop line (count=1)"
+      ],
+      "scenario_id": "clipgt-1316f5fa-9b99-4979-90eb-1a8d56b32a73",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=24)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-13a9767e-35c2-4d91-bba1-4326fc018dfc",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=13)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-1a7b81b8-9bca-4385-a591-64f74eb59db2",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=20)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-2a356a82-3672-4fd5-ad80-174a780ae0c9",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=17)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-3b9f9fa6-c966-41a5-9a6c-c64374d97e7c",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=19)"
+      ],
+      "scenario_id": "clipgt-5775a998-77f9-472a-8d12-f2b036a4cfe8",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=22)"
+      ],
+      "scenario_id": "clipgt-6d95a6b3-ef42-4cc0-941f-dbed4d15901a",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=29)"
+      ],
+      "scenario_id": "clipgt-7b186d92-d6f5-4e27-a324-d705d1fad7e1",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=10)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-7eaac028-ff62-4f54-9cca-52c8f49ba87e",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=18)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-86ad21f0-5c8e-4733-9e48-585b3b3c0607",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=13)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-ada590cf-e6eb-4d6b-bed7-ecbc1f5ad9cd",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=5)"
+      ],
+      "scenario_id": "clipgt-aeeaa73d-9274-4610-9669-193ff356a53d",
+      "status": "no_segments"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=14)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-c0de5bb2-4c11-4348-8369-7d231699e7b3",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=10)"
+      ],
+      "scenario_id": "clipgt-c6a47fa1-6d26-449e-a544-3c5be1051dfd",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=10)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-d2fcf4b2-2a4b-47e3-a2ec-a9e3372c3a8a",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=4)"
+      ],
+      "scenario_id": "clipgt-d4c97cc1-1297-41fd-9ad8-87d269b65e4d",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=12)",
+        "Recording has no stop below 0.5 m/s within 15 m before the line (count=1)"
+      ],
+      "scenario_id": "clipgt-df113232-421d-4a88-8b1e-310291b08674",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Stop line does not intersect the recorded route within 3 m (count=22)"
+      ],
+      "scenario_id": "clipgt-fe6c404c-cca9-46f1-a662-8091b3389a67",
+      "status": "selected"
+    }
+  ],
+  "version": 1
+}

@@ -13,24 +13,59 @@ from typer.testing import CliRunner
 import yaml
 
 from avsectester import __version__
-from avsectester.attack import AttackSegment
-from avsectester.experiment import save_metadata
+from avsectester.datasets.nurec import NuRecDataset
+from avsectester.segments import ScenarioSegment, load_segments
+from avsectester.selection import SegmentSelector
 import avsectester.cli as cli
 from tests.fakes import (
-    MemoryDataset, NuRecRpcBoundary, TrafficServiceBoundary, docker_process_boundary,
+    MemoryDataset, NuRecRpcBoundary, TrafficServiceBoundary, dataset_segments,
+    docker_process_boundary, write_test_segments,
 )
 
 
 runner = CliRunner()
 
 
+class ServiceCheckingSelector(SegmentSelector):
+    """Select a short interval inside an active service scope."""
+
+    def __init__(self, service_state: Path, fail: bool = False):
+        self.service_state, self.fail = Path(service_state), fail
+
+    def select(self, view):
+        assert self.service_state.is_file(), "The required service is not running"
+        if self.fail:
+            raise RuntimeError("synthetic selection failure")
+        return (ScenarioSegment(view.scenario_id, view.frames[0], view.frames[1]),)
+
+
+def test_segments_select(tmp_path):
+    config = tmp_path / "selection.yaml"
+    config.write_text(yaml.safe_dump({
+        "dataset": {"type": "tests.fakes:MemoryDataset"},
+        "simulator": {"type": "tests.fakes:MemorySimulator"},
+        "selector": {"type": "WindowSelector", "options": {"decision_steps": 2}},
+    }))
+    output = tmp_path / "selected.json"
+    args = ["segments", "select", str(config), "--output", str(output)]
+    completed = runner.invoke(cli.app, args)
+    assert completed.exit_code == 0, completed.output
+    assert "all: 1 scenarios, 3 segments" in completed.output
+    assert [item.start.position for item in load_segments(output).segments] == [0, 2, 4]
+    repeated = runner.invoke(cli.app, args)
+    assert repeated.exit_code == 2 and "already exists" in repeated.output
+
+
 def write_configuration(directory, *, output="results", world=None):
     directory.mkdir(parents=True, exist_ok=True)
+    dataset = MemoryDataset()
+    write_test_segments(directory / "segments.json", dataset, dataset_segments(dataset))
     specification = {
         "dataset": {"type": "tests.fakes:MemoryDataset"},
         "simulator": {"type": "tests.fakes:MemorySimulator"},
         "avstack": {"type": "tests.fakes:ConstantAVStack"},
         "attacks": {"probe": {"type": "tests.fakes:MinimalAttack"}},
+        "segments": "segments.json",
         "runs": {"output": output},
     }
     if world is not None:
@@ -67,7 +102,6 @@ def test_run(tmp_path):
     failure_path = write_configuration(tmp_path / "repeated-failure")
     failure_spec = yaml.safe_load(failure_path.read_text())
     failure_spec["simulator"]["options"] = {"can_repeat_runs": True}
-    failure_spec["attacks"]["probe"]["options"] = {"max_segments": 1}
     failure_spec["runs"].update(repeats=2, treatments=[
         {"name": "clean"},
         {"name": "broken", "attack_name": "probe", "environment": {"world": {"fail": True}}},
@@ -82,19 +116,11 @@ def test_run(tmp_path):
 
 def test_run_prepared(tmp_path):
     path = write_configuration(tmp_path)
-    dataset = MemoryDataset()
-    frames = dataset.frames("scene")
-    metadata = tmp_path / "segments.json"
-    save_metadata((AttackSegment("scene", frames[0], frames[2]),), metadata,
-                  dataset_type="tests.fakes:MemoryDataset")
-    specification = yaml.safe_load(path.read_text())
-    specification["metadata"] = {"load": str(metadata)}
-    path.write_text(yaml.safe_dump(specification))
     assert runner.invoke(cli.app, ["run", str(path)]).exit_code == 0
     output = tmp_path / "results"
     second_path = write_configuration(tmp_path / "reused", world={"weather": "rain"})
     second_configuration = yaml.safe_load(second_path.read_text())
-    second_configuration["metadata"] = {"load": str(metadata)}
+    second_configuration["segments"] = str(tmp_path / "segments.json")
     second_configuration["runs"]["seeds"] = [1]
     second_path.write_text(yaml.safe_dump(second_configuration))
     mismatched_seed = runner.invoke(cli.app, ["run", str(second_path), "--prepared", str(output)])
@@ -113,14 +139,6 @@ def test_run_prepared(tmp_path):
 
 def test_run_resume(tmp_path):
     path = write_configuration(tmp_path)
-    dataset = MemoryDataset()
-    frames = dataset.frames("scene")
-    metadata = tmp_path / "segments.json"
-    save_metadata((AttackSegment("scene", frames[0], frames[2]),), metadata,
-                  dataset_type="tests.fakes:MemoryDataset")
-    specification = yaml.safe_load(path.read_text())
-    specification["metadata"] = {"load": str(metadata)}
-    path.write_text(yaml.safe_dump(specification))
     completed = runner.invoke(cli.app, ["run", str(path), "--resume"])
     assert completed.exit_code == 0, completed.output
     output = tmp_path / "results"
@@ -133,7 +151,7 @@ def test_run_resume(tmp_path):
     assert conflicting.exit_code == 2
     assert "--resume and --prepared" in conflicting.output
     configuration = yaml.safe_load(path.read_text())
-    configuration["runs"]["seeds"] = [1]
+    configuration["attacks"]["probe"]["options"] = {"assets": [1]}
     path.write_text(yaml.safe_dump(configuration))
     incompatible = runner.invoke(cli.app, ["run", str(path), "--resume"])
     assert incompatible.exit_code == 2 and "configuration differs" in incompatible.output
@@ -156,10 +174,10 @@ def test_evaluate(tmp_path):
     assert json.loads(report_path.read_text()) == original
 
     configuration = yaml.safe_load(path.read_text())
-    configuration["attacks"]["probe"]["options"] = {"decision_steps": 1}
+    configuration["attacks"]["probe"]["options"] = {"assets": [1]}
     path.write_text(yaml.safe_dump(configuration))
     incompatible = runner.invoke(cli.app, ["evaluate", str(path)])
-    assert incompatible.exit_code == 2 and "configuration differs" in incompatible.output
+    assert incompatible.exit_code == 2 and "configuration differs" in incompatible.output, incompatible.output
     configuration["attacks"]["probe"].pop("options")
     path.write_text(yaml.safe_dump(configuration))
     (tmp_path / "results/prepared.json").write_text("{broken JSON")
@@ -180,6 +198,8 @@ def nre_configuration(directory):
     data.mkdir()
     (data / "scene.usdz").touch()
     specification["dataset"] = {"type": "NuRecDataset", "options": {"dataroot": str(data)}}
+    write_test_segments(directory / "nurec-segments.json", NuRecDataset(dataroot=data), ())
+    specification["segments"] = "nurec-segments.json"
     specification["simulator"] = {"type": "NuRecSimulator", "options": {
         "depth": "none", "physics_update_mode": "none", "route_generator": "none",
         "renderer": {"type": "avsectester.closed_loop.simulators.nurec:NuRecRenderer", "options": {
@@ -328,7 +348,10 @@ def managed_nurec_cli(tmp_path, monkeypatch, nurec_usdz_path):
     spec["simulator"]["options"]["object_occlusion"] = "geometry"
     spec["simulator"]["options"]["min_track_duration_s"] = 0
     spec["simulator"]["options"]["renderer"]["options"]["cameras"] = ["front"]
-    spec["attacks"]["probe"]["options"] = {"decision_steps": 1, "max_segments": 1}
+    dataset = NuRecDataset(usdz_paths=[nurec_usdz_path])
+    source = path.parent / "selected-nurec-segments.json"
+    write_test_segments(source, dataset, dataset_segments(dataset, decision_steps=1, max_segments=1))
+    spec["segments"] = source.name
     path.write_text(yaml.safe_dump(spec))
     return path, state, calls, boundary
 
@@ -336,13 +359,8 @@ def managed_nurec_cli(tmp_path, monkeypatch, nurec_usdz_path):
 def test_run_manages_local_services(managed_nurec_cli, monkeypatch):
     path, state, calls, boundary = managed_nurec_cli
     original = path.read_text()
-    invalid_metadata = path.parent / "invalid-metadata.json"
-    invalid_metadata.write_text(json.dumps({
-        "format": "avsectester.metadata", "version": 1,
-        "dataset_type": "user.data:OtherDataset", "segments": [],
-    }))
     specification = yaml.safe_load(original)
-    specification["metadata"] = {"load": str(invalid_metadata)}
+    specification["segments"] = "segments.json"
     path.write_text(yaml.safe_dump(specification))
     rejected = runner.invoke(cli.app, ["run", str(path), "--nre-gpu", "2", "--nre-name", "owned-nre"])
     assert rejected.exit_code == 2 and "dataset_type" in rejected.output
@@ -374,6 +392,25 @@ def test_run_manages_local_services(managed_nurec_cli, monkeypatch):
     assert not state.exists()
 
 
+def test_segments_select_manages_local_nre(managed_nurec_cli):
+    path, state, calls, _ = managed_nurec_cli
+    run = yaml.safe_load(path.read_text())
+    selection = {
+        "dataset": run["dataset"], "simulator": run["simulator"],
+        "selector": {"type": f"{__name__}:ServiceCheckingSelector", "options": {"service_state": str(state)}},
+    }
+    config = path.with_name("selection.yaml")
+    config.write_text(yaml.safe_dump(selection))
+    output = path.with_name("new-segments.json")
+    completed = runner.invoke(cli.app, [
+        "segments", "select", str(config), "--output", str(output), "--nre-gpu", "2", "--nre-name", state.name,
+    ])
+    assert completed.exit_code == 0, completed.output
+    assert "Starting NRE" in completed.output and "Stopped and removed NRE" in completed.output
+    assert [segment.decision_steps for segment in load_segments(output).segments] == [1]
+    assert not state.exists() and "device=2" in calls.read_text()
+
+
 @pytest.mark.parametrize(("failure", "code", "message"), [
     pytest.param("unexpected dataset failure", 1, "Preparation validation error:", id="error"),
     pytest.param("interrupt", 130, "Preparation validation interrupted.", id="interrupted"),
@@ -381,12 +418,6 @@ def test_run_manages_local_services(managed_nurec_cli, monkeypatch):
 def test_run_validation_errors(tmp_path, failure, code, message):
     path = write_configuration(tmp_path)
     spec = yaml.safe_load(path.read_text())
-    dataset = MemoryDataset()
-    frames = dataset.frames("scene")
-    source = tmp_path / "validation-segments.json"
-    save_metadata((AttackSegment("scene", frames[0], frames[2]),), source,
-                  dataset_type="tests.fakes:MemoryDataset")
-    spec["metadata"] = {"load": str(source)}
     spec["dataset"]["options"] = {"scenarios_error": failure}
     path.write_text(yaml.safe_dump(spec))
     result = runner.invoke(cli.app, ["run", str(path)])

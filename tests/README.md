@@ -41,7 +41,6 @@ tests/
       test_attack.py
       test_offline_report.py
       test_runtime.py
-      test_segments.py
     closed_loop/
       avstacks/
         implemented/
@@ -116,7 +115,6 @@ tests/
       test_configuration.py
       test_experiment.py
       test_html_report.py
-      test_metadata_file.py
       test_models.py
       test_output_directory.py
       test_result_evaluation.py
@@ -169,6 +167,11 @@ tests/
       test_download_autoware_artifacts.py
       test_scripts.py
       test_write_compose_env.py
+    selection/
+      test_builtin.py
+      test_partition.py
+      test_segment_file.py
+      test_split.py
     conftest.py
     test_architecture.py
     test_cli.py
@@ -444,9 +447,8 @@ from avsectester.experiment import Experiment, evaluate, load_configuration
 
 configuration = load_configuration("CONFIG.yaml")
 prepared = Experiment.prepare(configuration)
-assert any(prepared.metadata.values())
-assert all(segment.start.position == 0
-           for segments in prepared.metadata.values() for segment in segments)
+assert prepared.segments
+assert all(segment.start.position == 0 for segment in prepared.segments)
 ```
 
 Start a ROS 2 node on the same domain that subscribes to `/clock` and a LiDAR topic and publishes

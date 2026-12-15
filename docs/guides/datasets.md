@@ -100,8 +100,8 @@ Decision frames use the configured `time_step`. Ego and actor poses interpolate 
 support and do not extrapolate. An actor outside its recorded support is absent. Tracks whose
 labels match a `vehicle_labels` entry use the `vehicle` category. Camera
 timestamps describe recorded image frames and are distinct from the decision timeline. Use
-`camera_timestamps` when aligning video labels and `camera_geometry` for the optical model and
-rig-from-camera transform.
+`camera_timestamps` when aligning video labels. `cameras(scenario_id)` returns the optical model
+and rig-from-camera transform for each camera in the archive, keyed by its native name.
 
 `ScenarioStart.payload` retains the native `camera_id`. Use the
 [simulator's camera_aliases](simulators.md#nurec) for model-visible names. `NuRecDataset` camera
@@ -122,12 +122,22 @@ native camera name, such as `CAM_FRONT`.
 motion. Configure its model-visible sensor names through [simulator aliases](simulators.md). The
 [nuScenes API](../reference/python-api.md#avsectesterdatasetsnuscenes) defines source options.
 
+## Camera calibrations
+
+`Dataset.cameras` returns a mapping from camera names to calibrations, or `Unavailable` with a
+reason. In CARLA, it includes ego cameras whose recipe declares `name`, `reference`,
+`image_size_x`, `image_size_y` and `fov`. The key is the simulator's sensor name, which appends
+`source_ID` or 0. For example, the name `camera-0` has the key `camera-0-0`.
+
+Each calibration supplies the camera projection and the rigid transform from optical camera
+coordinates to the ego rig. A [selector](segments.md) that requires a named camera fails if its
+calibration is unavailable.
+
 ## Semantic maps
 
 `Dataset.scenario_map` returns `ScenarioMap` or an `Unavailable` value with a reason.
-The base implementation provides no map. `ScenarioView.scenario_map` exposes it during
-selection. Missing map evidence does not prevent other dataset operations. An attack decides
-whether it can use that scenario.
+The base implementation provides no map. `SelectionView.scenario_map` exposes it during
+selection. A selector that requires map evidence can record why a scenario was excluded.
 
 | `Dataset` | Map source |
 |---|---|
@@ -151,9 +161,9 @@ OpenDRIVE source aligned with its canonical world frame, it can reuse `read_open
 Constructor path handling follows
 [filesystem parameter rules](../reference/configuration.md#constructor-filesystem-parameters).
 
-Maps are selection and evaluation evidence, not `AVStack` observations. An attack copies the map
-information needed by its online phase into [segment user_data](attacks.md). Dynamic signal
-states are recorded separately in
+Maps provide evidence for selection, attack setup and evaluation. An attack receives the scene
+map in `create_runtime` and can resolve the IDs in its [segment target](segments.md). Dynamic
+signal states are recorded in
 [WorldSnapshot](../reference/runtime.md#physical-and-model-visible-records).
 
 ## Saved maps

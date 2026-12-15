@@ -295,7 +295,8 @@ def main(argv=None):
         report["road_height"] = road_heights(points, counts, raycaster, trajectory, arguments.road_radius_m)
         del raycaster
         gc.collect()
-        camera, rig_from_camera = dataset.camera_geometry(scenario_id)
+        calibration = dataset.cameras(scenario_id)[dataset.camera_id]
+        camera, rig_from_camera = calibration.camera, calibration.rig_from_camera
         report["camera_calibration"] = "Native USDZ camera parameters and extrinsic; no fitted coefficients"
         try:
             camera.unproject(np.array([[camera.width / 2, camera.height / 2]]))

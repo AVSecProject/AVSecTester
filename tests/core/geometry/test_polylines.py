@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from avsectester.geometry.polylines import project_to_polyline
+from avsectester.geometry.polylines import project_to_polyline, route_crossing_distances
 
 
 def test_project_to_polyline():
@@ -17,3 +17,10 @@ def test_project_to_polyline():
     np.testing.assert_array_equal(projected, points[-1])
     assert index == 1
     assert distance == pytest.approx(7.)
+
+
+def test_route_crossing_distances():
+    route = np.array([[0., 0., 0.], [2., 0., 0.], [2., 2., 0.]])
+    line = np.array([[1., 3., 0.], [1.5, 3., 0.]])
+    assert route_crossing_distances(route, line, endpoint_tolerance_m=.75) == [5.]
+    assert route_crossing_distances(route, line, endpoint_tolerance_m=.25) == []

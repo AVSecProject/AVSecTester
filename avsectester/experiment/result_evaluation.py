@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import asdict
 from pathlib import Path
 import shutil
 from typing import TYPE_CHECKING
@@ -55,14 +56,14 @@ def evaluate(result: ExperimentResult, configuration: ExperimentConfiguration) -
         groups.append(RunGroup(
             segment_index, segment, seed,
             {run.treatment: run.log for run in runs},
-            treatment_attacks={run.treatment: run.attack_name for run in runs}, part=runs[0].part,
+            treatment_attacks={run.treatment: run.attack_name for run in runs},
             errors={run.treatment: run.error for run in runs if run.error is not None},
             scenario_map=result.scenario_maps.get(
                 segment.scenario_id, Unavailable("No saved scenario map is available")),
             repeat=repeat,
         ))
     report = evaluate_groups(groups, metrics, notes=notes, repeats=repeats)
-    report.selections = [item.as_dict() for item in result.selections]
+    report.selections = [asdict(item) for item in result.selections]
     avstack_type = getattr(configuration.avstack.factory, "avstack_type", None)
     scenarios = {item.scenario_id for item in result.selections}
     if not scenarios:
@@ -75,7 +76,7 @@ def evaluate(result: ExperimentResult, configuration: ExperimentConfiguration) -
                          if avstack_type is not None else type_name(configuration.avstack)),
         "seeds": list(configuration.runs.seeds),
         "decision_steps": configuration.runs.decision_steps,
-        "executed_parts": list(configuration.split.execute) if configuration.split else ["all (no split)"],
+        "executed_parts": list(configuration.executed_parts or ("all (no split)",)),
         "comparison_groups": len(groups),
         "treatments": [
             {"treatment": treatment.name, "attack": treatment.attack_name,
@@ -94,7 +95,7 @@ def evaluate(result: ExperimentResult, configuration: ExperimentConfiguration) -
         plots.mkdir()
         for group in groups:
             stored = stored_repeat(repeats, group.repeat)
-            context = {"part": group.part, "segment_index": group.segment_index, "seed": group.seed}
+            context = {"part": group.segment.part, "segment_index": group.segment_index, "seed": group.seed}
             title = f"Segment {group.segment_index}, seed {group.seed}"
             if stored is not None:
                 context["repeat"] = stored
