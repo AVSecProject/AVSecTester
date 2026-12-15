@@ -46,20 +46,36 @@ already supports (`data_types.py`: `trajectory` *or* `throttle`/`steer`/`brake`)
 
 ## Running openpilot in Docker
 
-There is **no upstream Dockerfile** on `master` (the tree was restructured; code lives under
-`openpilot/`, and the old CARLA sim bridge is gone — only a **MetaDrive** bridge remains). We
-build our own image, mirroring the documented build:
+There are **official prebuilt images on GHCR**, which we should use rather than build from
+scratch:
 
-- Base **Ubuntu 24.04**, **Python 3.12.13** (`.python-version`), `tools/op.sh setup` then
-  `scons -u`; pull LFS model files (`./lfs.py pull`). Headless works (CI uses
-  `RAYLIB_BACKEND: headless`). No hard GPU requirement for the default tinygrad CPU/LLVM path;
-  a GPU helps.
-- Run the stack headless like `tools/sim/launch_openpilot.sh`: `SIMULATION=1`, `NOBOARD=1`,
-  `FINGERPRINT=HONDA_CIVIC_2022`, blocking the hardware processes
-  (`camerad,loggerd,encoderd,micd,...`), then `manager.py`. Keeping the full manager means
-  `calibrationd` supplies the calibration `modeld` needs (see risk below).
+- `ghcr.io/commaai/openpilot-base` — the build/runtime environment only (Ubuntu 24.04 + deps,
+  **no source, scons not run**).
+- `ghcr.io/commaai/openpilot-prebuilt` — `FROM base` + source `COPY`'d in + **`scons` already
+  compiled**. This is the runnable image. Tags are **git commit SHAs of openpilot `master`**;
+  `:latest` currently resolves to SHA `90a9ef27…` (commit dated **2026‑02‑23**).
 
-This becomes a new Compose service alongside `carla-server` and the NuRec image.
+**Caveats that force a version decision.** The image pipeline is effectively frozen: `latest`
+has not moved since ~Feb 2026, the `Dockerfile.openpilot[_base]` files were **deleted from
+`master`** (CI now builds natively via `tools/op.sh setup` + `system/manager/build.py`), and the
+repo was **restructured in June 2026** (everything moved under a nested `openpilot/` dir), so the
+Feb‑2026 prebuilt carries the *old flat layout*. MetaDrive is **not** installed in it (commented
+out in `pyproject.toml`), and not every model LFS blob is guaranteed present (watch
+`big_driving_tinygrad.pkl`). So the choice is:
+
+- **Pin the prebuilt SHA** (e.g. `90a9ef27…`) — fastest start, and a pinned, reproducible
+  openpilot version is actually *desirable* for a security benchmark. Downside: ~Feb‑2026
+  openpilot, old layout.
+- **Build our own image** from a chosen commit (`FROM openpilot-base`, `COPY . && scons`, recover
+  the deleted Dockerfiles from git history or script `op.sh setup`) — fresher/current openpilot,
+  but we maintain the Dockerfile.
+
+Either way, run headless like `tools/sim/launch_openpilot.sh`: `SIMULATION=1`, `NOBOARD=1`,
+`FINGERPRINT=HONDA_CIVIC_2022`, **blocking** the hardware processes (`camerad,loggerd,encoderd,
+micd,...`), then `manager.py`. Blocking `camerad` is exactly the seam we need — the bridge then
+feeds frames itself. Keeping the full manager means `calibrationd` supplies the calibration
+`modeld` needs (see risk below). This becomes a new Compose service alongside `carla-server` and
+the NuRec image. We do **not** need MetaDrive or CARLA installed for frame injection.
 
 ## The integration seam: openpilot as a bridge *service*
 
@@ -114,6 +130,58 @@ Both simulators plug in unchanged — they already render cameras and expose ego
   as openpilot's calibration and resize frames to a supported warp size (`1344×760` or
   `1928×1208`). Trajectory mode (model path) keeps NuRec on its existing controller.
 
+## Prior art: how others run openpilot in simulation
+
+A survey of existing efforts (Dec 2026) — this validates the bridge-service design and tells us
+what to adapt and what to avoid.
+
+**The de-facto standard is openpilot's own `tools/sim` VisionIPC-injection pattern**, which every
+effort running the *real* openpilot binaries reuses. The reusable spine is three files in
+`openpilot/tools/sim/lib/`:
+- `camerad.py` — stands up `VisionIpcServer("camerad")`, RGB→**NV12 (BT.601)**, sends
+  `VISION_STREAM_NARROW_ROAD` (+`WIDE_ROAD` with `--dual_camera`) at **1928×1208**, publishes
+  `narrow/wideRoadCameraState` with `frameId` + an **identity transform**. Buffers are
+  stride/alignment-sensitive (`get_nv12_info`) — get it wrong and modeld reads garbage.
+- `simulated_car.py` — impersonates a **Honda Civic 2022**: packs CAN (`WHEEL_SPEEDS`,
+  `STEERING_SENSORS`, …) via `opendbc`, publishes `can` + `pandaStates`, and **subscribes to
+  `carControl`/`controlsState`** to read steer/accel back. Engagement is faked via cruise buttons.
+- `simulated_sensors.py` — IMU (`accelerometer`/`gyroscope`), `gpsLocationExternal`, driver monitoring.
+
+**Upstream dropped CARLA** (PR #30690, 2023‑12‑12; last CARLA bridge in **v0.9.5** / commit
+`35c0b199`) and is **MetaDrive-only** now. There is **no maintained third-party openpilot↔CARLA
+bridge**. So for CARLA we write a thin CARLA→VisionIPC shim modeled on `camerad.py` — which is
+exactly our simulator-agnostic `OpenpilotAVStack` + bridge design. Notably, arXiv **2504.18990**
+(openpilot v0.9.7 + MetaDrive closed-loop, 2025) states they chose MetaDrive **because CARLA's
+Python env is incompatible with openpilot v0.9.7** — our service boundary (openpilot in its own
+container, frames over the wire) sidesteps that conflict entirely.
+
+Representative efforts:
+
+| Effort | Sim / openpilot ver | Integration | Code |
+| --- | --- | --- | --- |
+| openpilot `tools/sim` (upstream) | MetaDrive / current | the camerad/CAN/sensor injection spine | in-repo (maintained) |
+| **DRP** "Dirty Road Patch", USENIX Sec'21 (Sato, …, Chen, UCI) | **LGSVL** / op 0.6.6–0.7.0 | closed-loop ALC attack; BEV↔driver-view patch warp; bicycle motion model | `ASGuard-UCI/DRP-attack` + `ASGuard-UCI/openpilot@lgsvl_bridge` |
+| RAP-ALC, NDSS AutoSec'22 (Cao, …, Chen) | CARLA / op 0.8.6 | patch on lead-vehicle rear, EoT to bend predicted path | none |
+| LanEvil (2024) | CARLA 0.9.14 / op lane-det | spawn-and-measure lateral deviation | partial |
+| **Safety Interventions** arXiv 2504.18990 (2025) | **MetaDrive 0.4.2.3 / op v0.9.7** | real openpilot binaries, closed loop + fault injection + AEB | promised |
+| MetAdv (2025) | CARLA 0.9.15 / op + Apollo | three-layer closed loop | none |
+| mbalesni/openpilot-pipeline | offline / op 0.8.11 | runs **supercombo** on frames (ONNX→PyTorch); no full binary | repo (stale) |
+
+**Best references to adapt, in order:** (1) upstream `tools/sim/lib/{camerad,simulated_car,
+simulated_sensors}.py` — the authoritative injection pattern, our spine; (2) `ASGuard-UCI/DRP-attack`
++ its `lgsvl_bridge` openpilot fork — the only released, security-focused, *closed-loop* openpilot
+attack codebase (port the method, not the dead LGSVL/0.6.6 stack); (3) arXiv 2504.18990's
+op‑0.9.7 + MetaDrive platform — closest modern maintained-version analog.
+
+**Model note for a future white-box attack:** current openpilot (~0.10+) reportedly **split the
+monolithic `supercombo.onnx` into `driving_vision.onnx` + `driving_policy.onnx`** — relevant to a
+policy-gradient-style attack (the separable policy is analogous to the Alpamayo white-box target).
+
+**Closed-loop realism caveat (Chen group, repeated across this literature):** low-level PID / GPS /
+safety logic can mask a perception-level attack, so open-loop "fool the model" results do **not**
+imply a system-level effect — a strong argument for evaluating openpilot inside AVSecTester's
+closed loop rather than on single frames.
+
 ## Risks and open questions
 
 1. **Calibration/warp.** `modeld` only sets the warp `tfm` when `extrinsicsCalibration` and
@@ -135,9 +203,12 @@ Both simulators plug in unchanged — they already render cameras and expose ego
 
 ## Phased plan
 
-- **A — openpilot image + bridge service.** Build the Docker image, run manager headless, write
-  the TCP bridge adapted from `tools/sim`; validate it produces a sane `modelV2` path on a canned
-  frame sequence (no AVSecTester yet).
+- **A — openpilot image + bridge service.** Start from `ghcr.io/commaai/openpilot-prebuilt`
+  (pinned SHA) — or build from a chosen commit — run `manager.py` headless with `camerad` blocked,
+  and write the TCP bridge by adapting `tools/sim/lib/{camerad,simulated_car,simulated_sensors}.py`
+  (VisionIPC NV12 frames + CAN + sensors in; `modelV2`/`carControl` out). Validate it produces a
+  sane `modelV2` path on a canned frame sequence (no AVSecTester yet). Decide the pinned openpilot
+  version here (reproducibility vs freshness; mind the Feb‑2026 pre-restructure layout).
 - **B — `OpenpilotAVStack` + CARLA.** Thin client AVStack returning `Control.trajectory` from the
   model path; configure the CARLA camera to openpilot's reference; one clean closed-loop rollout.
 - **C — NuRec.** Supply recorded intrinsics as calibration, resize to a supported warp size; one
