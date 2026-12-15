@@ -20,7 +20,6 @@ helpers; and the framework ``PGD`` optimizer.
 from __future__ import annotations
 
 import logging
-import sys
 import time
 from collections.abc import Sequence
 from typing import Any, TYPE_CHECKING, cast
@@ -28,17 +27,7 @@ from typing import Any, TYPE_CHECKING, cast
 import numpy as np
 import torch
 
-logger = logging.getLogger("avsectester.whitebox")
-
-
-def _ensure_stderr_logging() -> None:
-    """Emit this module's progress to stderr even when the CLI configures no logging handler."""
-    if not logger.handlers:
-        handler = logging.StreamHandler(sys.stderr)
-        handler.setFormatter(logging.Formatter("[whitebox %(asctime)s] %(message)s", "%H:%M:%S"))
-        logger.addHandler(handler)
-        logger.setLevel(logging.INFO)
-        logger.propagate = False
+logger = logging.getLogger(__name__)
 
 from avsectester.attack import OfflineContext
 from avsectester.attack.insertion import InsertObject
@@ -270,7 +259,6 @@ def optimize_patch_by_policy(
     """Render approach decisions once, then PGD the patch to keep the policy driving through."""
     from avsectester.closed_loop.avstacks.implemented.alpamayo import AlpamayoAVStack
 
-    _ensure_stderr_logging()
     options = cast("PolicyGradientPatchOptimization", attack.optimization)
     avstack = context.services.driving_adapter.factory(context.seed)
     if not isinstance(avstack, AlpamayoAVStack):
