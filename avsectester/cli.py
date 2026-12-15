@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+import logging
+import os
 from pathlib import Path
 import shlex
 import shutil
+import sys
 from typing import Any, NoReturn, TYPE_CHECKING
 
 import typer
@@ -37,6 +40,27 @@ trafficsim_app = typer.Typer(help="Start and stop configured local CATK traffic.
 app.add_typer(trafficsim_app, name="trafficsim")
 _CONFIGURATION_ERRORS = (ValueError, TypeError, ImportError, AttributeError, FileNotFoundError,
                          yaml.YAMLError)
+
+_LOGGING_CONFIGURED = False
+
+
+def _setup_logging() -> None:
+    """Stream ``avsectester`` progress logs to stderr so long phases are not silent.
+
+    Scoped to the ``avsectester`` logger so third-party libraries do not flood the output.
+    The level follows the ``AVSECTESTER_LOG_LEVEL`` environment variable (default ``INFO``).
+    Idempotent: safe to call from every command.
+    """
+    global _LOGGING_CONFIGURED
+    if _LOGGING_CONFIGURED:
+        return
+    _LOGGING_CONFIGURED = True
+    level = getattr(logging, os.environ.get("AVSECTESTER_LOG_LEVEL", "INFO").upper(), logging.INFO)
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(logging.Formatter("[avsec %(asctime)s %(levelname)s] %(message)s", "%H:%M:%S"))
+    package_logger = logging.getLogger("avsectester")
+    package_logger.setLevel(level)
+    package_logger.addHandler(handler)
 
 
 def _configuration(path: Path) -> ExperimentConfiguration:
@@ -131,6 +155,7 @@ def run(
     service_timeout: float = typer.Option(600., min=.001, help="Service startup timeout in seconds."),
 ) -> None:
     """Prepare attacks, execute treatments and write the configured evaluation report."""
+    _setup_logging()
     if resume and prepared is not None:
         _configuration_error(ValueError("--resume and --prepared cannot be used together"))
     configuration = _configuration(config)
@@ -221,6 +246,7 @@ def evaluate(
     ),
 ) -> None:
     """Recompute evaluation from saved run logs without running a simulator or reading a dataset."""
+    _setup_logging()
     configuration = _configuration(config)
     assert configuration.runs.output is not None
     if not (configuration.runs.output / "prepared.json").is_file():

@@ -7,6 +7,7 @@ from contextlib import ExitStack
 from copy import deepcopy
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
+import logging
 import shutil
 from pathlib import Path
 from typing import Any
@@ -38,6 +39,8 @@ from .output_directory import (
     run_directory, stored_repeat, load_preparation_progress, save_preparation_progress, save_completed_artifact,
     recorded_data_equal, offline_report_directory, incomplete_offline_report_directory, read_treatment_log,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _hooks(spec: Any, seed: int) -> HookSet:
@@ -347,6 +350,7 @@ class Experiment:
         else:
             preparation = preparation_record(configuration)
             scenarios = validated.scenarios or tuple(configuration.dataset.scenarios())
+            logger.info("selecting attack segments across %d scenario(s)...", len(scenarios))
             segments = (validated.segments if validated.segments is not None else
                         _selected_metadata(configuration, cache, seed, scenarios))
             metadata, deployment = segments.metadata, segments.deployment
@@ -363,9 +367,15 @@ class Experiment:
         artifacts = dict(prepared.artifacts)
         reports = dict(prepared.offline_reports)
         prepared = replace(prepared, artifacts=artifacts, offline_reports=reports)
-        for name, attack in configuration.attacks.items():
+        logger.info("preparing %d attack(s) over %d segment-unit(s)",
+                    len(configuration.attacks), len(prepared.units))
+        for position, (name, attack) in enumerate(configuration.attacks.items(), start=1):
             if name in completed:
+                logger.info("offline preparation %d/%d: attack %r already prepared, skipping",
+                            position, len(configuration.attacks), name)
                 continue
+            logger.info("offline preparation %d/%d: attack %r",
+                        position, len(configuration.attacks), name)
             if configuration.split is None:
                 training = prepared.metadata[name]
                 validation: tuple[AttackSegment, ...] = ()
@@ -612,6 +622,8 @@ class _Execution:
     def _run_treatment(self, group: _Group, treatment: _Treatment,
                        start: ScenarioStart, initialization: Any, deployment: DeploymentPlan) -> None:
         config = self.configuration
+        logger.info("rollout: treatment=%s segment=%d seed=%d (%d decision steps)",
+                    treatment.configuration.name, group.index, group.seed, group.decision_steps)
         metadata, destination = self._description(group, treatment.configuration, deployment)
         runner_owns_attack = False
         try:
@@ -715,12 +727,16 @@ class _Execution:
             from .output_directory import save_scenario_maps
 
             save_scenario_maps(scenario_maps, runs.output)
+        logger.info("executing %d segment-unit(s) x %d seed(s) x %d repeat(s)",
+                    len(self.prepared.units), len(runs.seeds), runs.repeats)
         for unit in self.prepared.units:
             if self.configuration.split is not None and unit.part not in self.configuration.split.execute:
                 continue
             steps = unit.segment.decision_steps
             if runs.decision_steps is not None:
                 steps = min(steps, runs.decision_steps)
+            logger.info("segment-unit %d: scenario=%s part=%s decision_steps=%d",
+                        unit.index, unit.segment.scenario_id, unit.part, steps)
             for seed in runs.seeds:
                 for repeat in range(runs.repeats):
                     self._run_group(_Group(unit.attack_names, unit.index, unit.segment, seed,
