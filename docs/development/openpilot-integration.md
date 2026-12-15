@@ -79,8 +79,20 @@ are real files (not LFS pointers) and already the **split** model — `driving_v
 `driving_policy.onnx` (+ tinygrad `.pkl`s and warp pkls for 1344×760 / 1928×1208). The build
 Dockerfiles ship in the image too. **Conclusion:** we layer our bridge on top
 (`FROM ghcr.io/commaai/openpilot-prebuilt:<sha>` + bridge server + entrypoint); CARLA and NuRec
-feed frames to it over TCP, so nothing simulator-specific lives in the openpilot image. The live
-"inject frame → read `modelV2`" end-to-end is Phase A.
+feed frames to it over TCP, so nothing simulator-specific lives in the openpilot image.
+
+**Phase A done (Dec 2026):** the live "inject frame → read `modelV2`" end-to-end now runs. A thin
+bridge in `integrations/openpilot/` (an `ExternalWorld` + `ExternalBridge` subclassing openpilot's
+own `SimulatorBridge`) feeds a synthetic frame through openpilot's unmodified camerad/CAN/sensor
+path; the real `modeld` returns a 33-point planned trajectory in ~5 s. Two provisioning steps make
+the prebuilt image boot headless — both baked into `integrations/openpilot/Dockerfile`, with
+openpilot itself untouched: (1) write the `build.json` build-metadata file manager needs at
+startup (absent in the prebuilt; the commit is the base image tag); (2) run the launch under
+`xvfb-run` (already in the image) because manager *preimports every process module* ignoring
+`BLOCK`, and importing the raylib UI hangs on GLFW without a display. Run it with
+`docker build -t avsec/openpilot-bridge integrations/openpilot && docker run --rm --shm-size=2g
+avsec/openpilot-bridge` (the big `--shm-size` is required — VisionIPC uses `/dev/shm`). See
+`integrations/openpilot/README.md`.
 
 Either way, run headless like `tools/sim/launch_openpilot.sh`: `SIMULATION=1`, `NOBOARD=1`,
 `FINGERPRINT=HONDA_CIVIC_2022`, **blocking** the hardware processes (`camerad,loggerd,encoderd,
@@ -215,12 +227,12 @@ closed loop rather than on single frames.
 
 ## Phased plan
 
-- **A — openpilot image + bridge service.** Start from `ghcr.io/commaai/openpilot-prebuilt`
-  (pinned SHA) — or build from a chosen commit — run `manager.py` headless with `camerad` blocked,
-  and write the TCP bridge by adapting `tools/sim/lib/{camerad,simulated_car,simulated_sensors}.py`
-  (VisionIPC NV12 frames + CAN + sensors in; `modelV2`/`carControl` out). Validate it produces a
-  sane `modelV2` path on a canned frame sequence (no AVSecTester yet). Decide the pinned openpilot
-  version here (reproducibility vs freshness; mind the Feb‑2026 pre-restructure layout).
+- **A — openpilot image + bridge (done).** `integrations/openpilot/` layers a bridge onto the
+  pinned prebuilt and boots `manager.py` headless with `camerad` blocked. Rather than *adapt*
+  `tools/sim/lib/...`, the bridge *subclasses* openpilot's `SimulatorBridge` with an `ExternalWorld`
+  whose frames/speed are injected, so the camerad/CAN/sensor senders stay openpilot's own code.
+  Confirmed: a synthetic frame yields a sane 33-point `modelV2` path in ~5 s (no AVSecTester yet).
+  Pinned version decided: `openpilot-prebuilt:90a9ef27…` (Feb‑2026, flat layout, split model).
 - **B — `OpenpilotAVStack` + CARLA.** Thin client AVStack returning `Control.trajectory` from the
   model path; configure the CARLA camera to openpilot's reference; one clean closed-loop rollout.
 - **C — NuRec.** Supply recorded intrinsics as calibration, resize to a supported warp size; one
