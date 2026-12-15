@@ -124,6 +124,7 @@ ensure_up() {
 
 dispatch_cli() { # <verb> <config-rel> [passthrough...]
   local verb="$1" cfg="$2"; shift 2
+  note "starting '$verb'; first [avsec] logs appear after container start + imports (~30s)"
   if [ "$RUN_MODE" = exec ]; then
     "${COMPOSE[@]}" exec "$SERVICE" avsectester "$verb" "$cfg" "$@"
   else
@@ -224,6 +225,7 @@ run_module() { # <service> <module> [args...]
   COMPOSE=(docker compose -f docker-compose.yml)
   # shellcheck disable=SC2046
   COMPOSE+=($(local_overlays))  # mount host data/model trees when the local overlay is present
+  note "starting ${mod##*.}; first [avsec] logs appear after container start + imports (~30s)"
   "${COMPOSE[@]}" run --rm --no-deps --entrypoint python "$svc" -m "$mod" "$@"
 }
 

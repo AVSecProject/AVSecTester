@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+import logging
 from pathlib import Path
 import shlex
 import shutil
@@ -30,6 +31,7 @@ from avsectester.validation import require_positive_number
 if TYPE_CHECKING:
     from avsectester.closed_loop.simulators.nurec import AlpaSimTraffic, NuRecRenderer
 
+logger = logging.getLogger(__name__)
 app = typer.Typer(help="Adversarial security testing for AV systems.")
 'Command-line application and its service subcommands.'
 nre_app = typer.Typer(help="Start and stop the configured local NuRec renderer.")
@@ -228,6 +230,7 @@ def evaluate(
     if not (configuration.runs.output / "prepared.json").is_file():
         typer.echo(f"No saved experiment results found: {configuration.runs.output / 'prepared.json'}", err=True)
         raise typer.Exit(1)
+    logger.info("loading saved run logs from %s ...", configuration.runs.output)
     try:
         result = ExperimentResult.load(configuration.runs.output, configuration)
     except ConfigurationMismatchError as error:

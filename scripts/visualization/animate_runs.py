@@ -64,6 +64,7 @@ def main() -> None:
     configure_logging()
     configuration = load_configuration(arguments.configuration)
     source = Path(configuration.runs.output)
+    logger.info("loading saved run logs from %s ...", source)
     result = ExperimentResult.load(source, configuration)
     destination = arguments.output or source / "run_animations"
     paths = animate_runs(result, destination, fps=arguments.fps)
