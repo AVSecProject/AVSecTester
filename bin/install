@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# bin/install — put the `avsec` command on your PATH by linking it into a bin directory.
+#
+# Usage:
+#   ./bin/install              link avsec into ~/.local/bin (override with PREFIX=/some/bin)
+#   ./bin/install --uninstall  remove that link
+#
+# avsec finds its own checkout, so once linked it runs from any directory. This only creates a
+# symlink for the current user; it installs nothing and changes no system state.
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+target_dir="${PREFIX:-$HOME/.local/bin}"
+link="$target_dir/avsec"
+
+if [ "${1:-}" = "--uninstall" ] || [ "${1:-}" = "-u" ]; then
+  if [ -L "$link" ]; then
+    rm "$link"
+    echo "removed $link"
+  else
+    echo "no avsec symlink at $link (nothing to do)"
+  fi
+  exit 0
+fi
+
+mkdir -p "$target_dir"
+ln -sf "$here/avsec" "$link"
+echo "linked $link -> $here/avsec"
+
+case ":$PATH:" in
+  *":$target_dir:"*)
+    echo "'$target_dir' is on your PATH — open a new shell or run: avsec" ;;
+  *)
+    echo "note: '$target_dir' is not on your PATH. Add it in your shell profile, e.g.:"
+    echo "  export PATH=\"$target_dir:\$PATH\"" ;;
+esac

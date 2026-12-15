@@ -56,6 +56,20 @@ The checkout is bind-mounted at its host absolute path. Experiments run as the c
 Files written below the checkout are available on the host. Rebuild images after changing
 dependencies. Checkout code is read through `PYTHONPATH`.
 
+### Put `avsec` on your PATH
+
+Every command in this documentation is run as `avsec`. The command lives at `bin/avsec` in the
+checkout and finds the checkout on its own, so once it is on your PATH you can run it from any
+directory. Link it into a directory on your PATH with the bundled installer:
+
+```bash
+./bin/install              # links avsec into ~/.local/bin (override with PREFIX=/some/bin)
+./bin/install --uninstall  # removes the link
+```
+
+If `~/.local/bin` is not on your PATH, `bin/install` prints the line to add. You can also add the
+checkout's `bin/` to your PATH yourself, or run the command in place as `./bin/avsec`.
+
 ### User packages
 
 Put your own Python package in a directory directly below the checkout root, such as
