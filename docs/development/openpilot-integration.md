@@ -1,6 +1,8 @@
 # Integrating openpilot as an AVStack
 
-Status: design for review (no code yet). This scopes adding comma.ai's
+Status: Phase A implemented (`integrations/openpilot/` — bridge + frame→modelV2 proven); white-box
+lane-detection access built (`integrations/openpilot/white_box/`). Remaining phases (CARLA/NuRec
+wiring, comparability, full attack) still open. This scopes adding comma.ai's
 [openpilot](https://github.com/commaai/openpilot) as a driving system behind the AVStack
 interface, runnable in Docker, and driven by the NuRec and CARLA simulators the framework
 already provides. It is written from reading openpilot `master` and the AVSecTester seam; file
@@ -239,5 +241,10 @@ closed loop rather than on single frames.
   clean rollout.
 - **D — comparability.** Confirm the existing metrics read openpilot runs; document any
   trajectory-frame differences vs Alpamayo.
-- **(future) — attack surface.** Black-box camera attacks first; white-box only if the model is
-  put in a differentiable runtime.
+- **(future) — attack surface.** Black-box camera attacks any time. **White-box is now available
+  for lane detection:** `integrations/openpilot/white_box/` converts the shipped
+  `driving_vision.onnx` to a differentiable torch module (onnx2torch) carrying comma's real deployed
+  weights — verified to match the real tinygrad model to ~1e-6, with gradients flowing to the input
+  pixels. Remaining to weaponize it: a differentiable input pipeline (RGB → YUV → the model's warp),
+  an objective on the lane-line outputs, PGD, and evaluation on the real `modeld` rollout through the
+  bridge (optimize-on-surrogate / evaluate-on-real, as with the Alpamayo white-box attack).
