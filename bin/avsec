@@ -9,7 +9,10 @@
 # See docs/development/interfacing.md for the design.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Resolve symlinks so ROOT is the real checkout even when avsec is linked onto PATH
+# (e.g. ~/.local/bin/avsec), not the directory the link lives in.
+self="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")"
+ROOT="$(cd "$(dirname "$self")/.." && pwd)"
 cd "$ROOT"
 
 die() { printf 'avsec: %s\n' "$*" >&2; exit 1; }
