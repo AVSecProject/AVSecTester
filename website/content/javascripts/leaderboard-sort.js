@@ -2,7 +2,7 @@
 // A metric header carries ↑ (higher is better) or ↓ (lower is better); the sort uses that
 // direction, so the order never flips to worst-first. Non-metric columns are not sortable.
 document$.subscribe(function () {
-  document.querySelectorAll("article table:not([class])").forEach(initLeaderboard);
+  document.querySelectorAll(".leaderboard table").forEach(initLeaderboard);
 });
 
 function initLeaderboard(table) {
@@ -36,7 +36,9 @@ function firstIsHigherBetter(headers) {
 }
 
 function cellValue(row, col) {
-  const value = parseFloat(row.cells[col].textContent);
+  const cell = row.cells[col];
+  const raw = cell.querySelector("[data-sort-value]")?.dataset.sortValue;
+  const value = parseFloat(raw ?? cell.textContent);
   return isNaN(value) ? null : value;
 }
 
@@ -53,9 +55,10 @@ function rankBestFirst(table, col, higherIsBetter) {
     return higherIsBetter ? vb - va : va - vb; // best first
   });
   rows.forEach(function (row) { body.appendChild(row); });
+  const direction = higherIsBetter ? "descending" : "ascending";
   Array.from(table.tHead.rows[0].cells).forEach(function (th, i) {
     if (th.textContent.includes("↑") || th.textContent.includes("↓")) {
-      th.setAttribute("aria-sort", i === col ? "descending" : "none");
+      th.setAttribute("aria-sort", i === col ? direction : "none");
     }
   });
 }

@@ -18,6 +18,7 @@ preparation, per-run state and recorded evidence in their owning components. The
 |---|---|
 | `configs/` | Supplied experiment configurations |
 | `scenarios/` | Supplied scenario programs and recipe templates for offline generation |
+| `ros/` | ROS 2 packages installed into the derived Autoware image |
 | `scripts/` | Preparation, validation and visualization commands |
 | `scripts/website/` | Site build hooks, built-site checks and homepage media tools |
 | `tests/` | Core, native and opt-in external checks |

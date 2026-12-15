@@ -14,10 +14,9 @@ watch:
   - ../docs
   - ../scripts/website
   - ../leaderboard
-  - leaderboard
 hooks:
   - ../scripts/website/hooks.py
-  - ../scripts/website/leaderboard.py
+  - ../scripts/website/leaderboard_page.py
 
 nav:
   - Home: index.md

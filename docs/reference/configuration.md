@@ -107,9 +107,8 @@ attacks:
   white:   ../attack/stop_sign_modular_white.yaml
 ```
 
-A leaderboard game references the same `dataset`, `simulator` and `avstack` files (everything
-except the attack). Because a referenced file substitutes wholesale (no key merging), a component
-whose settings vary is a distinct file.
+Each reference supplies the entire component. Use a separate file for a component with
+different settings.
 
 ## Device
 
@@ -479,6 +478,8 @@ Configure `AutowareDrivingSystem` under `external_driving_system`:
 | `distortion_check_s` | `12.0` | Diagnostic check window in wall seconds |
 
 Launch argument names are identifiers and values are scalars. Booleans become lowercase strings.
+Supported values of `sensor_model` are `awsim_sensor_kit` and `avsectester_sensor_kit`.
+The latter requires the [derived radar image](../getting-started/installation.md#hosted-autoware).
 The plugin fixes `simulator_type`, `launch_simulator_interface`, `rviz` and `map_path`.
 You cannot supply an argument used to remap a selected topic.
 Preparation compatibility includes the image, launch arguments, configuration override version,

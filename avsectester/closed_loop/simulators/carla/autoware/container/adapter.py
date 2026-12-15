@@ -3,6 +3,8 @@
 The host owns sequencing, deadlines and readiness checks.
 """
 import argparse
+from collections.abc import Sequence
+from functools import partial
 import json
 import math
 from queue import Empty, Queue
@@ -24,7 +26,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rosidl_runtime_py.convert import message_to_ordereddict
-from sensor_msgs.msg import PointCloud2
+from rosidl_runtime_py.utilities import get_message
 
 
 _API_OPERATION_MODE = "/api/operation_mode/state"
@@ -47,7 +49,8 @@ def _read_commands(inbox: Queue[dict[str, Any] | None]) -> None:
 
 
 class _Adapter(Node):
-    def __init__(self, raw_operation_mode_topic: str | None = None) -> None:
+    def __init__(self, ready_topics: Sequence[Sequence[str]],
+                 raw_operation_mode_topic: str | None = None) -> None:
         super().__init__("avsectester_autoware_adapter")
         state_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.create_subscription(OperationModeState, _API_OPERATION_MODE, self._mode, state_qos)
@@ -62,9 +65,13 @@ class _Adapter(Node):
         self.create_subscription(Odometry, "/localization/kinematic_state", self._pose,
                                  qos_profile_sensor_data)
         self.create_subscription(DiagnosticArray, "/diagnostics", self._diagnostics, 10)
-        self._lidar = self.create_subscription(PointCloud2, "/sensing/lidar/top/pointcloud_raw_ex",
-                                               self._pointcloud, qos_profile_sensor_data, raw=True)
-        self._lidar_seen = False
+        self._received_sensors: set[str] = set()
+        self._sensor_subscriptions = {
+            topic: self.create_subscription(get_message(type_name), topic,
+                                            partial(self._sensor, topic),
+                                            qos_profile_sensor_data, raw=True)
+            for topic, type_name in ready_topics
+        }
         self._goal = self.create_publisher(PoseStamped, "/planning/mission_planning/goal", 10)
         self._initialize = self.create_client(InitializeLocalization, "/api/localization/initialize")
         self._autonomous = self.create_client(ChangeOperationMode,
@@ -104,15 +111,15 @@ class _Adapter(Node):
                 _emit("distortion", name=status.name, level=level,
                       message=status.message)
 
-    def _pointcloud(self, message: bytes) -> None:
-        if not self._lidar_seen:
-            self._lidar_seen = True
-            _emit("lidar")
+    def _sensor(self, topic: str, message: bytes) -> None:
+        if topic in self._sensor_subscriptions and topic not in self._received_sensors:
+            self._received_sensors.add(topic)
+            _emit("sensor_received", topic=topic)
 
     def discovery(self) -> None:
-        if self._lidar is not None and self._lidar_seen:
-            self.destroy_subscription(self._lidar)
-            self._lidar = None
+        for topic in self._received_sensors:
+            self.destroy_subscription(self._sensor_subscriptions.pop(topic))
+        self._received_sensors.clear()
         signature = (self._initialize.service_is_ready(), self._autonomous.service_is_ready(),
                      bool(self._goal.get_subscription_count()))
         if signature != self._discovery:
@@ -161,10 +168,12 @@ class _Adapter(Node):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ready-topic", action="append", nargs=2,
+                        metavar=("TOPIC", "TYPE"), required=True)
     parser.add_argument("--raw-operation-mode-topic")
     options, ros_args = parser.parse_known_args()
     rclpy.init(args=[sys.argv[0], *ros_args])
-    node = _Adapter(options.raw_operation_mode_topic)
+    node = _Adapter(options.ready_topic, options.raw_operation_mode_topic)
     inbox: Queue[dict[str, Any] | None] = Queue()
     Thread(target=_read_commands, args=(inbox,), daemon=True).start()
     _emit("connected")

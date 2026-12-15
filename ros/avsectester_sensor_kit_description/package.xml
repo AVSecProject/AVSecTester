@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>avsectester_sensor_kit_description</name>
+  <version>0.1.0</version>
+  <description>AWSIM vehicle sensor description with a forward CARLA radar</description>
+  <maintainer email="fszqz001@gmail.com">zqzqz</maintainer>
+  <license>MIT</license>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>awsim_sensor_kit_description</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

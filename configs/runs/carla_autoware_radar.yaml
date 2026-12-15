@@ -1,0 +1,30 @@
+# Run config: references reusable components under configs/{dataset,simulator,avstack,attack}/.
+# Paths are relative to this file.
+dataset: ../dataset/carla_autoware_radar_town10.yaml
+simulator: ../simulator/carla_autoware_radar.yaml
+avstack: ../avstack/external_autoware.yaml
+attacks:
+  relocation: ../attack/actor_relocation.yaml
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: StopImpact
+runs:
+  treatments:
+  - name: clean
+  - name: relocation
+    attack_name: relocation
+  seeds:
+  - 0
+  repeats: 5
+  timing:
+    sensors:
+      camera-0-0:
+        frame_interval_us: 1000000
+  recording:
+    sensor_ids:
+    - camera-0-0
+    representations:
+    - model_input
+    every_n_captures: 1
+  output: ../../results/carla_autoware_radar

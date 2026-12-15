@@ -139,6 +139,9 @@ tests/
       test_speed_feedback_attack.py
       test_stop_sign_patch_attack.py
       test_vehicle_insertion_attack.py
+    leaderboard/
+      test_games.py
+      test_results.py
     maps/
       fixtures/
         curved_lanes.xodr
@@ -157,6 +160,9 @@ tests/
       test_objects.py
       test_surfaces.py
       test_textures.py
+    ros/
+      test_carla_radar_driver.py
+      test_sensor_kit_calibration.py
     runlog/
       test_runlog.py
     scripts/
@@ -463,6 +469,12 @@ Use a copy of `configs/runs/carla_autoware.yaml` with `runs.repeats: 1`. During 
 that no Autoware container starts. Execute clean and relocation once from the prepared origin.
 Check the readiness timeline, mode and route telemetry, actor pose and action receipt, and
 container teardown.
+
+The radar driver and calibration tests also run in the core suite without ROS.
+For a radar smoke, build the derived image and use a shortened copy of the
+[radar run configuration](../configs/runs/carla_autoware_radar.yaml).
+Check LiDAR and radar readiness, the radar transform, both radar message types
+and RunLog records with radar forwarding enabled.
 
 ## Next steps
 
