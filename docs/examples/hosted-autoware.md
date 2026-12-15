@@ -66,7 +66,7 @@ after Autoware becomes ready. The configuration has ten runs. Check a reduced co
 model directory. Then run the check copy:
 
 ```bash
-docker compose exec carla-experiment avsectester run configs/runs/my_autoware_check.yaml
+avsec run configs/runs/my_autoware_check.yaml
 ```
 
 The check passes when the command exits with code 0 and reports no failed runs. Its run's
@@ -75,7 +75,7 @@ The check passes when the command exits with code 0 and reports no failed runs. 
 and run again with a new `runs.output`. Run the full copy only if you need its results:
 
 ```bash
-docker compose exec carla-experiment avsectester run configs/runs/my_autoware.yaml
+avsec run configs/runs/my_autoware.yaml
 ```
 
 Open `results/my_autoware/evaluation_report.html` to compare outcomes and within-treatment

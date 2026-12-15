@@ -7,7 +7,7 @@
 > **Prerequisites:** [Installation](../getting-started/installation.md) and
 > [Quickstart](../getting-started/quickstart.md).
 
-Run configurations through Compose after preparing data, weights and the local Compose
+Run any configuration with `avsec run` after preparing its data, weights and the local
 environment. See [Implement an attack](../guides/attacks.md) for lifecycle phases.
 
 ## Configurations
@@ -29,17 +29,18 @@ environment. See [Implement an attack](../guides/attacks.md) for lifecycle phase
 | [nurec_stop_sign_patch_modular_2604.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2604.yaml) | NuRec | `RuleBasedAVStack` | `data/nurec/26.04_release`, COCO YOLOX-m | [Stop-sign patch](stop-sign-patch.md), white-box attack, algorithm used: `PGD` |
 | [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), black-box attack, algorithm used: `NES` |
 | [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2604.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.04_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), black-box attack, algorithm used: `NES` |
+| [nurec_stop_sign_patch_alpamayo_white_pgd_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_white_pgd_2601.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), white-box attack (policy), algorithm used: `PGD` |
 | [carla_nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml) | CARLA + NuRec | `AlpamayoAVStack` | CARLA 1.0 server, `data/nurec/26.04_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md) |
 
 The `_2601` and `_2604` suffixes select NuRec 26.01 and 26.04. In the NuRec stop-sign and vehicle
 insertion configuration names, `modular` selects `RuleBasedAVStack`.
 
-Run commands from the repository root. YAML paths are relative to the YAML file. Use the running
-CARLA experiment service or start an ephemeral NuRec experiment container:
+Run `avsec` from the repository root. `avsec run` selects the right backend from each
+configuration and starts the services it needs; YAML paths are relative to the YAML file:
 
 ```bash
-docker compose exec carla-experiment avsectester run configs/runs/carla_phantom.yaml
-docker compose run --rm nurec-experiment run configs/runs/nurec_patch.yaml
+avsec run configs/runs/carla_phantom.yaml
+avsec run configs/runs/nurec_patch.yaml
 ```
 
 See [Quickstart](../getting-started/quickstart.md) for first-run startup and shutdown steps.

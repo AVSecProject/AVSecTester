@@ -9,7 +9,7 @@
 ## Configuration
 
 ```bash
-docker compose run --rm nurec-experiment run configs/runs/nurec_speed_feedback.yaml
+avsec run configs/runs/nurec_speed_feedback.yaml
 ```
 
 The supplied configuration uses:
