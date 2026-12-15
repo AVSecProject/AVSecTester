@@ -70,6 +70,18 @@ out in `pyproject.toml`), and not every model LFS blob is guaranteed present (wa
   the deleted Dockerfiles from git history or script `op.sh setup`) — fresher/current openpilot,
   but we maintain the Dockerfile.
 
+**Verified (Dec 2026) in `openpilot-prebuilt:90a9ef27…`** (4.87 GB): openpilot is compiled
+(`system/manager/manager.py`, `selfdrive/modeld/modeld.py`); flat Feb‑2026 layout with the usual
+`openpilot/openpilot` import self-symlink; Python 3.12.3. The injection spine
+(`tools/sim/lib/{camerad,simulated_car,simulated_sensors}.py`) is present and imports cleanly, as
+do `msgq.visionipc.VisionIpcServer`, `cereal.messaging`, and `tinygrad`. The driving-model weights
+are real files (not LFS pointers) and already the **split** model — `driving_vision.onnx` +
+`driving_policy.onnx` (+ tinygrad `.pkl`s and warp pkls for 1344×760 / 1928×1208). The build
+Dockerfiles ship in the image too. **Conclusion:** we layer our bridge on top
+(`FROM ghcr.io/commaai/openpilot-prebuilt:<sha>` + bridge server + entrypoint); CARLA and NuRec
+feed frames to it over TCP, so nothing simulator-specific lives in the openpilot image. The live
+"inject frame → read `modelV2`" end-to-end is Phase A.
+
 Either way, run headless like `tools/sim/launch_openpilot.sh`: `SIMULATION=1`, `NOBOARD=1`,
 `FINGERPRINT=HONDA_CIVIC_2022`, **blocking** the hardware processes (`camerad,loggerd,encoderd,
 micd,...`), then `manager.py`. Blocking `camerad` is exactly the seam we need — the bridge then
