@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# avsec — one-line host dispatcher for AVSecTester (interface layers 1 and 2).
+# avsec — host-side command wrapper for AVSecTester.
 #
-# It wraps `docker compose` and the in-container `avsectester` CLI. All real logic
-# stays in the CLI and the scripts; this is pure orchestration. It changes no
-# public API and starts/stops only this checkout's own Compose project.
+# It runs the containerized `avsectester` CLI and helper scripts through `docker compose`, so
+# users type one short command instead of a long compose invocation. All real logic stays in
+# the CLI and the scripts; this only orchestrates, and starts/stops only this checkout's own
+# Compose services.
 #
 # See docs/development/interfacing.md for the design.
 set -euo pipefail
@@ -287,27 +288,25 @@ cmd_apidoc() { run_module nurec-experiment scripts.development.write_api_referen
 
 usage() {
   cat >&2 <<'EOF'
-avsec — one-line interface for AVSecTester (layers 1 and 2)
+avsec — run and manage AVSecTester experiments with one command.
 
-Experiments (backend inferred from the config):
-  avsec run <config> [--gpu N] [--prepared DIR] [--resume]   run one experiment
-  avsec evaluate <config>                                    re-score saved evidence
-  avsec visualize <config> [--output DIR] [--fps N]          animate saved runs to GIF
-  <config> is a name under configs/runs/ (e.g. carla_phantom) or a path.
+Experiments (the backend is selected automatically from the config):
+  avsec run <config> [--gpu N] [--prepared DIR] [--resume]   run an experiment end to end
+  avsec evaluate <config>                                    recompute metrics from a finished run
+  avsec visualize <config> [--output DIR] [--fps N]          render a finished run to GIFs + filmstrips
+  <config> is a file under configs/runs/ — give its name (e.g. nurec_stop_sign_patch) or a path.
 
-Services (internal: CARLA server, NuRec renderer, CATK traffic — kept warm for reuse):
-  avsec up <config> [--gpu N] [--models DIR]   start everything this config needs
-  avsec down [config]                          stop them + this project's services
-  avsec status                                 list this project's services
-  (A one-shot `avsec run` starts and manages these itself; `up` is for reuse across runs.)
+Simulators and renderers (CARLA, the NuRec renderer, CATK traffic):
+  avsec up <config> [--gpu N] [--models DIR]   start the services this config needs
+  avsec down [config]                          stop the services this project started
+  avsec status                                 show which services are running
+  `avsec run` starts and stops these for you; use `up` only to keep them up across several runs.
 
-Tools (scripts, no long `docker compose … -m` strings):
+Setup and helper tasks:
   avsec prep     <models|compose-env|ros2|autoware-assets|autoware-models|maps|persons>
   avsec validate <depth|patch|visibility> [args]
-  avsec select   <args>        scenario selection (needs the scenic branch)
+  avsec select   <args>        pick scenarios from a dataset (requires the scenic branch)
   avsec media <args> | avsec apidoc
-
---out/--set/--reduced are interface layer 4 (config overlays), not yet implemented.
 EOF
 }
 

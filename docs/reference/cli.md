@@ -8,24 +8,23 @@
 
 ## Commands
 
-Use the configured Compose experiment service. NuRec commands are:
+Run everything through the `avsec` command. It selects the right backend from your
+configuration, so the commands are the same whether the experiment uses CARLA, the NuRec
+renderer or nuScenes:
 
 ```bash
-docker compose run --rm nurec-experiment version
-docker compose run --rm nurec-experiment run CONFIG.yaml
-docker compose run --rm nurec-experiment run CONFIG.yaml --prepared DIRECTORY
-docker compose run --rm nurec-experiment run CONFIG.yaml --resume
-docker compose run --rm nurec-experiment evaluate CONFIG.yaml
-docker compose run --rm nurec-experiment nre serve CONFIG.yaml --gpu N
-docker compose run --rm nurec-experiment nre stop CONFIG.yaml
-docker compose run --rm nurec-experiment trafficsim serve CONFIG.yaml --gpu N --models models/alpasim-trafficsim
-docker compose run --rm nurec-experiment trafficsim stop CONFIG.yaml
+avsec run CONFIG                  # prepare, execute and evaluate an experiment
+avsec run CONFIG --prepared DIR   # run using an already prepared experiment
+avsec run CONFIG --resume         # continue an interrupted run
+avsec evaluate CONFIG             # recompute metrics from a finished run
+avsec visualize CONFIG            # render a finished run to GIFs + filmstrips
 ```
 
-For an already started CARLA experiment service, use
-`docker compose exec carla-experiment avsectester COMMAND`.
-The [quickstart](../getting-started/quickstart.md) provides
-first-run examples.
+`CONFIG` is a file under `configs/runs/` — give its name (for example
+`nurec_stop_sign_patch_alpamayo_2601`) or a path. `avsec run` starts and stops any simulator or
+renderer the configuration needs; to keep those services running across several experiments, see
+[Services](#services). The [quickstart](../getting-started/quickstart.md) walks through a first
+run.
 
 ## Run
 
@@ -59,7 +58,7 @@ resume and persistence semantics.
 With reactive traffic enabled, provide its local weights when a service may need starting:
 
 ```bash
-docker compose run --rm nurec-experiment run CONFIG.yaml --trafficsim-models models/alpasim-trafficsim
+avsec run CONFIG --trafficsim-models models/alpasim-trafficsim
 ```
 
 `run` checks the configured NuRec renderer and traffic endpoints after configuration, output and
@@ -110,7 +109,28 @@ Both `run` and `evaluate` print `offline_report.html` and `evaluation_report.htm
 Evaluate rebuilds both pages from saved files. See [Evaluation](../guides/evaluation.md) for
 terminal summaries, statistics and unavailable values.
 
+## Services
+
+`avsec run` starts whatever simulator or renderer a configuration needs and stops it again when
+the experiment finishes. When you run several experiments against the same backend, start the
+services once and leave them running instead:
+
+```bash
+avsec up CONFIG --gpu N            # start the services this config needs, kept running for reuse
+avsec up CONFIG --gpu N --models models/alpasim-trafficsim   # also pre-start reactive traffic
+avsec status                       # show which services are running
+avsec down CONFIG                  # stop them again
+```
+
+A later `avsec run` reuses a compatible service it finds already running. On a shared host, give
+your renderer endpoint a port no one else is using (set in the simulator configuration), and
+choose GPUs with enough free memory. The sections below document the individual service commands
+that `avsec up` runs for you, for when you need explicit control over the image or cache size.
+
 ## NRE
+
+The NuRec renderer (NRE) is normally started by `avsec up` or `avsec run`. For explicit control
+over the image, cache size or a dry run, use the service command directly:
 
 ```text
 nre serve CONFIG --gpu N [--name NAME] [--image IMAGE] [--cache-size 2] [--timeout 600] [--dry-run]
