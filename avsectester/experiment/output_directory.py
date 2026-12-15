@@ -1,6 +1,6 @@
 """Define experiment output layout and read/write all files other than RunLog data.
 
-Prepared metadata, artifacts, scenario maps and saved result discovery share this module.
+Prepared segments, artifacts, scenario maps and saved result discovery share this module.
 RunLog reading remains delegated to the runlog package.
 """
 
@@ -8,22 +8,21 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
+from hashlib import sha256
 import json
-import math
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
-from avsectester.attack import AttackSegment, OfflineReport
+from avsectester.attack import OfflineReport
+from avsectester.segments import ScenarioSegment, SegmentFile, SelectionRecord, encode_segment, decode_segment, validate_segments
 from avsectester.data_types import Unavailable
 from avsectester.serialization import DEFAULT_REGISTRY
 from avsectester.maps import ScenarioMap
 from avsectester.runlog import RunLog
 from avsectester.closed_loop.simulators.base import DeploymentPlan
-from avsectester.closed_loop.timing import TimingConfiguration
 
 from .models import (
-    ExperimentResult, PreparedExperiment, SelectionDecision, TreatmentResult,
-    SegmentUnit, build_units, preparation_record, validated_preparation,
+    ExperimentResult, PreparedExperiment, TreatmentResult, preparation_record, validated_preparation,
 )
 
 if TYPE_CHECKING:
@@ -96,35 +95,8 @@ class ConfigurationMismatchError(ValueError):
     """Saved preparation and supplied execution configuration describe different inputs."""
 
 
-def _validate_user_data(value: Any) -> None:
-    """Keep persisted attack-owned data independent of framework record classes."""
-    import numpy as np
-
-    if isinstance(value, np.generic):
-        value = value.item()
-    if value is None or isinstance(value, (str, bool, int)):
-        return
-    if isinstance(value, float):
-        if not math.isfinite(value):
-            raise ValueError("Saved user_data must contain finite numbers")
-        return
-    if isinstance(value, Mapping):
-        if not all(isinstance(key, str) for key in value):
-            raise TypeError("user_data mappings require string keys")
-        for item in value.values():
-            _validate_user_data(item)
-        return
-    if isinstance(value, (tuple, list)):
-        for item in value:
-            _validate_user_data(item)
-        return
-    if isinstance(value, np.ndarray) and value.dtype.kind in "biufU":
-        return
-    raise TypeError("Saved user_data must contain only JSON-like data or NumPy arrays")
-
-
 def attack_directory(root: Path, name: str) -> Path:
-    """Return the directory that holds one attack's metadata, artifacts and offline reports."""
+    """Return the directory that holds one attack's artifacts and offline reports."""
     return root / "attacks" / name
 
 
@@ -149,45 +121,56 @@ def _write_json(path: Path, value: Any) -> None:
     temporary.replace(path)
 
 
-def _save_metadata(prepared: PreparedExperiment, root: Path) -> None:
-    root.mkdir(parents=True, exist_ok=True)
-    for name, segments in prepared.metadata.items():
-        destination = attack_directory(root, name)
-        destination.mkdir(parents=True, exist_ok=True)
-        for segment in segments:
-            _validate_user_data(segment.user_data)
-        _write_json(destination / "metadata.json", {"segments": DEFAULT_REGISTRY.encode(tuple(segments))})
+def segment_source(configuration: ExperimentConfiguration, *, verify_file: bool = True) -> dict[str, str] | None:
+    """Return file provenance and reject a file changed since configuration loading."""
+    source = configuration.segments
+    if not isinstance(source, SegmentFile):
+        return None
+    if verify_file:
+        try:
+            digest = sha256(source.path.read_bytes()).hexdigest()
+        except OSError as error:
+            raise ConfigurationMismatchError(f"Cannot read segments file {source.path}: {error}") from error
+        if digest != source.sha256:
+            raise ConfigurationMismatchError(f"Segments file {source.path} changed since configuration loading")
+    return {"path": str(source.path), "sha256": source.sha256}
+
+
+def check_segment_source(configuration: ExperimentConfiguration, saved: Any,
+                         *, verify_file: bool = True) -> None:
+    current = segment_source(configuration, verify_file=verify_file)
+    if saved is not None and (not isinstance(saved, Mapping) or saved.keys() != {"path", "sha256"}
+                              or any(not isinstance(value, str) for value in saved.values())):
+        raise ValueError("Saved segments source requires path and SHA256")
+    if (saved is None) != (current is None) or (
+        saved is not None and current is not None and saved["sha256"] != current["sha256"]
+    ):
+        raise ConfigurationMismatchError("Saved segments source SHA256 differs from the supplied segments")
 
 
 def _preparation_manifest(prepared: PreparedExperiment,
                           completed_attacks: Sequence[str] | None = None) -> dict[str, Any]:
-    sha256 = None
-    if prepared.configuration.metadata.load is not None:
-        if (prepared.metadata_source is None
-                or not isinstance(prepared.metadata_source.get("sha256"), str)):
-            raise ValueError("Loaded metadata preparation requires its recorded source SHA256")
-        sha256 = prepared.metadata_source["sha256"]
-    return {"attacks": list(prepared.metadata),
+    return {"attacks": list(prepared.configuration.attacks),
             "attacks_with_artifacts": [
                 name for name in prepared.configuration.attacks
                 if prepared.artifacts.get(name) is not None
                 and (completed_attacks is None or name in completed_attacks)
             ],
-            "configuration": prepared.configuration.describe_configuration(metadata_sha256=sha256),
+            "configuration": prepared.configuration.describe_configuration(),
             "preparation": prepared.preparation,
-            "selections": [item.as_dict() for item in prepared.selections],
-            "units": [unit.as_dict() for unit in prepared.units],
+            "selections": [asdict(item) for item in prepared.selections],
+            "segments": [encode_segment(segment) for segment in prepared.segments],
             "deployment_ticks": None if prepared.deployment is None else prepared.deployment.ticks,
-            "metadata_source": prepared.metadata_source,
+            "segments_source": prepared.segments_source,
             **({"initializations": DEFAULT_REGISTRY.encode(prepared.initializations)}
                if prepared.initializations else {})}
 
 
 def save_preparation_progress(prepared: PreparedExperiment, directory: str | Path,
                               completed_attacks: Sequence[str] = ()) -> Path:
-    """Checkpoint selection/partition data and the already published attack artifacts."""
+    """Checkpoint shared segments and the already published attack artifacts."""
     root = Path(directory)
-    _save_metadata(prepared, root)
+    root.mkdir(parents=True, exist_ok=True)
     manifest = _preparation_manifest(prepared, completed_attacks)
     manifest["completed_attacks"] = list(completed_attacks)
     _write_json(root / "preparation-progress.json", manifest)
@@ -211,7 +194,7 @@ def save_completed_artifact(prepared: PreparedExperiment, name: str, directory: 
 def save_prepared(prepared: PreparedExperiment, directory: str | Path) -> Path:
     """Publish a complete preparation only after every artifact has been saved."""
     root = Path(directory)
-    _save_metadata(prepared, root)
+    root.mkdir(parents=True, exist_ok=True)
     for name, attack in prepared.configuration.attacks.items():
         if prepared.artifacts[name] is not None:
             attack.save_artifacts(prepared.artifacts[name], artifact_directory(root, name))
@@ -272,35 +255,28 @@ def _require_parameters(summary: Any) -> None:
 
 
 @dataclass(frozen=True)
-class PreparedMetadata:
-    """Saved metadata for offline analysis. Deliberately has no executable artifacts."""
-
-    metadata: Mapping[str, tuple[AttackSegment, ...]]
-    selections: tuple[SelectionDecision, ...]
-    preparation: Mapping[str, Any]
-    units: tuple[SegmentUnit, ...]
+class _PreparedInputs:
+    manifest: Mapping[str, Any]
+    segments: tuple[ScenarioSegment, ...]
+    selections: tuple[SelectionRecord, ...]
     deployment: DeploymentPlan | None
-    metadata_source: Mapping[str, str] | None = None
 
 
 def _canonical_text(value: Any) -> str:
     return json.dumps(value, allow_nan=False, sort_keys=True)
 
 
-def _read_preparation(manifest: Mapping[str, Any]) -> Mapping[str, Any]:
-    if "preparation" not in manifest:
-        raise ValueError("Saved preparation has no preparation record. Prepare it again")
-    return validated_preparation(manifest["preparation"], manifest["attacks"])
-
-
-def _check_preparation(configuration: ExperimentConfiguration,
-                       saved: Mapping[str, Any]) -> None:
+def _check_preparation(configuration: ExperimentConfiguration, saved: Mapping[str, Any],
+                       *, resume: bool) -> None:
     expected = preparation_record(configuration)
+    for key in ("timing", "history"):
+        if _canonical_text(saved[key]) != _canonical_text(expected[key]):
+            raise ConfigurationMismatchError(f"Saved preparation.{key} differs from the supplied configuration")
+    if not resume:
+        return
     mismatches = []
-    if _canonical_text(saved["seed"]) != _canonical_text(expected["seed"]):
+    if saved["seed"] != expected["seed"]:
         mismatches.append(f"preparation.seed: old={saved['seed']}, new={expected['seed']}")
-    if _canonical_text(saved["split"]) != _canonical_text(expected["split"]):
-        mismatches.append(f"preparation.split: old={saved['split']}, new={expected['split']}")
     for name, environment in expected["offline_environments"].items():
         stored = saved["offline_environments"][name]
         if _canonical_text(stored) != _canonical_text(environment):
@@ -311,111 +287,45 @@ def _check_preparation(configuration: ExperimentConfiguration,
     if mismatches:
         raise ConfigurationMismatchError(
             "Saved preparation configuration differs from the supplied configuration: "
-            + "; ".join(mismatches)
+            + ", ".join(mismatches)
         )
 
 
-def _load_metadata(configuration: ExperimentConfiguration, directory: str | Path,
-                   *, validate_dataset: bool, manifest_name: str = "prepared.json") -> PreparedMetadata:
-    root = Path(directory)
-    manifest = json.loads((root / manifest_name).read_text())
+def _load_prepared_inputs(configuration: ExperimentConfiguration, directory: str | Path,
+                          *, resume: bool, name: str = "prepared.json") -> _PreparedInputs:
+    path = Path(directory) / name
+    manifest = json.loads(path.read_text())
+    if not isinstance(manifest, dict) or not {"segments", "segments_source", "selections"} <= manifest.keys():
+        raise ValueError(f"Saved preparation has no shared segment records: {path}")
     if set(manifest["attacks"]) != set(configuration.attacks):
         raise ConfigurationMismatchError("Saved attack names differ from the supplied configuration")
-    preparation = _read_preparation(manifest)
-    # Timing and model history determine selection even when only loading saved metadata.
-    current = preparation_record(configuration)
-    for key in ("timing", "history"):
-        if key in preparation and _canonical_text(preparation[key]) != _canonical_text(current[key]):
-            raise ConfigurationMismatchError(f"Saved preparation.{key} differs from the supplied configuration")
-    legacy_timing = "timing" not in preparation or "history" not in preparation
-    if legacy_timing and configuration.runs.timing != TimingConfiguration():
-        raise ConfigurationMismatchError("Legacy preparation requires default runs.timing")
-    if validate_dataset:
-        _check_preparation(configuration, preparation)
-    elif _canonical_text(preparation["split"]) != _canonical_text(current["split"]):
-        raise ConfigurationMismatchError("Saved preparation.split differs from the supplied configuration")
-    saved = manifest.get("configuration")
+    preparation = validated_preparation(manifest["preparation"], configuration.attacks)
+    _check_preparation(configuration, preparation, resume=resume)
+    check_segment_source(configuration, manifest["segments_source"], verify_file=resume)
+    saved = manifest["configuration"]
+    expected = configuration.describe_configuration()
     _require_parameters(saved)
-    has_saved_metadata = "metadata" in saved
-    if has_saved_metadata != (configuration.metadata.load is not None):
-        raise ConfigurationMismatchError("Saved metadata.load configuration differs from the supplied configuration")
-    sha256 = None
-    if has_saved_metadata:
-        if validate_dataset:
-            from .metadata_file import _read_document
-
-            assert configuration.metadata.load is not None
-            try:
-                sha256 = _read_document(configuration.metadata.load).sha256
-            except (OSError, TypeError, ValueError) as error:
-                raise ConfigurationMismatchError(
-                    f"Current metadata file cannot be validated against the saved preparation: {error}"
-                ) from error
-        else:
-            description = saved["metadata"]
-            if not isinstance(description, Mapping) or not isinstance(description.get("sha256"), str):
-                raise ConfigurationMismatchError("Saved metadata SHA256 is unavailable")
-            sha256 = description["sha256"]
-    scenarios = None if validate_dataset else saved["dataset"]["scenarios"]
-    expected = configuration.describe_configuration(scenarios=scenarios, metadata_sha256=sha256)
     _require_parameters(expected)
     mismatches = [key for key in expected
                   if _canonical_text(saved.get(key)) != _canonical_text(expected[key])]
     mismatches.extend(key for key in saved if key not in expected)
     if mismatches:
-        raise ConfigurationMismatchError("Saved preparation configuration differs from the supplied configuration: "
-                         + ", ".join(mismatches))
-    metadata = {}
-    for name in configuration.attacks:
-        record = json.loads((attack_directory(root, name) / "metadata.json").read_text())
-        segments = DEFAULT_REGISTRY.decode(record["segments"])
-        if not isinstance(segments, tuple) or any(not isinstance(s, AttackSegment) for s in segments):
-            raise ValueError("Saved metadata must contain AttackSegment records")
-        for segment in segments:
-            _validate_user_data(segment.user_data)
-        if validate_dataset:
-            for segment in segments:
-                configuration.dataset.checked_frame(segment.scenario_id, segment.start)
-                configuration.dataset.checked_frame(segment.scenario_id, segment.stop)
-                if configuration.runs.timing.force_gt_duration_us:
-                    start = configuration.dataset.scenario_start(segment.scenario_id, segment.start)
-                    configuration.simulator.validate_startup(start, configuration.runs.timing.force_gt_duration_us)
-        metadata[name] = segments
-    if legacy_timing and validate_dataset:
-        from avsectester.execution.services import ClosedLoopServices
-
-        ticks = manifest["deployment_ticks"]
-        segments_by_scenario: dict[str, dict[int, AttackSegment]] = {}
-        for segments in metadata.values():
-            for segment in segments:
-                segments_by_scenario.setdefault(segment.scenario_id, {})[segment.start.position] = segment
-        with ClosedLoopServices(configuration.dataset, configuration.simulator, configuration.avstack,
-                deployment=DeploymentPlan(0 if ticks is None else ticks),
-                timing=configuration.runs.timing) as services:
-            with services.session(preparation["seed"]) as session:
-                for segments in segments_by_scenario.values():
-                    for segment in segments.values():
-                        if not session.can_start_at(segment.start.position):
-                            raise ConfigurationMismatchError(
-                                f"Legacy preparation segment {segment.start.position} lacks required history")
-    decisions = tuple(SelectionDecision.from_dict(item) for item in manifest["selections"])
-    if "units" not in manifest:
-        raise ConfigurationMismatchError("Saved preparation uses an unsupported layout without segment units")
-    try:
-        units = build_units(configuration, metadata, scenario_ids=expected["dataset"]["scenarios"])
-    except (ValueError, KeyError) as error:
-        raise ConfigurationMismatchError(f"Saved preparation units cannot be reconstructed: {error}") from error
-    if manifest["units"] != [unit.as_dict() for unit in units]:
-        raise ConfigurationMismatchError("Saved preparation units or partition differ from the supplied configuration")
+        raise ConfigurationMismatchError(
+            "Saved preparation configuration differs from the supplied configuration: " + ", ".join(mismatches)
+        )
+    records = manifest["segments"]
+    if not isinstance(records, list):
+        raise ValueError(f"Saved preparation segments must be a list: {path}")
+    segments = validate_segments(tuple(decode_segment(item) for item in records))
+    if not recorded_data_equal(records, [encode_segment(segment) for segment in configuration.scenario_segments]):
+        raise ConfigurationMismatchError("Saved segments differ from the supplied segments")
+    if not isinstance(manifest["selections"], list):
+        raise ValueError(f"Saved selection records must be a list: {path}")
+    selections = tuple(SelectionRecord(**item) for item in manifest["selections"])
     ticks = manifest["deployment_ticks"]
-    deployment = None if ticks is None else DeploymentPlan(ticks)
-    return PreparedMetadata(metadata, decisions, preparation, units, deployment, manifest.get("metadata_source"))
-
-
-def load_prepared_metadata(configuration: ExperimentConfiguration,
-                           directory: str | Path) -> PreparedMetadata:
-    """Read only preparation data for evaluation, without accessing dataset data or artifacts."""
-    return _load_metadata(configuration, directory, validate_dataset=False)
+    return _PreparedInputs(
+        manifest, segments, selections, None if ticks is None else DeploymentPlan(ticks),
+    )
 
 
 def _load_offline_reports(names: Sequence[str], root: Path) -> dict[str, OfflineReport]:
@@ -425,47 +335,42 @@ def _load_offline_reports(names: Sequence[str], root: Path) -> dict[str, Offline
 
 def _load_artifacts(configuration: ExperimentConfiguration, manifest: Mapping[str, Any],
                     root: Path, names: Sequence[str]) -> dict[str, Any]:
-    # Older preparation outputs saved artifacts for every completed attack.
-    with_artifacts = manifest.get("attacks_with_artifacts", names)
+    with_artifacts = manifest["attacks_with_artifacts"]
     return {name: configuration.attacks[name].load_artifacts(artifact_directory(root, name))
             if name in with_artifacts else None for name in names}
 
 
-def load_prepared(configuration: ExperimentConfiguration,
-                  directory: str | Path) -> PreparedExperiment:
-    """Validate execution inputs and load saved artifacts before returning a usable preparation."""
-    saved = _load_metadata(configuration, directory, validate_dataset=True)
-    assert saved.preparation is not None  # execution loading requires the record
+def _restore_prepared(configuration: ExperimentConfiguration, root: Path, saved: _PreparedInputs,
+                      names: Sequence[str]) -> PreparedExperiment:
+    manifest = saved.manifest
+    return PreparedExperiment(
+        configuration, saved.segments, _load_artifacts(configuration, manifest, root, names),
+        selections=saved.selections, preparation=manifest["preparation"], deployment=saved.deployment,
+        offline_reports=_load_offline_reports(names, root), segments_source=manifest["segments_source"],
+        initializations=DEFAULT_REGISTRY.decode(manifest.get("initializations", {})),
+    )
+
+
+def load_prepared(configuration: ExperimentConfiguration, directory: str | Path) -> PreparedExperiment:
+    """Check saved inputs and load artifacts without running the offline phase."""
     root = Path(directory)
-    manifest = json.loads((root / "prepared.json").read_text())
-    artifacts = _load_artifacts(configuration, manifest, root, tuple(configuration.attacks))
-    return PreparedExperiment(configuration, saved.metadata, artifacts, saved.selections,
-                              preparation=saved.preparation, units=saved.units, deployment=saved.deployment,
-                              offline_reports=_load_offline_reports(tuple(configuration.attacks), root),
-                              metadata_source=saved.metadata_source,
-                              initializations=DEFAULT_REGISTRY.decode(manifest.get("initializations", {})))
+    saved = _load_prepared_inputs(configuration, root, resume=True)
+    return _restore_prepared(configuration, root, saved, tuple(configuration.attacks))
 
 
 def load_preparation_progress(configuration: ExperimentConfiguration,
                               directory: str | Path) -> tuple[PreparedExperiment, tuple[str, ...]]:
-    """Validate an incomplete preparation, reusing selection and only completed artifacts."""
+    """Validate incomplete preparation and restore only completed offline output."""
     root = Path(directory)
-    manifest = json.loads((root / "preparation-progress.json").read_text())
-    saved = _load_metadata(configuration, root, validate_dataset=True,
-                           manifest_name="preparation-progress.json")
-    completed = tuple(manifest["completed_attacks"])
+    saved = _load_prepared_inputs(configuration, root, resume=True, name="preparation-progress.json")
+    completed = tuple(saved.manifest["completed_attacks"])
     if len(set(completed)) != len(completed) or any(name not in configuration.attacks for name in completed):
         raise ValueError("Preparation progress has invalid completed attack names")
-    artifacts = _load_artifacts(configuration, manifest, root, completed)
-    return (PreparedExperiment(configuration, saved.metadata, artifacts, saved.selections,
-                               preparation=saved.preparation, units=saved.units, deployment=saved.deployment,
-                               offline_reports=_load_offline_reports(completed, root),
-                              metadata_source=saved.metadata_source),
-            completed)
+    return _restore_prepared(configuration, root, saved, completed), completed
 
 
 def read_treatment_log(path: Path, metadata: dict[str, Any], *, runs_root: Path | None = None,
-                       expected_segment: AttackSegment | None = None) -> tuple[RunLog, str | None]:
+                       expected_segment: ScenarioSegment | None = None) -> tuple[RunLog, str | None]:
     """Restore a treatment's evidence and derive its error from the saved log."""
     try:
         if runs_root is not None and not path.resolve().is_relative_to(runs_root.resolve()):
@@ -476,7 +381,7 @@ def read_treatment_log(path: Path, metadata: dict[str, Any], *, runs_root: Path 
             if any(type(data.get(key)) is not type(value) or data.get(key) != value
                    for key, value in metadata.items()):
                 raise ValueError(f"Run identity metadata and output directory disagree: {path}")
-            if not recorded_data_equal(data.get("segment"), asdict(expected_segment)):
+            if not recorded_data_equal(data.get("segment"), encode_segment(expected_segment)):
                 raise ValueError(f"Run segment metadata differs from the saved preparation: {path}")
         failure = next((event for event in reversed(log.events) if event.kind == "failure"), None)
         if failure is not None:
@@ -501,21 +406,16 @@ def load_result(directory: str | Path, configuration: ExperimentConfiguration) -
 
     root = Path(directory)
     config = load_configuration(configuration)
-    prepared = load_prepared_metadata(config, root)
-    expected: dict[tuple[int, int, int | None, str], tuple[SegmentUnit, str | None, Path]] = {}
-    for unit in prepared.units:
-        if config.split is not None and unit.part not in config.split.execute:
-            continue
+    prepared = _load_prepared_inputs(config, root, resume=False)
+    expected: dict[tuple[int, int, int | None, str], tuple[ScenarioSegment, str | None, Path]] = {}
+    for index, segment in config.execution_segments():
         for seed in config.runs.seeds:
             for repeat_index in range(config.runs.repeats):
                 repeat = stored_repeat(config.runs.repeats, repeat_index)
                 for treatment_config in config.runs.treatments:
-                    name = treatment_config.attack_name
-                    if name is not None and name not in unit.attack_names:
-                        continue
                     treatment = treatment_config.name
-                    expected[unit.index, seed, repeat, treatment] = (
-                        unit, name, run_directory(root, unit.index, seed, treatment, repeat)
+                    expected[index, seed, repeat, treatment] = (
+                        segment, treatment_config.attack_name, run_directory(root, index, seed, treatment, repeat)
                     )
     destination = runs_directory(root)
     known_treatments = {item.name for item in config.runs.treatments}
@@ -526,24 +426,24 @@ def load_result(directory: str | Path, configuration: ExperimentConfiguration) -
         for key, path in _saved_run_directories(root) if key is None or key not in expected
     )
     runs: list[TreatmentResult] = []
-    for (index, seed, repeat, treatment), (unit, name, path) in expected.items():
-        segment = unit.segment
+    for (index, seed, repeat, treatment), (segment, name, path) in expected.items():
         description = {"attack_name": name, "segment_index": index, "seed": seed,
-                       "treatment": treatment, "part": unit.part}
+                       "treatment": treatment}
         if repeat is not None:
             description["repeat"] = repeat
         if not (path / "manifest.json").is_file():
             message = "Expected run has no saved manifest. Execution did not finish this treatment"
-            log = RunLog(metadata=description, status="incomplete", path=path)
-            runs.append(TreatmentResult(name, index, segment, treatment, seed, log, message, unit.part,
+            log = RunLog(metadata={**description, "segment": encode_segment(segment)},
+                         status="incomplete", path=path)
+            runs.append(TreatmentResult(name, index, segment, treatment, seed, log, message,
                                         repeat=repeat or 0))
             continue
         log, error = read_treatment_log(path, description, runs_root=destination,
                                         expected_segment=segment)
-        runs.append(TreatmentResult(name, index, segment, treatment, seed, log, error, unit.part,
+        runs.append(TreatmentResult(name, index, segment, treatment, seed, log, error,
                                     repeat=repeat or 0))
     scenario_ids = tuple(dict.fromkeys(
-        segment.scenario_id for segments in prepared.metadata.values() for segment in segments
+        segment.scenario_id for segment in prepared.segments
     ))
     scenario_maps = load_scenario_maps(root, scenario_ids)
     return ExperimentResult(tuple(runs), prepared.selections, notices, scenario_maps)

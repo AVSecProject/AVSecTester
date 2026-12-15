@@ -8,6 +8,8 @@
 
 ## Configuration
 
+For a first run, [check a reduced configuration](README.md#check-a-reduced-configuration).
+
 ```bash
 docker compose exec carla-experiment avsectester run configs/runs/carla_phantom.yaml
 ```
@@ -17,8 +19,6 @@ The supplied attack configuration is:
 ```yaml
 type: PhantomInjectionAttack
 options:
-  decision_steps: 20
-  max_segments: 2
   target_xyz: [6.0, 0.0, -0.7]
   object_type: Car
   score: 0.9
@@ -28,10 +28,14 @@ options:
 Constructor parameters and coordinate conventions are in the
 [Python API](../reference/python-api.md).
 
+## Select segments
+
+The supplied segment file contains fixed decision windows chosen by `WindowSelector`. See
+[Segments](../guides/segments.md) to choose different windows.
+
 ## Offline phase
 
-The attack selects decision windows. Its offline phase returns no artifact. Selection and
-deployment budgets follow [Writing attacks](../guides/attacks.md).
+Preparation returns no artifact.
 
 ## Online phase
 

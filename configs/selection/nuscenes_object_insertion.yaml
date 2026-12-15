@@ -1,0 +1,23 @@
+# Select scenario segments for the supplied run configuration.
+dataset: ../dataset/nuscenes.yaml
+simulator: ../simulator/recorded_nuscenes.yaml
+selector:
+  type: avsectester.selection.builtin:VisibleInsertionSelector
+  options:
+    decision_steps: 5
+    max_segments: 1
+    assets:
+      type: avsectester.implemented_attacks.object_insertion_attack.assets:SignAsset
+    sensor: front
+    placement:
+      type: avsectester.attack.insertion.placement:WorldPlacement
+      options:
+        position_m:
+        - 28.0
+        - -3.0
+        - 0.0
+    orientation:
+      type: avsectester.attack.insertion.placement:Orientation
+      options:
+        mode: face_ego
+    placement_relative_to_ego_origin: true

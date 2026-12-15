@@ -642,7 +642,7 @@ def test_physical_evidence_after_input_drop(stage, recording, make_object_in_fro
 def test_run_with_decelerating_feedback(nurec_longitudinal_dataset):
     dataset = nurec_longitudinal_dataset
     start = dataset.scenario_start("scene", dataset.frames("scene")[15])
-    camera, _ = dataset.camera_geometry("scene")
+    camera = dataset.cameras("scene")[dataset.camera_id].camera
     simulator = NuRecSimulator(
         MemoryImageRenderer(camera), TrajectoryFollower(), time_step=.1,
         depth="none", route_generator="none", physics_update_mode="none")
@@ -904,7 +904,7 @@ def test_force_gt(nurec_longitudinal_dataset):
 
     dataset = nurec_longitudinal_dataset
     frames = dataset.frames("scene")
-    camera, _ = dataset.camera_geometry("scene")
+    camera = dataset.cameras("scene")[dataset.camera_id].camera
     simulator = NuRecSimulator(MemoryImageRenderer(camera), TrajectoryFollower(),
         time_step=.1, depth="none", route_generator="none", physics_update_mode="none")
     with simulator.create_runtime() as runtime:

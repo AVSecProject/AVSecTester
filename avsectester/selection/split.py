@@ -1,9 +1,4 @@
-"""Split a scenario timeline into attack segments for an attack's own ``build_metadata``.
-
-The helper only cuts segments. The attack decides which frames qualify through ``eligible``,
-which can read anything available to the metabuilder, for example ``ScenarioView.frame_data``
-or closed-loop sensor data.
-"""
+"""Cut eligible decision windows while keeping the terminal frame."""
 
 from __future__ import annotations
 
@@ -11,7 +6,7 @@ from collections.abc import Callable, Sequence
 
 import numpy as np
 
-from avsectester.attack.attack import AttackSegment
+from avsectester.segments import ScenarioSegment
 from avsectester.datasets import FrameReference
 from avsectester.validation import require_positive_integer
 
@@ -22,11 +17,12 @@ def split_segments(
     *,
     decision_steps: int,
     keep_tail: bool = False,
-) -> tuple[AttackSegment, ...]:
+    can_start: Callable[[FrameReference], bool] | None = None,
+) -> tuple[ScenarioSegment, ...]:
     """Cut each run of consecutive eligible decision frames into segments of ``decision_steps``.
 
     ``frames`` is an ordered, consecutive timeline of one scenario, normally
-    ``ScenarioView.frames``, and includes the terminal frame. ``eligible(frame)`` is called once
+    ``SelectionView.frames``, and includes the terminal frame. ``eligible(frame)`` is called once
     for every frame except the last, in order, and returns whether an attack decision may be
     made at that frame. The last frame is never a decision frame. It only ends a segment.
 
@@ -35,10 +31,15 @@ def split_segments(
     eligible ends the current run. No segment crosses it. With ``keep_tail``, the remainder of a
     run that is shorter than ``decision_steps`` becomes one shorter segment instead of being
     dropped.
+
+    If supplied, ``can_start`` checks each candidate window's first frame only. The remaining
+    frames still follow ``eligible``.
     """
     validate_segment_options(decision_steps, None, keep_tail)
     if not callable(eligible):
         raise TypeError("eligible must be a function of one FrameReference returning bool")
+    if can_start is not None and not callable(can_start):
+        raise TypeError("can_start must be a function of one FrameReference returning bool")
     frames = tuple(frames)
     if any(not isinstance(frame, FrameReference) for frame in frames):
         raise TypeError("frames must contain FrameReference values")
@@ -56,12 +57,19 @@ def split_segments(
             continue
         # Eligible decision frames are frames[run_start:index]. The run ends at frames[index].
         cursor = run_start
-        while cursor + decision_steps <= index:
-            result.append(AttackSegment(frames[cursor].scenario_id, frames[cursor],
-                                        frames[cursor + decision_steps]))
-            cursor += decision_steps
-        if keep_tail and cursor < index:
-            result.append(AttackSegment(frames[cursor].scenario_id, frames[cursor], frames[index]))
+        while cursor < index:
+            stop = min(cursor + decision_steps, index)
+            if not keep_tail and stop - cursor < decision_steps:
+                break
+            if can_start is not None:
+                allowed = can_start(frames[cursor])
+                if not isinstance(allowed, (bool, np.bool_)):
+                    raise TypeError("can_start must return a boolean for every candidate start")
+                if not allowed:
+                    cursor += 1
+                    continue
+            result.append(ScenarioSegment(frames[cursor].scenario_id, frames[cursor], frames[stop]))
+            cursor = stop
         run_start = index + 1
     return tuple(result)
 

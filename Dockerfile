@@ -13,6 +13,7 @@
 FROM ghcr.io/astral-sh/uv:0.8.22 AS uv
 # AlpaSim's uv settings use a relative exclude-newer, which uv 0.8 cannot parse.
 FROM ghcr.io/astral-sh/uv:0.9.30 AS uv-nurec
+FROM carlasim/carla:1.0@sha256:39681ed1eff895b6a813587285c51b687d7739ef8eeabcf51e38771d7b5b0263 AS carla-sdk
 
 # NuRec + Alpamayo image. AlpaSim's driver requires Python 3.12, so it cannot share the Python 3.11
 # environment below. This target installs only the AlpaSim packages AVSecTester imports
@@ -67,7 +68,7 @@ RUN uv pip install --no-config --python /opt/alpasim/.venv/bin/python --no-build
       yolox==0.3.0 loguru tabulate thop \
  && python -c "from yolox.models import YOLOX, YOLOPAFPN, YOLOXHead"
 
-COPY --from=carlasim/carla:1.0@sha256:39681ed1eff895b6a813587285c51b687d7739ef8eeabcf51e38771d7b5b0263 /workspace/PythonAPI/carla/dist/carla-1.0-cp312-cp312-linux_x86_64.whl /tmp/
+COPY --from=carla-sdk /workspace/PythonAPI/carla/dist/carla-1.0-cp312-cp312-linux_x86_64.whl /tmp/
 RUN uv pip install --no-config --python /opt/alpasim/.venv/bin/python --no-deps \
       /tmp/carla-1.0-cp312-cp312-linux_x86_64.whl \
  && python -c "import carla" \
@@ -103,7 +104,7 @@ RUN source /opt/autoware/setup.bash \
  && rm -rf /tmp/avsectester-autoware
 WORKDIR /home/aw
 
-FROM nvidia/cuda:12.1.1-cudnn8-devel-ubuntu22.04 AS carla
+FROM nvidia/cuda:12.1.1-cudnn8-devel-ubuntu22.04 AS carla-python
 
 COPY --from=uv /uv /usr/local/bin/uv
 
@@ -121,6 +122,18 @@ RUN uv python install 3.11.13 \
 ENV PATH="/opt/venv/bin:${PATH}"
 
 WORKDIR /app
+
+# Scenic samples recipes offline and has different mesh dependencies from the CARLA experiment.
+FROM carla-python AS scenic
+
+COPY . /app
+COPY --from=carla-sdk /workspace/PythonAPI/carla/dist/carla-1.0-cp311-cp311-linux_x86_64.whl /tmp/
+RUN python -m pip install --no-cache-dir -e ".[scenic,dev]" -c constraints.txt \
+ && python -m pip install --no-cache-dir --no-deps /tmp/carla-1.0-cp311-cp311-linux_x86_64.whl \
+ && python -c "import carla, scenic, avsectester.cli, avsectester.datasets.carla; from avsectester.maps.opendrive import read_opendrive" \
+ && rm /tmp/carla-1.0-cp311-cp311-linux_x86_64.whl
+
+FROM carla-python AS carla
 
 # 1. torch + torchvision (cu121)
 RUN python -m pip install --no-cache-dir torch==2.1.0 torchvision==0.16.0 \
@@ -148,7 +161,7 @@ RUN rm -rf third_party/avstack-core/third_party/mmdetection3d/checkpoints \
  && ln -s /app/models/work_dirs_2d third_party/avstack-core/third_party/mmdetection/work_dirs
 
 # 4. avstack packages + the Python client shipped with the pinned CARLA server
-COPY --from=carlasim/carla:1.0@sha256:39681ed1eff895b6a813587285c51b687d7739ef8eeabcf51e38771d7b5b0263 /workspace/PythonAPI/carla/dist/carla-1.0-cp311-cp311-linux_x86_64.whl /tmp/
+COPY --from=carla-sdk /workspace/PythonAPI/carla/dist/carla-1.0-cp311-cp311-linux_x86_64.whl /tmp/
 RUN python -m pip install --no-cache-dir -e third_party/avstack-core -c constraints.txt \
  && python -m pip install --no-cache-dir -e third_party/avstack-api  --no-deps \
  && python -m pip install --no-cache-dir -e third_party/lib-avstack-carla --no-deps \

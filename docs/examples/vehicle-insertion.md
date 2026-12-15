@@ -29,7 +29,7 @@ attacks:
       asset:
         type: avsectester.rendering:load_mesh_asset
         options:
-          path: ../avsectester/implemented_attacks/vehicle_insertion_attack/models/real_car_painted.ply
+          path: ../../avsectester/implemented_attacks/vehicle_insertion_attack/models/real_car_painted.ply
           category: vehicle
           scale: 1.0
           forward_axis: "+x"
@@ -38,11 +38,6 @@ attacks:
       harmonizer:
         type: avsectester.rendering.harmonizers:ExposureHarmonizer
         options: {reference: ring}
-      distance_m: 25.0
-      time_ahead_s: 4.0
-      lateral_offset_m: 0.0
-      decision_steps: 160
-      max_segments: 1
 ```
 
 The path resolves relative to the configuration file. `origin: file` keeps the model's own
@@ -59,13 +54,9 @@ model. The attack has no default model.
 
 ## Selection and placement
 
-The metabuilder uses the framework's segment helper and checks each start through the public
-closed-loop services.
-
-At each start, the metabuilder constructs the same navigation route as the simulator reset,
-using its `route_generator` setting, complete recorded trajectory and scenario map. Map and
-recorded routes use the generated navigation points. With navigation disabled, placement uses
-the straight line ahead of ego.
+`RoutePlacementSelector` checks the history and deployment window at each start. It reads
+`route_generator` from the selection simulator. Map and recorded routes use the generated
+navigation points. `route_generator: none` places the vehicle straight ahead of ego.
 
 The placement distance is `max(distance_m, initial_speed * time_ahead_s)`, where initial speed
 is the recorded horizontal speed. `distance_m` is a positive minimum, and `time_ahead_s` is
@@ -80,8 +71,8 @@ at its start, or when the requested distance exceeds the available navigation ro
 repeated endpoints of a short recorded route.
 Selection records the discarded reasons. `max_segments` limits the accepted segments per scene.
 
-The world pose is stored in `AttackSegment.user_data`. The offline phase has no preparation
-work. The online phase returns one `InsertObject` action during setup, making the vehicle
+The segment's `WorldPoseTarget` stores the chosen vehicle pose. The offline phase returns no
+artifact. The online phase returns one `InsertObject` action during setup, making the vehicle
 visible in the first capture. Its world pose stays fixed while ego moves.
 
 ## Treatments and evidence

@@ -111,10 +111,10 @@ class StopApproachDataset(MemoryDataset):
 
 
 def stop_approach_map(*, line_kind="stop_sign", facing=True, line_offset_y=0.,
-                      linked_sign=True, sign_x=60.):
+                      linked_sign=True):
     """Map geometry for a straight recorded stop approach."""
     pose = np.diag([-1., -1., 1., 1.])
-    pose[:3, 3] = [sign_x, -3., 2.]
+    pose[:3, 3] = [60., -3., 2.]
     if not facing:
         pose[:3, :3] = np.eye(3)
     control = TrafficControl("sign", "stop_sign", "MUTCD_R1_STOP", pose, (.05, .8, .8),
@@ -698,41 +698,42 @@ class StopCommandAVStack(DeceleratingAVStack):
         ])
 
 
-class MetadataOnlyAttack(Attack):
-    """A user attack that accepts supplied segments and has no scenario selector."""
+def dataset_segments(dataset, *, decision_steps=2, max_segments=2):
+    """Consecutive complete windows used as experiment inputs in fixtures."""
+    from avsectester.segments import ScenarioSegment
 
-    def __init__(self, required_key=None):
-        self.required_key = required_key
+    result = []
+    for scenario in dataset.scenarios():
+        frames = dataset.frames(scenario.id)
+        starts = range(0, len(frames) - decision_steps, decision_steps)
+        result.extend(ScenarioSegment(scenario.id, frames[start], frames[start + decision_steps])
+                      for start in starts[:max_segments])
+    return tuple(result)
 
-    def validate_segment(self, segment):
-        if self.required_key is not None and self.required_key not in segment.user_data:
-            raise ValueError(f"Missing required user_data key {self.required_key!r}")
+
+def write_test_segments(path, dataset, segments, selections=None):
+    """Write a segment fixture for the given test dataset."""
+    from avsectester.segments import SelectionRecord, save_segments
+
+    if selections is None:
+        selections = [SelectionRecord(scenario_id, "selected")
+                      for scenario_id in dict.fromkeys(item.scenario_id for item in segments)]
+    kind = type(dataset)
+    save_segments(segments, path, dataset_type=f"{kind.__module__}:{kind.__qualname__}",
+                  dataset_configuration={}, selection_configuration={}, selections=selections)
 
 
 class MinimalAttack(Attack):
-    """Select deterministic consecutive windows and record per-run progress."""
+    """Record per-run progress with optional persisted artifact or cleanup evidence."""
 
-    def __init__(self, decision_steps=2, max_segments=2, assets=None, fail_scenarios=(), stop_marker_path=None,
-                 variants_per_window=1):
-        self.decision_steps, self.max_segments, self.assets = decision_steps, max_segments, assets
-        self.fail_scenarios, self.stop_marker_path = tuple(fail_scenarios), stop_marker_path
-        self.variants_per_window = variants_per_window
-
-    def build_metadata(self, scenario):
-        if scenario.scenario_id in self.fail_scenarios:
-            raise RuntimeError("synthetic selection failed")
-        from avsectester.attack.segments import split_segments
-        windows = split_segments(scenario.frames, lambda frame: True,
-                                 decision_steps=self.decision_steps)[:self.max_segments]
-        if self.variants_per_window == 1:
-            return windows
-        return tuple(replace(segment, user_data={"variant": variant})
-                     for segment in windows for variant in range(self.variants_per_window))
+    def __init__(self, assets=None, stop_marker_path=None):
+        self.assets = assets
+        self.stop_marker_path = stop_marker_path
 
     def run_offline(self, context):
         return self.assets
 
-    def create_runtime(self, segment, artifacts):
+    def create_runtime(self, segment, artifacts, scenario_map):
         return MinimalAttackRuntime(segment, self.stop_marker_path)
 
 
@@ -1155,7 +1156,7 @@ class CarlaActor:
         self.ros_enabled = True
 
     def get_physics_control(self):
-        if self.world.config.get("open_drive") and self.type_id.startswith("vehicle."):
+        if self.type_id.startswith("vehicle."):
             pose = np.asarray(self.transform.get_matrix())
             if len(self.physics.wheels) != 4:
                 self.physics.wheels = [SimpleNamespace(max_steer_angle=45. if x > 0 else 0.,
@@ -1185,6 +1186,7 @@ class CarlaTrafficLight(CarlaActor):
         self.signal_id = signal_id
         self.state = state
         self.elapsed_s = 0.
+        self.frozen = False
 
     def get_opendrive_id(self):
         return self.signal_id
@@ -1375,12 +1377,14 @@ _CARLA_EPISODES = count(1)
 class CarlaWorld:
     def __init__(self, config, frame_offset=0, ground_height=None, ground_offset=(0., 0., 0.),
                  external_ego_throttle=None, ego_attribute_overrides=None, tick_callback=None,
-                 publish_tf=True, world_settings_overrides=None, static_boxes=()):
+                 publish_tf=True, world_settings_overrides=None, static_boxes=(),
+                 traffic_light_ids=("signal-1",)):
         self.id = next(_CARLA_EPISODES)
         self.frame, self.time = 0, 0.
         self.dt = 1 / config.get("rate", 10.)
         self.actors, self.vehicles = [], []
-        self.actors.append(CarlaTrafficLight(self, 10000, "signal-1"))
+        self.actors.extend(CarlaTrafficLight(self, 10000 + index, signal_id)
+                           for index, signal_id in enumerate(traffic_light_ids))
         self.config, self.frame_offset = config, frame_offset
         self.weather = None
         self.layers = []
@@ -1440,7 +1444,7 @@ class CarlaWorld:
         for actor in self.actors:
             if self.config.get("open_drive") and (not actor.is_alive or not actor.simulate_physics):
                 continue
-            if isinstance(actor, CarlaTrafficLight):
+            if isinstance(actor, CarlaTrafficLight) and not actor.frozen:
                 if self.traffic_reset_pending:
                     actor.set_state("Red")
                     actor.elapsed_s = 0.
@@ -1487,6 +1491,15 @@ class CarlaWorld:
 
     def reset_all_traffic_lights(self):
         self.traffic_reset_pending = True
+
+    def freeze_all_traffic_lights(self, frozen):
+        for actor in self.actors:
+            if isinstance(actor, CarlaTrafficLight):
+                actor.frozen = frozen
+
+    def get_traffic_light_from_opendrive_id(self, identity):
+        return next((actor for actor in self.actors
+                     if isinstance(actor, CarlaTrafficLight) and actor.signal_id == identity), None)
 
     def get_actors(self):
         return list(self.actors)
@@ -1706,7 +1719,8 @@ class CarlaNativeBoundary:
 
     def __init__(self, frame_offset=0, include_rgb=True, ground_height=None, *, ground_offset=(0., 0., 0.),
                  external_ego_throttle=None, ego_attribute_overrides=None, tick_callback=None,
-                 batch_callback=None, publish_tf=True, world_settings_overrides=None, static_boxes=()):
+                 batch_callback=None, publish_tf=True, world_settings_overrides=None, static_boxes=(),
+                 traffic_light_ids=("signal-1",)):
         self.include_rgb = include_rgb
         self.native_client = None
         self.batch_callback = batch_callback
@@ -1715,7 +1729,7 @@ class CarlaNativeBoundary:
                                   ego_attribute_overrides=ego_attribute_overrides,
                                   tick_callback=tick_callback, publish_tf=publish_tf,
                                   world_settings_overrides=world_settings_overrides,
-                                  static_boxes=static_boxes)
+                                  static_boxes=static_boxes, traffic_light_ids=traffic_light_ids)
         self.module_dict = {"CarlaMobileActor": CarlaMobileActor, "CarlaRgbCamera": CarlaNativeSensor,
                             "CarlaLidar": CarlaNativeSensor}
 
@@ -1784,6 +1798,7 @@ class CarlaNativeBoundary:
         carla.MaterialParameter = SimpleNamespace(Diffuse="Diffuse", Emissive="Emissive",
             AO_Roughness_Metallic_Emissive="material")
         carla.AttachmentType = SimpleNamespace(Rigid="Rigid")
+        carla.TrafficLightState = SimpleNamespace(Red="Red", Yellow="Yellow", Green="Green", Off="Off")
         from enum import IntFlag
         carla.VehicleLightState = IntFlag("VehicleLightState", {
             "NONE": 0, "Position": 1, "LowBeam": 2, "HighBeam": 4, "Brake": 8})

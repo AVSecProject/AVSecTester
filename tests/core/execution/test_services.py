@@ -5,7 +5,7 @@ from dataclasses import fields, replace
 import numpy as np
 import pytest
 
-from avsectester.attack import AttackSegment
+from avsectester.segments import ScenarioSegment
 from avsectester.attack.insertion import InsertObject, MoveObject
 from avsectester.attack.runtime import SensorAttackAction
 from avsectester.data_types import Control, Observation, Unavailable, read_camera_rgb
@@ -20,7 +20,6 @@ from avsectester.datasets.carla import CarlaDataset
 from avsectester.closed_loop.simulators.base import DeploymentPlan
 from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, TimingConfiguration
 from avsectester.rendering import ObjectVisibility
-from avsectester.maps import ScenarioMap
 from avsectester.serialization import DEFAULT_REGISTRY
 from tests.fakes import (
     CarlaNativeBoundary, ConstantAVStack, HistoryAVStack, MemoryDataset, MemorySimulator, MinimalAttack,
@@ -41,15 +40,9 @@ def test_frame_data(carla_dataset, monkeypatch):
     monkeypatch.setattr(boundary, "build",
                         lambda *args, **kwargs: pytest.fail("frame data was generated again"))
     with ClosedLoopServices(carla_dataset, simulator, frame_data_cache=cache) as services:
-        reused = services.scenario("scene", seed=7).frame_data(frame)
+        with services.session(7) as session:
+            reused = session.frame_data("scene", frame)
     np.testing.assert_allclose(reused.ego.pose, expected)
-
-
-def test_scenario_map():
-    scenario_map = ScenarioMap()
-    dataset = MemoryDataset(maps={"scene": scenario_map})
-    with ClosedLoopServices(dataset, MemorySimulator()) as services:
-        assert services.scenario("scene", seed=0).scenario_map() is scenario_map
 
 
 def test_read_sensors():
@@ -158,7 +151,7 @@ def test_external_render(monkeypatch, carla_dataset, make_object_in_front):
 def test_rollout():
     data = MemoryDataset()
     frames = data.frames("scene")
-    segment = AttackSegment("scene", frames[1], frames[3])
+    segment = ScenarioSegment("scene", frames[1], frames[3])
     request = CandidateRequest(segment, 7, 2, {}, RecordingPolicy(("front",)),
                                attack=MinimalAttack())
     adapter = DrivingAdapter(lambda seed: ConstantAVStack(Control(throttle=.4)))
@@ -190,7 +183,7 @@ def test_rollout():
         with pytest.raises(ValueError, match="seed must match"):
             session.rollout(replace(request, seed=8))
 
-    history_segment = AttackSegment("scene", frames[3], frames[5])
+    history_segment = ScenarioSegment("scene", frames[3], frames[5])
     history_request = CandidateRequest(history_segment, 7, 2, {}, RecordingPolicy(("front",)))
     history_adapter = DrivingAdapter(lambda seed: HistoryAVStack(), history=HistoryAVStack.history)
     with ClosedLoopServices(data, MemorySimulator(), history_adapter) as services:
@@ -310,24 +303,10 @@ def test_decision_time_step():
         ClosedLoopServices(MemoryDataset(), MemorySimulator(time_step=.2), adapter)
 
 
-def test_record_reason():
-    with ClosedLoopServices(MemoryDataset(), MemorySimulator()) as services:
-        scenario = services.scenario("scene", seed=0)
-        scenario.record_reason("candidate")
-        scenario.record_reason("candidate")
-        for index in range(102):
-            scenario.record_reason(f"reason {index}")
-        assert len(scenario.reasons) == 101
-        assert scenario.reasons[0] == "candidate (count=2)"
-        assert scenario.reasons[-1] == "Other selection reasons (count=3)"
-        with pytest.raises(ValueError, match="nonempty"):
-            scenario.record_reason("")
-
-
 def test_candidate_request():
     dataset = MemoryDataset()
     frames = dataset.frames("scene")
-    segment = AttackSegment("scene", frames[0], frames[2])
+    segment = ScenarioSegment("scene", frames[0], frames[2])
     request = CandidateRequest(segment, 0, 2, {}, RecordingPolicy())
     assert request.environment == {"world": {}, "sensors": []}
     with pytest.raises(ValueError, match="must equal its segment interval"):

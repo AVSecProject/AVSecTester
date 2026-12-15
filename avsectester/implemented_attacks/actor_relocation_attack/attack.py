@@ -1,28 +1,26 @@
-"""Select the scene origin and configure an online actor relocation."""
+"""Configure an online actor relocation."""
 
-from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import numpy as np
 
-from avsectester.attack import Attack, AttackRuntime, AttackSegment
+from avsectester.attack import Attack, AttackRuntime
 from avsectester.attack.actor_actions import SetActorState
-from avsectester.data_types import ActorState
+from avsectester.data_types import ActorState, Unavailable
 from avsectester.geometry.poses import rotation_matrix, validated_vector
+from avsectester.maps import ScenarioMap
+from avsectester.segments import ScenarioSegment
 from avsectester.validation import require_nonnegative_integer
 
 from .online import ActorRelocationRuntime
-
-if TYPE_CHECKING:
-    from avsectester.execution.services import ScenarioView
 
 
 class ActorRelocationAttack(Attack):
     """Move a non-ego actor instantly at the given zero-based decision.
 
     The destination is in framework world coordinates, in meters and degrees.
-    The attack uses the scene's full decision interval from its origin and sets
-    the actor's velocity to zero. It requires no offline artifacts.
+    The decision must be inside the selected interval. The attack sets the actor's
+    velocity to zero. It requires no offline artifacts.
     """
 
     def __init__(self, actor_id: str, x: float, y: float, z: float,
@@ -39,23 +37,11 @@ class ActorRelocationAttack(Attack):
         self.yaw_deg = float(yaw_deg)
         self.decision = decision
 
-    def build_metadata(self, scenario: "ScenarioView") -> Sequence[AttackSegment]:
-        frames = scenario.frames
-        with scenario.services.session(scenario.seed) as session:
-            if not session.can_start_at(0):
-                scenario.record_reason("Actor relocation requires the scene origin")
-                return ()
-        if len(frames) <= self.decision + 1:
-            scenario.record_reason("The relocation decision is outside the scene")
-            return ()
-        return (AttackSegment(scenario.scenario_id, frames[0], frames[-1]),)
-
-    def validate_segment(self, segment: AttackSegment) -> None:
-        if segment.start.position != 0 or self.decision >= segment.decision_steps:
-            raise ValueError("The segment must start at the origin and include the relocation decision")
-
-    def create_runtime(self, segment: AttackSegment, artifacts: Any) -> AttackRuntime:
-        self.validate_segment(segment)
+    def create_runtime(self, segment: ScenarioSegment, artifacts: Any,
+                       scenario_map: ScenarioMap | Unavailable) -> AttackRuntime:
+        if self.decision >= segment.decision_steps:
+            raise ValueError(f"Relocation decision {self.decision} is outside the segment's "
+                             f"{segment.decision_steps} decisions")
         return ActorRelocationRuntime(self.decision, self._action)
 
 

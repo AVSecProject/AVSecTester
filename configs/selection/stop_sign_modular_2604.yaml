@@ -1,0 +1,17 @@
+# Select recorded stop sign approaches for the supplied run configuration.
+dataset: ../dataset/nurec_2604.yaml
+simulator: ../simulator/nurec_front_2604.yaml
+selector:
+  type: avsectester.selection.stop_sign:StopSignSelector
+  options:
+    approach_m: 50
+    min_approach_m: 20
+    camera: camera_front_wide_120fov
+    max_view_angle_deg: 45
+    min_pixel_height: 12
+    min_visible_duration_s: 1.0
+split:
+  random:
+    train: 0.3333
+    test: 0.6667
+    seed: 0

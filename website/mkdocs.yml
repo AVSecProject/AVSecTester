@@ -29,6 +29,7 @@ nav:
       - Architecture: docs/concepts/architecture.md
   - Guides:
       - Datasets: docs/guides/datasets.md
+      - Segments: docs/guides/segments.md
       - Experiments: docs/guides/experiments.md
       - Attacks: docs/guides/attacks.md
       - Optimization: docs/guides/optimization.md
@@ -40,6 +41,7 @@ nav:
   - Examples:
       - docs/examples/README.md
       - Hosted Autoware: docs/examples/hosted-autoware.md
+      - Scenic scenarios: docs/examples/scenic-scenarios.md
       - Stop-sign patch attack: docs/examples/stop-sign-patch.md
       - Physical patch attack: docs/examples/physical-patch.md
       - Object insertion attack: docs/examples/image-insertion.md

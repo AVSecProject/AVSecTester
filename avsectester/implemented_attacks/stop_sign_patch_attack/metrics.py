@@ -11,6 +11,9 @@ from avsectester.evaluation import (
     ComparisonGroup, Metric, MetricDescription, MetricField, MetricScalar, StopLineMetrics,
     TreatmentMeasurements, UnavailableMetricValue, signed_stop_line_distances,
 )
+from avsectester.data_types import Unavailable
+from avsectester.maps import StopLine
+from avsectester.segments import StopSignTarget, resolve_stop_sign
 from avsectester.runlog import CaptureRecord, RunLog, StepRecord
 from avsectester.rendering import ObjectVisibility
 from avsectester.validation import require_nonnegative_integer, require_nonnegative_number
@@ -27,6 +30,8 @@ class AttackSuccess(Metric):
     (ASR) over groups where the reference stopped. Stopping and crossing follow StopLineMetrics with
     its default settings.
     """
+
+    target_type = StopSignTarget
 
     def __init__(self, reference_treatment: str = "clean") -> None:
         if not isinstance(reference_treatment, str) or not reference_treatment:
@@ -144,9 +149,11 @@ class SignDetection(Metric):
     Detections are the ``detections`` entry of each decision's component log, as written by
     RuleBasedAVStack. A decision is visible when the inserted replica covers at least
     min_visible_pixels in camera_id, the camera the detector reads. The first-detection distance
-    uses the latest physical camera's capture-time pose, the segment's ``stop_line_points`` and
+    uses the latest physical camera's capture-time pose, the stop line identified by the segment target and
     the signed distance of StopLineMetrics.
     """
+
+    target_type = StopSignTarget
 
     def __init__(self, camera_id: str, min_visible_pixels: int = 100,
                  endpoint_tolerance_m: float = 3.) -> None:
@@ -179,10 +186,11 @@ class SignDetection(Metric):
         )
 
     def evaluate(self, group: ComparisonGroup) -> TreatmentMeasurements:
-        points = group.segment.user_data.get("stop_line_points")
-        return {name: self._measure(log, points) for name, log in group.runs.items()}
+        mapped = resolve_stop_sign(group.segment.target, group.scenario_map)
+        line = mapped if isinstance(mapped, Unavailable) else mapped[1]
+        return {name: self._measure(log, line) for name, log in group.runs.items()}
 
-    def _measure(self, log: RunLog, points: object) -> dict[str, MetricScalar]:
+    def _measure(self, log: RunLog, line: StopLine | Unavailable) -> dict[str, MetricScalar]:
         fields = ("detected_steps", "detection_rate", "first_detection_line_distance_m")
         if not log.steps:
             return {name: UnavailableMetricValue("The run has no decision steps") for name in fields}
@@ -212,8 +220,8 @@ class SignDetection(Metric):
         distance: MetricScalar
         if first is None:
             distance = UnavailableMetricValue("No decision has a logged detection")
-        elif points is None:
-            distance = UnavailableMetricValue("The attack segment has no stop_line_points in user_data")
+        elif isinstance(line, Unavailable):
+            distance = UnavailableMetricValue(line.reason)
         else:
             try:
                 positions = []
@@ -223,7 +231,7 @@ class SignDetection(Metric):
                     positions.append(physical.ego.pose[:3, 3])
                 positions = np.stack(positions)
                 distances, _ = signed_stop_line_distances(
-                    positions, np.asarray(points), endpoint_tolerance_m=self.endpoint_tolerance_m)
+                    positions, line.points, endpoint_tolerance_m=self.endpoint_tolerance_m)
             except (AttributeError, TypeError, ValueError) as error:
                 distance = UnavailableMetricValue(
                     f"Physical stop-line evidence is unavailable: {type(error).__name__}: {error}")

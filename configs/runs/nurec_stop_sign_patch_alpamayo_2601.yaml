@@ -2,11 +2,7 @@
 # Paths are relative to this file.
 device: cuda:0
 dataset: ../dataset/nurec_2601.yaml
-split:
-  train_segments: 5
-  seed: 0
-  execute:
-  - test
+segments: ../segments/stop_sign_alpamayo_2601.json
 simulator: ../simulator/nurec_surround_2601.yaml
 avstack: ../avstack/alpamayo.yaml
 attacks:

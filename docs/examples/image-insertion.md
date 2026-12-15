@@ -9,16 +9,21 @@
 
 ## Configurations
 
+For a first run, [check a reduced configuration](README.md#check-a-reduced-configuration).
+
 ```bash
 docker compose exec carla-experiment avsectester run configs/runs/carla_object_insertion.yaml
 docker compose run --rm nurec-experiment run configs/runs/nurec_object_insertion.yaml
 docker compose exec carla-experiment avsectester run configs/runs/nuscenes_object_insertion.yaml
 ```
 
-The NuRec configuration selects the following asset and placement:
+## Select segments
+
+The selector checks visibility in clean camera views and stores each placement in an
+`InsertionTarget`. The NuRec selection configuration uses this asset and placement:
 
 ```yaml
-type: ObjectInsertionAttack
+type: VisibleInsertionSelector
 options:
   decision_steps: 20
   max_segments: 1
@@ -40,9 +45,8 @@ fixed in world coordinates. Asset origins, sizes and placement constraints are d
 
 ## Offline phase
 
-The attack selects eligible camera views without changing their inputs. Its offline phase
-retains the configured asset. Attack authoring responsibilities are in
-[Writing attacks](../guides/attacks.md).
+The offline phase retains the configured asset. See [Writing attacks](../guides/attacks.md)
+for each phase's responsibilities.
 
 ## Online phase
 

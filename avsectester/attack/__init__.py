@@ -1,10 +1,9 @@
 """Attack contracts, runtime actions and structured offline reports."""
 
-from avsectester.attack.attack import Attack, AttackSegment, OfflineContext
+from avsectester.attack.attack import Attack, OfflineContext
 from avsectester.attack.offline_report import (
     OfflineReport, ReportImage, ReportSeries, ReportTable, ReportValue,
 )
-from avsectester.attack.segments import split_segments
 from avsectester.attack.runtime import (
     AttackAction,
     AttackRuntime,
@@ -21,7 +20,6 @@ __all__ = [
     'Attack',
     'AttackAction',
     'AttackRuntime',
-    'AttackSegment',
     'OfflineContext',
     'OfflineReport',
     'ReportValue',
@@ -32,5 +30,4 @@ __all__ = [
     'ResultSubscription',
     'SensorAttackAction',
     'WorldAttackAction',
-    'split_segments',
 ]

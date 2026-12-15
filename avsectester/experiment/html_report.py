@@ -113,10 +113,10 @@ def _manifest(root: Path) -> dict[str, Any]:
     return _load(prepared if prepared.is_file() else root / "preparation-progress.json")
 
 
-def _counts(manifest: Mapping[str, Any], name: str) -> tuple[int, int]:
-    units = [unit for unit in manifest.get("units", []) if name in unit.get("attack_names", [])]
-    return (sum(unit.get("part") in (None, "train") for unit in units),
-            sum(unit.get("part") == "validation" for unit in units))
+def _counts(manifest: Mapping[str, Any]) -> tuple[int, int]:
+    segments = manifest["segments"]
+    return (sum(segment["part"] in (None, "train") for segment in segments),
+            sum(segment["part"] == "validation" for segment in segments))
 
 
 def _flatten(value: Any, prefix: str = "") -> list[tuple[str, Any]]:
@@ -202,7 +202,7 @@ def write_offline_html(output_root: str | Path) -> Path:
     body.append(_table(
         ["attack", "type", "status", "train segments", "validation segments", "details"],
         [[name, _type_name(specifications.get(name, {}).get("type")),
-          reports[name].get("status", "pending"), *_counts(manifest, name),
+          reports[name].get("status", "pending"), *_counts(manifest),
           _link(f"#attack-{index}", "View")] for index, name in enumerate(names)]))
     body.append("</section>")
     for index, name in enumerate(names):
@@ -524,7 +524,7 @@ def _pairs(report: Mapping[str, Any]) -> list[str]:
 
 
 def _group_details(root: Path, report: Mapping[str, Any], manifest: Mapping[str, Any]) -> list[str]:
-    units = {unit["index"]: unit for unit in manifest.get("units", [])}
+    segments = manifest.get("segments", [])
     result = []
     for group in report.get("groups", []):
         index, seed = group["segment_index"], group["seed"]
@@ -532,9 +532,11 @@ def _group_details(root: Path, report: Mapping[str, Any], manifest: Mapping[str,
         repeat_title = "" if repeat is None else f" · repeat {repeat}"
         reason_id = f"reason-{index}-{seed}" + ("" if repeat is None else f"-repeat-{repeat}")
         reason_id = escape(reason_id, quote=True)
-        unit = units.get(index, {})
+        segment = segments[index] if index < len(segments) else {}
+        start = segment.get("start", {}).get("position", "—")
+        stop = segment.get("stop", {}).get("position", "—")
         title = (f"Segment {index} · seed {seed}{repeat_title} · {group['scenario_id']} · "
-                 f"frames {unit.get('start', '—')}–{unit.get('stop', '—')} · "
+                 f"frames {start}–{stop} · "
                  f"{group.get('part') or 'no split'}")
         result.append(f"<details><summary>{escape(title)}</summary>")
         treatments = group.get("treatments", {})
@@ -575,25 +577,20 @@ def _group_details(root: Path, report: Mapping[str, Any], manifest: Mapping[str,
 
 
 def _selection(report: Mapping[str, Any], manifest: Mapping[str, Any]) -> list[str]:
-    source = manifest.get("metadata_source")
-    if source and source.get("load"):
-        filename = escape(str(source["load"]))
-        count = len(manifest.get("units", []))
-        return [f"<p>Metadata loaded from {filename} ({count} segments). No selection was run.</p>"]
-    rows = report.get("selections", [])
-    if not rows:
-        return []
-    attacks = list(dict.fromkeys(row.get("attack_name", "Unspecified attack") for row in rows))
-    statuses = list(dict.fromkeys(["selected", "not_selected", "error"] + [row["status"] for row in rows]))
-    result = [_table(["attack", *statuses], [
-        [attack, *[sum(row.get("attack_name", "Unspecified attack") == attack and row["status"] == status
-                       for row in rows) for status in statuses]] for attack in attacks])]
-    for attack in attacks:
-        result.append(f"<details><summary>{escape(attack)}</summary>" + _table(
+    source = manifest.get("segments_source")
+    result = []
+    if source:
+        filename = escape(source["path"])
+        count = len(manifest["segments"])
+        result.append(f"<p>Loaded {count} segments from {filename}.</p>")
+    rows = report.get("selections") or manifest.get("selections", [])
+    if rows:
+        counts = Counter(row["status"].replace("_", " ") for row in rows)
+        summary = ", ".join(f"{count} {status}" for status, count in counts.items())
+        result.append(f"<details><summary>Scenarios: {escape(summary)}</summary>" + _table(
             ["scenario", "status", "notes"],
-            [[row.get("scenario_id"), row.get("status"),
-              "; ".join([*row.get("reasons", []), *([row["error"]] if row.get("error") else [])]) or None]
-             for row in rows if row.get("attack_name", "Unspecified attack") == attack]) + "</details>")
+            [[row["scenario_id"], row["status"], "; ".join(row["reasons"]) or None] for row in rows],
+        ) + "</details>")
     return result
 
 

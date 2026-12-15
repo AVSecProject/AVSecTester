@@ -1,0 +1,91 @@
+{
+  "dataset_configuration": {
+    "component": "../dataset/nurec_2601_scene.yaml",
+    "sha256": "5a0b37c7a43020a2c60fb5a084f56aec5be360349ffc7680a56480eb3debe40a"
+  },
+  "dataset_type": "avsectester.datasets.nurec:NuRecDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "all": {
+      "scenarios": 1,
+      "segments": 1
+    }
+  },
+  "segments": [
+    {
+      "part": null,
+      "scenario_id": "clipgt-023b7fcc-671c-40e3-9bd2-c66b0b073fbc",
+      "start": {
+        "frame_id": 15,
+        "position": 15,
+        "scenario_id": "clipgt-023b7fcc-671c-40e3-9bd2-c66b0b073fbc",
+        "timestamp": 180835.574994
+      },
+      "stop": {
+        "frame_id": 35,
+        "position": 35,
+        "scenario_id": "clipgt-023b7fcc-671c-40e3-9bd2-c66b0b073fbc",
+        "timestamp": 180837.574994
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "15",
+              "offset_m": [
+                -0.01,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attack.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attack.insertion.placement:InsertionTarget"
+      }
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../dataset/nurec_2601_scene.yaml",
+    "history": {
+      "duration_us": 1500000,
+      "samples": 4
+    },
+    "selector": {
+      "options": {
+        "assets": {
+          "options": {
+            "cells": 8,
+            "size": 256
+          },
+          "type": "avsectester.rendering.textures:CheckerboardTexture"
+        },
+        "candidate_hosts": [
+          "15"
+        ],
+        "decision_steps": 20,
+        "height_m": 0.5,
+        "hosts_per_window": 1,
+        "max_distance": 30.0,
+        "max_windows": 1,
+        "sensor": "camera_front_wide_120fov",
+        "width_m": 1.0
+      },
+      "type": "avsectester.selection.builtin:VisibleHostSelector"
+    },
+    "simulator": "../simulator/nurec_scene_surround.yaml"
+  },
+  "selections": [
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=30)"
+      ],
+      "scenario_id": "clipgt-023b7fcc-671c-40e3-9bd2-c66b0b073fbc",
+      "status": "selected"
+    }
+  ],
+  "version": 1
+}

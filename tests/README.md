@@ -41,7 +41,6 @@ tests/
       test_attack.py
       test_offline_report.py
       test_runtime.py
-      test_segments.py
     closed_loop/
       avstacks/
         implemented/
@@ -101,6 +100,8 @@ tests/
       test_timing.py
     datasets/
       test_datasets.py
+      test_scenic_scenarios.py
+      test_scripted_driving.py
     evaluation/
       test_evaluator.py
       test_metric.py
@@ -114,7 +115,6 @@ tests/
       test_configuration.py
       test_experiment.py
       test_html_report.py
-      test_metadata_file.py
       test_models.py
       test_output_directory.py
       test_result_evaluation.py
@@ -124,6 +124,7 @@ tests/
       test_geodesy.py
       test_cameras.py
       test_mesh.py
+      test_polylines.py
       test_poses.py
       test_projection.py
     implemented_attacks/
@@ -145,6 +146,7 @@ tests/
         discontinuous_lanes.xodr
         referenced_controls.xodr
         straight_stop.xodr
+        two_lane_road.xodr
       test_clipgt.py
       test_opendrive.py
       test_opendrive_validation.py
@@ -165,6 +167,11 @@ tests/
       test_download_autoware_artifacts.py
       test_scripts.py
       test_write_compose_env.py
+    selection/
+      test_builtin.py
+      test_partition.py
+      test_segment_file.py
+      test_split.py
     conftest.py
     test_architecture.py
     test_cli.py
@@ -246,6 +253,14 @@ CI uses the PyPI `carla==0.9.16` client. The CARLA experiment image uses the CAR
 bundled with its pinned server image. Run the native test suite with both clients when changing
 CARLA compatibility.
 
+Scenic CLI tests require Scenic and the CARLA Python client, with no server. Use the
+[Scenic image](../docs/getting-started/installation.md#scenic-environment) or install in a
+separate Python 3.11 environment:
+
+```bash
+python -m pip install -e '.[scenic]' 'pytest>=8,<10' carla==0.9.16 -c constraints.txt
+```
+
 ## Offline checks
 
 Run these commands from the checkout root inside the chosen test environment:
@@ -276,12 +291,20 @@ docker compose run --rm --no-deps --entrypoint bash \
   -lc 'ruff check . && mypy'
 ```
 
-The [CI workflow](../.github/workflows/ci.yml) separates four jobs:
+Run the Scenic CLI and route construction tests with the Scenic Compose service:
+
+```bash
+docker compose run --rm --no-deps --entrypoint python scenic \
+  -m pytest tests/core/test_cli.py tests/core/datasets/test_scenic_scenarios.py -q
+```
+
+The [CI workflow](../.github/workflows/ci.yml) separates five jobs:
 
 | Job | Scope |
 |---|---|
 | core-tests | Core tests with CPU dependencies and no native AVStack SDK |
 | avstack-tests | Native integration tests and core tests with the native SDK available |
+| scenic-tests | Scenic recipe generation and route construction with the offline CARLA map reader |
 | runlog-python312 | `RunLog` tests in a Python 3.12 environment with pytest, numpy, pyarrow and pytest's transitive dependencies |
 | lint | Ruff and the configured mypy file set |
 
@@ -424,9 +447,8 @@ from avsectester.experiment import Experiment, evaluate, load_configuration
 
 configuration = load_configuration("CONFIG.yaml")
 prepared = Experiment.prepare(configuration)
-assert any(prepared.metadata.values())
-assert all(segment.start.position == 0
-           for segments in prepared.metadata.values() for segment in segments)
+assert prepared.segments
+assert all(segment.start.position == 0 for segment in prepared.segments)
 ```
 
 Start a ROS 2 node on the same domain that subscribes to `/clock` and a LiDAR topic and publishes

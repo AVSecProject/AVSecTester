@@ -8,13 +8,30 @@
 > [Quickstart](../getting-started/quickstart.md).
 
 Run configurations through Compose after preparing data, weights and the local Compose
-environment. See [Implement an attack](../guides/attacks.md) for lifecycle phases.
+environment. Each run configuration references a [segment file](../guides/segments.md) that
+applies to every treatment. See [Implement an attack](../guides/attacks.md) for lifecycle phases.
+
+## Check a reduced configuration
+
+1. Copy the run YAML in `configs/runs/` and its matching selection YAML in `configs/selection/`.
+   Keep the copies beside the originals so their component references still resolve.
+2. Choose a small set of scenario IDs from the original segment file. Replace any random split
+   in the selection copy with a [manual split](../guides/segments.md#partition-by-scenario).
+   Use the `test` part for comparison and include a training scene if preparation needs one.
+3. Run [`segments select`](../reference/cli.md#segments) on the copy and write a new segment file.
+   In the run copy, set `segments` to that file and `runs.output` to a new directory.
+4. Keep the clean control and one comparison treatment, with the attacks those treatments name.
+   Use one seed, one repeat and a small `runs.decision_steps` for a workflow check. Use complete
+   windows when a metric needs a later event. Keep enough decisions for any scheduled attack.
+
+The [quickstart](../getting-started/quickstart.md) gives commands for two reduced runs.
 
 ## Configurations
 
 | Configuration | `Simulator` | Driving system | Data and weights | Example |
 |---|---|---|---|---|
 | [carla_phantom.yaml](../../configs/runs/carla_phantom.yaml) | CARLA | `ModularAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Phantom injection](phantom-injection.md) |
+| [carla_scenic.yaml](../../configs/runs/carla_scenic.yaml) | CARLA | `ModularAVStack` | Town10HD_Opt OpenDRIVE export, `fetch_models.sh` | [Scenic scenarios](scenic-scenarios.md) |
 | [carla_patch.yaml](../../configs/runs/carla_patch.yaml) | CARLA | `CameraForwardCollisionAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Physical patch](physical-patch.md) |
 | [carla_patch_optimized.yaml](../../configs/runs/carla_patch_optimized.yaml) | CARLA | `CameraForwardCollisionAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Physical patch](physical-patch.md), white-box attack, algorithm used: `PGD` |
 | [carla_object_insertion.yaml](../../configs/runs/carla_object_insertion.yaml) | CARLA | `CameraForwardCollisionAVStack` | Town03_Opt (AdditionalMaps), Town10HD_Opt, `fetch_models.sh` | [Image insertion](image-insertion.md) |

@@ -8,6 +8,8 @@
 
 ## Configuration
 
+For a first run, [check a reduced configuration](README.md#check-a-reduced-configuration).
+
 ```bash
 docker compose run --rm nurec-experiment run configs/runs/nurec_speed_feedback.yaml
 ```
@@ -17,8 +19,6 @@ The supplied configuration uses:
 ```yaml
 type: SpeedFeedbackAttack
 options:
-  decision_steps: 20
-  max_segments: 2
   target_speed: 12.0
   gain: 0.1
   max_bias: 5.0
@@ -26,10 +26,14 @@ options:
 
 Parameter defaults and constraints are in the [Python API](../reference/python-api.md).
 
+## Select segments
+
+The supplied segment file contains fixed decision windows chosen by `WindowSelector`. See
+[Segments](../guides/segments.md) to choose different windows.
+
 ## Offline phase
 
-The attack selects decision windows. Its offline phase returns no artifact. See
-[Writing attacks](../guides/attacks.md) for the common lifecycle.
+Preparation returns no artifact.
 
 ## Online phase
 

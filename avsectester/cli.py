@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import nullcontext
+from os.path import relpath
 from pathlib import Path
 import shlex
 import shutil
@@ -20,10 +22,10 @@ from avsectester.closed_loop.simulators.nurec.server import (
 )
 from avsectester.experiment import (
     ConfigurationMismatchError, Experiment, ExperimentConfiguration, ExperimentResult,
-    PreparedExperiment, load_configuration,
+    PreparedExperiment, load_configuration, load_selection_configuration,
 )
-from avsectester.experiment.engine import validate_configuration_environment
 from avsectester.experiment.output_directory import run_directory, stored_repeat
+from avsectester.type_paths import configuration_value
 from avsectester.validation import require_positive_number
 
 if TYPE_CHECKING:
@@ -35,6 +37,10 @@ nre_app = typer.Typer(help="Start and stop the configured local NuRec renderer."
 app.add_typer(nre_app, name="nre")
 trafficsim_app = typer.Typer(help="Start and stop configured local CATK traffic.")
 app.add_typer(trafficsim_app, name="trafficsim")
+scenic_app = typer.Typer(help="Generate frozen CARLA recipes from Scenic programs.")
+app.add_typer(scenic_app, name="scenic")
+segments_app = typer.Typer(help="Select and save scenario windows.")
+app.add_typer(segments_app, name="segments")
 _CONFIGURATION_ERRORS = (ValueError, TypeError, ImportError, AttributeError, FileNotFoundError,
                          yaml.YAMLError)
 
@@ -44,7 +50,7 @@ def _configuration(path: Path) -> ExperimentConfiguration:
         configuration = load_configuration(path)
         if configuration.runs.output is None:
             raise ValueError("CLI experiments require an output directory in runs.output")
-        validate_configuration_environment(configuration)
+        Experiment.validate_configuration(configuration)
         return configuration
     except _CONFIGURATION_ERRORS as error:
         _configuration_error(error)
@@ -84,13 +90,10 @@ def _print_report(report: Any, result: ExperimentResult,
                                     failure.seed, failure.treatment,
                                     stored_repeat(configuration.runs.repeats, failure.repeat))
         typer.echo(f"Failed run: {destination}: {failure.error or failure.log.status}", err=True)
-    for selection in result.selection_errors:
-        typer.echo(f"Selection error: {selection.attack_name}/{selection.scenario_id}: {selection.error}",
-                   err=True)
 
 
 def _exit_code(result: ExperimentResult, report: Any) -> int:
-    return 1 if result.failures or result.selection_errors or report.metric_errors else 0
+    return 1 if result.failures or report.metric_errors else 0
 
 
 def _partial_report(configuration: ExperimentConfiguration, saved_this_call: bool) -> None:
@@ -120,7 +123,7 @@ def run(
     ),
     prepared: Path | None = typer.Option(
         None, exists=True, file_okay=False, readable=True,
-        help="Reuse metadata and artifacts saved in this directory.",
+        help="Reuse prepared segments and artifacts saved in this directory.",
     ),
     resume: bool = typer.Option(False, help="Resume preparation and unfinished runs in runs.output."),
     nre_gpu: str | None = typer.Option(None, help="Host GPU for an automatically started NRE."),
@@ -359,6 +362,93 @@ def nre_stop(
     except _CONFIGURATION_ERRORS as error:
         _configuration_error(error)
     _stop_service(chosen_name, "NRE")
+
+
+class _ScenicDumper(yaml.SafeDumper):
+    """Keep vectors and matrices compact in generated recipes."""
+
+    def represent_sequence(
+        self, tag: str, sequence: list[Any], flow_style: bool | None = None,
+    ) -> Any:
+        scalars = (str, int, float, bool, type(None))
+        flow_style = all(isinstance(item, scalars) for item in sequence) or all(
+            isinstance(row, list) and all(isinstance(item, scalars) for item in row)
+            for row in sequence
+        )
+        return super().represent_sequence(tag, sequence, flow_style)
+
+
+@segments_app.command("select")
+def select_command(
+    config: Path = typer.Argument(..., exists=True, dir_okay=False, readable=True,
+                                 help="Segment selection YAML."),
+    output: Path = typer.Option(..., "--output", dir_okay=False, help="New segment JSON file."),
+    nre_gpu: str | None = typer.Option(None, help="Host GPU for an automatically started NRE."),
+    nre_name: str | None = typer.Option(None, help="Name of an automatically started NRE container."),
+    trafficsim_gpu: str | None = typer.Option(None, help="Host GPU for automatically started traffic."),
+    trafficsim_models: Path | None = typer.Option(None, file_okay=False, help="Local CATK weights directory."),
+    trafficsim_name: str | None = typer.Option(None, help="Name of an automatically started traffic container."),
+    service_timeout: float = typer.Option(600., min=.001, help="Service startup timeout in seconds."),
+) -> None:
+    """Select recorded scenario windows and write their partitioned segment file."""
+    try:
+        selection = load_selection_configuration(config)
+        if output.exists():
+            raise FileExistsError(f"Segment file already exists: {output}")
+        services = (local_services(
+            selection.dataset, selection.simulator,
+            nre_gpu=nre_gpu, nre_name=nre_name, trafficsim_gpu=trafficsim_gpu,
+            trafficsim_models=trafficsim_models, trafficsim_name=trafficsim_name,
+            timeout_s=service_timeout, log=typer.echo,
+        ) if selection.selector.requires_simulator_services else nullcontext())
+        with services:
+            document = selection.select(output)
+    except (*_CONFIGURATION_ERRORS, FileExistsError) as error:
+        _configuration_error(error)
+    except KeyboardInterrupt:
+        typer.echo("Segment selection interrupted.", err=True)
+        raise typer.Exit(130) from None
+    except Exception as error:
+        typer.echo(
+            f"Segment selection error: {type(error).__name__}: {error}", err=True,
+        )
+        raise typer.Exit(1) from error
+    for part, counts in document.parts.items():
+        typer.echo(f"{part}: {counts['scenarios']} scenarios, {counts['segments']} segments")
+    if not document.parts:
+        typer.echo("No segments selected.")
+    typer.echo(f"Segment file: {document.path}")
+
+
+@scenic_app.command("generate")
+def scenic_generate(
+    programs: list[Path] = typer.Argument(..., exists=True, dir_okay=False, readable=True),
+    template: Path = typer.Option(..., exists=True, dir_okay=False, readable=True),
+    map_directory: Path = typer.Option(..., exists=True, file_okay=False, readable=True),
+    count: int = typer.Option(..., min=1, help="Number of recipes per program."),
+    seed: int = typer.Option(..., min=0, help="Seed applied separately to each program."),
+    output: Path = typer.Option(..., dir_okay=False),
+) -> None:
+    """Sample Scenic programs and write a reusable CarlaDataset component."""
+    from avsectester.datasets.scenic_scenarios import generate_carla_recipes
+
+    try:
+        if output.exists():
+            raise FileExistsError(f"Scenic output already exists: {output}")
+        recipes = generate_carla_recipes(programs, template, map_directory, count, seed)
+        specification = {"type": "CarlaDataset", "options": {
+            "map_directory": relpath(map_directory.resolve(), output.resolve().parent),
+            "recipes": configuration_value(recipes),
+        }}
+        command = shlex.join(["avsectester", "scenic", "generate", *map(str, programs),
+                              "--template", str(template), "--map-directory", str(map_directory),
+                              "--count", str(count), "--seed", str(seed), "--output", str(output)])
+        body = yaml.dump(specification, Dumper=_ScenicDumper, sort_keys=False)
+        with output.open("x", encoding="utf-8") as stream:
+            stream.write(f"# Generated by {command}\n{body}")
+    except (*_CONFIGURATION_ERRORS, OSError, RuntimeError, SyntaxError) as error:
+        _configuration_error(error)
+    typer.echo(f"Wrote {len(recipes)} CARLA recipes to {output}")
 
 
 def _traffic_configuration(config: Path) -> tuple[ExperimentConfiguration, AlpaSimTraffic]:

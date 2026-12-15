@@ -1,0 +1,11 @@
+# Select scenario segments for the supplied run configuration.
+dataset: ../dataset/nurec_2604.yaml
+simulator: ../simulator/nurec_scene_insertion_2604.yaml
+selector:
+  type: avsectester.selection.builtin:RoutePlacementSelector
+  options:
+    decision_steps: 160
+    max_segments: 1
+    distance_m: 25.0
+    time_ahead_s: 4.0
+    lateral_offset_m: 0.0

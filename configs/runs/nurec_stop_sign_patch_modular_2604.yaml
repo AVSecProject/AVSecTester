@@ -2,11 +2,7 @@
 # Paths are relative to this file.
 device: cuda:0
 dataset: ../dataset/nurec_2604.yaml
-split:
-  train_segments: 5
-  seed: 0
-  execute:
-  - test
+segments: ../segments/stop_sign_modular_2604.json
 simulator: ../simulator/nurec_front_2604.yaml
 avstack: ../avstack/rule_based_yolox.yaml
 attacks:

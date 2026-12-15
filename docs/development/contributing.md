@@ -17,6 +17,7 @@ preparation, per-run state and recorded evidence in their owning components. The
 | Path | Content |
 |---|---|
 | `configs/` | Supplied experiment configurations |
+| `scenarios/` | Supplied scenario programs and recipe templates for offline generation |
 | `ros/` | ROS 2 packages installed into the derived Autoware image |
 | `scripts/` | Preparation, validation and visualization commands |
 | `scripts/website/` | Site build hooks, built-site checks and homepage media tools |
@@ -49,7 +50,7 @@ document. Elsewhere use one sentence and a link.
 
 | Information | Owner document |
 |---|---|
-| YAML keys and defaults, split, metadata file format, device and time_step injection, paths and recording defaults | [Configuration reference](../reference/configuration.md) |
+| YAML keys and defaults, device and time_step injection, paths and recording defaults | [Configuration reference](../reference/configuration.md) |
 | Saved-preparation compatibility | [Configuration reference](../reference/configuration.md#saved-preparation-compatibility) |
 | CLI commands, options, exit codes, output layout and automatic services | [CLI reference](../reference/cli.md) |
 | Decision order, hook stages, action semantics, record types and `RunLog` | [Runtime reference](../reference/runtime.md) |
@@ -60,14 +61,16 @@ document. Elsewhere use one sentence and a link.
 | First CARLA and NuRec runs | [Quickstart](../getting-started/quickstart.md) |
 | Simulator behavior: insertion, occlusion, past observations, traffic, dynamics and navigation | [Simulators](../guides/simulators.md) |
 | Driving-system behavior | [Driving systems](../guides/driving-systems.md) |
-| Writing attacks, phases, deployment tick budgets, `AttackSegment` and `user_data` | [Implement an attack](../guides/attacks.md) |
+| Writing attacks, offline and online phases, deployment tick budgets and target requirements | [Implement an attack](../guides/attacks.md) |
+| Segment files, selection, scenario splits and custom targets | [Segments](../guides/segments.md) |
 | Optimization tools and offline reports | [Optimize attack artifacts](../guides/optimization.md) |
 | Metrics, comparison-group membership and report display formats | [Evaluate experiments](../guides/evaluation.md) |
-| Prepare/execute, metadata save/load/validation timing, resume semantics and saved maps | [Experiments](../guides/experiments.md) |
-| Environments, metabuilder environments and sensor/hook randomness | [Experiment environments](../guides/environments.md) |
-| Datasets, semantic maps and `ScenarioStart` contents | [Datasets and semantic maps](../guides/datasets.md) |
+| Prepare and execute, input validation, resume and saved maps | [Experiments](../guides/experiments.md) |
+| Environments and sensor and hook randomness | [Experiment environments](../guides/environments.md) |
+| Datasets, semantic maps, `ScenarioStart` contents and Scenic program conventions | [Datasets and semantic maps](../guides/datasets.md) |
 | Supplied configuration list and the impact-must-be-measured statement | [Supplied examples](../examples/README.md) |
 | Hosted Autoware setup examples, ROS hooks and actor relocation workflow | [Hosted Autoware](../examples/hosted-autoware.md) |
+| Offline Scenic generation and generated CARLA recipe workflow | [Scenic scenarios](../examples/scenic-scenarios.md) |
 | Supplied attack workflows and treatment names | [Stop-sign patch attack](../examples/stop-sign-patch.md), [Physical patch](../examples/physical-patch.md), [Image object insertion](../examples/image-insertion.md), [Vehicle insertion](../examples/vehicle-insertion.md), [Phantom injection](../examples/phantom-injection.md), [Speed-feedback attack](../examples/speed-feedback-attack.md) |
 | Implemented-attack directory rules | [Attack implementations](../../avsectester/implemented_attacks/README.md) |
 | Unfinished work and Not yet implemented targets | [TODO](TODO.md) |
@@ -79,7 +82,7 @@ document. Elsewhere use one sentence and a link.
 
 Check API names, signatures, YAML keys, defaults and paths against source. Use `Simulator` for
 configuration, `SimulatorRuntime` for a live world, `AVStack` for driving, `DrivingAdapter` for
-bindings, `HookSet` for hooks, environment for world or sensor settings, and metabuilder for
+bindings, `HookSet` for hooks, environment for world or sensor settings, and selector for
 segment selection.
 
 Use offline phase and online phase for attack lifecycle phases. Call an attack that uses model

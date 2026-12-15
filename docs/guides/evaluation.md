@@ -18,14 +18,15 @@ follow the [CLI evaluate command](../reference/cli.md#evaluate).
 
 ## Comparison groups
 
-Every unattacked treatment runs for each unit, seed and repeat. An attacked treatment runs only
-in units selected by its attack. All applicable treatments in a group are compared pairwise.
+Every treatment runs for each segment in the execution parts, seed and repeat. All completed
+treatments in a group are compared pairwise.
 In repeated experiments, two runs with the same repeat number are independent samples.
 The number groups them for reporting.
 
 The [architecture terms](../concepts/architecture.md#terms) define units and comparison groups.
 `RunGroup` retains all supplied logs in their order, including failed, cancelled and incomplete
-logs, plus optional errors, part, treatment attacks and a scenario map.
+logs, plus optional errors, treatment attacks and a scenario map. The segment carries its part
+and target.
 
 `evaluate_groups` passes only completed logs to the `ComparisonGroup` supplied to each metric. All
 treatment pairs are considered in supplied order. For treatments A then B, single-run metric
@@ -62,6 +63,10 @@ Commands absent because driving was skipped are not stop commands.
 | `StopImpact` | Stopping and braking comparisons in both directions |
 | `StopLineMetrics` | Physical stopping, crossing and signed distance relative to the selected map stop line |
 | `ReasoningPhraseRate` | Case-insensitive phrase mentions in recorded reasoning text |
+| `ScenarioRealization` | Whether every configured scripted maneuver triggered |
+
+`ScenarioRealization` reads maneuver trigger times from the termination event. A missed
+maneuver yields `realized: false`. Runs without scripted maneuvers have unavailable evidence.
 
 Built-in metrics treat recorded actors and inserted world objects alike. A treatment that
 inserts objects includes them in its measurements, so paired differences include their effect.
@@ -92,7 +97,7 @@ pairs detections with the nearest centers within `match_distance`. Its range fil
 horizontal. Category matching follows `category_map` when configured. The metric evaluates
 the supplied detections and reports TP, FP, FN, precision, recall and F1.
 
-`StopLineMetrics` uses `segment.user_data["stop_line_id"]` to identify a stop line in the
+`StopLineMetrics` uses `StopSignTarget.stop_line_id` to identify a stop line in the
 saved map and assumes the run starts before it. It uses the initial physical state and each
 decision's physical result. Distances to the line are horizontal and positive before the first
 crossing, then negative. Crossing speed is interpolated between adjacent samples. The post-line
@@ -243,11 +248,11 @@ For repeated runs, pass `repeats` and give each group its zero-based `repeat`.
 <!-- runnable -->
 ```python
 import numpy as np
-from avsectester.attack import AttackSegment
 from avsectester.datasets import FrameReference
 from avsectester.data_types import ActorState, Control, WorldSnapshot
 from avsectester.evaluation import DrivingMetrics, RunGroup, evaluate_groups
 from avsectester.runlog import RunLog, StepRecord
+from avsectester.segments import ScenarioSegment
 
 ego = ActorState(np.eye(4), (1, 0, 0), "vehicle", (4, 2, 1.5))
 state = WorldSnapshot(0.1, 1, ego_speed=1.0, ego=ego)
@@ -255,7 +260,7 @@ log = RunLog(steps=[StepRecord(0, physical_pre=state, physical_post=state,
                              executed_command=Control())], status="completed")
 start = FrameReference("road", 0, 0, 0.0)
 stop = FrameReference("road", 1, 1, 0.1)
-group = RunGroup(0, AttackSegment("road", start, stop), 0, {"clean": log},
+group = RunGroup(0, ScenarioSegment("road", start, stop), 0, {"clean": log},
                  treatment_attacks={"clean": None})
 report = evaluate_groups((group,), (DrivingMetrics(),), notes=("Existing in-memory log",))
 assert len(report.groups) == 1

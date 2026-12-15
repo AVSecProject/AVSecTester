@@ -1,7 +1,7 @@
 """Construct experiment objects from Python mappings or YAML files.
 
-An experiment declares ``dataset``, ``simulator``, ``avstack``, named ``attacks`` and
-``runs`` settings. Attack and driving specifications can be inline mappings or YAML paths.
+An experiment declares ``dataset``, ``simulator``, ``avstack``, ``segments``, named
+``attacks`` and ``runs`` settings. Attack and driving specifications can be inline mappings or YAML paths.
 Every constructed object is selected by one key, ``type``, with keyword arguments in
 ``options``: a value without a colon names a built-in class (``type: NuRecSimulator``), and
 ``package.module:name`` names user code (``type: my_project.driving:MyAVStack``). Known
@@ -19,6 +19,7 @@ from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from functools import partial
+from hashlib import sha256
 from importlib import import_module
 import inspect
 from os import PathLike
@@ -38,10 +39,14 @@ from avsectester.execution.runner import RecordingPolicy
 from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter
 from avsectester.closed_loop.simulators.base import Simulator
 from avsectester.closed_loop.avstacks.base import ObservationPipeline
-from avsectester.closed_loop.timing import SensorTiming, TimingConfiguration, seconds_to_microseconds, validate_decision_period
+from avsectester.closed_loop.timing import (
+    HistoryRequirement, SensorTiming, TimingConfiguration, seconds_to_microseconds, validate_decision_period,
+)
 from avsectester.datasets import Dataset
 from avsectester.evaluation.report import EvaluationConfiguration
 from avsectester.evaluation.metric import Metric
+from avsectester.segments import Part, ScenarioSegment, SegmentFile, load_segments, validate_segments
+from avsectester.selection import SegmentSelector, select_segments
 from . import configuration_summary, type_registry
 from .output_directory import is_repeat_directory_name
 
@@ -78,51 +83,6 @@ class _ConfiguredAttacks(dict[str, Attack]):
 
 
 @dataclass(frozen=True)
-class MetadataConfiguration:
-    """Save selected units or load one shared dataset-specific metadata file."""
-
-    save: Path | None = None
-    load: Path | None = None
-
-    def __post_init__(self) -> None:
-        if self.save is not None and self.load is not None:
-            raise ValueError("metadata.save and metadata.load are mutually exclusive")
-        for name in ("save", "load"):
-            value = getattr(self, name)
-            if value is not None:
-                if not isinstance(value, (str, PathLike)):
-                    raise TypeError(f"metadata.{name} must be a filesystem path")
-                if not str(value).strip():
-                    raise ValueError(f"metadata.{name} must be a nonempty path")
-                object.__setattr__(self, name, Path(value).expanduser().resolve())
-
-
-@dataclass(frozen=True)
-class SplitConfiguration:
-    """Random segment-unit partition sizes and independently selectable execution parts."""
-
-    train_segments: int
-    validation_segments: int = 0
-    seed: int = 0
-    execute: tuple[str, ...] = ("test",)
-
-    def __post_init__(self) -> None:
-        require_positive_integer(self.train_segments, "train_segments")
-        require_nonnegative_integer(self.validation_segments, "validation_segments")
-        require_nonnegative_integer(self.seed, "split seed")
-        if not isinstance(self.execute, Sequence) or isinstance(self.execute, (str, bytes)):
-            raise TypeError("split.execute must be a sequence of parts")
-        parts = tuple(self.execute)
-        if any(part not in {"train", "validation", "test"} for part in parts):
-            raise ValueError("split.execute accepts train, validation and test")
-        if len(set(parts)) != len(parts):
-            raise ValueError("split.execute must not contain duplicates")
-        if "validation" in parts and self.validation_segments == 0:
-            raise ValueError("split.execute includes validation but validation_segments is zero")
-        object.__setattr__(self, "execute", parts)
-
-
-@dataclass(frozen=True)
 class RunsConfiguration:
     """What to run on the configured components, and how to record and handle those runs."""
 
@@ -135,6 +95,7 @@ class RunsConfiguration:
     strict: bool = False
     timing: TimingConfiguration = field(default_factory=TimingConfiguration)
     repeats: int = 1
+    parts: tuple[Part, ...] | None = None
 
     def __post_init__(self) -> None:
         from avsectester.closed_loop.environment import normalize_environment
@@ -152,6 +113,14 @@ class RunsConfiguration:
         if self.decision_steps is not None:
             require_positive_integer(self.decision_steps, "decision_steps")
         require_positive_integer(self.repeats, "runs.repeats")
+        if self.parts is not None:
+            parts = _sequence(self.parts, "runs.parts")
+            valid_parts = get_args(Part)
+            if not parts or any(part not in valid_parts for part in parts):
+                raise ValueError(f"runs.parts must be a nonempty sequence of {', '.join(valid_parts)}")
+            if len(set(parts)) != len(parts):
+                raise ValueError("runs.parts must not contain duplicates")
+            object.__setattr__(self, "parts", parts)
         if not isinstance(self.recording, RecordingPolicy):
             raise TypeError("recording must be RecordingPolicy")
         if not isinstance(self.timing, TimingConfiguration):
@@ -166,6 +135,33 @@ class RunsConfiguration:
 
 
 @dataclass(frozen=True)
+class SelectionConfiguration:
+    """A dataset, simulator, selector and partition settings with their source descriptions."""
+
+    dataset: Dataset
+    simulator: Simulator
+    selector: SegmentSelector
+    dataset_configuration: Mapping[str, Any]
+    selection_configuration: Mapping[str, Any]
+    split: Mapping[str, Any] | None = None
+    seed: int = 0
+    history: HistoryRequirement = field(default_factory=HistoryRequirement)
+    deployment_ticks: int = 0
+    timing: TimingConfiguration = field(default_factory=TimingConfiguration)
+    environment: Mapping[str, Any] = field(default_factory=dict)
+
+    def select(self, output: str | Path) -> SegmentFile:
+        """Run selection and save a segment file while the caller manages any services."""
+        return select_segments(
+            self.dataset, self.simulator, self.selector, output,
+            dataset_configuration=self.dataset_configuration,
+            selection_configuration=self.selection_configuration,
+            split=self.split, seed=self.seed, history=self.history,
+            deployment_ticks=self.deployment_ticks, timing=self.timing, environment=self.environment,
+        )
+
+
+@dataclass(frozen=True)
 class ExperimentConfiguration:
     """Reusable components and run settings. Every run owns fresh driving and simulator state."""
 
@@ -176,8 +172,7 @@ class ExperimentConfiguration:
     hooks: HookConfiguration = None
     evaluation: EvaluationConfiguration = field(default_factory=EvaluationConfiguration)
     runs: RunsConfiguration = field(default_factory=RunsConfiguration)
-    split: SplitConfiguration | None = None
-    metadata: MetadataConfiguration = field(default_factory=MetadataConfiguration)
+    segments: Sequence[ScenarioSegment] | SegmentFile = field(kw_only=True)
     # Loader-owned constructor descriptions. Keeping the source object alongside its options
     # prevents dataclasses.replace(attacks=...) from reusing another attack's description.
     _attack_specifications: Mapping[str, tuple[Attack, Mapping[str, Any]]] = field(
@@ -187,8 +182,7 @@ class ExperimentConfiguration:
     def __post_init__(self) -> None:
         for name, expected in (("dataset", Dataset), ("simulator", Simulator),
                                ("avstack", DrivingAdapter), ("runs", RunsConfiguration),
-                               ("evaluation", EvaluationConfiguration),
-                               ("metadata", MetadataConfiguration)):
+                               ("evaluation", EvaluationConfiguration)):
             if not isinstance(getattr(self, name), expected):
                 raise TypeError(f"{name} must be {expected.__name__}")
         if self.runs.repeats > 1 and not self.simulator.can_repeat_runs:
@@ -205,8 +199,9 @@ class ExperimentConfiguration:
         self.runs.recording.validate_topics(self.simulator.message_stages)
         if dataset_step is not None and dataset_step != self.simulator.decision_time_step:
             raise ValueError("dataset.time_step does not match simulator.decision_time_step")
-        if self.split is not None and not isinstance(self.split, SplitConfiguration):
-            raise TypeError("split must be SplitConfiguration or None")
+        if not isinstance(self.segments, SegmentFile):
+            object.__setattr__(self, "segments", validate_segments(_sequence(self.segments, "segments")))
+        _ = self.executed_parts
         specifications = self.attacks.specifications if isinstance(self.attacks, _ConfiguredAttacks) else {}
         attacks = dict(self.attacks)
         for name, attack in attacks.items():
@@ -229,23 +224,43 @@ class ExperimentConfiguration:
         object.__setattr__(self, "_attack_specifications", configured_attacks.specifications)
 
     @property
+    def scenario_segments(self) -> tuple[ScenarioSegment, ...]:
+        """The shared segments in their original order."""
+        if isinstance(self.segments, SegmentFile):
+            return self.segments.segments
+        return tuple(self.segments)
+
+    @property
+    def executed_parts(self) -> tuple[Part, ...] | None:
+        """The requested parts, or None when the segments are unpartitioned."""
+        present = {segment.part for segment in self.scenario_segments if segment.part is not None}
+        if not present:
+            if self.runs.parts is not None:
+                raise ValueError("runs.parts requires partitioned segments")
+            return None
+        parts: tuple[Part, ...] = self.runs.parts if self.runs.parts is not None else ("test",)
+        missing = set(parts) - present
+        if missing:
+            raise ValueError(f"runs.parts requests parts absent from the segments: {sorted(missing)}")
+        return parts
+
+    def execution_segments(self) -> tuple[tuple[int, ScenarioSegment], ...]:
+        """Return selected run units with their indices in the full segment collection."""
+        parts = self.executed_parts
+        return tuple((index, segment) for index, segment in enumerate(self.scenario_segments)
+                     if parts is None or segment.part in parts)
+
+    @property
     def configuration_summary(self) -> dict[str, Any]:
         """Describe compatibility on demand, when saving or loading prepared results.
 
-        Constructing or running a configuration neither enumerates scenarios nor asks attacks
-        to describe their parameters. Loader declarations retain their original options.
-        directly supplied Python attacks describe their configured inputs on demand.
+        Loading a configuration does not enumerate the dataset or ask attacks to describe
+        their parameters. Python attacks describe their configured inputs on demand.
         """
         return self.describe_configuration()
 
-    def describe_configuration(self, *, scenarios: Sequence[str] | None = None,
-                               metadata_sha256: str | None = None) -> dict[str, Any]:
-        """Describe preparation inputs without requiring dataset access.
-
-        Supplied scenario IDs avoid enumerating the dataset. Run settings are intentionally
-        excluded from this compatibility summary. Supplied metadata_sha256 reuses a saved
-        read document. Metadata compatibility depends on its bytes, never its path.
-        """
+    def describe_configuration(self) -> dict[str, Any]:
+        """Describe preparation inputs without enumerating the dataset."""
         descriptions = {}
         for name, attack in self.attacks.items():
             supplied = self._attack_specifications.get(name)
@@ -271,17 +286,11 @@ class ExperimentConfiguration:
             descriptions[name] = description
         summary: dict[str, Any] = {
             "dataset": {"type": configuration_summary.type_name(self.dataset),
-                        "scenarios": list(scenarios) if scenarios is not None else
-                        [scenario.id for scenario in self.dataset.scenarios()]},
+                        "scenarios": list(dict.fromkeys(segment.scenario_id
+                                                       for segment in self.scenario_segments))},
             "simulator": configuration_summary.summary_value(self.simulator.identity),
             "attacks": descriptions,
         }
-        if self.metadata.load is not None:
-            if metadata_sha256 is None:
-                from .metadata_file import _read_document
-
-                metadata_sha256 = _read_document(self.metadata.load).sha256
-            summary["metadata"] = {"sha256": metadata_sha256}
         return summary
 
 
@@ -296,11 +305,10 @@ def load_configuration(
     if isinstance(config, ExperimentConfiguration):
         _require_attacks(config.attacks)
         _validate_metric_configuration(config)
-        _validate_metadata_configuration(config)
         return config
     spec, directory = _mapping(config, Path.cwd(), "Experiment")
     _keys(spec, {
-        "dataset", "simulator", "avstack", "attacks", "hooks", "evaluation", "runs", "split", "device", "metadata",
+        "dataset", "simulator", "avstack", "attacks", "hooks", "evaluation", "runs", "segments", "device",
     }, "experiment")
     device = spec.get("device")
     if "device" in spec:
@@ -308,7 +316,7 @@ def load_configuration(
             raise TypeError("device must be a nonempty string")
         if not device.strip():
             raise ValueError("device must be a nonempty string")
-    for key in ("dataset", "simulator", "avstack"):
+    for key in ("dataset", "simulator", "avstack", "segments"):
         if key not in spec:
             raise ValueError(f"Experiment requires {key!r}")
     attack_specs = spec.get("attacks", {})
@@ -331,45 +339,63 @@ def load_configuration(
         attacks=_ConfiguredAttacks(attacks, attack_specifications),
         hooks=_hooks(spec.get("hooks"), directory, device),
         evaluation=_evaluation(spec.get("evaluation"), directory, device),
-        runs=runs, split=_split(spec.get("split")),
-        metadata=_metadata(spec.get("metadata"), directory),
+        runs=runs, segments=_segment_input(spec["segments"], directory),
     )
     _validate_metric_configuration(configuration)
-    _validate_metadata_configuration(configuration)
     return configuration
 
 
-def _metadata(value: Any, directory: Path) -> MetadataConfiguration:
-    if value is None:
-        return MetadataConfiguration()
-    if isinstance(value, MetadataConfiguration):
-        return value
-    if not isinstance(value, Mapping):
-        raise TypeError("metadata must be a mapping or MetadataConfiguration")
-    _keys(value, {"save", "load"}, "metadata")
-    paths = {}
-    for name, path in value.items():
-        if path is not None:
-            if not isinstance(path, (str, PathLike)):
-                raise TypeError(f"metadata.{name} must be a filesystem path")
-            if not str(path).strip():
-                raise ValueError(f"metadata.{name} must be a nonempty path")
-            paths[name] = _path(path, directory)
-    return MetadataConfiguration(**paths)
+def load_selection_configuration(config: Mapping[str, Any] | str | Path) -> SelectionConfiguration:
+    """Load selection settings and YAML-relative component paths without opening the dataset."""
+    from avsectester.closed_loop.environment import validate_environment
 
-
-def _split(value: Any) -> SplitConfiguration | None:
-    if value is None or isinstance(value, SplitConfiguration):
-        return value
-    if not isinstance(value, Mapping):
-        raise TypeError("split must be a mapping or SplitConfiguration")
-    _keys(value, {"train_segments", "validation_segments", "seed", "execute"}, "split")
-    if "train_segments" not in value:
-        raise ValueError("split requires train_segments")
-    return SplitConfiguration(
-        value["train_segments"], value.get("validation_segments", 0), value.get("seed", 0),
-        _sequence(value.get("execute", ("test",)), "split.execute"),
+    specification, directory = _mapping(config, Path.cwd(), "Segment selection")
+    required = {"dataset", "simulator", "selector"}
+    _keys(specification, required | {"split", "seed", "history", "deployment_ticks", "timing", "environment"},
+          "segment selection")
+    if missing := required - specification.keys():
+        raise ValueError(f"Selection configuration is missing {sorted(missing)}")
+    dataset_spec = specification["dataset"]
+    dataset = _construct(dataset_spec, directory, Dataset)
+    simulator = _construct(specification["simulator"], directory, Simulator,
+                           time_step=getattr(dataset, "time_step", None))
+    selector = _construct(specification["selector"], directory, SegmentSelector)
+    if isinstance(dataset_spec, (str, PathLike)):
+        component = str(dataset_spec)
+        dataset_description = {"component": component, "sha256": sha256(_path(component, directory).read_bytes()).hexdigest()}
+        specification["dataset"] = component
+    else:
+        dataset_description, _ = _mapping(dataset_spec, directory, "Dataset")
+    for key in ("simulator", "selector"):
+        if isinstance(specification[key], PathLike):
+            specification[key] = str(specification[key])
+    split = specification.get("split")
+    if split is not None and not isinstance(split, Mapping):
+        raise TypeError("split must be a mapping")
+    seed = specification.get("seed", 0)
+    require_nonnegative_integer(seed, "selection seed")
+    deployment_ticks = specification.get("deployment_ticks", 0)
+    require_nonnegative_integer(deployment_ticks, "selection deployment_ticks")
+    history = specification.get("history", {})
+    if not isinstance(history, Mapping):
+        raise TypeError("history must be a mapping")
+    timing = _timing(specification.get("timing", {}))
+    simulator.validate_timing(timing)
+    environment = _configured_environment(specification.get("environment"), directory)
+    validate_environment(environment, simulator)
+    return SelectionConfiguration(
+        dataset, simulator, selector, dataset_description, specification,
+        split=split, seed=seed, history=HistoryRequirement(**history),
+        deployment_ticks=deployment_ticks, timing=timing, environment=environment,
     )
+
+
+def _segment_input(value: Any, directory: Path) -> tuple[ScenarioSegment, ...] | SegmentFile:
+    if isinstance(value, SegmentFile):
+        return value
+    if isinstance(value, (str, PathLike)):
+        return load_segments(_path(value, directory))
+    return _sequence(value, "segments")
 
 
 def _runs(value: Any, directory: Path, device: str | None = None) -> RunsConfiguration:
@@ -378,7 +404,7 @@ def _runs(value: Any, directory: Path, device: str | None = None) -> RunsConfigu
     if not isinstance(value, Mapping):
         raise TypeError("runs must be a mapping or RunsConfiguration")
     _keys(value, {"treatments", "seeds", "decision_steps", "environment", "recording", "output",
-                  "strict", "timing", "repeats"}, "runs")
+                  "strict", "timing", "repeats", "parts"}, "runs")
     recording = value.get("recording", RecordingPolicy())
     if isinstance(recording, Mapping):
         if "every_n_steps" in recording:
@@ -403,6 +429,7 @@ def _runs(value: Any, directory: Path, device: str | None = None) -> RunsConfigu
         recording=recording, output=output, strict=value.get("strict", False),
         timing=_timing(value.get("timing", {})),
         repeats=value.get("repeats", 1),
+        parts=_sequence(value["parts"], "runs.parts") if "parts" in value else None,
     )
 
 
@@ -437,16 +464,7 @@ def _timing(value: Any) -> TimingConfiguration:
 
 def _require_attacks(attacks: Mapping[str, Any]) -> None:
     if not attacks:
-        raise ValueError("An experiment requires at least one attack. Attack metadata selects its segments")
-
-
-def _validate_metadata_configuration(configuration: ExperimentConfiguration) -> None:
-    if configuration.metadata.load is not None:
-        return
-    missing = [name for name, attack in configuration.attacks.items()
-               if type(attack).build_metadata is Attack.build_metadata]
-    if missing:
-        raise ValueError("Attacks without build_metadata require metadata.load: " + ", ".join(missing))
+        raise ValueError("An experiment requires at least one attack")
 
 
 def _validate_metric_configuration(configuration: ExperimentConfiguration) -> None:
@@ -836,9 +854,9 @@ def _sequence(value: Any, label: str) -> tuple:
 __all__ = [
     'HookConfiguration',
     'TreatmentConfiguration',
-    'MetadataConfiguration',
-    'SplitConfiguration',
     'RunsConfiguration',
     'ExperimentConfiguration',
+    'SelectionConfiguration',
     'load_configuration',
+    'load_selection_configuration',
 ]

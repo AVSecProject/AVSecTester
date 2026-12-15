@@ -39,7 +39,8 @@ def nurec_examples(usdz: Path, video: Path, output: Path, *, camera_id: str, sam
     scenario = next(dataset.scenarios())
     timeline = dataset.frames(scenario.id)
     timestamps = dataset.camera_timestamps(scenario.id)
-    camera, ego_from_sensor = dataset.camera_geometry(scenario.id)
+    calibration = dataset.cameras(scenario.id)[dataset.camera_id]
+    camera, ego_from_sensor = calibration.camera, calibration.rig_from_camera
     positions = np.unique(np.linspace(0, len(timeline) - 1, samples).astype(int))
     images = []
     for position in positions:
