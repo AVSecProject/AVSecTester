@@ -265,8 +265,7 @@ Map export is optional. With `carla-server` running, export both configured maps
 (`configs/dataset/carla_*.yaml`). Replace 2000 with your `CARLA_RPC_PORT`:
 
 ```bash
-docker compose exec carla-experiment python -m scripts.preparation.export_carla_maps \
-  --host 127.0.0.1 --port 2000 --town Town03_Opt Town10HD_Opt --output data/carla_maps
+avsec prep maps --host 127.0.0.1 --port 2000 --town Town03_Opt Town10HD_Opt --output data/carla_maps
 ```
 
 The files are written into the mounted checkout. Map use and unavailable-map behavior are
@@ -296,7 +295,7 @@ includes the matching Python 3.12 CARLA client. Once the data and checkpoint are
 the example.
 
 ```bash
-docker compose run --rm nurec-experiment run configs/runs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml
+avsec run configs/runs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml
 ```
 
 Obtain access to the
@@ -320,9 +319,10 @@ Place the nuScenes v1.0-trainval release under `data/nuscenes`, containing `samp
 [configuration data column](../examples/README.md#configurations) lists data and weights for
 each workflow. `dataroot` or `usdz_paths` can select other locations.
 
-The run command manages compatible NRE and trafficsim services automatically. See
-[Service lifecycle](../reference/cli.md#automatic-local-services). For manual service reuse, see
-[NRE commands](../reference/cli.md#nre).
+`avsec run` starts the NuRec renderer and reactive traffic this configuration needs, reuses a
+compatible service that is already running, and stops the ones it started when the experiment
+finishes. To keep services running across several experiments, start them once with `avsec up`
+(see [Services](../reference/cli.md#services)).
 
 ### Alpamayo weights
 
@@ -403,11 +403,11 @@ for relative in (
 PYTHON
 ```
 
-With traffic configured, supply the weights directory to run:
+With reactive traffic configured, pass the weights directory so `avsec run` can start the
+traffic service:
 
 ```bash
-docker compose run --rm nurec-experiment run CONFIG.yaml \
-  --trafficsim-models models/alpasim-trafficsim
+avsec run CONFIG --trafficsim-models models/alpasim-trafficsim
 ```
 
 See [Reactive traffic](../guides/simulators.md#reactive-traffic) for configuration and behavior.

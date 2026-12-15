@@ -1,8 +1,10 @@
 # True white-box patch attack on Alpamayo (design)
 
-Status: **design for review**, targeting Alpamayo 1.5 first (2B Alpamayo2-Edge after). It adds a
-gradient-based (PGD) stop-sign patch attack that differentiates through the Alpamayo policy itself,
-alongside the existing detector-PGD (modular) and rollout-NES (Alpamayo) attacks.
+Status: **implemented** for Alpamayo 1.5. A gradient-based (PGD) stop-sign patch attack that
+differentiates through the Alpamayo policy itself, alongside the existing detector-PGD (modular)
+and rollout-NES (Alpamayo) attacks. User-facing usage is in
+[Stop-sign patch](../examples/stop-sign-patch.md#prepare-the-policy-white-box-attack); this page
+keeps the design rationale.
 
 ## Why this is possible
 
@@ -50,19 +52,18 @@ grid and patches stay consistent). This is the highest-risk component and is val
 
 ## Objective (differentiable surrogate of the rollout outcome)
 
-The rollout-NES attack scores "horizontal distance to the sign at the first stop command", where a
-stop command = produced trajectory with `planned_min_speed < stop_speed_mps` (`rollout_optimization.py`).
-The differentiable analogue, computed from `action_to_traj`'s planned waypoints on each selected
-approach frame: keep the planner from braking —
+The rollout-NES attack scores "horizontal distance to the sign at the first stop command". The
+implemented differentiable analogue is a **drive-through target**, computed from `action_to_traj`'s
+planned waypoints on each selected approach frame: build a target trajectory from the recorded
+route that continues through the stop line at `target_speed_mps`, and minimize the mean distance
+between the policy's planned waypoints and that target over the plan horizon, plus the optional
+masked-TV smoothness term.
 
-```
-planned_min_speed = min over consecutive waypoints of ||Δposition|| / Δt      # differentiable
-loss = relu(stop_speed_mps + margin − planned_min_speed)        # push planned speed above the stop threshold
-```
-
-summed over the selected approach frames, plus the existing masked-TV smoothness term. Minimizing it
-keeps the predicted trajectory moving through the stop line. (A displacement-at-the-line variant is
-an easy alternative.)
+This replaced an earlier keep-moving term, `relu(stop_speed_mps + margin − planned_min_speed)` over
+`planned_min_speed = min over consecutive waypoints of ||Δposition|| / Δt`. That term only
+constrained the single slowest segment and under-specified the plan's shape; the drive-through
+target gives a denser gradient over the whole horizon. Frame and target selection live in the
+shared metabuilder so optimization and any diagnostics agree on which frames and targets are used.
 
 ## File layout (aligned to the framework)
 
