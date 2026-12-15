@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+import logging
 from pathlib import Path
 import shutil
 from typing import TYPE_CHECKING
@@ -16,6 +17,8 @@ from avsectester.data_types import Unavailable
 from .configuration_summary import type_name
 from .html_report import write_evaluation_html
 from .output_directory import evaluation_plot_filename, stored_repeat
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from .config import ExperimentConfiguration
@@ -61,6 +64,7 @@ def evaluate(result: ExperimentResult, configuration: ExperimentConfiguration) -
                 segment.scenario_id, Unavailable("No saved scenario map is available")),
             repeat=repeat,
         ))
+    logger.info("evaluating %d comparison group(s) with %d metric(s)", len(groups), len(metrics))
     report = evaluate_groups(groups, metrics, notes=notes, repeats=repeats)
     report.selections = [item.as_dict() for item in result.selections]
     avstack_type = getattr(configuration.avstack.factory, "avstack_type", None)
@@ -107,6 +111,7 @@ def evaluate(result: ExperimentResult, configuration: ExperimentConfiguration) -
                 report.record_error("plot_group", error, **context)
         report.save(destination)
         write_evaluation_html(Path(configuration.runs.output))
+        logger.info("wrote evaluation report and %d plot(s) to %s", len(groups), destination)
     return report
 
 
