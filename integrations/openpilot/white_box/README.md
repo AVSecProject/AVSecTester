@@ -63,8 +63,8 @@ loss.backward()                                                  # gradients flo
   only add to onnx2torch's public registry — onnx2torch is not modified — and the fidelity check
   guards against any semantic drift.
 - The model's weights license is unstated by comma; use for research.
-- **This provides the differentiable model.** A full physical/patch attack additionally needs: a
-  differentiable input pipeline (rendered RGB → YUV → the model's warp to 128×256×12, matching
-  modeld's `warp_*` transform), an objective on the lane outputs (suppress / shift a line), PGD, and
-  **evaluation on the real `modeld` rollout** through the Phase-A bridge (optimize-on-surrogate /
-  evaluate-on-real, as with the Alpamayo white-box attack).
+- **This provides the differentiable model.** A full lane attack built on it lives in
+  [`attack/`](attack/): a differentiable RGB → model-input pipeline (a faithful port of modeld's
+  warp), an objective on the lane-line outputs, PGD, and **evaluation on the real `modeld`** through
+  the Phase-A bridge (optimize-on-surrogate / evaluate-on-real). On a real NuRec scene frame it
+  shifts the real openpilot model's ego-lane center by ~2 m. See `attack/README.md`.

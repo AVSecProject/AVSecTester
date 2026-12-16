@@ -1,8 +1,10 @@
 # Integrating openpilot as an AVStack
 
 Status: Phase A implemented (`integrations/openpilot/` — bridge + frame→modelV2 proven); white-box
-lane-detection access built (`integrations/openpilot/white_box/`). Remaining phases (CARLA/NuRec
-wiring, comparability, full attack) still open. This scopes adding comma.ai's
+lane-detection access built (`integrations/openpilot/white_box/`) **and weaponized into a working
+lane attack** (`integrations/openpilot/white_box/attack/`): PGD on the differentiable surrogate
+shifts the real `modeld` ego-lane ~2 m on a real NuRec scene frame (optimize-on-surrogate /
+evaluate-on-real). Remaining phases (CARLA/NuRec closed-loop wiring, comparability) still open. This scopes adding comma.ai's
 [openpilot](https://github.com/commaai/openpilot) as a driving system behind the AVStack
 interface, runnable in Docker, and driven by the NuRec and CARLA simulators the framework
 already provides. It is written from reading openpilot `master` and the AVSecTester seam; file
@@ -241,10 +243,15 @@ closed loop rather than on single frames.
   clean rollout.
 - **D — comparability.** Confirm the existing metrics read openpilot runs; document any
   trajectory-frame differences vs Alpamayo.
-- **(future) — attack surface.** Black-box camera attacks any time. **White-box is now available
-  for lane detection:** `integrations/openpilot/white_box/` converts the shipped
-  `driving_vision.onnx` to a differentiable torch module (onnx2torch) carrying comma's real deployed
-  weights — verified to match the real tinygrad model to ~1e-6, with gradients flowing to the input
-  pixels. Remaining to weaponize it: a differentiable input pipeline (RGB → YUV → the model's warp),
-  an objective on the lane-line outputs, PGD, and evaluation on the real `modeld` rollout through the
-  bridge (optimize-on-surrogate / evaluate-on-real, as with the Alpamayo white-box attack).
+- **Attack surface.** Black-box camera attacks any time. **White-box lane detection is implemented
+  end-to-end:** `integrations/openpilot/white_box/` converts the shipped `driving_vision.onnx` to a
+  differentiable torch module (onnx2torch) carrying comma's real deployed weights — verified to match
+  the real tinygrad model to ~1e-6 — and `white_box/attack/` weaponizes it: a faithful differentiable
+  RGB → model-input warp (reproducing modeld's actual input, incl. the `tools/sim` tight-buffer/aligned-read
+  shear, to mean ~0.2 of modeld's own `rawPredictions`), a lane-shift objective, PGD, and evaluation on
+  the real `modeld` (optimize-on-surrogate / evaluate-on-real). On NuRec scene `023b7fcc` it shifts the
+  real model's ego-lane center ~2 m (past the 0.735 m departure threshold) and makes the shifted lane
+  confidently detected. Remaining: hold the perturbation across a driven sequence (closed loop) and make
+  it physically printable. The literature this mirrors: DRP (Sato et al., USENIX Sec 2021) optimized on
+  lane outputs with the same 0.735 m metric but never documented a faithful differentiable openpilot
+  model; this does.

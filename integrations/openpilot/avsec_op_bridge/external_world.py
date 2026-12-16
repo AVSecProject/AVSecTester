@@ -11,6 +11,8 @@ a multiprocessing shared array).
 """
 from __future__ import annotations
 
+import os
+
 import numpy as np
 
 from openpilot.tools.sim.lib.common import World, SimulatorState, vec3, W, H
@@ -21,7 +23,22 @@ class ExternalWorld(World):
         super().__init__(dual_camera)
         self._speed_mps = float(speed_mps)
         self.last_controls = (0.0, 0.0, 0.0)  # (steer_deg, throttle, brake) read back from openpilot
-        self.set_frame(self._default_frame())
+        # `spawn_world` runs in the bridge child process, so a caller in the parent injects a frame
+        # by pointing AVSEC_OP_FRAME (and optionally AVSEC_OP_WIDE_FRAME) at an (H,W,3) uint8 .npy.
+        road = self._frame_from_env("AVSEC_OP_FRAME")
+        wide = self._frame_from_env("AVSEC_OP_WIDE_FRAME")
+        if road is None:
+            self.set_frame(self._default_frame())
+        else:
+            self.set_frame(road, wide)
+
+    @staticmethod
+    def _frame_from_env(var: str) -> np.ndarray | None:
+        path = os.environ.get(var)
+        if not path:
+            return None
+        arr = np.load(path)
+        return arr.astype(np.uint8)
 
     @staticmethod
     def _default_frame() -> np.ndarray:
