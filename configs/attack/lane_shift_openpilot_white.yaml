@@ -1,0 +1,21 @@
+# Component config (attack). True white-box PGD lane-shift patch on openpilot's real vision model.
+# Same segment selection as the clean baseline; adds the offline optimiser.
+type: integrations.openpilot.avsec.attack.attack:LaneShiftAttack
+options:
+  decision_steps: 20
+  max_segments: 2
+  direction: right
+  shift_m: 1.5
+  patch_box: [0.2, 0.55, 0.8, 0.95]   # wide band low in the frame: the road surface ahead
+  optimization:
+    type: integrations.openpilot.avsec.attack.offline:LanePGDOptimization
+    options:
+      device: cpu            # the traced TorchScript models bake their device; the stack runs CPU too
+      optimizer:
+        type: avsectester.attack.optimization:PGD
+        options:
+          epochs: 50
+          batch_size: 1
+          step_size: 0.0235          # 6/255 per step on the [0,1] patch
+          tv_weight: 0.0
+          seed: 0

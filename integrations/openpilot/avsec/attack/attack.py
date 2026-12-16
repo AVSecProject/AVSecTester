@@ -31,24 +31,21 @@ class LaneShiftAttack(Attack):
 
     ``decision_steps`` is the segment length. ``patch_box`` is the patch's rectangle in the camera
     image as fractions ``(x0, y0, x1, y1)`` of width/height; it defaults to a wide band low in the
-    frame (the road surface ahead). ``eps`` bounds the per-pixel change (0-255). ``direction`` and
-    ``shift_m`` set the targeted lateral push. ``optimization`` selects the offline optimiser; None
-    is the clean baseline.
+    frame (the road surface ahead). ``direction`` and ``shift_m`` set the targeted lateral push.
+    ``optimization`` selects the offline optimiser; None is the clean baseline.
     """
 
     def __init__(self, *, decision_steps: int = 30, patch_box=(0.2, 0.55, 0.8, 0.95),
-                 eps: float = 16.0, direction: str = "right", shift_m: float = 1.5,
+                 direction: str = "right", shift_m: float = 1.5, camera_id: str = "camera_front_wide_120fov",
                  optimization: Any | None = None, max_segments: int | None = 1,
                  keep_tail: bool = False):
         validate_segment_options(decision_steps, max_segments, keep_tail)
         self.decision_steps, self.max_segments, self.keep_tail = decision_steps, max_segments, keep_tail
+        self.camera_id = camera_id
         box = tuple(float(v) for v in patch_box)
         if len(box) != 4 or not (0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1):
             raise ValueError("patch_box must be (x0,y0,x1,y1) fractions with x0<x1, y0<y1 in [0,1]")
         self.patch_box = box
-        self.eps = float(eps)
-        if not 0 < self.eps <= 255:
-            raise ValueError("eps must be in (0, 255]")
         if direction not in ("left", "right"):
             raise ValueError("direction must be 'left' or 'right'")
         self.direction, self.shift_m = direction, float(shift_m)
