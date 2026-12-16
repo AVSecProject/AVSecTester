@@ -1,0 +1,7 @@
+# Component config (attack). Clean baseline: the lane-shift attack with no optimisation, so no
+# patch is deployed. Defines the driving segment the treatments share.
+type: integrations.openpilot.avsec.attack.attack:LaneShiftAttack
+options:
+  decision_steps: 20
+  max_segments: 2          # two segments so the split can keep one for test
+  optimization: null

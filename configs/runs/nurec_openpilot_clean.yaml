@@ -1,0 +1,29 @@
+# Run config: openpilot driving a clean NuRec closed loop (no attack). Stage-1 validation that
+# openpilot works as an AVStack in the framework. References reusable components under
+# configs/{dataset,simulator,avstack}/. Paths are relative to this file.
+device: cuda:0
+dataset: ../dataset/nurec_2601_scene.yaml
+split:
+  train_segments: 1
+  seed: 0
+  execute:
+  - test
+simulator: ../simulator/nurec_front_2601.yaml
+avstack: ../avstack/openpilot.yaml
+attacks:
+  lane: ../attack/lane_shift_openpilot_clean.yaml
+runs:
+  treatments:
+  - name: clean
+  seeds:
+  - 0
+  recording:
+    sensor_ids:
+    - camera_front_wide_120fov
+    representations:
+    - model_input
+    every_n_captures: 5
+  output: ../../results/nurec_openpilot_clean
+evaluation:
+  metrics:
+  - type: DrivingMetrics
