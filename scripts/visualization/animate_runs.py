@@ -13,7 +13,7 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from avsectester.evaluation.visualization import save_sequence
+from avsectester.evaluation.visualization import model_output_view, save_sequence
 from avsectester.logging_config import configure_logging
 from avsectester.runlog import RunLog
 
@@ -45,7 +45,7 @@ def animate_runs(
         if not log.steps:
             logger.info("skip %s: no renderable camera frames recorded", name)
             continue
-        made = save_sequence(log, destination, name=name, fps=fps)
+        made = save_sequence(log, destination, name=name, fps=fps, visualize=model_output_view)
         if made:
             logger.info("wrote %s", Path(made[-1]).name)
             paths.extend(Path(item) for item in made)

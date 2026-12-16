@@ -1,67 +1,39 @@
-"""Online phase: composite the optimised lane patch into the camera frame each decision.
+"""Online phase: insert the optimised lane patch as a real road-surface object.
 
-For the clean baseline (no artifacts) the runtime returns no actions. With an optimised patch it
-returns one persistent ``SensorAttackAction`` that overwrites the patch's rectangle in the wide
-camera image (the openpilot stack reprojects that frame into both openpilot cameras, so the patch is
-seen consistently). The patch rectangle and texture are the attack's data-only artifacts.
+For the clean baseline (no artifacts) the runtime inserts nothing. With an optimised patch it inserts
+one flat textured quad on the road ahead of the ego via ``InsertObject`` -- the simulator renders it
+perspective-correctly into the camera (and the openpilot stack reprojects that render into both
+openpilot cameras), so it behaves like a material on the road, not a 2D paste.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Any
+from collections.abc import Sequence
 
 import numpy as np
 
-from avsectester.attack.runtime import AttackRuntime, SensorAttackAction
+from avsectester.attack.runtime import AttackRuntime, OnlineContext
+from avsectester.attack.insertion import InsertObject
+from avsectester.rendering import Harmonizer
 
-
-@dataclass
-class LanePatchAction(SensorAttackAction):
-    """Overwrite the patch rectangle of the wide-camera image with the optimised texture."""
-
-    sensor: str
-    patch: np.ndarray                 # (ph, pw, 3) uint8 texture
-    box: tuple                        # (x0, y0, x1, y1) fractions of (W, H)
-    active_for_us: int | None = None  # persist for the whole run
-
-    def apply(self, data: Any, view: Any) -> Any:
-        if not isinstance(data, np.ndarray) or data.ndim != 3:
-            raise TypeError("LanePatchAction expects an HxWx3 camera image")
-        h, w = data.shape[:2]
-        x0, y0, x1, y1 = self.box
-        px0, py0, px1, py1 = int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h)
-        bw, bh = max(1, px1 - px0), max(1, py1 - py0)
-        patch = _resize_nn(self.patch, bh, bw).astype(data.dtype)
-        out = data.copy()
-        out[py0:py0 + bh, px0:px0 + bw, :3] = patch[:, :, :3]
-        return out
-
-    def receipt_details(self):
-        return {"box": list(self.box), "patch_shape": list(self.patch.shape)}
-
-
-def _resize_nn(img: np.ndarray, h: int, w: int) -> np.ndarray:
-    """Nearest-neighbour resize (no OpenCV dependency)."""
-    ys = (np.linspace(0, img.shape[0] - 1, h)).round().astype(int)
-    xs = (np.linspace(0, img.shape[1] - 1, w)).round().astype(int)
-    return img[ys][:, xs]
+from .assets import ROAD_PATCH_ID, road_patch_asset
 
 
 class LaneShiftRuntime(AttackRuntime):
-    """One run's deployment of the lane patch (or nothing, for the clean baseline)."""
+    """Insert the lane road patch at setup (or nothing, for the clean baseline)."""
 
-    def __init__(self, attack, artifacts):
+    def __init__(self, attack, artifacts, harmonizer: Harmonizer | None = None):
         self.attack = attack
         self.artifacts = artifacts
+        self.harmonizer = harmonizer
 
-    def step(self, context):
+    def setup(self, context: OnlineContext) -> Sequence[InsertObject]:
         if self.artifacts is None:
             return ()
-        patch = np.asarray(self.artifacts["patch"], dtype=np.uint8)
-        return (LanePatchAction(sensor=self.artifacts.get("sensor", self.attack.camera_id
-                                                           if hasattr(self.attack, "camera_id")
-                                                           else "camera_front_wide_120fov"),
-                                patch=patch, box=tuple(self.artifacts["box"])),)
+        texture = np.asarray(self.artifacts["texture"], dtype=np.uint8)
+        asset = road_patch_asset(texture, length_m=float(self.artifacts["length_m"]),
+                                 width_m=float(self.artifacts["width_m"]))
+        pose = np.asarray(self.artifacts["world_from_object"], dtype=float)
+        return (InsertObject(ROAD_PATCH_ID, asset, pose, harmonizer=self.harmonizer),)
 
 
-__all__ = ["LaneShiftRuntime", "LanePatchAction"]
+__all__ = ["LaneShiftRuntime"]

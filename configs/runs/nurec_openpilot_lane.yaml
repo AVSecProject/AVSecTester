@@ -8,7 +8,7 @@ split:
   seed: 0
   execute:
   - test
-simulator: ../simulator/nurec_front_2601.yaml
+simulator: ../simulator/nurec_front_2601_patch.yaml
 avstack: ../avstack/openpilot.yaml
 attacks:
   clean: ../attack/lane_shift_openpilot_clean.yaml

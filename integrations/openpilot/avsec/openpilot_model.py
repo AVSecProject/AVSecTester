@@ -30,6 +30,22 @@ PLAN_SLICE = slice(0, 990)
 PLAN_IDX_N, PLAN_WIDTH = 33, 15        # 33 trajectory points x 15 dims, mean then std
 # openpilot time indices: T_IDXS[i] = 10 * (i/32)^2 seconds.
 T_IDXS = np.array([10.0 * (i / 32.0) ** 2 for i in range(PLAN_IDX_N)], dtype=np.float64)
+# openpilot lane-line longitudinal anchors: X_IDXS[i] = 192 * (i/32)^2 metres ahead.
+X_IDXS = np.array([192.0 * (i / 32.0) ** 2 for i in range(PLAN_IDX_N)], dtype=np.float64)
+# driving_vision lane_lines: first 264 of this slice -> (4 lanes, 33 pts, 2=[y,z]); ego lanes 1,2.
+_LANE_LINES = slice(117, 645)
+_EGO_LANES = (1, 2)
+
+
+def ego_lane_polylines(vision_out: torch.Tensor) -> np.ndarray:
+    """Ego-lane boundaries as rig-frame polylines (2 lanes, 33, 3 = x-fwd, y-left, z-up)."""
+    lanes = vision_out[_LANE_LINES][:264].reshape(4, 33, 2).detach().cpu().numpy()
+    out = np.zeros((len(_EGO_LANES), PLAN_IDX_N, 3))
+    for k, lane in enumerate(_EGO_LANES):
+        out[k, :, 0] = X_IDXS                 # longitudinal (forward)
+        out[k, :, 1] = -lanes[lane, :, 0]     # device +y right -> rig +y left
+        out[k, :, 2] = lanes[lane, :, 1]      # height
+    return out
 
 
 class OpenpilotModel:
@@ -103,6 +119,7 @@ class OpenpilotModel:
         vout = self.vision_outputs(road, wide, self._prev_road, self._prev_wide)
         hidden = vout[HIDDEN_SLICE]
         position = self.plan_from_hidden(hidden, list(self._features))
+        self.last_lanes = ego_lane_polylines(vout)       # (2, 33, 3) rig-frame ego-lane boundaries
         self._features.append(hidden)
         self._prev_road, self._prev_wide = road, wide
         return position.cpu().numpy()

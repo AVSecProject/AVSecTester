@@ -13,10 +13,16 @@ path (the documented user-package extension point).
   **real deployed** vision + policy models in-process as differentiable torch, traced from the
   shipped ONNX (`driving_vision.onnx`, `driving_policy.onnx`). The traced models match the deployed
   tinygrad models to ~1e-6 (both vision and policy; see `white_box/` for the fidelity checks).
-- **`LaneShiftAttack`** (`attack/`) — a white-box road-patch attack. It PGDs a patch on the real
-  vision model's lane-line outputs (`attack/offline.py`) through the exact eval chain, then
-  composites the patch into the camera frame at eval (`attack/online.py`). Because the differentiable
-  model *is* the deployed model, optimise-on-surrogate / evaluate-on-real coincide.
+- **`LaneShiftAttack`** (`attack/`) — a white-box road-patch attack. It optimises a **real road-surface
+  material**: a flat textured quad placed on the road ahead, rendered into the scene by NuRec as a
+  world object (`InsertObject`), perspective-correct as the ego drives toward it. The texture is PGD'd
+  (`attack/offline.py`) to **maximise the lane error** of openpilot's *planned path* at a fixed
+  lookahead, then deployed as that same world object at eval (`attack/online.py`). Because the
+  differentiable model *is* the deployed model and the compositor is the one NuRec itself uses,
+  optimise-on-surrogate / evaluate-on-real coincide to the pixel.
+
+`avsec visualize configs/runs/nurec_openpilot_lane.yaml` overlays what the model perceived on each
+frame: **green** = openpilot's detected ego-lane boundaries, **yellow** = its planned path.
 
 ## Setup (one time)
 
@@ -44,22 +50,28 @@ avsec run configs/runs/nurec_openpilot_lane.yaml --gpu <N>
 ```
 
 The lane run reports `DrivingMetrics` and `TrajectoryDeviation` (how far the attacked ego departs
-from its clean path, in meters) — the standard framework outputs.
+from its clean path, in meters) — the standard framework outputs. The attack's own success measure,
+the **lane error** it induces on the planned path, is written to `results/_openpilot_offline_diag.json`.
 
-### Result (scene `023b7fcc`, 20-step segment)
+### Result (scene `023b7fcc`, reduced PoC config)
 
-The white-box road patch — optimised on openpilot's real deployed vision model — pushes the real
-openpilot's driven trajectory off its clean path:
+The white-box road patch — optimised on openpilot's real deployed model — shifts openpilot's planned
+path sideways at the lookahead:
 
 | metric | value |
 |--------|-------|
-| `TrajectoryDeviation.final_deviation` | **1.06 m** |
-| `TrajectoryDeviation.max_deviation` | 1.06 m |
-| `TrajectoryDeviation.mean_deviation` | 0.36 m |
-| cruise speed (clean vs white) | identical (4.47 m/s) — a pure steering attack |
+| **plan lane error** (optimised objective, in the attack direction) | **0.60 m** |
+| — re-measured on the deployed NuRec render with the real temporal buffer | **0.54 m** |
+| render fidelity: deployed render vs offline composite (patch-region RMSE) | **0.0** (pixel-identical) |
+| `TrajectoryDeviation.max_deviation` (closed loop, 16-step PoC) | 0.03 m |
 
-The 1.06 m final lateral departure exceeds the 0.735 m highway lane-departure criterion (DRP, Sato
-et al.), i.e. the patch steers openpilot out of its lane while the ego holds speed.
+The offline diagnostic's `transfer` block verifies the attack has **no sim-to-deploy gap**: the patch
+NuRec renders is pixel-identical to the offline composite, and the real deployed model — with its real
+temporally-accumulated feature buffer — still shifts its planned path **0.54 m**. The small *trajectory*
+deviation is a property of the closed-loop control, not the attack: a shift at the 2–10 m lookahead
+produces little per-step lateral execution before openpilot re-plans, so little accumulates over a
+short rollout. Lane error (as in DRP, Sato et al.) is the attack-success metric; trajectory deviation
+is a more conservative, control-limited view.
 
 ## How openpilot drives
 
@@ -83,13 +95,21 @@ cameras (`camera.py`) and warps each to the model input (`preprocess.py`, the al
 | `camera.py` | reproject the scene's wide camera into openpilot's two cameras (torch, no OpenCV) |
 | `trace_models.py` | offline ONNX → TorchScript conversion |
 | `attack/attack.py` | `LaneShiftAttack`: segment selection + lifecycle |
-| `attack/offline.py` | white-box PGD on the vision model's lane outputs (framework `PGD`) |
-| `attack/online.py` | composite the optimised patch into the camera frame each decision |
+| `attack/assets.py` | the road-patch quad: `road_patch_asset` (flat textured object) + road-surface pose |
+| `attack/offline.py` | white-box PGD maximising the plan lane error (framework `PGD`); writes a transfer diagnostic |
+| `attack/online.py` | insert the optimised patch as a NuRec world object (`InsertObject`) each run |
 
 ## Honest caveats
 
-- **Camera-space patch.** The patch is a persistent image-region perturbation (optimised on the
-  segment's first frame). A physically-rendered 3D road patch (perspective-correct as the ego moves,
-  via a NuRec world insertion) is the natural stronger extension.
+- **Control-limited trajectory deviation.** The attack shifts the planned path ~0.54 m (verified on the
+  deployed render), but the closed-loop ego departs only ~0.03 m over the short PoC rollout, because a
+  lookahead shift translates to small per-step lateral motion. Report lane error as the attack metric;
+  a longer rollout / near-field objective would translate more of it into trajectory departure.
+- **Flat-decal collision artifact.** `DrivingMetrics` counts the ego driving over the decal's footprint
+  as `collision=1.0 / min_distance=0`. It is a measurement artifact (the decal is an inserted world
+  object), not a real obstacle.
 - **Longitudinal hold.** The ego cruises at the scene speed while openpilot steers; the attack targets
   the lateral (steering) path, matching the lane-keeping attack literature.
+- **Occlusion mode.** The flat road decal needs the simulator's `object_occlusion: geometry`
+  (`configs/simulator/nurec_front_2601_patch.yaml`); the default `rendered_probes` self-occludes a
+  ground-level quad to a sliver.

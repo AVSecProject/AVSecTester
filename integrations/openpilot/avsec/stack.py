@@ -119,7 +119,18 @@ class OpenpilotAVStack(AVStack):
 
         _, rgb = read_camera_rgb(observation, self.camera_id)             # (H,W,3) uint8 RGB
         position = self._model.step(torch.as_tensor(rgb, dtype=torch.float32, device=self.device))
+        self._last_lanes = self._model.last_lanes                          # (2,33,3) rig-frame ego lanes
         return Control(trajectory=self._to_waypoints(position, observation))
+
+    def component_log(self):
+        """Publish openpilot's detected ego-lane boundaries for the recorder/visualizer.
+
+        Returns rig-frame polylines (x-forward, y-left, z-up) for the two ego-lane boundaries of
+        the current decision, so ``avsec visualize`` can overlay what the model perceived. The
+        planned path is already recorded as the decision's ``Control.trajectory``.
+        """
+        lanes = getattr(self, "_last_lanes", None)
+        return None if lanes is None else {"lane_lines": lanes.tolist()}
 
     def _to_waypoints(self, position, observation: Observation) -> list:
         """Build a rig-frame trajectory: forward at cruise speed, lateral from openpilot's plan.

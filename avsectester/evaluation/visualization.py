@@ -301,6 +301,54 @@ def detections_view(record: StepRecord, camera: str | None = None, *, threshold:
     return _draw_projected(image, view, boxes, 8)
 
 
+def _draw_polylines(image: Any, view: SensorView, polylines: Sequence[tuple[Any, Any]],
+                    subdiv: int = 8) -> np.ndarray:
+    """Project open world-space polylines through a SensorView, clipping behind-camera segments."""
+    from PIL import Image, ImageDraw
+
+    if view.camera is None or view.cam_from_world is None:
+        return np.asarray(image)
+    result = Image.fromarray(np.asarray(image).astype(np.uint8)).convert("RGB")
+    draw = ImageDraw.Draw(result)
+    steps = np.linspace(0, 1, subdiv + 1)[:, None]
+    for world_points, color in polylines:
+        corners = transform(view.cam_from_world, np.asarray(world_points, dtype=float))
+        for first, second in zip(corners[:-1], corners[1:]):
+            if first[2] <= 1e-3 or second[2] <= 1e-3:          # skip segments crossing the camera plane
+                continue
+            pixels = view.camera.project(first + steps * (second - first))
+            if np.isfinite(pixels).all():
+                draw.line([tuple(map(float, pixel)) for pixel in pixels], fill=color, width=3)
+    return np.asarray(result)
+
+
+def model_output_view(record: StepRecord, camera: str | None = None, *,
+                      log: RunLog | None = None) -> np.ndarray | None:
+    """Overlay the model's own output on the camera: planned trajectory and detected lane lines.
+
+    The planned path comes from the decision's ``Control.trajectory`` (recorded as
+    ``produced_command``); lane polylines come from ``components['lane_lines']`` when the AVStack
+    publishes them. Both are rig-frame (x-forward, y-left, z-up) and lifted to world by the
+    decision-time ego pose. Any trajectory-producing stack gets its path drawn; this reads no
+    detector and runs no model. Falls back to the plain camera when geometry is unavailable.
+    """
+    image = camera_view(record, camera)
+    view = _sensor_view(record, camera, _capture_indexes(log))
+    physical = getattr(record, "physical_pre", None)
+    if image is None or view is None or physical is None or physical.ego is None:
+        return image
+    ego_pose = np.asarray(physical.ego.pose)
+    polylines: list[tuple[Any, Any]] = []
+    trajectory = _get(_get(record, "produced_command"), "trajectory")
+    if trajectory:
+        points = np.asarray([waypoint[0] for waypoint in trajectory], dtype=float)
+        polylines.append((transform(ego_pose, points), (255, 215, 0)))          # planned path: amber
+    lanes = _get(_get(record, "components", {}), "lane_lines")
+    for lane in (lanes or []):
+        polylines.append((transform(ego_pose, np.asarray(lane, dtype=float)), (40, 200, 40)))  # green
+    return _draw_polylines(image, view, polylines) if polylines else image
+
+
 def save_image(image: Any, path: str | Path) -> None:
     """Write an RGB frame without a plotting backend."""
     from PIL import Image
@@ -439,6 +487,7 @@ __all__ = [
     'sensor_view',
     'labels_view',
     'detections_view',
+    'model_output_view',
     'save_image',
     'record_run',
     'filmstrip',

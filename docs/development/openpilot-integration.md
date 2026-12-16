@@ -2,9 +2,11 @@
 
 Status: openpilot is a **first-class AVStack runnable with `avsec run`** — `OpenpilotAVStack`
 (`integrations/openpilot/avsec/`) drives the standard NuRec closed loop, and `LaneShiftAttack` is a
-white-box lane attack measured by the framework's `TrajectoryDeviation` (clean vs attacked). On NuRec
-scene `023b7fcc` the optimised road patch pushes the real openpilot's driven path 1.06 m off its
-clean trajectory (past the 0.735 m lane-departure criterion) at identical cruise speed. See
+white-box lane attack: a real road-surface patch rendered into the scene by NuRec (`InsertObject`),
+whose texture is optimised to maximise the lane error of openpilot's planned path. On NuRec scene
+`023b7fcc` it shifts the real deployed openpilot's planned path **0.54 m** at the lookahead — verified
+pixel-identical between the offline composite and the deployed render — while `TrajectoryDeviation`
+(clean vs attacked) stays small because a lookahead shift is control-limited over a short rollout. See
 `integrations/openpilot/avsec/README.md`. Foundations: Phase-A bridge + white-box model access
 (`integrations/openpilot/white_box/`); both the shipped vision and policy ONNX are traced to torch
 and verified to match the deployed tinygrad model to ~1e-6. This scopes adding comma.ai's
