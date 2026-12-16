@@ -1,10 +1,13 @@
 # Integrating openpilot as an AVStack
 
-Status: Phase A implemented (`integrations/openpilot/` — bridge + frame→modelV2 proven); white-box
-lane-detection access built (`integrations/openpilot/white_box/`) **and weaponized into a working
-lane attack** (`integrations/openpilot/white_box/attack/`): PGD on the differentiable surrogate
-shifts the real `modeld` ego-lane ~2 m on a real NuRec scene frame (optimize-on-surrogate /
-evaluate-on-real). Remaining phases (CARLA/NuRec closed-loop wiring, comparability) still open. This scopes adding comma.ai's
+Status: openpilot is a **first-class AVStack runnable with `avsec run`** — `OpenpilotAVStack`
+(`integrations/openpilot/avsec/`) drives the standard NuRec closed loop, and `LaneShiftAttack` is a
+white-box lane attack measured by the framework's `TrajectoryDeviation` (clean vs attacked). On NuRec
+scene `023b7fcc` the optimised road patch pushes the real openpilot's driven path 1.06 m off its
+clean trajectory (past the 0.735 m lane-departure criterion) at identical cruise speed. See
+`integrations/openpilot/avsec/README.md`. Foundations: Phase-A bridge + white-box model access
+(`integrations/openpilot/white_box/`); both the shipped vision and policy ONNX are traced to torch
+and verified to match the deployed tinygrad model to ~1e-6. This scopes adding comma.ai's
 [openpilot](https://github.com/commaai/openpilot) as a driving system behind the AVStack
 interface, runnable in Docker, and driven by the NuRec and CARLA simulators the framework
 already provides. It is written from reading openpilot `master` and the AVSecTester seam; file
