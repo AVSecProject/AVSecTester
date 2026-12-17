@@ -1,4 +1,4 @@
-# openpilot bridge (Phase A)
+# Openpilot bridge (Phase A)
 
 This directory packages comma.ai's [openpilot](https://github.com/commaai/openpilot) as a driving
 system AVSecTester can feed. It layers a thin bridge onto openpilot's **official prebuilt image**

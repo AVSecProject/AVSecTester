@@ -11,8 +11,6 @@ that return JSON-able dicts for the offline diagnostic file; neither changes the
 """
 from __future__ import annotations
 
-import numpy as np
-
 from avsectester.attack.insertion import InsertObject
 from avsectester.data_types import read_camera_rgb
 from avsectester.execution.services import RenderRequest

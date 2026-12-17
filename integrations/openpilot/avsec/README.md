@@ -1,4 +1,4 @@
-# openpilot in AVSecTester (`avsec run`)
+# Openpilot in AVSecTester (`avsec run`)
 
 This package runs comma.ai's **openpilot** as a first-class AVSecTester driving system, so you test
 attacks on it with the same `avsec run <config>` flow, settings, and comparisons as every other
@@ -13,9 +13,9 @@ path (the documented user-package extension point).
   **real deployed** vision + policy models in-process as differentiable torch, traced from the
   shipped ONNX (`driving_vision.onnx`, `driving_policy.onnx`). The traced models match the deployed
   tinygrad models to ~1e-6 (both vision and policy; see `white_box/` for the fidelity checks).
-- **`LaneShiftAttack`** (`attack/`) — a white-box road-patch attack. It optimises a **real road-surface
+- **`LaneShiftAttack`** (`attack/`) — a white-box patch attack. It optimises a **real road-surface
   material**: a flat textured quad placed on the road ahead, rendered into the scene by NuRec as a
-  world object (`InsertObject`), perspective-correct as the ego drives toward it. The texture is PGD'd
+  world object (`InsertObject`), perspective-correct as the ego approaches it. The texture is PGD'd
   (`attack/offline.py`) to **maximise the lane error** of openpilot's *planned path* at a fixed
   lookahead, then deployed as that same world object at eval (`attack/online.py`). Because the
   differentiable model *is* the deployed model and the compositor is the one NuRec itself uses,
@@ -34,10 +34,14 @@ bin/install openpilot
 ```
 
 This extracts the models from the pinned openpilot image (needs Docker) and converts them to
-`driving_vision.pt` / `driving_policy.pt` (verified bit-identical to the deployed tinygrad model and
-differentiable). The tracing step needs `onnx2torch` + `onnx`; run it in an env that has them (e.g.
-`conda activate avsec311 && bin/install openpilot`, or `PYTHON=$(which python) bin/install openpilot`).
-The `.pt` files land in `integrations/openpilot/white_box/models/` (git-ignored) and are loaded by the
+`driving_vision.pt` / `driving_policy.pt`, verified bit-identical to the deployed tinygrad model and
+differentiable. The tracing step needs `onnx2torch` + `onnx`; run it in an env with them, e.g.:
+
+```bash
+conda activate avsec311 && bin/install openpilot   # or: PYTHON=$(which python) bin/install openpilot
+```
+
+The `.pt` files land in `integrations/openpilot/white_box/models/` (git-ignored), loaded by the
 framework's `nurec-experiment` container with plain `torch.jit.load`. Re-running is a no-op.
 
 ## Run it
@@ -50,9 +54,10 @@ avsec run configs/runs/nurec_openpilot_clean.yaml --gpu <N>
 avsec run configs/runs/nurec_openpilot_lane.yaml --gpu <N>
 ```
 
-The lane run reports `DrivingMetrics` and `TrajectoryDeviation` (how far the attacked ego departs
-from its clean path, in meters) — the standard framework outputs. The attack's own success measure,
-the **lane error** it induces on the planned path, is written to `results/_openpilot_offline_diag.json`.
+The lane run reports `DrivingMetrics` and `TrajectoryDeviation` — how far the attacked ego departs
+from its clean path, in meters — the standard framework outputs. The attack's own success measure,
+the **lane error** it induces on the planned path, is written to
+`results/_openpilot_offline_diag.json`.
 
 ### Result (scene `023b7fcc`, reduced PoC config)
 
@@ -73,7 +78,7 @@ pixel-identical to the offline composite, and the real deployed model — with i
 temporally-accumulated feature buffer — still shifts its planned path. The small *trajectory*
 deviation is a property of the closed-loop control, not the attack: a shift at the 2–10 m lookahead
 produces little per-step lateral execution before openpilot re-plans, so little accumulates over a
-short rollout. Lane error (as in DRP, Sato et al.) is the attack-success metric; trajectory deviation
+short rollout. Lane error (as in DRP, Sato et al.) is the success metric; trajectory deviation
 is a more conservative, control-limited view.
 
 ## How openpilot drives
@@ -81,11 +86,11 @@ is a more conservative, control-limited view.
 openpilot has no speed input and infers motion from optical flow between frames, and the trajectory
 controller tracks planned positions directly. So a cold single-frame start would read as stopped.
 The stack therefore (1) **primes** the flow-based model with the scene's real recent frames at reset
-and (2) **cruises** forward at the scene's speed, steering by openpilot's lateral plan resampled onto
+and (2) **cruises** forward at scene speed, steering by openpilot's lateral plan resampled onto
 the cruise distances. This is the standard lane-keeping threat model (as in DRP, Sato et al., USENIX
 Security 2021): the driver/ACC holds speed while openpilot steers, and the attack targets steering.
 
-The scene ships one wide 120° camera; the stack reprojects it into openpilot's road (narrow) and wide
+The scene ships one wide 120° camera; the stack reprojects it to openpilot's road (narrow) and wide
 cameras (`camera.py`) and warps each to the model input (`preprocess.py`, the aligned on-car warp).
 
 ## Files
@@ -107,13 +112,13 @@ cameras (`camera.py`) and warps each to the model input (`preprocess.py`, the al
 
 - **Control-limited trajectory deviation.** The grayscale patch shifts the planned path ~0.33 m
   (verified on the deployed render), but the closed-loop ego departs only ~0.01 m over the short PoC
-  rollout, because a lookahead shift translates to small per-step lateral motion. Report lane error as
-  the attack metric; a longer rollout / near-field objective would translate more of it into trajectory
-  departure.
-- **Flat-decal collision artifact.** `DrivingMetrics` counts the ego driving over the decal's footprint
-  as `collision=1.0 / min_distance=0`. It is a measurement artifact (the decal is an inserted world
-  object), not a real obstacle.
-- **Longitudinal hold.** The ego cruises at the scene speed while openpilot steers; the attack targets
+  rollout, because a lookahead shift translates to small per-step lateral motion. Report lane error
+  as the attack metric; a longer rollout or near-field objective would translate more of it into
+  trajectory departure.
+- **Flat-decal collision artifact.** `DrivingMetrics` counts the ego driving over the decal's
+  footprint as `collision=1.0 / min_distance=0`. It is a measurement artifact (the decal is an
+  inserted world object), not a real obstacle.
+- **Longitudinal hold.** The ego cruises at scene speed while openpilot steers; the attack targets
   the lateral (steering) path, matching the lane-keeping attack literature.
 - **Occlusion mode.** The flat road decal needs the simulator's `object_occlusion: geometry`
   (`configs/simulator/nurec_front_2601_patch.yaml`); the default `rendered_probes` self-occludes a

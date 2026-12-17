@@ -49,8 +49,8 @@ PYTHON=/path/to/python bash run_attack.sh \
 ```
 
 Useful options: `--direction left|right`, `--shift <meters>` (target lane shift), `--eps <0..255>`
-(how strong the image change may be), `--region road|full` (restrict the change to the road
-surface, or allow the whole frame), `--frame <n>` (which video frame to attack).
+(how strong the image change may be), `--region road|full` to restrict the change to the road
+surface or allow the whole frame, and `--frame <n>` (which video frame to attack).
 
 Outputs land in `./_attack_out/`: `attack_report.png` (the plot), `adv_road.png`/`adv_wide.png`
 (the perturbed camera images), and the clean/attacked model readings.

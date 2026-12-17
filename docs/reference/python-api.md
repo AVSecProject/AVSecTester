@@ -3815,6 +3815,7 @@ Images, overlays and animations exported from RunLogs after simulators have clos
 | `sensor_view(record: StepRecord \| CaptureRecord, camera: str \| None = None, *, log: RunLog \| None = None) -> SensorView \| None` | Rebuild projection geometry from recorded canonical sensor-view metadata/calibration. |
 | `labels_view(record: StepRecord \| CaptureRecord, camera: str \| None = None, *, target: str \| None = None, max_distance: float \| None = None, log: RunLog \| None = None) -> np.ndarray \| None` | Overlay actors at the selected camera acquisition using its physical pose. |
 | `detections_view(record: StepRecord, camera: str \| None = None, *, threshold: float = 0.3, log: RunLog \| None = None) -> np.ndarray \| None` | Overlay StepRecord.detections. This never runs a detector or reads components. |
+| `model_output_view(record: StepRecord, camera: str \| None = None, *, log: RunLog \| None = None) -> np.ndarray \| None` | Overlay the model's own output on the camera: planned trajectory and detected lane lines. |
 | `save_image(image: Any, path: str \| Path) -> None` | Write an RGB frame without a plotting backend. |
 | `record_run(log: RunLog, out_dir: str \| Path, *, visualize: View = camera_view, prefix: str = "frame") -> tuple[Path, ...]` | Export a frame per recorded decision. Does not run an experiment or simulator. |
 | `filmstrip(source: RunLog \| Sequence[Any], cols: int = 4, pad: int = 6, bg: tuple[int, int, int] = (20, 20, 20), *, visualize: View = camera_view) -> np.ndarray` | Assemble recorded camera frames into one contact sheet. |
