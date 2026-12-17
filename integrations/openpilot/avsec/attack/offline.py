@@ -292,7 +292,7 @@ def optimize_patch(attack, context) -> dict:
                 target=target, sign=sign, environment=context.environment)
 
     diag = {"final_score": float(result.final_score), "n_views": len(views), "skipped_frames": skipped,
-            "attack_frames": view_positions, "direction": data["direction"],
+            "attack_frames": view_positions, "direction": attack.direction,
             "plan_lane_error_per_frame_m": [round(s, 3) for s in shifts],
             "plan_lane_error_mean_m": round(float(np.mean(shifts)), 3),
             "objective_history": [round(float(h), 4) for h in result.history],
