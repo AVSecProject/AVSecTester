@@ -236,12 +236,69 @@ def test_merge() -> None:
            image[0, 0] == 20.0 and image[1, 0] == 20.0 and np.isnan(image[0, 4]))
 
 
+def test_real_vehicle_pose() -> None:
+    """The pose recovered for the real recorded vehicle must put it back on its own beams.
+
+    This is the regression that protects the recovery: ``RECOVERED_POSE`` was fitted against the
+    recording, and the recording's own ``elevation`` field is the independent check. If the pose,
+    the rig transform or the beam grid drifts, the real vehicle's points stop landing on beam
+    elevations and this fails.
+    """
+    from avsec_user_attacks.beam_model import CARLA_AUTOWARE_BEAMS
+    from avsec_user_attacks.real_vs_phantom import (
+        DEFAULT_CLUSTER, DEFAULT_RECORDED, RECOVERED_POSE, alignment_offset, load_recorded,
+        place_base_link, to_sensor,
+    )
+
+    recorded = load_recorded(DEFAULT_RECORDED)
+    if recorded is None:
+        print("  [SKIP] recorded polar fields are not present")
+        return
+    beam = CARLA_AUTOWARE_BEAMS
+    obj = np.load(DEFAULT_CLUSTER)["obj_xyz"].astype(np.float64)
+    _check("recorded real vehicle has one entry per cluster point",
+           len(recorded["distance"]) == len(obj) == 951)
+    _check("every recorded point sits on a beam elevation",
+           beam.off_beam_fraction(recorded["elevation"]) == 0.0)
+    _check("recorded channels are the grid's own",
+           set(recorded["channel"].astype(int)) <= set(range(beam.channels)))
+
+    # The actual pose test: push the object-frame cluster back through the recovered pose and
+    # the rig transform, and it must reproduce the ranges CARLA published. The elevations come
+    # back ~0.4 deg off because the rig carries a 0.86 deg pitch that a yaw-only placement cannot
+    # undo, which is exactly why the real cloud is measured from the recorded fields.
+    yaw = RECOVERED_POSE["base_link_yaw_deg"]
+    placed = to_sensor(place_base_link(obj, yaw_deg=yaw,
+                                       translation_m=RECOVERED_POSE["base_link_t_m"]))
+    error = np.abs(beam.spherical_of(placed)[0] - recorded["distance"])
+    _check(f"recovered pose reproduces the recorded ranges (max {error.max() * 100:.2f} cm)",
+           error.max() < 0.02)
+
+    # Worst-case error separates the fit from a wrong yaw far better than the median does: a yaw
+    # error pivots the body, so points near the centre barely move while the ends swing. Without
+    # this the first check would pass for any pose that merely puts the body in the right place.
+    wrong = to_sensor(place_base_link(obj, yaw_deg=yaw + 10.0,
+                                      translation_m=RECOVERED_POSE["base_link_t_m"]))
+    wrong_error = np.abs(beam.spherical_of(wrong)[0] - recorded["distance"])
+    _check(f"a 10 deg yaw error is clearly worse ({wrong_error.max() * 100:.1f} cm "
+           f"vs {error.max() * 100:.2f} cm)",
+           wrong_error.max() > 0.10 and wrong_error.max() > 10.0 * error.max())
+
+    # The mesh must be aligned by bounding box, not centroid: a LiDAR sees only the near side,
+    # so the cluster's centroid sits well toward the sensor from the body's middle.
+    vertices, _, _ = load_vehicle_mesh(DEFAULT_CAR_PLY)
+    offset = alignment_offset(obj, vertices)
+    _check("bbox alignment shifts the mesh by about a metre along the body",
+           0.5 < float(offset[0]) < 1.5 and offset[2] == 0.0)
+
+
 def main() -> int:
     test_beam_grid()
     test_raycast_analytic()
     test_raycast_matches_reference()
     test_phantom_scan()
     test_merge()
+    test_real_vehicle_pose()
     print()
     if FAILURES:
         print(f"{len(FAILURES)} FAILED:")
