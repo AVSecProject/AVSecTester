@@ -31,6 +31,7 @@ nav:
       - Optimization: docs/guides/optimization.md
       - Environments: docs/guides/environments.md
       - Simulators: docs/guides/simulators.md
+      - Gaussian objects: docs/guides/building-gaussian-assets.md
       - Driving systems: docs/guides/driving-systems.md
       - Evaluation: docs/guides/evaluation.md
       - Defenses: docs/guides/defenses.md

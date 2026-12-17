@@ -8,7 +8,7 @@ from typing import Any, TYPE_CHECKING
 
 from avsectester.attack import Attack, AttackRuntime, AttackSegment
 from avsectester.geometry.poses import validated_transform
-from avsectester.rendering import Harmonizer, MeshAsset
+from avsectester.rendering import GaussianAsset, Harmonizer, MeshAsset
 from avsectester.validation import require_nonnegative_number, require_positive_integer, require_positive_number
 
 from .metabuilder import build_metadata
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 
 class VehicleInsertionAttack(Attack):
-    """Place a vehicle mesh ahead on ego's navigation route and keep it fixed in the world.
+    """Place a vehicle mesh or Gaussian asset ahead on ego's route and keep it fixed in the world.
 
     The simulator must provide a ``route_generator`` setting, such as NuRecSimulator.
     Placement uses its map or recorded route, or a straight line when navigation
@@ -31,13 +31,13 @@ class VehicleInsertionAttack(Attack):
     """
 
     def __init__(
-        self, asset: MeshAsset, *, distance_m: float = 25.0, time_ahead_s: float = 4.0,
+        self, asset: MeshAsset | GaussianAsset, *, distance_m: float = 25.0, time_ahead_s: float = 4.0,
         lateral_offset_m: float = 0.0,
         decision_steps: int = 20, max_segments: int | None = None,
         harmonizer: Harmonizer | None = None,
     ) -> None:
-        if not isinstance(asset, MeshAsset):
-            raise TypeError("asset must be a MeshAsset")
+        if not isinstance(asset, (MeshAsset, GaussianAsset)):
+            raise TypeError("asset must be a MeshAsset or GaussianAsset")
         require_positive_number(distance_m, "distance_m")
         require_nonnegative_number(time_ahead_s, "time_ahead_s")
         if (isinstance(lateral_offset_m, bool) or not isinstance(lateral_offset_m, Real)
@@ -48,7 +48,7 @@ class VehicleInsertionAttack(Attack):
             require_positive_integer(max_segments, "max_segments")
         if harmonizer is not None and not callable(harmonizer):
             raise TypeError("harmonizer must be callable or None")
-        self.asset: MeshAsset = asset
+        self.asset: MeshAsset | GaussianAsset = asset
         self.distance_m: float = float(distance_m)
         self.time_ahead_s: float = float(time_ahead_s)
         self.lateral_offset_m: float = float(lateral_offset_m)

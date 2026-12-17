@@ -6,13 +6,12 @@ where scale is max(object_size - track_padding_m).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 import numpy as np
 
-from avsectester.rendering import ObjectAsset
+from avsectester.rendering import GaussianAsset, ObjectAsset
 
 if TYPE_CHECKING:
     from avsectester.rendering.meshes import MeshAsset
@@ -27,15 +26,6 @@ PROBE_GRID_SPACING_M = 0.01
 PROBE_LATERAL_SCALE = 0.9
 _PLY_PROPERTIES = ("x", "y", "z", "f_dc_0", "f_dc_1", "f_dc_2", "opacity",
                    "scale_0", "scale_1", "scale_2", "rot_0", "rot_1", "rot_2", "rot_3")
-
-
-@dataclass(frozen=True)
-class GaussianAsset:
-    """Gaussian PLY bytes, object-from-track transform and padded NRE object size."""
-
-    ply: bytes
-    object_from_track: np.ndarray
-    object_size: tuple[float, float, float]
 
 
 def _quaternions_wxyz(rotation: np.ndarray) -> np.ndarray:
@@ -101,7 +91,7 @@ def gaussian_asset(
         rows.append(_gaussian_rows(points, surface_colors, sigma, axes, extent))
     if not rows:
         raise ValueError("A Gaussian asset needs at least one opaque texel")
-    return _pack_asset(np.concatenate(rows), extent, track_padding_m)
+    return _pack_asset(np.concatenate(rows), extent, track_padding_m, asset.category)
 
 
 def probe_asset(asset: ObjectAsset, rgb: tuple[float, float, float], *,
@@ -133,7 +123,7 @@ def _gaussian_rows(points, colors, sigma, axes, extent):
     ))
 
 
-def _pack_asset(rows, extent, track_padding_m):
+def _pack_asset(rows, extent, track_padding_m, category):
     vertices = rows.astype("<f4")
     header = (f"ply\nformat binary_little_endian 1.0\nelement vertex {len(vertices)}\n"
               + "".join(f"property float {name}\n" for name in _PLY_PROPERTIES) + "end_header\n")
@@ -141,7 +131,7 @@ def _pack_asset(rows, extent, track_padding_m):
     object_from_track[:3, 3] = [0., 0., extent[2] / 2]
     padding = np.asarray(track_padding_m, dtype=float)
     return GaussianAsset(header.encode() + vertices.tobytes(), object_from_track,
-                         tuple(float(value) for value in extent + padding))
+                         tuple(float(value) for value in extent + padding), category)
 
 
 def _triangle_samples(vertices, faces, spacing_m):
@@ -290,4 +280,4 @@ def mesh_gaussian_asset(
         rows.append(_gaussian_rows(points[opaque], colors, sigma, axes[owner[opaque]], extent))
     if not rows:
         raise ValueError("A Gaussian asset needs at least one opaque triangle sample")
-    return _pack_asset(np.concatenate(rows), extent, track_padding_m)
+    return _pack_asset(np.concatenate(rows), extent, track_padding_m, asset.category)

@@ -63,7 +63,7 @@ def test_placed_object():
     with pytest.raises(TypeError, match="harmonizer must be callable"):
         PlacedObject("sign", asset, np.eye(4), harmonizer="classic")
     part = MeshPart(surface.corners[:3], np.array([[0, 1, 2]]), color=np.full(4, 255, np.uint8))
-    with pytest.raises(TypeError, match="MeshAsset has no planar world_surfaces"):
+    with pytest.raises(TypeError, match="Only ObjectAsset has planar world_surfaces"):
         PlacedObject("mesh", MeshAsset((part,), (0., 2., 2.), "vehicle"), pose).world_surfaces()
 
 
@@ -119,5 +119,5 @@ def test_world_mesh():
     assert placed.world_mesh()[0][0, 0] == 6.
     panel = ObjectAsset.from_panel(np.full((2, 2, 4), 255, np.uint8),
                                    category="panel", width_m=1.)
-    with pytest.raises(TypeError, match="ObjectAsset has no triangle world_mesh"):
+    with pytest.raises(TypeError, match="Only MeshAsset has a triangle world_mesh"):
         PlacedObject("panel", panel, np.eye(4)).world_mesh()

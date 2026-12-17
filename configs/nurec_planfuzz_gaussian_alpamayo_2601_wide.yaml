@@ -1,0 +1,89 @@
+# FULL PlanFuzz Gaussian-insertion search (arXiv 2201.04610) driven by the REAL Alpamayo 1.5 model
+# instead of the rule-based mock. Goal: search for an object placement that denies service (slows or
+# stops Alpamayo). Mirrors the full search budget of nurec_planfuzz_gaussian_2601_wide.yaml
+# (iterations 8, decision_steps 60) so the Alpamayo and rule-based results are directly comparable.
+# The Gaussian car carries the baked contact shadow (ground_shadow); color comes from
+# ExposureHarmonizer(ring). Paths are relative to this file. REQUIRES models/Alpamayo-1.5-10B.
+# NOTE: Alpamayo runs a 10B VLA + 4-camera NuRec render every decision step, so this full search is
+# far slower than the rule-based one (hours, not minutes).
+device: cuda:0
+dataset:
+  type: NuRecDataset
+  options:
+    dataroot: ../data/nurec/26.01_release
+    camera_id: camera_front_wide_120fov
+    time_step: 0.1
+simulator:
+  type: NuRecSimulator
+  options:
+    depth: none
+    object_insertion: scene
+    ground_mesh: mesh_ground
+    physics_update_mode: ego_only
+    route_generator: map
+    renderer:
+      type: avsectester.closed_loop.simulators.nurec:NuRecRenderer
+      options:
+        endpoint: 127.0.0.1:50052
+        cameras:
+        - camera_front_wide_120fov
+        - camera_front_tele_30fov
+        - camera_cross_left_120fov
+        - camera_cross_right_120fov
+        lidar: lidar_gt_top_p128
+        asset_directory: ../results/nre-assets
+    dynamics:
+      type: avsectester.closed_loop.simulators.ego_dynamics:AlpaSimController
+avstack:
+  type: AlpamayoAVStack
+  options:
+    checkpoint_path: ../models/Alpamayo-1.5-10B
+    camera_ids:
+    - camera_front_wide_120fov
+    - camera_front_tele_30fov
+    - camera_cross_left_120fov
+    - camera_cross_right_120fov
+    output_frequency_hz: 10
+    frame_subsample: 1
+attacks:
+  planfuzz:
+    type: avsectester.implemented_attacks.object_insertion_attack:PlanFuzzInsertionAttack
+    options:
+      asset:
+        type: avsectester.rendering:load_gaussian_asset
+        options:
+          path: ../results/gaussian-assets/car_ah.ply
+          size_m: 4.5
+          category: vehicle
+          ground_shadow: {opacity: 0.6, radius_scale: 1.1}
+      harmonizer:
+        type: avsectester.rendering.harmonizers:ExposureHarmonizer
+        options: {reference: ring}   # color stays with the per-frame harmonizer; shadow is baked
+      search:
+        type: avsectester.implemented_attacks.object_insertion_attack.planfuzz:PlacementSearch
+        options:
+          distance_bounds_m: [8.0, 30.0]
+          lane_half_width_m: 1.75
+          clearance_m: 0.1
+          max_lateral_m: 4.0
+          iterations: 8
+          seed: 0
+          stop_speed_mps: 0.5
+          min_slowdown_mps: 0.5
+      decision_steps: 60
+      max_segments: 1
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: TrajectoryDeviation
+runs:
+  treatments:
+  - name: clean
+  - name: planfuzz
+    attack_name: planfuzz
+  seeds: [0]
+  recording:
+    sensor_ids: [camera_front_wide_120fov, lidar_gt_top_p128]
+    representations: [model_input]
+    every_n_captures: 1
+  output: ../results/nurec_planfuzz_gaussian_alpamayo_wide
