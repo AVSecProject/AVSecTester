@@ -14,9 +14,9 @@ from typing import Any
 
 import numpy as np
 
-from avsectester.attack import AttackSegment
 from avsectester.execution.runner import RecordingPolicy
 from avsectester.execution.services import CandidateRequest, ClosedLoopSession
+from avsectester.segments import ScenarioSegment
 from avsectester.validation import (
     require_nonnegative_number, require_positive_integer, require_positive_number,
 )
@@ -95,7 +95,7 @@ class SearchResult:
     evaluations: tuple[Mapping[str, Any], ...]
 
 
-def _rollout_profile(session: ClosedLoopSession, segment: AttackSegment, *, seed: int,
+def _rollout_profile(session: ClosedLoopSession, segment: ScenarioSegment, *, seed: int,
                      environment: Mapping[str, Any], attack: Any, artifacts: Any,
                      output_path: Path | None) -> list[float]:
     log = session.rollout(CandidateRequest(
@@ -106,7 +106,7 @@ def _rollout_profile(session: ClosedLoopSession, segment: AttackSegment, *, seed
     return planned_speed_profile(log.steps)
 
 
-def search_segment(session: ClosedLoopSession, attack: Any, segment: AttackSegment,
+def search_segment(session: ClosedLoopSession, attack: Any, segment: ScenarioSegment,
                    placement: RoutePlacement, *, config: PlacementSearch,
                    object_half_width_m: float, seed: int, environment: Mapping[str, Any],
                    output_root: Path | None = None) -> SearchResult:
@@ -153,7 +153,7 @@ def search_segment(session: ClosedLoopSession, attack: Any, segment: AttackSegme
     return SearchResult(best_pose, outcome, tuple(evaluations))
 
 
-def segment_key(segment: AttackSegment) -> str:
+def segment_key(segment: ScenarioSegment) -> str:
     """Stable per-segment artifact key used by the search and by create_runtime."""
     return f"{segment.scenario_id}@{segment.start.position}"
 

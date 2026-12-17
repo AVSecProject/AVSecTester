@@ -1,0 +1,54 @@
+{
+  "dataset_configuration": {
+    "component": "../dataset/nurec_2601_night.yaml",
+    "sha256": "9acc6a2b15849850c406595dcba679c931266b77a5554d69ec36407f638ee3e3"
+  },
+  "dataset_type": "avsectester.datasets.nurec:NuRecDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "all": {
+      "scenarios": 1,
+      "segments": 1
+    }
+  },
+  "segments": [
+    {
+      "part": null,
+      "scenario_id": "clipgt-ae723017-f248-42f1-a480-4328524ce949",
+      "start": {
+        "frame_id": 1,
+        "position": 1,
+        "scenario_id": "clipgt-ae723017-f248-42f1-a480-4328524ce949",
+        "timestamp": 57976.289831
+      },
+      "stop": {
+        "frame_id": 61,
+        "position": 61,
+        "scenario_id": "clipgt-ae723017-f248-42f1-a480-4328524ce949",
+        "timestamp": 57982.289831
+      },
+      "target": null
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../dataset/nurec_2601_night.yaml",
+    "selector": {
+      "options": {
+        "decision_steps": 60,
+        "max_segments": 1
+      },
+      "type": "avsectester.selection.builtin:WindowSelector"
+    },
+    "simulator": "../simulator/nurec_scene_insertion_2601.yaml"
+  },
+  "selections": [
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=1)"
+      ],
+      "scenario_id": "clipgt-ae723017-f248-42f1-a480-4328524ce949",
+      "status": "selected"
+    }
+  ],
+  "version": 1
+}

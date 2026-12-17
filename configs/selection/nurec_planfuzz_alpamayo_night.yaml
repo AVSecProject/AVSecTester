@@ -1,0 +1,11 @@
+# Select one 60-decision window from frame zero for the PlanFuzz run on the NIGHTTIME scene
+# (ae723017). WindowSelector needs no simulator services, so selection is CPU-only.
+# Generate with: avsectester segments select configs/selection/nurec_planfuzz_alpamayo_night.yaml \
+#   --output configs/segments/nurec_planfuzz_alpamayo_night.json
+dataset: ../dataset/nurec_2601_night.yaml
+simulator: ../simulator/nurec_scene_insertion_2601.yaml
+selector:
+  type: avsectester.selection.builtin:WindowSelector
+  options:
+    decision_steps: 60
+    max_segments: 1

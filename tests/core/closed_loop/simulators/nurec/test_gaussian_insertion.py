@@ -60,7 +60,7 @@ def test_gaussian_coverage_uses_recolored_copies(monkeypatch, tmp_path):
         # White minus black silhouette: a per-pixel coverage map in [0, 1] over the camera image.
         assert coverage.ndim == 2 and coverage.size > 0
         assert np.isfinite(coverage).all() and coverage.min() >= 0.0 and coverage.max() <= 1.0
-        # A white and a black recolored copy were written next to the textured asset.
-        assert len(list(tmp_path.glob("avsectester_asset_*.ply"))) == 3
+        # The coverage probe writes exactly one white and one black recolored copy.
+        assert len(list(tmp_path.glob("avsectester_asset_*.ply"))) == 2
     finally:
         renderer.close()

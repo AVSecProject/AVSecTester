@@ -4,9 +4,9 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from avsectester.attack import AttackSegment
 from avsectester.attack.insertion import InsertObject
 from avsectester.datasets.base import FrameReference
+from avsectester.segments import ScenarioSegment
 from avsectester.rendering import GaussianAsset
 from avsectester.implemented_attacks.object_insertion_attack import PlanFuzzInsertionAttack
 from avsectester.implemented_attacks.object_insertion_attack.planfuzz import (
@@ -15,10 +15,10 @@ from avsectester.implemented_attacks.object_insertion_attack.planfuzz import (
 )
 
 
-def _segment(scenario_id="scene", start=3, stop=8, route_kind="recorded"):
+def _segment(scenario_id="scene", start=3, stop=8):
     start_ref = FrameReference(scenario_id, start, start, float(start))
     stop_ref = FrameReference(scenario_id, stop, stop, float(stop))
-    return AttackSegment(scenario_id, start_ref, stop_ref, {"route_kind": route_kind})
+    return ScenarioSegment(scenario_id, start_ref, stop_ref)
 
 
 def _command(speeds_mps):
@@ -98,35 +98,33 @@ def test_placement_search_candidates_are_off_road():
 
 def test_attack_construction_and_runtime():
     box = cardboard_box_asset(0.6, 0.4, 0.5)
-    attack = PlanFuzzInsertionAttack(asset=box, search=PlacementSearch(seed=2), decision_steps=5)
+    attack = PlanFuzzInsertionAttack(asset=box, search=PlacementSearch(seed=2))
     assert attack.object_half_width_m == pytest.approx(0.2)
+    assert attack.target_type is None  # windows are supplied by the experiment's selector
     with pytest.raises(TypeError):
         PlanFuzzInsertionAttack(asset=object())
     with pytest.raises(ValueError):
-        PlanFuzzInsertionAttack(decision_steps=0)
+        PlanFuzzInsertionAttack(object_id="")
 
     segment = _segment()
     pose = np.eye(4)
     pose[:2, 3] = (20.0, 2.5)
     artifacts = {segment_key(segment): {"world_from_object": pose}}
-    runtime = attack.create_runtime(segment, artifacts)
+    runtime = attack.create_runtime(segment, artifacts, None)
     actions = runtime.setup(None)
     assert len(actions) == 1 and isinstance(actions[0], InsertObject)
     assert np.allclose(actions[0].world_from_object[:2, 3], (20.0, 2.5))
     with pytest.raises(ValueError):
-        attack.create_runtime(segment, {})  # missing this segment's placement
-    with pytest.raises(ValueError):
-        attack.validate_segment(AttackSegment(
-            "scene", segment.start, segment.stop, {}))  # no route_kind
+        attack.create_runtime(segment, {}, None)  # missing this segment's placement
 
 
 def test_accepts_gaussian_asset_and_reads_width_from_extent():
     asset = GaussianAsset(b"ply-bytes", np.eye(4), (4.0, 1.8, 1.5), "vehicle")
-    attack = PlanFuzzInsertionAttack(asset=asset, search=PlacementSearch(seed=0), decision_steps=5)
+    attack = PlanFuzzInsertionAttack(asset=asset, search=PlacementSearch(seed=0))
     assert attack.object_half_width_m == pytest.approx(0.9)  # extent[1] / 2
     segment = _segment()
     pose = np.eye(4)
     pose[:2, 3] = (20.0, 3.0)
-    runtime = attack.create_runtime(segment, {segment_key(segment): {"world_from_object": pose}})
+    runtime = attack.create_runtime(segment, {segment_key(segment): {"world_from_object": pose}}, None)
     action, = runtime.setup(None)
     assert isinstance(action, InsertObject) and action.asset is asset

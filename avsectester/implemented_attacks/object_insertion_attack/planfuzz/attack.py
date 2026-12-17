@@ -6,44 +6,45 @@ the clean rollout. It reuses the framework's object-insertion seam without chang
 emits one ``InsertObject`` world action, which the simulator renders through ``insert_object`` (the
 NuRec simulator for nuScenes scenes). Only the placement is searched; the object is not optimized.
 
-The success condition follows the paper's oracle adapted to AVSecTester's ``RuleBasedPlanner``: a
-denial of service occurs when the inserted object forces the planned speed below a stop threshold
-that the clean rollout keeps above, while the object stays off the travel lane. The search and the
-per-segment outcome are returned as offline artifacts and reused to deploy the chosen placement.
+Decision windows are chosen by the experiment's segment selector (e.g.
+``avsectester.selection.builtin:WindowSelector``) and shared with the attack; the search then runs
+over those windows. The success condition follows the paper's oracle adapted to AVSecTester's
+``RuleBasedPlanner``: a denial of service occurs when the inserted object forces the planned speed
+below a stop threshold that the clean rollout keeps above, while the object stays off the travel
+lane. The per-segment chosen placement and outcome are returned as offline artifacts and reused to
+deploy the chosen placement.
 """
 from __future__ import annotations
 
-from typing import Any, TYPE_CHECKING
+from typing import Any
 
 import numpy as np
 
-from avsectester.attack import Attack, AttackRuntime, AttackSegment, OfflineContext
+from avsectester.attack import Attack, AttackRuntime, OfflineContext
+from avsectester.data_types import Unavailable
 from avsectester.geometry.poses import validated_transform
+from avsectester.maps import ScenarioMap
 from avsectester.rendering import GaussianAsset, Harmonizer, MeshAsset, ObjectAsset
-from avsectester.validation import require_positive_integer
+from avsectester.segments import ScenarioSegment
 
 from .assets import cardboard_box_asset
-from .metabuilder import build_metadata, build_route_placement
+from .metabuilder import build_route_placement
 from .online import PlanFuzzInsertionRuntime
 from .search import PlacementSearch, search_segment, segment_key
-
-if TYPE_CHECKING:
-    from avsectester.execution.services import ScenarioView
 
 
 class PlanFuzzInsertionAttack(Attack):
     """Insert one benign off-road object searched to induce an over-conservative planner stop.
 
     ``asset`` is the object to insert (a cardboard box by default); any ``ObjectAsset``,
-    ``MeshAsset`` or ``GaussianAsset`` the simulator supports is accepted. ``search`` bounds the placement search and
-    defines the stop threshold. ``decision_steps`` sets each selected window's length and
-    ``max_segments`` caps how many are used. ``harmonizer`` optionally blends the object into the
-    scene. ``object_id`` names the inserted world object.
+    ``MeshAsset`` or ``GaussianAsset`` the simulator supports is accepted. ``search`` bounds the
+    placement search and defines the stop threshold. ``harmonizer`` optionally blends the object
+    into the scene. ``object_id`` names the inserted world object. The decision windows searched are
+    supplied by the experiment's segment selector, not by the attack.
     """
 
     def __init__(self, *, asset: ObjectAsset | MeshAsset | GaussianAsset | None = None,
-                 search: PlacementSearch | None = None, decision_steps: int = 20,
-                 max_segments: int | None = None, harmonizer: Harmonizer | None = None,
+                 search: PlacementSearch | None = None, harmonizer: Harmonizer | None = None,
                  object_id: str = "planfuzz_object") -> None:
         asset = cardboard_box_asset() if asset is None else asset
         if not isinstance(asset, (ObjectAsset, MeshAsset, GaussianAsset)):
@@ -51,38 +52,25 @@ class PlanFuzzInsertionAttack(Attack):
         search = PlacementSearch() if search is None else search
         if not isinstance(search, PlacementSearch):
             raise TypeError("search must be a PlacementSearch")
-        require_positive_integer(decision_steps, "decision_steps")
-        if max_segments is not None:
-            require_positive_integer(max_segments, "max_segments")
         if harmonizer is not None and not callable(harmonizer):
             raise TypeError("harmonizer must be callable or None")
         if not isinstance(object_id, str) or not object_id:
             raise ValueError("object_id must be a nonempty string")
         self.asset = asset
         self.search = search
-        self.decision_steps = decision_steps
-        self.max_segments = max_segments
         self.harmonizer = harmonizer
         self.object_id = object_id
         self.object_half_width_m = float(asset.extent[1]) / 2
         # A feasible band must exist for the configured object and lane width.
         self.search.candidates(self.object_half_width_m)
 
-    def build_metadata(self, scenario: ScenarioView):
-        return build_metadata(self, scenario)
-
-    def validate_segment(self, segment: AttackSegment) -> None:
-        """Require the route-generator kind recorded at selection time."""
-        if "route_kind" not in segment.user_data:
-            raise ValueError("PlanFuzzInsertionAttack metadata requires route_kind")
-
     def run_offline(self, context: OfflineContext) -> dict[str, dict[str, Any]]:
         """Search each selected segment and return the chosen placement and outcome per segment."""
         artifacts: dict[str, dict[str, Any]] = {}
-        if not context.metadata:
+        if not context.segments:
             return artifacts
         with context.services.session(context.seed) as session:
-            for segment in context.metadata:
+            for segment in context.segments:
                 placement = build_route_placement(
                     context.services, segment.scenario_id, segment.start)
                 result = search_segment(
@@ -100,9 +88,9 @@ class PlanFuzzInsertionAttack(Attack):
                 }
         return artifacts
 
-    def create_runtime(self, segment: AttackSegment, artifacts: Any) -> AttackRuntime:
+    def create_runtime(self, segment: ScenarioSegment, artifacts: Any,
+                       scenario_map: ScenarioMap | Unavailable) -> AttackRuntime:
         """Deploy the searched placement for this segment."""
-        self.validate_segment(segment)
         key = segment_key(segment)
         if not isinstance(artifacts, dict) or key not in artifacts:
             raise ValueError(f"PlanFuzzInsertionAttack artifacts are missing placement {key!r}")

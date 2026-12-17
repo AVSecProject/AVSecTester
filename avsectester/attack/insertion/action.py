@@ -17,7 +17,7 @@ from .visibility import estimate_insertion_visibility
 if TYPE_CHECKING:
     import numpy as np
     from avsectester.closed_loop.simulators.base import SimulatorRuntime
-    from avsectester.rendering import Harmonizer, MeshAsset, ObjectAsset
+    from avsectester.rendering import GaussianAsset, Harmonizer, MeshAsset, ObjectAsset
 
 
 log = logging.getLogger(__name__)
@@ -34,7 +34,7 @@ class InsertObject(WorldAttackAction):
     """
 
     object_id: str
-    asset: ObjectAsset | MeshAsset
+    asset: ObjectAsset | MeshAsset | GaussianAsset
     world_from_object: np.ndarray
     harmonizer: Harmonizer | None = None
     velocity: Sequence[float] | np.ndarray = (0., 0., 0.)

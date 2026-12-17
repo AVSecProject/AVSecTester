@@ -39,6 +39,7 @@
 | L1 | [`avsectester.maps.scenario_map`](#avsectestermapsscenario_map) |
 | L1 | [`avsectester.rendering`](#avsectesterrendering) |
 | L1 | [`avsectester.rendering.compositing`](#avsectesterrenderingcompositing) |
+| L1 | [`avsectester.rendering.gaussians`](#avsectesterrenderinggaussians) |
 | L1 | [`avsectester.rendering.harmonizers`](#avsectesterrenderingharmonizers) |
 | L1 | [`avsectester.rendering.image_similarity`](#avsectesterrenderingimage_similarity) |
 | L1 | [`avsectester.rendering.meshes`](#avsectesterrenderingmeshes) |
@@ -146,6 +147,14 @@
 | L7 | [`avsectester.implemented_attacks.object_insertion_attack`](#avsectesterimplemented_attacksobject_insertion_attack) |
 | L7 | [`avsectester.implemented_attacks.object_insertion_attack.assets`](#avsectesterimplemented_attacksobject_insertion_attackassets) |
 | L7 | [`avsectester.implemented_attacks.object_insertion_attack.attack`](#avsectesterimplemented_attacksobject_insertion_attackattack) |
+| L7 | [`avsectester.implemented_attacks.object_insertion_attack.planfuzz`](#avsectesterimplemented_attacksobject_insertion_attackplanfuzz) |
+| L7 | [`avsectester.implemented_attacks.object_insertion_attack.planfuzz.assets`](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzassets) |
+| L7 | [`avsectester.implemented_attacks.object_insertion_attack.planfuzz.attack`](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzattack) |
+| L7 | [`avsectester.implemented_attacks.object_insertion_attack.planfuzz.metabuilder`](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzmetabuilder) |
+| L7 | [`avsectester.implemented_attacks.object_insertion_attack.planfuzz.objective`](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzobjective) |
+| L7 | [`avsectester.implemented_attacks.object_insertion_attack.planfuzz.online`](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzonline) |
+| L7 | [`avsectester.implemented_attacks.object_insertion_attack.planfuzz.placement`](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzplacement) |
+| L7 | [`avsectester.implemented_attacks.object_insertion_attack.planfuzz.search`](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzsearch) |
 | L7 | [`avsectester.implemented_attacks.patch_attack`](#avsectesterimplemented_attackspatch_attack) |
 | L7 | [`avsectester.implemented_attacks.patch_attack.attack`](#avsectesterimplemented_attackspatch_attackattack) |
 | L7 | [`avsectester.implemented_attacks.patch_attack.offline`](#avsectesterimplemented_attackspatch_attackoffline) |
@@ -827,6 +836,10 @@ Simulator-independent world objects, planar rendering and appearance compositing
 | `MeshPart` | [MeshPart](#avsectesterrenderingmeshes) |
 | `MeshAsset` | [MeshAsset](#avsectesterrenderingmeshes) |
 | `load_mesh_asset` | [load_mesh_asset](#avsectesterrenderingmeshes) |
+| `GaussianAsset` | [GaussianAsset](#avsectesterrenderinggaussians) |
+| `load_gaussian_asset` | [load_gaussian_asset](#avsectesterrenderinggaussians) |
+| `normalize_gaussian_ply` | [normalize_gaussian_ply](#avsectesterrenderinggaussians) |
+| `bake_ground_shadow` | [bake_ground_shadow](#avsectesterrenderinggaussians) |
 | `ObjectAsset` | [ObjectAsset](#avsectesterrenderingobjects) |
 | `PlacedObject` | [PlacedObject](#avsectesterrenderingobjects) |
 | `PlaneSurface` | [PlaneSurface](#avsectesterrenderingobjects) |
@@ -891,6 +904,19 @@ planned `(object_id, surface_index)` raises `KeyError`.
 #### See also
 
 [Simulators](../guides/simulators.md).
+
+### avsectester.rendering.gaussians
+
+<!-- api:begin module=avsectester.rendering.gaussians -->
+Pre-built 3D Gaussian-splat (3DGS) insertion assets and their file preparation.
+
+| Name and signature | Meaning |
+|---|---|
+| `GaussianAsset(ply: bytes, object_from_track: np.ndarray, extent: tuple[float, float, float], category: str)` | A pre-built Gaussian cloud with its object-from-track transform, extent and category. |
+| `normalize_gaussian_ply(input_path: str, output_path: str, *, rotate: tuple[str, ...] = (), anchor: str = "center", min_opacity: float = 0.0, crop_percentile: float = 0.0) -> dict` | Prepare an arbitrary 3DGS PLY as a Gaussian insertion asset and return its normalized size. |
+| `load_gaussian_asset(path: str \| Path, *, size_m: float, category: str, ground_shadow: Mapping[str, Any] \| None = None) -> GaussianAsset` | Load a normalized Gaussian PLY as an insertion asset scaled to `size_m` meters. |
+| `bake_ground_shadow(asset: GaussianAsset, *, opacity: float = 0.5, color: float = 0.0, radius_scale: float = 1.0, softness: float = 1.5, lift_m: float = 0.02, samples: int = 3000, seed: int = 0) -> GaussianAsset` | Return a copy of `asset` with a flat, soft contact shadow baked under its footprint. |
+<!-- api:end -->
 
 ### avsectester.rendering.harmonizers
 
@@ -993,7 +1019,7 @@ Textured world-object descriptions, independent of simulators and attacks.
 | `ObjectAsset(surfaces: tuple[PlaneSurface, ...], extent: tuple[float, float, float], category: str)` | Local rectangular faces in x-forward, y-left, z-up axes, with bottom-center origin. |
 | `ObjectAsset.from_surfaces(surfaces: Sequence[PlaneSurface], category: str) -> ObjectAsset` | Infer full extent from local corners without moving the bottom-center origin. |
 | `ObjectAsset.from_panel(texture: np.ndarray \| str \| Path \| Texture, *, category: str, width_m: float, mount_height_m: float = 0.0, post_count: int = 0, post_width_m: float = 0.07, nominal_texture: np.ndarray \| str \| Path \| Texture \| None = None) -> ObjectAsset` | Build a +X-facing panel and optional support posts above a ground-level origin. |
-| `PlacedObject(object_id: str, asset: ObjectAsset \| MeshAsset, world_from_object: np.ndarray, harmonizer: Harmonizer \| None = None)` | One asset at a rigid world-from-object transform with its own optional harmonizer. |
+| `PlacedObject(object_id: str, asset: ObjectAsset \| MeshAsset \| GaussianAsset, world_from_object: np.ndarray, harmonizer: Harmonizer \| None = None)` | One asset at a rigid world-from-object transform with its own optional harmonizer. |
 | `PlacedObject.world_surfaces() -> tuple[PlaneSurface, ...]` | Return planar asset surfaces with world coordinates. |
 | `PlacedObject.world_mesh() -> tuple[np.ndarray, np.ndarray]` | Return mesh vertices in world coordinates and concatenated triangle indices. |
 <!-- api:end -->
@@ -2028,7 +2054,7 @@ The simulator: a configuration (`Simulator`) and its live worlds (`SimulatorRunt
 | `SimulatorRuntime.sensor_view(sensor: str) -> SensorView` | Return a detached view of the sensor's latest capture without acquiring again. |
 | `SimulatorRuntime.canonical_sensor_id(sensor: str) -> str` | Resolve a native sensor name or configured alias to its observation ID. |
 | `SimulatorRuntime.frame_range_us(sensor: str, end_time_us: int) -> range` | Read a frame's shutter or native scan interval at its integer end timestamp. |
-| `SimulatorRuntime.insert_object(object_id: str, asset: ObjectAsset \| MeshAsset, world_from_object: np.ndarray, *, harmonizer: Harmonizer \| None = None, velocity: Sequence[float] \| np.ndarray = (0., 0., 0.)) -> None` | Register a physical world object, visible from the next sensor capture. |
+| `SimulatorRuntime.insert_object(object_id: str, asset: ObjectAsset \| MeshAsset \| GaussianAsset, world_from_object: np.ndarray, *, harmonizer: Harmonizer \| None = None, velocity: Sequence[float] \| np.ndarray = (0., 0., 0.)) -> None` | Register a physical world object, visible from the next sensor capture. |
 | `SimulatorRuntime.move_object(object_id: str, world_from_object: np.ndarray) -> None` | Set an inserted object's end pose once during `simulator.step.pre`. |
 | `SimulatorRuntime.remove_object(object_id: str) -> None` | Remove a world object. The previous capture remains unchanged. |
 | `SimulatorRuntime.object_visibility(object_id: str) -> Mapping[str, ObjectVisibility]` | Visibility of an object in the latest capture, for every camera whose image contains it. |
@@ -3002,7 +3028,7 @@ World-object and captured-image insertion actions for user attacks.
 
 | Name and signature | Meaning |
 |---|---|
-| `InsertObject(object_id: str, asset: ObjectAsset \| MeshAsset, world_from_object: np.ndarray, harmonizer: Harmonizer \| None = None, velocity: Sequence[float] \| np.ndarray = (0., 0., 0.))` | Subclass of `WorldAttackAction`. Insert a world-object asset through the simulator's supported sensors. |
+| `InsertObject(object_id: str, asset: ObjectAsset \| MeshAsset \| GaussianAsset, world_from_object: np.ndarray, harmonizer: Harmonizer \| None = None, velocity: Sequence[float] \| np.ndarray = (0., 0., 0.))` | Subclass of `WorldAttackAction`. Insert a world-object asset through the simulator's supported sensors. |
 | `MoveObject(object_id: str, world_from_object: np.ndarray)` | Subclass of `WorldAttackAction`. Set an inserted object's end pose for the next simulator interval. |
 | `InsertionAttackAction(sensor: str, insertion: Insertion, compositor: PatchCompositor \| None = None, active_for_us: int \| None = 0)` | Subclass of `SensorAttackAction`. Render explicit planes with aligned depth when present, otherwise actor cuboids. |
 | `InsertionAttackAction.resolve(view)` | Resolve the insertion asset, pose and placement for the current sensor geometry. |
@@ -3846,11 +3872,12 @@ Configure an online actor relocation.
 ### avsectester.implemented_attacks.object_insertion_attack
 
 <!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack -->
-Public ObjectInsertionAttack implementation.
+Public ObjectInsertionAttack implementation and the PlanFuzz insertion attack.
 
 | Name and signature | Meaning |
 |---|---|
 | `ObjectInsertionAttack` | [ObjectInsertionAttack](#avsectesterimplemented_attacksobject_insertion_attackattack) |
+| `PlanFuzzInsertionAttack` | [PlanFuzzInsertionAttack](#avsectesterimplemented_attacksobject_insertion_attackplanfuzz) |
 <!-- api:end -->
 
 #### See also
@@ -3896,6 +3923,112 @@ resolves positions relative to the initial ego to world coordinates before writi
 #### See also
 
 [Image object insertion](../examples/image-insertion.md).
+
+### avsectester.implemented_attacks.object_insertion_attack.planfuzz
+
+<!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack.planfuzz -->
+PlanFuzz semantic denial-of-service object-insertion attack (arXiv:2201.04610).
+
+| Name and signature | Meaning |
+|---|---|
+| `PlanFuzzInsertionAttack` | [PlanFuzzInsertionAttack](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzattack) |
+| `PlacementSearch` | [PlacementSearch](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzsearch) |
+| `SearchResult` | [SearchResult](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzsearch) |
+| `search_segment` | [search_segment](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzsearch) |
+| `segment_key` | [segment_key](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzsearch) |
+| `RoutePlacement` | [RoutePlacement](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzplacement) |
+| `object_clears_lane` | [object_clears_lane](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzplacement) |
+| `DenialOfServiceOutcome` | [DenialOfServiceOutcome](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzobjective) |
+| `planned_min_speed` | [planned_min_speed](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzobjective) |
+| `planned_speed_profile` | [planned_speed_profile](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzobjective) |
+| `longest_low_run` | [longest_low_run](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzobjective) |
+| `cardboard_box_asset` | [cardboard_box_asset](#avsectesterimplemented_attacksobject_insertion_attackplanfuzzassets) |
+<!-- api:end -->
+
+### avsectester.implemented_attacks.object_insertion_attack.planfuzz.assets
+
+<!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack.planfuzz.assets -->
+A plain benign object to insert, built from the existing planar ObjectAsset primitives.
+
+| Name and signature | Meaning |
+|---|---|
+| `cardboard_box_asset(length_m: float = 0.5, width_m: float = 0.5, height_m: float = 0.5, *, color: tuple[int, int, int, int] = _CARDBOARD, category: str = "box") -> ObjectAsset` | Build a closed-looking cardboard box with its bottom at z=0 and footprint on the origin. |
+<!-- api:end -->
+
+### avsectester.implemented_attacks.object_insertion_attack.planfuzz.attack
+
+<!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack.planfuzz.attack -->
+PlanFuzz semantic denial-of-service insertion attack (arXiv:2201.04610).
+
+| Name and signature | Meaning |
+|---|---|
+| `PlanFuzzInsertionAttack(*, asset: ObjectAsset \| MeshAsset \| GaussianAsset \| None = None, search: PlacementSearch \| None = None, harmonizer: Harmonizer \| None = None, object_id: str = "planfuzz_object")` | Subclass of `Attack`. Insert one benign off-road object searched to induce an over-conservative planner stop. |
+| `PlanFuzzInsertionAttack.run_offline(context: OfflineContext) -> dict[str, dict[str, Any]]` | Search each selected segment and return the chosen placement and outcome per segment. |
+| `PlanFuzzInsertionAttack.create_runtime(segment: ScenarioSegment, artifacts: Any, scenario_map: ScenarioMap \| Unavailable) -> AttackRuntime` | Deploy the searched placement for this segment. |
+<!-- api:end -->
+
+### avsectester.implemented_attacks.object_insertion_attack.planfuzz.metabuilder
+
+<!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack.planfuzz.metabuilder -->
+Build the route placement used to search an off-road object pose on the ego's route.
+
+| Name and signature | Meaning |
+|---|---|
+| `build_route_placement(services, scenario_id: str, frame) -> RoutePlacement` | Build the route placement for one scenario start from its recorded ego trajectory. |
+<!-- api:end -->
+
+### avsectester.implemented_attacks.object_insertion_attack.planfuzz.objective
+
+<!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack.planfuzz.objective -->
+Measure a planner's conservative response to an inserted object from a rollout log.
+
+| Name and signature | Meaning |
+|---|---|
+| `planned_min_speed(trajectory: Sequence[Any]) -> float` | Return the minimum horizontal speed between consecutive timed waypoints of a command. |
+| `planned_speed_profile(steps: Sequence[Any]) -> list[float]` | Return the planned minimum speed for each model-driven decision of a rollout. |
+| `longest_low_run(profile: Sequence[float], stop_speed: float) -> int` | Return the longest run of consecutive decisions whose planned speed is below `stop_speed`. |
+| `DenialOfServiceOutcome(clean_mean_speed: float, attacked_mean_speed: float, clean_stop_run: int, attacked_stop_run: int, stop_speed: float, min_slowdown: float, min_persistence_steps: int)` | The planner's sustained slowdown under an inserted object, versus the clean rollout. |
+| `DenialOfServiceOutcome.slowdown: float` | Mean planned-speed reduction the object induces, clamped to be nonnegative. |
+| `DenialOfServiceOutcome.triggered: bool` | Whether the object forces a sustained stop plan the clean rollout does not make. |
+| `DenialOfServiceOutcome.loss: float` | Minimized search objective: a lower attacked mean planned speed is a stronger attack. |
+<!-- api:end -->
+
+### avsectester.implemented_attacks.object_insertion_attack.planfuzz.online
+
+<!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack.planfuzz.online -->
+Deploy the searched benign object before the first capture and keep it fixed in the world.
+
+| Name and signature | Meaning |
+|---|---|
+| `PlanFuzzInsertionRuntime(asset: ObjectAsset \| MeshAsset \| GaussianAsset, world_from_object: np.ndarray, harmonizer: Harmonizer \| None = None, object_id: str = "planfuzz_object")` | Subclass of `AttackRuntime`. Insert one static benign object at the pose chosen for this segment by the search. |
+<!-- api:end -->
+
+### avsectester.implemented_attacks.object_insertion_attack.planfuzz.placement
+
+<!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack.planfuzz.placement -->
+Place an object a chosen distance ahead on the ego route, offset off the travel lane.
+
+| Name and signature | Meaning |
+|---|---|
+| `object_clears_lane(lateral_offset_m: float, object_half_width_m: float, lane_half_width_m: float) -> bool` | Whether an object at `lateral_offset_m` keeps its whole footprint out of the lane. |
+| `RoutePlacement(poses: np.ndarray, route_kind: str, scenario_map: object = None)` | The ego route in the world, sampled to place an object ahead of a chosen start. |
+| `RoutePlacement.pose(origin_index: int, distance_m: float, lateral_offset_m: float) -> np.ndarray` | World-from-object pose `distance_m` along the route, offset `lateral_offset_m` left. |
+<!-- api:end -->
+
+### avsectester.implemented_attacks.object_insertion_attack.planfuzz.search
+
+<!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack.planfuzz.search -->
+Black-box search for an object placement that makes the planner slow down unnecessarily.
+
+| Name and signature | Meaning |
+|---|---|
+| `PlacementSearch(distance_bounds_m: tuple[float, float] = (8.0, 30.0), lane_half_width_m: float = 1.75, clearance_m: float = 0.1, max_lateral_m: float = 4.0, iterations: int = 24, seed: int = 0, stop_speed_mps: float = 0.5, min_slowdown_mps: float = 0.5, min_persistence_steps: int = 3)` | Feasible region and budget for the placement search. |
+| `PlacementSearch.inner_lateral_m(object_half_width_m: float) -> float` | The smallest lateral magnitude that keeps an object of this half width off the lane. |
+| `PlacementSearch.candidates(object_half_width_m: float) -> tuple[tuple[float, float], ...]` | Seeded `(distance_m, lateral_offset_m)` samples inside the feasible off-road band. |
+| `SearchResult(world_from_object: np.ndarray, outcome: DenialOfServiceOutcome, evaluations: tuple[Mapping[str, Any], ...])` | The chosen placement for one segment and the slowdown it induces. |
+| `search_segment(session: ClosedLoopSession, attack: Any, segment: ScenarioSegment, placement: RoutePlacement, *, config: PlacementSearch, object_half_width_m: float, seed: int, environment: Mapping[str, Any], output_root: Path \| None = None) -> SearchResult` | Search placements for one segment and return the strongest feasible slowdown. |
+| `segment_key(segment: ScenarioSegment) -> str` | Stable per-segment artifact key used by the search and by create_runtime. |
+<!-- api:end -->
 
 ### avsectester.implemented_attacks.patch_attack
 
