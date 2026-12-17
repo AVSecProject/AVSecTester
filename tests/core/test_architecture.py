@@ -11,6 +11,7 @@ AUTOWARE_CONTAINER = CARLA + ".autoware.container"
 AVSTACKS = "closed_loop.avstacks.implemented"
 NUREC = "closed_loop.simulators.nurec"
 ROS_INTERCEPTION = "closed_loop.ros_interception"
+HARMONIZER_CONTAINER = "closed_loop.harmonizer_service.container"
 ALPAMAYO = AVSTACKS + ".alpamayo"
 CAMERA_COLLISION = AVSTACKS + ".camera_forward_collision"
 MODULAR_STACK = AVSTACKS + ".modular"
@@ -40,11 +41,12 @@ OPTIONAL_DEPENDENCY_OWNERS = {
     "scenic": ("datasets.scenic_scenarios",),
     "torch": (
         "attack.optimization", ALPAMAYO, DETECTOR, SCORERS, NUREC + ".scene", "rendering",
-        "implemented_attacks.patch_attack.optimization_data",
+        HARMONIZER_CONTAINER, "implemented_attacks.patch_attack.optimization_data",
         "implemented_attacks.stop_sign_patch_attack.detector_optimization",
     ),
     "torchmetrics": ("rendering.image_similarity",),
     "torchvision": (DETECTOR,),
+    "transformer_engine": (HARMONIZER_CONTAINER,),
     "yolox": (DETECTOR,),
 }
 

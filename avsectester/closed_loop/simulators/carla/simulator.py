@@ -11,7 +11,7 @@ from copy import deepcopy
 from dataclasses import asdict, dataclass, field, replace
 from itertools import groupby
 from threading import RLock
-from typing import Any
+from typing import Any, TYPE_CHECKING
 
 import numpy as np
 
@@ -53,6 +53,9 @@ from .sensors import (
 )
 from .world import (NativeCommands, carla_world_key, configure_world_settings, ticks_for_duration,
                     validated_client_settings)
+
+if TYPE_CHECKING:
+    from avsectester.rendering import Harmonizer
 
 _MAPS_WITHOUT_LAYERS = frozenset({"Town10HD_Opt"})
 # Default acceptable_lag in CARLA's autoware_demo.py.
@@ -184,7 +187,10 @@ class CarlaSimulator(Simulator):
         realtime_factor: float | None = None, external_startup_s: float = 0.0,
         external_driving_system: ExternalDrivingSystem | None = None,
         route_generator: str = "none",
+        harmonizer: Harmonizer | None = None,
     ) -> None:
+        from avsectester.rendering.harmonizers import validated_harmonizer
+
         self.client_config, self._base_tick_us = validated_client_settings(client)
         require_nonnegative_integer(settle_iters, "settle_iters")
         require_nonnegative_number(occlusion_tolerance_m, "occlusion_tolerance_m")
@@ -205,6 +211,10 @@ class CarlaSimulator(Simulator):
         if external_driving_system is not None and external_startup_s:
             raise ValueError("external_startup_s applies only without external_driving_system, "
                              "which holds until the session is ready")
+        if harmonizer is not None and ego_control == "ros2":
+            raise ValueError(
+                "A harmonizer requires ego_control='framework'. " + EXTERNAL_CONTROL_INPUT_ERROR)
+        self.harmonizer = validated_harmonizer(harmonizer, "frame")
         self.ego_control = ego_control
         self.route_generator = route_generator
         self._route_start_check = RouteStartCheck()

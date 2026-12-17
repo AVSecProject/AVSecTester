@@ -322,6 +322,7 @@ CARLA initialization and external-control options are:
 | `ego_control` | `"framework"` | `"framework"` or `"ros2"` |
 | `realtime_factor` | `null` | Positive simulation-time to wall-time ratio on the cumulative pacing schedule, required for `"ros2"` |
 | `external_driving_system` | `null` | Lifecycle plugin for `ego_control: ros2` |
+| `harmonizer` | `null` | [Frame harmonizer](../guides/simulators.md#image-harmonization) for `ego_control: framework` |
 
 The three durations must each correspond to an integer number of ticks at `client.rate`.
 See [CARLA tick pacing](runtime.md#carla-tick-pacing) for catch-up and resynchronization.
@@ -461,6 +462,7 @@ from `NuRecDataset`. Reset requires `ScenarioStart`. Constructor defaults are:
 | `object_insertion` | `composite` | `composite`, `scene`. Scene insertion requires `renderer.asset_directory` |
 | `object_occlusion` | `rendered_probes` | `rendered_probes`, `geometry`. Applies only to composite insertion |
 | `occlusion_tolerance_m` | 0.15 | Nonnegative scene occlusion tolerance in meters. Applies only to composite insertion |
+| `harmonizer` | `null` | [Frame harmonizer](../guides/simulators.md#image-harmonization) |
 | `traffic` | `null` | Optional `AlpaSimTraffic` |
 | `min_track_duration_s` | 3.0 | Nonnegative moving-track duration threshold. A value of 0 disables filtering |
 
@@ -531,7 +533,8 @@ Traffic configuration affects preparation identity. One segment file can describ
 
 ### CARLA with NuRec settings
 
-`CarlaNuRecSimulator` accepts the NuRec scene, renderer, navigation and object options above.
+`CarlaNuRecSimulator` accepts the NuRec scene, renderer, navigation, object and `harmonizer`
+options above.
 CARLA supplies physics, so `dynamics`, `physics_update_mode`, `ground_mesh` and `traffic` are
 not options for this simulator. The decision period must be a whole number of CARLA physics ticks.
 

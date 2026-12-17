@@ -78,14 +78,18 @@ With reactive traffic enabled, provide its local weights when a service may need
 docker compose run --rm nurec-experiment run CONFIG.yaml --trafficsim-models models/alpasim-trafficsim
 ```
 
-`prepare`, `run` and `segments select` share service options and check the required NuRec renderer
-and traffic endpoints after their configuration and output checks. A running service must contain
-every configured dataset scene. A compatible service is reused and left running, even when another
-user started it. On a shared host, choose your own renderer port with `--nre-port` or in the
-configured endpoint. A scene mismatch is an error.
-Started services use their default images and an NRE cache size of two. Use the service commands to
-select an image explicitly. A CARLA server is never started automatically. Start it with Compose as
-in [Installation](../getting-started/installation.md).
+`prepare`, `run` and `segments select` share service options. When the operation needs
+simulator services, they check the configured endpoints after validating configuration and
+outputs. A running NuRec renderer or traffic service must contain every configured dataset
+scene. A running diffusion harmonizer must serve the checkpoint named by `checkpoint_sha256`.
+Compatible services are reused and left running. On a shared host, choose your own renderer and
+harmonizer ports. A scene or checkpoint mismatch is an error.
+
+Started services use their default images and an NRE cache size of two. A configured
+`DiffusionHarmonizer` uses the NRE image and requires a
+[local checkpoint](../getting-started/installation.md#diffusion-harmonizer)
+when starting a service. Start CARLA separately as described in
+[Installation](../getting-started/installation.md).
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -95,6 +99,9 @@ in [Installation](../getting-started/installation.md).
 | `--trafficsim-gpu N` | `AVSECTESTER_HOST_GPU` | GPU for automatically started traffic |
 | `--trafficsim-models DIR` | omitted | Local model directory required when starting traffic |
 | `--trafficsim-name NAME` | `avsectester-trafficsim-PORT` | Name of an automatically started traffic container |
+| `--harmonizer-gpu N` | `AVSECTESTER_HOST_GPU` | GPU for an automatically started diffusion harmonizer |
+| `--harmonizer-port PORT` | omitted | Use `127.0.0.1:PORT` for the configured `DiffusionHarmonizer` |
+| `--harmonizer-checkpoint PATH` | `models/harmonizer/harmonizer_nontemporal.pt` | Host checkpoint path for an automatically started harmonizer |
 | `--service-timeout SECONDS` | `600` | Positive service startup timeout |
 
 Missing services can start only on local endpoints: `127.0.0.1`, `localhost`, `0.0.0.0` or `::1`.
@@ -102,10 +109,12 @@ GPU selection uses the explicit service option or `AVSECTESTER_HOST_GPU`, which 
 service sets from `NUREC_GPU`. The value must be one nonnegative host GPU index. This selects the
 physical device independently of the model's YAML `device` option. An automatically started NRE and
 the driving model both use `NUREC_GPU` unless `--nre-gpu` selects another GPU, so choose GPUs whose
-free memory covers what they run.
+free memory covers what they run. The harmonizer uses its configured endpoint
+unless `--harmonizer-port` overrides it. This option requires `DiffusionHarmonizer`. In the
+CARLA Compose service, pass `--harmonizer-gpu` to start the harmonizer.
 
 Python callers start required services themselves, for example with
-[`local_services`](python-api.md#avsectesterclosed_loopsimulatorsnurecserver).
+[`local_services`](python-api.md#avsectesterclosed_looplocal_services).
 
 Managed services cover the requested selection, preparation or full run. Startup, reuse and
 shutdown each print a progress line. On completion, exceptions or Ctrl-C, only containers started

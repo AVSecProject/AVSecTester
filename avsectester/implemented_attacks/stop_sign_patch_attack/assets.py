@@ -116,14 +116,15 @@ def _check_control(control: TrafficControl) -> None:
 
 def replica_asset(
     control: TrafficControl, texture: np.ndarray, width_scale: float, face_size: str,
+    *, editable_mask: np.ndarray,
 ) -> ObjectAsset:
     """Build a post-free sign panel with a gray backboard 3 mm behind the face.
 
     ``mutcd_standard`` selects the MUTCD R1-1 size closest to the mapped sign height.
     ``map_width`` keeps the mapped width. Both multiply that width by ``width_scale``.
 
-    The canonical face is the panel's nominal texture, so a harmonizer estimates scene
-    lighting from the unpatched replica and applies it unchanged to every patch.
+    The canonical face is the panel's nominal texture. Its mask limits edits to the front
+    surface's patch texels.
     """
     _check_control(control)
     require_positive_number(width_scale, "width_scale")
@@ -137,6 +138,7 @@ def replica_asset(
     asset = ObjectAsset.from_panel(
         texture, category="stop_sign", width_m=width_m,
         mount_height_m=0., post_count=0, nominal_texture=replica_face(),
+        editable_mask=editable_mask,
     )
     face = asset.surfaces[0]
     back_corners = face.corners[[1, 0, 3, 2]].copy()

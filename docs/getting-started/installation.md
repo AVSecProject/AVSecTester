@@ -430,6 +430,8 @@ See [Reactive traffic](../guides/simulators.md#reactive-traffic) for configurati
 
 ## Optional assets
 
+### PCTNet harmonization
+
 PCTNet harmonization requires `third_party/libcom`, `einops` and `huggingface-hub`. Only the
 `nurec-experiment` image includes the latter two dependencies. Initialize libcom with the same HTTPS
 rewrite used for the other submodules:
@@ -443,6 +445,30 @@ Provide local `PCTNet.pth` weights from
 possible. Without a local checkpoint, the harmonizer downloads weights on first use. See the
 [harmonizer API](../reference/python-api.md#avsectesterrenderingharmonizers) for
 loading options.
+
+### Diffusion harmonizer
+
+The service uses the NRE image. Log in and pull it as shown in
+[NuRec environment](#nurec-environment). The checkpoint is distributed under the NVIDIA Open
+Model License. Download and verify it in `models/harmonizer/`. See the
+[NVIDIA Harmonizer model card](https://huggingface.co/nvidia/Harmonizer) for checkpoint details.
+
+```bash
+mkdir -p models/harmonizer
+harmonizer_revision=20ca33d4612b1e98e0526b3a7ee604af5b289f58
+curl -fL --output models/harmonizer/harmonizer_nontemporal.pt \
+  "https://huggingface.co/nvidia/Harmonizer/resolve/$harmonizer_revision/harmonizer_nontemporal.pt"
+printf '%s  %s\n' \
+  ece8e2daa914e8c2a027a2da94e0eb2064491d5b3fd8514009fae9a442e06e90 \
+  models/harmonizer/harmonizer_nontemporal.pt | sha256sum -c
+```
+
+The CLI starts the service when a simulator configures `DiffusionHarmonizer`. The service uses
+the NRE image at a fixed digest and starts only when the checkpoint matches the harmonizer's
+`checkpoint_sha256`, which defaults to this download. See
+[Image harmonization](../guides/simulators.md#image-harmonization) for configuration.
+
+### SAM person cutouts
 
 SAM person-cutout preparation accepts a model ID or local model/processor directory. Run it in
 `nurec-experiment`:

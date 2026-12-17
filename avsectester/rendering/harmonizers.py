@@ -1,16 +1,23 @@
-"""Image harmonization with optional in-process PCTNet inference."""
+"""Object and frame harmonization, with in-process and service-backed implementations."""
 
 from __future__ import annotations
 
-import logging
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, is_dataclass
+from http.client import HTTPConnection, HTTPException
+import json
+import logging
 import math
-from typing import ClassVar, TYPE_CHECKING
 from pathlib import Path
+from typing import ClassVar, Literal, TYPE_CHECKING
+from urllib.parse import urlencode
+
 import numpy as np
 
-from avsectester.validation import require_nonnegative_integer, require_nonnegative_number
+from avsectester.validation import (
+    require_nonnegative_integer, require_nonnegative_number, require_positive_integer,
+    require_positive_number,
+)
 
 if TYPE_CHECKING:
     import torch
@@ -19,8 +26,15 @@ log = logging.getLogger(__name__)
 
 
 class Harmonizer(ABC):
-    """Adjust the pasted foreground to fit the background. Must preserve the patch's texture."""
+    """Harmonize inserted content with its surroundings.
 
+    An object harmonizer is configured on an object. It changes only the object's visible pixels
+    and preserves its texture structure. A frame harmonizer is configured on a simulator and can
+    change the whole camera image.
+    """
+
+    scope: ClassVar[Literal["object", "frame"]] = "object"
+    "Pixels this harmonizer may change: its object's visible pixels or the whole camera frame."
     differentiable: ClassVar[bool] = False
     'Whether input-image gradients are supported by this component.'
 
@@ -40,14 +54,37 @@ class Harmonizer(ABC):
     def __call__(
         self, composite_rgb: np.ndarray, mask: np.ndarray, background_rgb: np.ndarray
     ) -> np.ndarray:
-        """Adjust ``composite_rgb`` against ``background_rgb`` inside the H×W ``mask``.
+        """Adjust an image containing an insertion against its original background.
 
-        Both images are aligned H×W×3 uint8 RGB. Nonzero mask pixels are visible. The
-        framework supplies a uint8 mask containing 0 or 255. Return H×W×3 uint8 RGB,
-        preserving pixels outside the mask and the foreground texture's spatial structure.
+        ``composite_rgb`` includes the insertion, and ``background_rgb`` is the same image without
+        it. Both are aligned H×W×3 uint8 RGB. The H×W uint8 ``mask`` marks visible insertion
+        pixels with 255 and all other pixels with 0. Return uint8 RGB with the input geometry.
+        Object harmonizers preserve pixels outside the mask and the foreground texture's
+        spatial structure. Frame harmonizers can change any pixel.
         Do not modify the input images in place.
         """
         ...
+
+
+def validated_harmonizer(
+    harmonizer: Harmonizer | None, scope: Literal["object", "frame"],
+) -> Harmonizer | None:
+    """Validate a harmonizer against the scope accepted by its configuration location."""
+    if harmonizer is None:
+        return None
+    if not callable(harmonizer):
+        raise TypeError("harmonizer must be callable or None")
+    actual_scope = getattr(harmonizer, "scope", "object")
+    if actual_scope != scope:
+        kind = type(harmonizer).__name__
+        if actual_scope == "frame":
+            raise ValueError(f"{kind} adjusts the whole camera frame. Configure it on the simulator.")
+        if actual_scope == "object":
+            raise ValueError(f"{kind} adjusts only its object's pixels. Configure it on an inserted object.")
+        raise ValueError(f"{kind}.scope must be 'object' or 'frame'")
+    if scope == "frame" and (isinstance(harmonizer, type) or not is_dataclass(harmonizer)):
+        raise TypeError("A frame harmonizer must be a dataclass instance")
+    return harmonizer
 
 
 def _linear_rgb(srgb: torch.Tensor) -> torch.Tensor:
@@ -374,9 +411,86 @@ class PCTNetHarmonizer(Harmonizer):
             return self._fallback(composite_rgb, mask, background_rgb)
 
 
+@dataclass(frozen=True)
+class DiffusionHarmonizer(Harmonizer):
+    """Redraw an image with NVIDIA's single-frame Harmonizer, served in its own container.
+
+    Configure it on a simulator. It can change any pixel and ignores the mask and background.
+    ``resolution`` is the model's (height, width). Images are resized to it and back.
+    ``checkpoint_sha256`` identifies the model weights the service must load. The default is the
+    checkpoint in the installation guide. A failed image request raises ``RuntimeError``.
+    """
+
+    scope = "frame"
+    endpoint: str = "127.0.0.1:50061"
+    resolution: tuple[int, int] = (576, 1024)
+    timeout_s: float = 120.0
+    checkpoint_sha256: str = "ece8e2daa914e8c2a027a2da94e0eb2064491d5b3fd8514009fae9a442e06e90"
+
+    def __post_init__(self) -> None:
+        endpoint_error = "endpoint must be HOST:PORT with a port from 1 to 65535"
+        if not isinstance(self.endpoint, str):
+            raise ValueError(endpoint_error)
+        host, _, port = self.endpoint.rpartition(":")
+        if not host or not port.isdecimal() or not 1 <= int(port) <= 65535:
+            raise ValueError(endpoint_error)
+        if not isinstance(self.resolution, (tuple, list)) or len(self.resolution) != 2:
+            raise ValueError("resolution must contain two positive integers (height, width)")
+        for value in self.resolution:
+            require_positive_integer(value, "resolution")
+        require_positive_number(self.timeout_s, "timeout_s")
+        if (not isinstance(self.checkpoint_sha256, str) or len(self.checkpoint_sha256) != 64
+                or any(character not in "0123456789abcdef" for character in self.checkpoint_sha256)):
+            raise ValueError("checkpoint_sha256 must be 64 lowercase hexadecimal digits")
+        object.__setattr__(self, "resolution", tuple(self.resolution))
+
+    def served_checkpoint(self, timeout_s: float = 2.0) -> str | None:
+        """Return the SHA-256 of the checkpoint a ready service loaded, or None if none answers."""
+        connection = HTTPConnection(self.endpoint, timeout=timeout_s)
+        try:
+            connection.request("GET", "/status")
+            response = connection.getresponse()
+            body = response.read()
+        except (OSError, HTTPException):
+            return None
+        finally:
+            connection.close()
+        if response.status != 200:
+            return None
+        try:
+            return str(json.loads(body)["checkpoint_sha256"])
+        except (ValueError, KeyError, TypeError):
+            raise RuntimeError(f"The service at {self.endpoint} is not a harmonizer service") from None
+
+    def __call__(
+        self, composite_rgb: np.ndarray, mask: np.ndarray, background_rgb: np.ndarray,
+    ) -> np.ndarray:
+        """Return the redrawn image at the input size."""
+        height, width = composite_rgb.shape[:2]
+        query = urlencode({"height": height, "width": width,
+                           "model_height": self.resolution[0], "model_width": self.resolution[1]})
+        connection = HTTPConnection(self.endpoint, timeout=self.timeout_s)
+        try:
+            connection.request("POST", f"/harmonize?{query}", composite_rgb.tobytes(),
+                               {"Content-Type": "application/octet-stream"})
+            response = connection.getresponse()
+            body = response.read()
+        except (OSError, HTTPException) as error:
+            raise RuntimeError(f"The harmonizer service at {self.endpoint} is unavailable: {error}") from error
+        finally:
+            connection.close()
+        if response.status != 200:
+            raise RuntimeError(f"The harmonizer service at {self.endpoint} failed: {body.decode(errors='replace')}")
+        if len(body) != composite_rgb.size:
+            raise RuntimeError(f"The harmonizer service at {self.endpoint} returned an image of the wrong size")
+        return np.frombuffer(body, np.uint8).reshape(composite_rgb.shape).copy()
+
+
 __all__ = [
     'Harmonizer',
+    'DiffusionHarmonizer',
     'ExposureHarmonizer',
     'ClassicHarmonizer',
     'PCTNetHarmonizer',
+    'validated_harmonizer',
 ]

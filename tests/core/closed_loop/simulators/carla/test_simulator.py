@@ -22,6 +22,7 @@ from avsectester.datasets.carla import CarlaDataset, PrescribedMotion
 from avsectester.datasets.scripted_driving import AheadOfEgo, FollowRoute, Maneuver, ScriptedDriving, SetSpeed
 from avsectester.data_types import ActorState, Control, Observation
 from avsectester.execution.runner import ClosedLoopRunner, RunRequest
+from avsectester.rendering import DiffusionHarmonizer
 from tests.fakes import (
     CarlaNativeBoundary, ConstantAVStack, ControllableClock, MemoryDrivingSystem,
     RelayMemoryDrivingSystem,
@@ -603,6 +604,8 @@ def test_external_ego_control(monkeypatch, carla_dataset, make_object_in_front, 
             runtime.reset(start, initialization, closed_loop_run=True)
     with pytest.raises(ValueError, match="requires realtime_factor"):
         CarlaSimulator({}, ego_control="ros2")
+    with pytest.raises(ValueError, match="harmonizer requires ego_control='framework'"):
+        CarlaSimulator({}, ego_control="ros2", realtime_factor=1., harmonizer=DiffusionHarmonizer())
     with pytest.raises(ValueError, match="role_name"):
         simulator.validate_start(carla_dataset.scenario_start("scene", carla_dataset.frames("scene")[0]))
     with pytest.raises(ValueError, match="exclusively controls the ego"):

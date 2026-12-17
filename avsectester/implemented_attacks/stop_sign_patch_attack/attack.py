@@ -10,6 +10,7 @@ from avsectester.attack import Attack, AttackRuntime, OfflineContext
 from avsectester.data_types import Unavailable
 from avsectester.maps import ScenarioMap
 from avsectester.rendering import Harmonizer, ObjectAsset
+from avsectester.rendering.harmonizers import validated_harmonizer
 from avsectester.segments import ScenarioSegment, StopSignTarget, resolve_stop_sign
 from avsectester.validation import (
     require_nonnegative_integer, require_nonnegative_number, require_positive_integer,
@@ -76,7 +77,7 @@ class StopSignPatchAttack(Attack):
         self.noise_cell_texels = noise_cell_texels
         self.offset_m = offset_m
         self.width_scale = width_scale
-        self.harmonizer = harmonizer
+        self.harmonizer = validated_harmonizer(harmonizer, "object")
         self.face_orientation = face_orientation
         self.face_size = face_size
         self.mask = read_patch_mask(mask_path)
@@ -97,7 +98,8 @@ class StopSignPatchAttack(Attack):
         if isinstance(mapped, Unavailable):
             raise ValueError(mapped.reason)
         control, _ = mapped
-        asset = replica_asset(control, texture, self.width_scale, self.face_size)
+        asset = replica_asset(control, texture, self.width_scale, self.face_size,
+                              editable_mask=self.mask)
         pose = replica_pose(control, self.offset_m, panel_height_m=asset.extent[2],
                             face_orientation=self.face_orientation)
         return asset, pose

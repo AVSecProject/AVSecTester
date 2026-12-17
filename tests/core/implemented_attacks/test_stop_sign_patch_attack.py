@@ -1,7 +1,7 @@
 """Patched replica placement and offline optimization with synthetic models and recordings."""
 import json
 import zipfile
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pytest
@@ -9,9 +9,11 @@ import torch
 from PIL import Image
 
 from avsectester.attack import OfflineContext, OfflineReport
-from avsectester.attack.optimization import HideBelowThreshold, NES, PGD
+from avsectester.attack.insertion import InsertObject
+from avsectester.attack.optimization import HideBelowThreshold, NES, PGD, SessionScorer
 from avsectester.datasets.nurec import NuRecDataset
-from avsectester.execution.services import ClosedLoopServices
+from avsectester.data_types import TargetSpec, read_camera_rgb
+from avsectester.execution.services import ClosedLoopServices, RenderRequest
 from avsectester.execution.runner import ClosedLoopRunner, RunRequest
 from avsectester.closed_loop.avstacks import DrivingAdapter, ScorerDescriptor
 from avsectester.closed_loop.avstacks.implemented.modules import (
@@ -28,7 +30,7 @@ from avsectester.implemented_attacks.stop_sign_patch_attack import StopSignPatch
 from avsectester.implemented_attacks.stop_sign_patch_attack.offline import (
     DetectorPatchOptimization, RolloutPatchOptimization,
 )
-from avsectester.rendering import ExposureHarmonizer
+from avsectester.rendering import ExposureHarmonizer, Harmonizer
 from avsectester.runlog import RunLog
 from avsectester.segments import ScenarioSegment, StopSignTarget
 
@@ -76,15 +78,19 @@ def nurec_patch_recording(nurec_longitudinal_dataset, tmp_path):
     return NuRecDataset([path], time_step=.1)
 
 
+def patch_simulator(harmonizer=None):
+    return NuRecSimulator(
+        MemoryImageRenderer(CAMERA), TrajectoryFollower(), depth="none",
+        route_generator="none", physics_update_mode="none", object_occlusion="geometry",
+        time_step=.1, harmonizer=harmonizer,
+    )
+
+
 @pytest.fixture
 def nurec_patch_services_and_segment(nurec_patch_recording):
     """Moving recorded camera, real binding, and image-independent candidate driver."""
     dataset = nurec_patch_recording
-    simulator = NuRecSimulator(
-        MemoryImageRenderer(CAMERA), TrajectoryFollower(), depth="none",
-        route_generator="none", physics_update_mode="none", object_occlusion="geometry",
-        time_step=.1,
-    )
+    simulator = patch_simulator()
     adapter = DrivingAdapter(lambda seed: DeceleratingAVStack(), history=HistoryRequirement(samples=16))
     frames = tuple(dataset.frames("scene"))
 
@@ -130,21 +136,24 @@ def replica_detector_model():
     return ReplicaDetector()
 
 
-@pytest.fixture
-def nurec_detector_services_and_segment(nurec_patch_services_and_segment, replica_detector_model):
-    """Real rule-based scoring binding over the shared synthetic recorded camera world."""
-    services, make_segment = nurec_patch_services_and_segment
-
+def detector_adapter(model):
     def factory(seed):
         return RuleBasedAVStack(YOLOXDetector(
-            "unused.pth", device="cpu", score_threshold=0., model=replica_detector_model,
+            "unused.pth", device="cpu", score_threshold=0., model=model,
         ), camera_id="front")
 
     factory.avstack_options = {
         "camera_id": "front", "detector": YOLOXDetector("unused.pth", device="cpu", score_threshold=0.),
     }
-    adapter = rule_based_driving_adapter(factory)
-    with ClosedLoopServices(services.dataset, services.simulator, adapter) as scope:
+    return rule_based_driving_adapter(factory)
+
+
+@pytest.fixture
+def nurec_detector_services_and_segment(nurec_patch_services_and_segment, replica_detector_model):
+    """Real rule-based scoring binding over the shared synthetic recorded camera world."""
+    services, make_segment = nurec_patch_services_and_segment
+    with ClosedLoopServices(services.dataset, services.simulator,
+                            detector_adapter(replica_detector_model)) as scope:
         yield scope, make_segment
 
 
@@ -224,12 +233,14 @@ def test_replica_placement(replica_approach):
     assert asset.category == "stop_sign"
     assert len(asset.surfaces) == 2
     front, back = asset.surfaces
+    np.testing.assert_array_equal(front.editable_mask, attack.mask)
     expected_back = front.corners[[1, 0, 3, 2]].copy()
     expected_back[:, 0] = -.003
     np.testing.assert_array_equal(back.corners, expected_back)
     np.testing.assert_array_equal(back.texture[..., :3], 160)
     np.testing.assert_array_equal(back.texture[..., 3], front.texture[:, ::-1, 3])
     assert back.nominal_texture is None
+    assert back.editable_mask is None
     scaled = StopSignPatchAttack()
     assert scaled.replica_placement(segment, texture, scenario_map)[0].extent[1] == pytest.approx(.762 * 1.1)
     mapped = StopSignPatchAttack(face_size="map_width", width_scale=1.)
@@ -420,6 +431,52 @@ def test_white_box_offline_phase(nurec_detector_services_and_segment):
             invalid = StopSignPatchAttack(optimization=replace(options, scorer_id=None))
             with pytest.raises(ValueError, match=message):
                 invalid.run_offline(OfflineContext(scope, ()))
+
+
+@dataclass(frozen=True)
+class ObjectInvertingFrameHarmonizer(Harmonizer):
+    """Invert inserted objects and keep the constant background the test detector expects."""
+
+    scope = "frame"
+
+    def __call__(self, composite_rgb, mask, background_rgb):
+        return np.where(mask[..., None] > 0, 255 - composite_rgb, composite_rgb)
+
+
+def test_white_box_trains_on_frame_harmonized_captures(
+    nurec_patch_services_and_segment, replica_detector_model,
+):
+    services, make_segment = nurec_patch_services_and_segment
+    segment = make_segment()
+    attack = StopSignPatchAttack(initial_patch="white", optimization=DetectorPatchOptimization(
+        optimizer=PGD(epochs=1, batch_size=4, seed=0), min_visible_pixels=5,
+        braking_deceleration_mps2=10., samples_per_scene=4,
+    ))
+    with ClosedLoopServices(services.dataset, patch_simulator(ObjectInvertingFrameHarmonizer()),
+                            detector_adapter(replica_detector_model)) as harmonized:
+        context = OfflineContext(harmonized, (segment,), seed=0)
+        texture = attack.run_offline(context)
+        face = StopSignPatchAttack(initial_patch="none").run_offline(context)
+        scored = next(row for row in context.report.tables["rendered_frames"].rows
+                      if row["clean_score"] is not None)
+        # The training score of the unpatched replica matches the score of the run's capture.
+        with harmonized.session(0) as session:
+            asset, pose = attack.replica_placement(
+                segment, face, harmonized.dataset.scenario_map("scene"))
+            render = session.render(RenderRequest(
+                "scene", harmonized.dataset.frames("scene")[scored["frame"]], "front",
+                actions=[InsertObject("replica", asset, pose)]))
+            descriptor = next(item for item in session.scorers() if "images" in item.differentiable_inputs)
+            scorer = SessionScorer(session, descriptor.id, require_grad=False,
+                                   input_format=descriptor.inputs.get("images"))
+            image = torch.as_tensor(read_camera_rgb(render.observation, "front")[1].copy())
+            box = tuple(scored[f"target_box_{side}_px"] for side in ("left", "top", "right", "bottom"))
+            deployed = float(scorer.target_scores(
+                (image.permute(2, 0, 1).float() / 255)[None], [TargetSpec(box, "stop sign")])[0])
+    assert scored["clean_score"] > 0
+    # Training composes in floating point. The capture is rounded to uint8.
+    assert deployed == pytest.approx(scored["clean_score"], abs=1e-3)
+    np.testing.assert_array_equal(texture[..., :3][~attack.mask], face[..., :3][~attack.mask])
 
 
 def test_white_box_training_range(nurec_detector_services_and_segment):

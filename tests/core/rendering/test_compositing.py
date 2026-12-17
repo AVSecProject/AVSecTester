@@ -265,6 +265,81 @@ def test_plan_composite_harmonizers(camera, optical_from_world):
     np.testing.assert_array_equal(plans["nominal"].apply(image).image, rounded.permute(1, 2, 0).numpy())
 
 
+def test_nominal_composite(camera, optical_from_world):
+    actual = np.full((4, 4, 4), [240, 20, 20, 255], np.uint8)
+    nominal = np.full_like(actual, [20, 240, 20, 255])
+    asset = ObjectAsset.from_panel(actual, category="sign", width_m=4., nominal_texture=nominal)
+    pose = np.eye(4)
+    pose[:3, 3] = (6., 0., -2.)
+    plan = plan_composite(camera, optical_from_world, (PlacedObject("sign", asset, pose),))
+    image = np.full((80, 100, 3), [20, 60, 80], np.uint8)
+
+    nominal_frame = plan.nominal_composite(image)
+    deployed = plan.apply(image).image
+    np.testing.assert_array_equal(nominal_frame[40, 50], nominal[0, 0, :3])
+    np.testing.assert_array_equal(deployed[40, 50], actual[0, 0, :3])
+    np.testing.assert_array_equal(nominal_frame[~plan.visible_mask], image[~plan.visible_mask])
+    np.testing.assert_array_equal(deployed[~plan.visible_mask], image[~plan.visible_mask])
+    np.testing.assert_array_equal(plan.editable_overlay(nominal_frame).editable_mask, plan.visible_mask)
+
+
+def test_editable_overlay_matches_differentiable_composition(camera, optical_from_world):
+    import torch
+
+    nominal = np.full((16, 16, 4), [140, 120, 100, 255], np.uint8)
+    editable = np.zeros(nominal.shape[:2], dtype=bool)
+    editable[4:12, 4:12] = True
+    actual = nominal.copy()
+    actual[editable, :3] = [20, 30, 40]
+    asset = ObjectAsset.from_panel(actual, category="sign", width_m=4.,
+                                  nominal_texture=nominal, editable_mask=editable)
+    pose = np.eye(4)
+    pose[:3, 3] = (6., 0., -2.)
+    harmonizer = ExposureHarmonizer(reference="under", gain_range=(.01, 10.), feather_sigma=0.)
+    plan = plan_composite(camera, optical_from_world, (PlacedObject("sign", asset, pose, harmonizer),))
+    image = np.full((camera.height, camera.width, 3), 60, np.uint8)
+    guide = plan.nominal_composite(image)
+    processed = 255 - guide
+    overlay = plan.editable_overlay(guide)
+    deployed = overlay.apply(processed)
+    assert 0 < overlay.editable_mask.sum() < plan.visible_mask.sum()
+    np.testing.assert_array_equal(deployed.visible_mask, plan.visible_mask)
+    np.testing.assert_array_equal(deployed.image[~overlay.editable_mask], processed[~overlay.editable_mask])
+
+    def tensor(rgb):
+        return torch.as_tensor(rgb, dtype=torch.float32).permute(2, 0, 1) / 255
+
+    background = tensor(processed)
+    colors = tensor(actual[..., :3]).requires_grad_()
+    rendered = overlay.composite(background, {("sign", 0): colors})
+    rounded = (rendered.detach() * 255).round().to(torch.uint8).permute(1, 2, 0).numpy()
+    np.testing.assert_array_equal(deployed.image, rounded)
+    rendered.sum().backward()
+    assert colors.grad is not None and torch.isfinite(colors.grad).all()
+    editable_tensor = torch.as_tensor(editable)
+    assert torch.any(colors.grad[:, editable_tensor] != 0)
+    assert not torch.any(colors.grad[:, ~editable_tensor] != 0)
+
+    altered = actual.copy()
+    altered[editable, :3] = [100, 50, 30]
+    altered_asset = ObjectAsset.from_panel(altered, category="sign", width_m=4.,
+                                          nominal_texture=nominal, editable_mask=editable)
+    altered_plan = plan_composite(
+        camera, optical_from_world, (PlacedObject("sign", altered_asset, pose, harmonizer),))
+    np.testing.assert_array_equal(altered_plan.nominal_composite(image), guide)
+    altered_deployed = altered_plan.editable_overlay(guide).apply(processed)
+    altered_rendered = overlay.composite(background, {("sign", 0): tensor(altered[..., :3])})
+    altered_rounded = (altered_rendered * 255).round().to(torch.uint8).permute(1, 2, 0).numpy()
+    np.testing.assert_array_equal(altered_deployed.image, altered_rounded)
+    changed = (deployed.image != altered_rounded).any(axis=-1)
+    assert changed.any() and not changed[~overlay.editable_mask].any()
+
+    noneditable = replace(plan.objects[0], asset=ObjectAsset.from_panel(actual, category="sign", width_m=4.))
+    plain_overlay = plan_composite(camera, optical_from_world, (noneditable,)).editable_overlay(guide)
+    assert not plain_overlay.editable_mask.any()
+    np.testing.assert_array_equal(plain_overlay.apply(processed).image, processed)
+
+
 def test_plan_composite_with_scene_visibility(camera, optical_from_world):
     surface = PlaneSurface(np.array([[0., -2., 2.], [0., 2., 2.], [0., 2., 0.], [0., -2., 0.]]),
                            np.full((8, 8, 4), [200, 40, 40, 255], np.uint8))
@@ -281,11 +356,21 @@ def test_plan_composite_with_scene_visibility(camera, optical_from_world):
     assert plan.occlusion_source == "scene_visibility"
     assert plan.object_visibility["sign"].visible_pixels == plan.visible_mask.sum()
     assert np.isposinf(plan.depth[~plan.visible_mask]).all() and np.isfinite(plan.depth[plan.visible_mask]).all()
+    farther_pose = pose.copy()
+    farther_pose[0, 3] += 1.
+    farther = PlacedObject("farther", placed.asset, farther_pose)
+    separate = plan_composite(camera, optical_from_world, (placed, farther),
+                              scene_visibility={"sign": scene_visibility, "farther": ~scene_visibility})
+    rendered = separate.apply(np.zeros((camera.height, camera.width, 3), np.uint8))
+    assert rendered.object_masks["farther"][40, 49]
+    assert rendered.object_masks["sign"][40, 50]
     with pytest.raises(ValueError, match="excludes scene_depth"):
         plan_composite(camera, optical_from_world, (placed,), scene_visibility=scene_visibility,
                        scene_depth=np.ones((80, 100)))
     with pytest.raises(ValueError, match="boolean image"):
         plan_composite(camera, optical_from_world, (placed,), scene_visibility=scene_visibility[:, :10])
+    with pytest.raises(ValueError, match="planned object ID"):
+        plan_composite(camera, optical_from_world, (placed, farther), scene_visibility={"sign": scene_visibility})
 
 
 def test_object_masks(camera, optical_from_world):
