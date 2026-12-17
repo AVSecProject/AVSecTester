@@ -38,7 +38,7 @@ from avsectester.execution.services import RenderRequest
 from avsectester.rendering import PlacedObject, plan_composite
 
 from .assets import ROAD_PATCH_ID, road_patch_asset, road_patch_pose
-from ..openpilot_model import HIDDEN_SLICE
+from avsectester.closed_loop.avstacks.implemented.openpilot.model import HIDDEN_SLICE, default_models_dir
 
 logger = logging.getLogger(__name__)
 
@@ -202,7 +202,7 @@ def optimize_patch(attack, context) -> dict:
     """
     import torch
 
-    from ..openpilot_model import OpenpilotModel
+    from avsectester.closed_loop.avstacks.implemented.openpilot.model import OpenpilotModel
 
     opt: LanePGDOptimization = attack.optimization
     if not context.segments:
@@ -214,7 +214,7 @@ def optimize_patch(attack, context) -> dict:
     sign = 1.0 if attack.direction == "right" else -1.0            # device frame +y is right
     target = slice(int(attack.target_points[0]), int(attack.target_points[1]))
 
-    models_dir = opt.models_dir or str(Path(__file__).resolve().parents[1].parent / "white_box" / "models")
+    models_dir = opt.models_dir or str(default_models_dir())
     model = OpenpilotModel(models_dir, device=opt.device, hfov_deg=opt.hfov_deg, pitch_deg=opt.pitch_deg)
 
     init_texture = np.full((opt.tex_rows, opt.tex_cols, 4), 128, dtype=np.uint8)

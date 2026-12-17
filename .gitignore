@@ -229,6 +229,8 @@ third_party/lib-avstack-api
 # The ./models structure + README are tracked; the binaries are not.
 /models/alpasim-trafficsim/
 /models/**/*.pth
+/models/**/*.pt
+/models/**/*.pkl
 /models/**/*.onnx
 /models/**/*.engine
 /models/**/*.bin

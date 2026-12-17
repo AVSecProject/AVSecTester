@@ -1,8 +1,8 @@
 # Component config (avstack). comma.ai openpilot as an end-to-end camera policy.
 # Runs openpilot's real deployed vision + policy models in-process as differentiable torch
-# (traced from the shipped ONNX; see integrations/openpilot/avsec/trace_models.py). The stack lives
+# (traced from the shipped ONNX; see scripts/preparation/openpilot/trace_models.py). The stack lives
 # in the openpilot integration package and is referenced by its import path.
-type: integrations.openpilot.avsec.stack:OpenpilotAVStack
+type: avsectester.closed_loop.avstacks.implemented.openpilot:OpenpilotAVStack
 options:
   camera_id: camera_front_wide_120fov
   device: cpu              # the small driving models run on CPU; the GPU serves the NuRec renderer

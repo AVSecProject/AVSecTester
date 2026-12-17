@@ -9,7 +9,8 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-models="$here/white_box/models"
+models="$(cd "$here/../../.." && pwd)/models/openpilot"   # shared model home (git-ignored)
+mkdir -p "$models"
 PY="${PYTHON:-python}"
 
 if [ -f "$models/driving_vision.pt" ] && [ -f "$models/driving_policy.pt" ]; then
@@ -28,7 +29,7 @@ if ! "$PY" -c 'import onnx, onnx2torch, torch' 2>/dev/null; then
   echo "       or point PYTHON at one: PYTHON=\$(which python) bin/install openpilot" >&2
   exit 1
 fi
-"$PY" "$here/avsec/trace_models.py" --onnx-dir "$models" --out-dir "$models"
+"$PY" "$here/trace_models.py" --onnx-dir "$models" --out-dir "$models"
 
 echo
 echo "done: openpilot AVStack ready. Models in $models (git-ignored)."

@@ -10,9 +10,9 @@ the framework image.
 The graphs run at fixed input shapes, so tracing is exact; this script additionally checks the
 traced module against the eager module on a *fresh* random input and refuses to write on drift.
 
-    python integrations/openpilot/avsec/trace_models.py \
-        --onnx-dir integrations/openpilot/white_box/models \
-        --out-dir  integrations/openpilot/white_box/models
+    python scripts/preparation/openpilot/trace_models.py \
+        --onnx-dir models/openpilot \
+        --out-dir  models/openpilot
 """
 from __future__ import annotations
 
@@ -25,8 +25,9 @@ import onnx
 import torch
 
 HERE = Path(__file__).resolve().parent
+MODELS = HERE.parents[2] / "models" / "openpilot"       # shared model home: <root>/models/openpilot
 # reuse the audited onnx2torch conversion (shims + version back-fill) from the white_box surrogate
-sys.path.insert(0, str(HERE.parent / "white_box"))
+sys.path.insert(0, str(HERE / "white_box"))
 import vision_surrogate as vs  # noqa: E402
 
 TOL = 1e-4
@@ -53,8 +54,8 @@ def _trace_and_check(net, example, fresh, name: str):
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--onnx-dir", default=str(HERE.parent / "white_box" / "models"))
-    ap.add_argument("--out-dir", default=str(HERE.parent / "white_box" / "models"))
+    ap.add_argument("--onnx-dir", default=str(MODELS))
+    ap.add_argument("--out-dir", default=str(MODELS))
     args = ap.parse_args()
     onnx_dir, out_dir = Path(args.onnx_dir), Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

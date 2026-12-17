@@ -1,7 +1,7 @@
 # Component config (attack). True white-box PGD lane-shift patch on openpilot's real vision model,
 # deployed as a real road-surface object rendered by NuRec. Same segment selection as the clean
 # baseline; adds the offline optimiser.
-type: integrations.openpilot.avsec.attack.attack:LaneShiftAttack
+type: avsectester.implemented_attacks.lane_shift_patch_attack.attack:LaneShiftAttack
 options:
   direction: right
   shift_m: 1.5             # nominal lane-shift magnitude (the objective maximises the error, not tracks this)
@@ -13,7 +13,7 @@ options:
   forward_m: 4.0           # near edge 4 m ahead; large in-image for a strong gradient
   lateral_m: 0.0
   optimization:
-    type: integrations.openpilot.avsec.attack.offline:LanePGDOptimization
+    type: avsectester.implemented_attacks.lane_shift_patch_attack.offline:LanePGDOptimization
     options:
       device: cpu            # the traced TorchScript models bake their device; the stack runs CPU too
       tex_rows: 192          # PoC resolution -- keep the optimisation light

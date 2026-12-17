@@ -81,12 +81,14 @@ class LaneShiftAttack(Attack):
         self.optimization = optimization
 
     def run_offline(self, context):
+        """Optimise the road-patch texture offline, or return ``None`` for the clean baseline."""
         if self.optimization is None:
             return None
         from .offline import optimize_patch
         return optimize_patch(self, context)
 
     def create_runtime(self, segment, artifacts, scenario_map):
+        """Build the per-segment runtime that deploys the optimised patch during the closed loop."""
         return LaneShiftRuntime(self, artifacts, harmonizer=self.harmonizer)
 
 

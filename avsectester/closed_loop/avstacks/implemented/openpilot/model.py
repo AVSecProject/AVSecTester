@@ -15,6 +15,7 @@ only model state (the rolling feature buffer and previous frame); the AVStack wr
 """
 from __future__ import annotations
 
+import os
 from collections import deque
 from pathlib import Path
 
@@ -22,6 +23,20 @@ import numpy as np
 import torch
 
 from . import camera, preprocess
+
+
+def default_models_dir() -> Path:
+    """Shared git-ignored home for the traced openpilot models (``models/openpilot``).
+
+    Overridable with ``AVSECTESTER_OPENPILOT_MODELS``. Mirrors the alpamayo checkpoint
+    convention so every driving system resolves its weights under the repo ``models/`` tree.
+    """
+    env = os.environ.get("AVSECTESTER_OPENPILOT_MODELS")
+    if env:
+        return Path(env)
+    # <root>/avsectester/closed_loop/avstacks/implemented/openpilot/model.py -> parents[5] = root
+    return Path(__file__).resolve().parents[5] / "models" / "openpilot"
+
 
 FEATURE_LEN = 512         # hidden_state length (driving_vision outputs[1064:1576])
 HISTORY_LEN = 25          # policy features_buffer depth
@@ -64,15 +79,17 @@ class OpenpilotModel:
         self.device = device
         self.vision = torch.jit.load(str(models_dir / "driving_vision.pt"), map_location=device).eval()
         self.policy = torch.jit.load(str(models_dir / "driving_policy.pt"), map_location=device).eval()
-        self.warp_main = torch.as_tensor(np.load(models_dir.parent.parent /
-                                                 "avsec" / "warp_main.npy"), dtype=torch.float32, device=device)
-        self.warp_extra = torch.as_tensor(np.load(models_dir.parent.parent /
-                                                  "avsec" / "warp_extra.npy"), dtype=torch.float32, device=device)
+        _assets = Path(__file__).resolve().parent     # camera-calib warps ship beside this module
+        self.warp_main = torch.as_tensor(np.load(_assets / "warp_main.npy"),
+                                         dtype=torch.float32, device=device)
+        self.warp_extra = torch.as_tensor(np.load(_assets / "warp_extra.npy"),
+                                          dtype=torch.float32, device=device)
         self.hfov_deg, self.pitch_deg = hfov_deg, pitch_deg
         self.traffic = torch.tensor([[0.0, 1.0] if is_rhd else [1.0, 0.0]], device=device)
         self.reset()
 
     def reset(self) -> None:
+        """Clear the policy feature history and the previous-frame buffers between runs."""
         self._features: deque[torch.Tensor] = deque(maxlen=HISTORY_LEN)
         self._prev_road: torch.Tensor | None = None
         self._prev_wide: torch.Tensor | None = None

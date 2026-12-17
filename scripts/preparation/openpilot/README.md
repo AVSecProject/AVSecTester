@@ -37,7 +37,7 @@ code), but two things are needed to boot it headless:
 ## Run the smoke test
 
 ```bash
-docker build -t avsec/openpilot-bridge:phaseA integrations/openpilot
+docker build -t avsec/openpilot-bridge:phaseA scripts/preparation/openpilot
 docker run --rm --shm-size=2g -e SMOKE_TIMEOUT_S=240 avsec/openpilot-bridge:phaseA
 ```
 

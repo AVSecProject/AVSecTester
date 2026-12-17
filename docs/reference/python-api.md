@@ -61,6 +61,7 @@
 | L2 | [`avsectester.closed_loop.avstacks.implemented.modules.ranging`](#avsectesterclosed_loopavstacksimplementedmodulesranging) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.modules.stack`](#avsectesterclosed_loopavstacksimplementedmodulesstack) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.modules.tracker`](#avsectesterclosed_loopavstacksimplementedmodulestracker) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot`](#avsectesterclosed_loopavstacksimplementedopenpilot) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.scorers`](#avsectesterclosed_loopavstacksimplementedscorers) |
 | L2 | [`avsectester.closed_loop.docker_containers`](#avsectesterclosed_loopdocker_containers) |
 | L2 | [`avsectester.closed_loop.environment`](#avsectesterclosed_loopenvironment) |
@@ -144,6 +145,11 @@
 | L7 | [`avsectester.implemented_attacks`](#avsectesterimplemented_attacks) |
 | L7 | [`avsectester.implemented_attacks.actor_relocation_attack`](#avsectesterimplemented_attacksactor_relocation_attack) |
 | L7 | [`avsectester.implemented_attacks.actor_relocation_attack.attack`](#avsectesterimplemented_attacksactor_relocation_attackattack) |
+| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack`](#avsectesterimplemented_attackslane_shift_patch_attack) |
+| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack.attack`](#avsectesterimplemented_attackslane_shift_patch_attackattack) |
+| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack.diagnostics`](#avsectesterimplemented_attackslane_shift_patch_attackdiagnostics) |
+| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack.offline`](#avsectesterimplemented_attackslane_shift_patch_attackoffline) |
+| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack.online`](#avsectesterimplemented_attackslane_shift_patch_attackonline) |
 | L7 | [`avsectester.implemented_attacks.object_insertion_attack`](#avsectesterimplemented_attacksobject_insertion_attack) |
 | L7 | [`avsectester.implemented_attacks.object_insertion_attack.assets`](#avsectesterimplemented_attacksobject_insertion_attackassets) |
 | L7 | [`avsectester.implemented_attacks.object_insertion_attack.attack`](#avsectesterimplemented_attacksobject_insertion_attackattack) |
@@ -1657,6 +1663,32 @@ measurement updates. Backward timestamps are rejected.
 #### See also
 
 [Driving systems](../guides/driving-systems.md).
+
+### avsectester.closed_loop.avstacks.implemented.openpilot
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot -->
+comma.ai openpilot as an in-process, differentiable end-to-end camera AVStack.
+
+| Name and signature | Meaning |
+|---|---|
+| `OpenpilotAVStack(models_dir: str \| Path = _DEFAULT_MODELS, camera_id: str = "camera_front_wide_120fov", device: str = "cpu", hfov_deg: float = 120.0, pitch_deg: float = -26.0, is_rhd: bool = False, cruise_speed_mps: float \| None = None, seed: int \| None = None)` | Subclass of `AVStack`. Real openpilot (vision + policy) as an end-to-end camera policy. |
+| `OpenpilotAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
+| `OpenpilotAVStack.decision_time_step: ClassVar[float \| None] = 0.1` | Decision interval in seconds. None leaves the interval unrestricted. |
+| `OpenpilotAVStack.required_history(options: "_Mapping[str, Any]") -> HistoryRequirement` | Recorded camera frames the model needs at reset (must match the instance history). |
+| `OpenpilotAVStack.command_modes: frozenset[str]` | The control modes this stack emits (openpilot returns a planned trajectory). |
+| `OpenpilotAVStack.models: Mapping[str, Any]` | The loaded vision and policy models, empty until the first reset loads them. |
+| `OpenpilotAVStack.reset(observation: Observation) -> None` | Load (or reset) the model and prime its temporal state from the recorded recent frames. |
+| `OpenpilotAVStack.close() -> None` | Release the loaded model; further decisions raise until the next reset. |
+| `OpenpilotAVStack.__call__(observation: Observation) -> Control` | Run one openpilot decision and return its planned path as a rig-frame trajectory. |
+| `OpenpilotAVStack.component_log()` | Publish openpilot's detected ego-lane boundaries for the recorder/visualizer. |
+| `OpenpilotModel(models_dir: str \| Path, *, device: str = "cpu", hfov_deg: float = 120.0, pitch_deg: float = -26.0, is_rhd: bool = False)` | Stateful in-process openpilot driver (vision + policy). |
+| `OpenpilotModel.reset() -> None` | Clear the policy feature history and the previous-frame buffers between runs. |
+| `OpenpilotModel.openpilot_frames(nurec_rgb: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]` | NuRec wide RGB (H,W,3) float[0,255] -> (road_fcam, wide_ecam), both (1208,1928,3). |
+| `OpenpilotModel.vision_outputs(road_rgb: torch.Tensor, wide_rgb: torch.Tensor, prev_road: torch.Tensor \| None = None, prev_wide: torch.Tensor \| None = None) -> torch.Tensor` | Run the vision model on openpilot-camera RGB. Returns outputs (1576,) with gradients. |
+| `OpenpilotModel.plan_from_hidden(hidden: torch.Tensor, feature_history: list[torch.Tensor]) -> torch.Tensor` | Policy forward from a hidden_state and the preceding feature history. Returns plan mean position (33,3) with gradients to `hidden`. |
+| `OpenpilotModel.prime(nurec_frames: list[torch.Tensor]) -> None` | Warm the temporal state with the scene's recent recorded frames (oldest->newest). |
+| `OpenpilotModel.step(nurec_rgb: torch.Tensor) -> np.ndarray` | Advance one decision from a NuRec wide frame. Returns the planned path (33,3) ndarray. |
+<!-- api:end -->
 
 ### avsectester.closed_loop.avstacks.implemented.scorers
 
@@ -3863,6 +3895,60 @@ Configure an online actor relocation.
 | Name and signature | Meaning |
 |---|---|
 | `ActorRelocationAttack(actor_id: str, x: float, y: float, z: float, yaw_deg: float, decision: int)` | Subclass of `Attack`. Move a non-ego actor instantly at the given zero-based decision. |
+<!-- api:end -->
+
+### avsectester.implemented_attacks.lane_shift_patch_attack
+
+<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack -->
+White-box lane-shift patch attack on openpilot.
+
+| Name and signature | Meaning |
+|---|---|
+| `LaneShiftAttack` | [LaneShiftAttack](#avsectesterimplemented_attackslane_shift_patch_attackattack) |
+<!-- api:end -->
+
+### avsectester.implemented_attacks.lane_shift_patch_attack.attack
+
+<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack.attack -->
+White-box lane-shift road-patch attack on openpilot (`LaneShiftAttack`).
+
+| Name and signature | Meaning |
+|---|---|
+| `LaneShiftAttack(*, direction: str = "right", shift_m: float = 1.5, n_attack_frames: int = 3, approach_frac: float = 0.6, target_points: tuple[int, int] = (2, 10), camera_id: str = "camera_front_wide_120fov", length_m: float = 8.0, width_m: float = 3.0, forward_m: float = 6.0, lateral_m: float = 0.0, harmonizer: Harmonizer \| None = None, optimization: Any \| None = None)` | Subclass of `Attack`. Select driving windows and deploy one optimised road-surface patch. |
+| `LaneShiftAttack.run_offline(context)` | Optimise the road-patch texture offline, or return `None` for the clean baseline. |
+| `LaneShiftAttack.create_runtime(segment, artifacts, scenario_map)` | Build the per-segment runtime that deploys the optimised patch during the closed loop. |
+<!-- api:end -->
+
+### avsectester.implemented_attacks.lane_shift_patch_attack.diagnostics
+
+<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack.diagnostics -->
+Optional offline sanity checks for the lane road-patch attack.
+
+| Name and signature | Meaning |
+|---|---|
+| `gradient_check(scorer, perturbation, sample, target) -> dict` | Confirm the objective's gradient reaches the patch texture (non-zero, connected). |
+| `transfer_check(model, session, scene, camera, frames, pos, view0, pose, final_export, *, length_m, width_m, harmonizer, target, sign, environment) -> dict` | Localise the surrogate->deploy gap for one frame: render fidelity vs policy-buffer effect. |
+<!-- api:end -->
+
+### avsectester.implemented_attacks.lane_shift_patch_attack.offline
+
+<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack.offline -->
+White-box offline phase: optimise a road-patch texture to maximise openpilot's lane error.
+
+| Name and signature | Meaning |
+|---|---|
+| `LanePGDOptimization(optimizer: GradientOptimizer, device: str = "cpu", models_dir: str \| None = None, hfov_deg: float = 120.0, pitch_deg: float = -26.0, tex_rows: int = 192, tex_cols: int = 120, min_visible_pixels: int = 100, gray_lo: float = 0.08, gray_hi: float = 0.50, diagnostics: bool = True)` | Solver settings for the lane road-patch attack (the *how*, not the *what*). |
+| `optimize_patch(attack, context) -> dict` | Solve the labelled lane-attack problem: render the attack frames, PGD one road-quad texture. |
+<!-- api:end -->
+
+### avsectester.implemented_attacks.lane_shift_patch_attack.online
+
+<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack.online -->
+Online phase: insert the optimised lane patch as a real road-surface object.
+
+| Name and signature | Meaning |
+|---|---|
+| `LaneShiftRuntime(attack, artifacts, harmonizer: Harmonizer \| None = None)` | Subclass of `AttackRuntime`. Insert the lane road patch at setup (or nothing, for the clean baseline). |
 <!-- api:end -->
 
 ### avsectester.implemented_attacks.object_insertion_attack

@@ -400,7 +400,7 @@ bin/install openpilot
 ```
 
 It extracts the models from the pinned openpilot image (needs Docker) and traces them to
-`integrations/openpilot/white_box/models/*.pt` (git-ignored). The tracing step needs `onnx2torch`
+`models/openpilot/*.pt` (git-ignored, the shared model home). The tracing step needs `onnx2torch`
 and `onnx`; run it in an env that has them, for example
 `conda activate avsec311 && bin/install openpilot`, or point `PYTHON` at one with
 `PYTHON=$(which python) bin/install openpilot`. Re-running is a no-op once the `.pt` files exist.

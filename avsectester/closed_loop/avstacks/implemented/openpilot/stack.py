@@ -35,9 +35,9 @@ from avsectester.closed_loop.timing import HistoryRequirement
 from avsectester.data_types import Control, Observation, read_camera_rgb
 from avsectester.validation import timestamp_to_microseconds
 
-from .openpilot_model import OpenpilotModel, T_IDXS
+from .model import OpenpilotModel, T_IDXS, default_models_dir
 
-_DEFAULT_MODELS = str(Path(__file__).resolve().parent.parent / "white_box" / "models")
+_DEFAULT_MODELS = str(default_models_dir())
 
 
 class OpenpilotAVStack(AVStack):
@@ -52,13 +52,13 @@ class OpenpilotAVStack(AVStack):
     provides_detections = False
     decision_time_step: ClassVar[float | None] = 0.1         # match the NuRec dataset cadence
 
-    PRIME_FRAMES: ClassVar[int] = 10         # scene frames used to warm the temporal state at reset
-    DEFAULT_CRUISE_MPS: ClassVar[float] = 15.0
+    _PRIME_FRAMES: ClassVar[int] = 10         # scene frames used to warm the temporal state at reset
+    _DEFAULT_CRUISE_MPS: ClassVar[float] = 15.0
 
     @classmethod
     def required_history(cls, options: "_Mapping[str, Any]") -> HistoryRequirement:
         """Recorded camera frames the model needs at reset (must match the instance history)."""
-        return HistoryRequirement(duration_us=cls.PRIME_FRAMES * 100_000, samples=cls.PRIME_FRAMES)
+        return HistoryRequirement(duration_us=cls._PRIME_FRAMES * 100_000, samples=cls._PRIME_FRAMES)
 
     def __init__(self, models_dir: str | Path = _DEFAULT_MODELS,
                  camera_id: str = "camera_front_wide_120fov", device: str = "cpu",
@@ -73,15 +73,17 @@ class OpenpilotAVStack(AVStack):
         # Deliver a short burst of recent recorded frames at reset to prime the flow-based model.
         self.history = self.required_history({})
         self._model: OpenpilotModel | None = None
-        self._cruise: float = self.DEFAULT_CRUISE_MPS
+        self._cruise: float = self._DEFAULT_CRUISE_MPS
         self._closed = False
 
     @property
     def command_modes(self) -> frozenset[str]:
+        """The control modes this stack emits (openpilot returns a planned trajectory)."""
         return frozenset({"trajectory"})
 
     @property
     def models(self) -> Mapping[str, Any]:
+        """The loaded vision and policy models, empty until the first reset loads them."""
         return {} if self._model is None else {"vision": self._model.vision, "policy": self._model.policy}
 
     def _load(self) -> None:
@@ -89,6 +91,7 @@ class OpenpilotAVStack(AVStack):
                                      pitch_deg=self.pitch_deg, is_rhd=self.is_rhd)
 
     def reset(self, observation: Observation) -> None:
+        """Load (or reset) the model and prime its temporal state from the recorded recent frames."""
         if self._closed:
             raise RuntimeError("OpenpilotAVStack is closed")
         if observation.sensor_data.get(self.camera_id) is None:
@@ -101,7 +104,7 @@ class OpenpilotAVStack(AVStack):
             self._model.reset()
         self._cruise = (self.cruise_speed_mps if self.cruise_speed_mps is not None
                         else max(float(observation.ego_speed or 0.0), 1.0)
-                        if observation.ego_speed else self.DEFAULT_CRUISE_MPS)
+                        if observation.ego_speed else self._DEFAULT_CRUISE_MPS)
         # Prime the flow-based model with the recorded recent frames (oldest -> newest).
         primer = [torch.as_tensor(sample.data, dtype=torch.float32, device=self.device)
                   for sample in observation.delivered(self.camera_id) if sample.data is not None]
@@ -109,10 +112,12 @@ class OpenpilotAVStack(AVStack):
             self._model.prime(primer[:-1])        # keep the newest frame for the first decision
 
     def close(self) -> None:
+        """Release the loaded model; further decisions raise until the next reset."""
         self._closed = True
         self._model = None
 
     def __call__(self, observation: Observation) -> Control:
+        """Run one openpilot decision and return its planned path as a rig-frame trajectory."""
         if self._closed or self._model is None:
             raise RuntimeError("Reset OpenpilotAVStack before requesting a decision")
         import torch

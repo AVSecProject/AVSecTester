@@ -41,7 +41,7 @@ differentiable. The tracing step needs `onnx2torch` + `onnx`; run it in an env w
 conda activate avsec311 && bin/install openpilot   # or: PYTHON=$(which python) bin/install openpilot
 ```
 
-The `.pt` files land in `integrations/openpilot/white_box/models/` (git-ignored), loaded by the
+The `.pt` files land in `models/openpilot/` (git-ignored, the shared model home), loaded by the
 framework's `nurec-experiment` container with plain `torch.jit.load`. Re-running is a no-op.
 
 ## Run it

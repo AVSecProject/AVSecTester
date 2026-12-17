@@ -17,6 +17,8 @@ CAMERA_COLLISION = AVSTACKS + ".camera_forward_collision"
 MODULAR_STACK = AVSTACKS + ".modular"
 DETECTOR = AVSTACKS + ".modules.detector"
 SCORERS = AVSTACKS + ".scorers"
+OPENPILOT = AVSTACKS + ".openpilot"
+LANE_SHIFT = "implemented_attacks.lane_shift_patch_attack"
 
 OPTIONAL_DEPENDENCY_OWNERS = {
     "carla": (CARLA, "maps.opendrive", "implemented_attacks.patch_attack.online"),
@@ -40,10 +42,12 @@ OPTIONAL_DEPENDENCY_OWNERS = {
     "nuscenes": ("datasets.nuscenes",),
     "scenic": ("datasets.scenic_scenarios",),
     "torch": (
-        "attack.optimization", ALPAMAYO, ALPAMAYO_DIFF, DETECTOR, SCORERS, NUREC + ".scene", "rendering",
+        "attack.optimization", ALPAMAYO, ALPAMAYO_DIFF, OPENPILOT, DETECTOR, SCORERS, NUREC + ".scene",
+        "rendering",
         "implemented_attacks.patch_attack.optimization_data",
         "implemented_attacks.stop_sign_patch_attack.detector_optimization",
         "implemented_attacks.stop_sign_patch_attack.policy_optimization",
+        LANE_SHIFT,
     ),
     "torchmetrics": ("rendering.image_similarity",),
     "torchvision": (DETECTOR,),

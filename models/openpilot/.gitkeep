@@ -1,0 +1,3 @@
+# Traced openpilot driving models land here (git-ignored binaries).
+# Build with: scripts/preparation/openpilot/trace_models.py  (or bin/install openpilot)
+#   driving_vision.pt  driving_policy.pt  (+ .onnx / *_metadata.pkl)

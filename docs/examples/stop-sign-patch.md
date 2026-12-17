@@ -305,7 +305,8 @@ bound. Frames with fewer than `min_visible_pixels` of visible replica are skippe
 ### Memory and the reduced configuration
 
 A 10B forward *and backward* needs far more memory than inference alone. The supplied configuration
-uses the [`alpamayo_whitebox`](../../configs/avstack/alpamayo_whitebox.yaml) driving system at
+uses the `alpamayo_whitebox` driving system
+([config](../../configs/avstack/alpamayo_whitebox.yaml)) at
 `context_length: 2`, which lets the gradient pass fit on a single 44 GB GPU; both the patch
 optimization and the closed-loop evaluation then run at that same context. It also keeps the run
 small: one training segment, `samples_per_scene: 3`, `epochs: 25` and an 8/255 step. Raise these for

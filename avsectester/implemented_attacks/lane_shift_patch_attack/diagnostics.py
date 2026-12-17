@@ -16,7 +16,7 @@ from avsectester.data_types import read_camera_rgb
 from avsectester.execution.services import RenderRequest
 
 from .assets import ROAD_PATCH_ID, road_patch_asset
-from ..openpilot_model import HIDDEN_SLICE
+from avsectester.closed_loop.avstacks.implemented.openpilot.model import HIDDEN_SLICE
 from .offline import _plan_lateral
 
 

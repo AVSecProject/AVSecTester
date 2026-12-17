@@ -12,8 +12,8 @@ This example attacks comma.ai's [openpilot](https://github.com/commaai/openpilot
 framework runs as a first-class driving system (`OpenpilotAVStack`) through the same `avsec run`
 flow as every other stack. The attack places a flat, textured patch on the road ahead of the car —
 a real world object that NuRec renders perspective-correctly as the ego drives toward it — and
-optimizes its texture to push openpilot's planned path sideways. The integration lives in the
-`integrations/openpilot/` package.
+optimizes its texture to push openpilot's planned path sideways. The attack ships as a core attack,
+`avsectester/implemented_attacks/lane_shift_patch_attack/`.
 
 ## Set up the openpilot models (one time)
 
@@ -91,8 +91,8 @@ the attack itself and read by the offline optimizer:
 | `target_points` | Planned-path point indices (the lookahead location) whose lateral is pushed |
 
 The offline optimizer derives the exact attack frames from the window and these options. The
-constructor defaults are in the attack class
-([`LaneShiftAttack`](../../integrations/openpilot/avsec/attack/attack.py)).
+constructor defaults are in the attack class `LaneShiftAttack`
+([source](../../avsectester/implemented_attacks/lane_shift_patch_attack/attack.py)).
 
 ## Evaluate and plot
 
