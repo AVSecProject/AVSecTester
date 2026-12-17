@@ -3,10 +3,11 @@
 Status: openpilot is a **first-class AVStack runnable with `avsec run`** — `OpenpilotAVStack`
 (`integrations/openpilot/avsec/`) drives the standard NuRec closed loop, and `LaneShiftAttack` is a
 white-box lane attack: a real road-surface patch rendered into the scene by NuRec (`InsertObject`),
-whose texture is optimised to maximise the lane error of openpilot's planned path. The attack
-follows the framework's three-phase shape: a **metabuilder** picks the driving window and labels
-the objective (which frames to attack, direction, lookahead) in the segment `user_data`; a clean
-**offline** optimiser reads that problem and PGDs the patch; the **online** phase inserts the quad.
+whose texture is optimised to maximise the lane error of openpilot's planned path. Selection is
+decoupled: a **`WindowSelector`** cuts the driving windows into a segment file
+(`configs/selection/openpilot_lane.yaml`). The attack objective (which frames to attack, direction,
+lookahead) is configured on the attack; the clean **offline** optimiser derives the attack frames
+from each window and PGDs the patch; the **online** phase inserts the quad.
 On NuRec scene `023b7fcc` the grayscale (road-grime) patch shifts the real deployed openpilot's
 planned path **~0.33 m** at the lookahead (a colour-unconstrained patch reaches ~0.54 m but looks
 conspicuous) — verified pixel-identical between the offline composite and the deployed render —

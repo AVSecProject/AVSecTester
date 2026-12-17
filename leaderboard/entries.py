@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, fields
 from datetime import date
 from math import isfinite
 from pathlib import Path
@@ -11,24 +11,64 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from ._yaml import YamlFile
-from .specification import Game, Track, _metric_field
+from .specification import Game, parse_metric_field
 
 
 @dataclass(frozen=True)
-class Entry:
-    """A submission, its evaluation provenance and its recorded metric aggregates."""
+class Score:
+    """An aggregated metric value and the number of test groups that have one."""
+
+    value: int | float | None
+    groups: int
+
+
+@dataclass(frozen=True)
+class EntryIdentity:
+    """The metadata shared by a submission and its published result.
+
+    ``framework_commit`` is the commit that a submission was developed with, or the commit that
+    produced a result.
+    """
 
     name: str
     authors: tuple[str, ...]
     link: str | None
     track: str
     division: str
-    baseline: bool
     game_version: int
     framework_commit: str
+
+
+@dataclass(frozen=True)
+class Entry(EntryIdentity):
+    """A submission, its evaluation provenance and its recorded metric aggregates."""
+
+    baseline: bool
     dataset_version: str
     date: date
-    metrics: dict[str, int | float | None]
+    metrics: dict[str, Score]
+
+
+ENTRY_IDENTITY_FIELDS = frozenset(item.name for item in fields(EntryIdentity))
+
+
+def parse_entry_identity(source: YamlFile, spec: dict[str, Any], field: str, game: Game) -> EntryIdentity:
+    """Parse the metadata common to submissions and result entries."""
+    def label(name: str) -> str:
+        return f"{field}.{name}" if field else name
+
+    commit = source.text(spec["framework_commit"], label("framework_commit"))
+    if re.fullmatch(r"[0-9a-fA-F]{40}", commit) is None:
+        raise source.error(label("framework_commit"), "expected a 40-digit hexadecimal commit")
+    return EntryIdentity(
+        name=source.text(spec["name"], label("name")),
+        authors=source.texts(spec["authors"], label("authors"), nonempty=True),
+        link=_link(source, spec["link"], label("link")),
+        track=source.choice(spec["track"], label("track"), {track.id for track in game.tracks}),
+        division=source.choice(spec["division"], label("division"), game.divisions),
+        game_version=source.positive_integer(spec["game_version"], label("game_version")),
+        framework_commit=commit,
+    )
 
 
 def load_entries(path: str | Path, game: Game) -> tuple[Entry, ...]:
@@ -40,13 +80,12 @@ def load_entries(path: str | Path, game: Game) -> tuple[Entry, ...]:
         raise source.error("game", f"{game_id!r} does not match filename {source.path.stem!r}")
     if game_id != game.id:
         raise source.error("game", f"{game_id!r} does not match game {game.id!r}")
-    tracks = {track.id: track for track in game.tracks}
     metric_fields = {column.field for column in game.evaluation.display_columns}
     entries = []
     names: set[tuple[int, str, str]] = set()
     for index, item in enumerate(source.sequence(spec["entries"], "entries")):
         field = f"entries[{index}]"
-        entry = _entry(source, item, field, game, tracks, metric_fields)
+        entry = _entry(source, item, field, game, metric_fields)
         key = (entry.game_version, entry.track, entry.name)
         if key in names:
             raise source.error(
@@ -60,25 +99,22 @@ def load_entries(path: str | Path, game: Game) -> tuple[Entry, ...]:
 
 def _entry(
     source: YamlFile, value: Any, field: str, game: Game,
-    tracks: dict[str, Track], metric_fields: set[str],
+    metric_fields: set[str],
 ) -> Entry:
     spec = source.mapping(
         value, field,
-        required={"name", "authors", "link", "track", "division", "baseline", "game_version",
-                  "framework_commit", "dataset_version", "date", "metrics"},
+        required={*ENTRY_IDENTITY_FIELDS, "baseline", "dataset_version", "date", "metrics"},
     )
-    version = source.positive_integer(spec["game_version"], f"{field}.game_version")
+    identity = parse_entry_identity(source, spec, field, game)
+    version = identity.game_version
     if version > game.version:
         raise source.error(
             f"{field}.game_version", f"{version} exceeds current version {game.version}",
         )
-    commit = source.text(spec["framework_commit"], f"{field}.framework_commit")
-    if re.fullmatch(r"[0-9a-fA-F]{40}", commit) is None:
-        raise source.error(f"{field}.framework_commit", "expected a 40-digit hexadecimal commit")
     baseline = spec["baseline"]
     if not isinstance(baseline, bool):
         raise source.error(f"{field}.baseline", "expected a boolean")
-    track = tracks[source.choice(spec["track"], f"{field}.track", tracks)]
+    track = game.track(identity.track)
     dataset_version = source.text(spec["dataset_version"], f"{field}.dataset_version")
     if version == game.version and dataset_version != track.dataset_version:
         raise source.error(
@@ -93,14 +129,8 @@ def _entry(
             f"fields do not match current version, missing {missing}, unexpected {unexpected}",
         )
     return Entry(
-        name=source.text(spec["name"], f"{field}.name"),
-        authors=source.texts(spec["authors"], f"{field}.authors", nonempty=True),
-        link=_link(source, spec["link"], f"{field}.link"),
-        track=track.id,
-        division=source.choice(spec["division"], f"{field}.division", game.divisions),
+        **asdict(identity),
         baseline=baseline,
-        game_version=version,
-        framework_commit=commit,
         dataset_version=dataset_version,
         date=_date(source, spec["date"], f"{field}.date"),
         metrics=metrics,
@@ -137,17 +167,21 @@ def _date(source: YamlFile, value: Any, field: str) -> date:
     return parsed
 
 
-def _metrics(source: YamlFile, value: Any, field: str) -> dict[str, int | float | None]:
-    metrics: dict[str, int | float | None] = {}
-    for name, score in source.mapping(value, field).items():
+def _metrics(source: YamlFile, value: Any, field: str) -> dict[str, Score]:
+    metrics: dict[str, Score] = {}
+    for name, item in source.mapping(value, field).items():
         label = f"{field}.{name}"
-        _metric_field(source, name, label)
-        if score is not None and type(score) is not int and not (
-            isinstance(score, float) and isfinite(score)
+        parse_metric_field(source, name, label)
+        score = source.mapping(item, label, required={"value", "groups"})
+        number, groups = score["value"], score["groups"]
+        if number is not None and type(number) is not int and not (
+            isinstance(number, float) and isfinite(number)
         ):
-            raise source.error(label, "expected a finite number or null")
-        metrics[name] = score
+            raise source.error(f"{label}.value", "expected a finite number or null")
+        if type(groups) is not int or groups < 0 or (groups == 0) != (number is None):
+            raise source.error(f"{label}.groups", "expected the number of test groups with a value")
+        metrics[name] = Score(number, groups)
     return metrics
 
 
-__all__ = ["Entry", "load_entries"]
+__all__ = ["ENTRY_IDENTITY_FIELDS", "Entry", "EntryIdentity", "Score", "load_entries", "parse_entry_identity"]

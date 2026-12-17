@@ -75,7 +75,8 @@ def render_candidate(session, attack, segment, frame, texture, environment, obse
     from avsectester.attack.runtime import OnlineContext
     from avsectester.execution.services import ensure_fresh
 
-    runtime = ensure_fresh(attack.create_runtime(segment, texture))
+    runtime = ensure_fresh(attack.create_runtime(
+        segment, texture, session.services.dataset.scenario_map(segment.scenario_id)))
     online = OnlineContext(frame.position - segment.start.position, "setup", frame.timestamp,
                            frame.position, observation=observation)
     failure = None
@@ -98,7 +99,7 @@ def render_candidate(session, attack, segment, frame, texture, environment, obse
 
 
 def optimize_patch(attack, context, options: PatchOptimization):
-    """Optimize selected metadata without selecting or validating its validity again.
+    """Optimize the patch over the supplied training segments.
 
     Image insertion uses calibrated ray sampling. Physical insertion samples the actual
     self-emissive prop with native renders. The sampled native footprint is cached per origin.
@@ -109,7 +110,7 @@ def optimize_patch(attack, context, options: PatchOptimization):
 
     if not isinstance(options, PatchOptimization):
         raise TypeError("optimization must be a PatchOptimization instance")
-    if not context.metadata:
+    if not context.segments:
         return attack.assets
     algorithm = options.algorithm
     white_box = isinstance(algorithm, PGD)
@@ -130,7 +131,7 @@ def optimize_patch(attack, context, options: PatchOptimization):
             raise ValueError(f"Unavailable patch optimization scorer: {scorer_id}")
         if white_box and not descriptors[scorer_id].differentiable_inputs:
             raise ValueError(f"PGD requires a differentiable scorer: {scorer_id}")
-        data = SessionDataSource(session, attack, context.metadata, size=options.size,
+        data = SessionDataSource(session, attack, context.segments, size=options.size,
                                  device=options.device, target_box=options.target_box, seed=seed,
                                  brightness=options.brightness, contrast=options.contrast,
                                  at_segment_start=not white_box, environment=context.environment,
@@ -172,7 +173,7 @@ def optimize_patch(attack, context, options: PatchOptimization):
         if result.export is None:
             raise ValueError("Patch optimizer did not export an artifact")
         if options.validate_rollout:
-            for segment in context.metadata:
+            for segment in context.segments:
                 log = session.rollout(CandidateRequest(segment, context.seed, segment.decision_steps,
                                       context.environment, RecordingPolicy(), attack=attack,
                                       artifacts=result.export))
@@ -192,9 +193,9 @@ def to_rgba_uint8(delta: np.ndarray) -> np.ndarray:
 
 
 def run_offline(attack, context):
-    if not context.metadata or attack.optimization is None:
+    if not context.segments or attack.optimization is None:
         return attack.assets
-    if any(segment.user_data.get("deployment") == "world" for segment in context.metadata) and not attack.emissive:
+    if attack.deployment == "world" and not attack.emissive:
         raise ValueError("Native CARLA patch optimization requires emissive=True")
     return optimize_patch(attack, context, attack.optimization)
 

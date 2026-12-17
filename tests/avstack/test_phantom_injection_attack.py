@@ -5,10 +5,10 @@ import pytest
 pytest.importorskip("avstack.config")
 
 from avsectester.implemented_attacks.phantom_injection_attack import PhantomInjectionAttack
-from avsectester.attack import AttackSegment
 from avsectester.attack.runtime import OnlineContext
 from avsectester.closed_loop.avstacks.implemented.modular import ModularAVStack
 from avsectester.closed_loop.hooks import Hook, HookSet
+from avsectester.segments import ScenarioSegment
 from tests.fakes import MemoryDataset, MemorySimulator
 
 
@@ -19,10 +19,12 @@ def test_phantom_geometry(make_detections, pipeline_config):
     sensor = ReferenceFrame(np.array([20., -10., 1.6]),
                             transformations.transform_orientation([0, 0, np.pi / 2], "euler", "quat"),
                             GlobalOrigin3D)
-    frames = MemoryDataset(decision_steps=1).frames("scene")
-    segment = AttackSegment("scene", frames[0], frames[-1])
-    runtime = PhantomInjectionAttack(decision_steps=1, target_xyz=(8., 1., -1.4),
-                                    extent=(4.5, 2., 1.7), score=.65, object_id=12345).create_runtime(segment, None)
+    dataset = MemoryDataset(decision_steps=1)
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1])
+    attack = PhantomInjectionAttack(target_xyz=(8., 1., -1.4), extent=(4.5, 2., 1.7),
+                                    score=.65, object_id=12345)
+    runtime = attack.create_runtime(segment, None, dataset.scenario_map("scene"))
     action = runtime.step(OnlineContext(0, "step", 0., 0))[0]
     avstack = ModularAVStack(pipeline_config)
     avstack.instrument()
@@ -48,9 +50,10 @@ def test_phantom_geometry(make_detections, pipeline_config):
 def test_phantom_braking(pipeline_config, native_observation):
     clean, attacked = ModularAVStack(pipeline_config), ModularAVStack(pipeline_config)
     attacked.instrument()
-    frames = MemoryDataset(decision_steps=10).frames("scene")
-    segment = AttackSegment("scene", frames[0], frames[-1])
-    runtime = PhantomInjectionAttack(decision_steps=10).create_runtime(segment, None)
+    dataset = MemoryDataset(decision_steps=10)
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1])
+    runtime = PhantomInjectionAttack().create_runtime(segment, None, dataset.scenario_map("scene"))
     action = runtime.step(OnlineContext(0, "step", 0., 0))[0]
     hooks = HookSet([Hook(action.stage, lambda output, context: action.apply(output, context))])
     with MemorySimulator().create_runtime() as simulator_runtime:

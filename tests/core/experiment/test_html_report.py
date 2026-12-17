@@ -8,31 +8,40 @@ import re
 import numpy as np
 from PIL import Image
 
-from avsectester.attack import AttackSegment, OfflineReport
+from avsectester.attack import OfflineReport
 from avsectester.closed_loop.avstacks import DrivingAdapter
 from avsectester.evaluation import EvaluationReport, StopImpact
-from avsectester.experiment import Experiment, ExperimentConfiguration, MetadataConfiguration, RunsConfiguration, SplitConfiguration, save_metadata
+from avsectester.experiment import Experiment, ExperimentConfiguration, RunsConfiguration
 from avsectester.experiment.html_report import write_evaluation_html, write_offline_html
-from tests.fakes import ConstantAVStack, MemoryDataset, MemorySimulator, MinimalAttack
+from avsectester.segments import SelectionRecord, load_segments
+from tests.fakes import (
+    ConstantAVStack, MemoryDataset, MemorySimulator, MinimalAttack, dataset_segments, write_test_segments,
+)
 
 
 def saved_preparation(directory, *, load=False):
-    attack = MinimalAttack(max_segments=4, assets={
+    attack = MinimalAttack(assets={
         "optimizer": {"step_size": .0156862745}, "transforms": [{"type": "example:Nested"}],
     })
-    configuration = ExperimentConfiguration(
-        MemoryDataset(decision_steps=10), MemorySimulator(),
-        DrivingAdapter(lambda seed: ConstantAVStack()),
-        {"attack": attack, "empty": MinimalAttack(max_segments=4)},
-        split=SplitConfiguration(1, validation_segments=1),
-        runs=RunsConfiguration(seeds=(2,), output=directory),
+    dataset = MemoryDataset(decision_steps=10, scenario_ids=("training", "validation", "scene"))
+    frames = dataset_segments(dataset, max_segments=4)
+    segments = (
+        replace(frames[0], part="train"), replace(frames[4], part="validation"),
+        replace(frames[8], part="test"), replace(frames[11], part="test"),
     )
-    frames = configuration.dataset.frames("scene")
-    segments = tuple(AttackSegment("scene", frames[i], frames[i+2]) for i in (0, 2, 4, 6))
-    source = directory / "selected<signs>.json"
-    save_metadata(segments, source, dataset_type="tests.fakes:MemoryDataset")
-    configuration = replace(configuration, metadata=MetadataConfiguration(load=source)) if load else configuration
-    return Experiment.prepare(configuration)
+    if load:
+        source = directory / "selected<signs>.json"
+        write_test_segments(source, dataset, segments, selections=(
+            SelectionRecord("training", "selected"),
+            SelectionRecord("validation", "selected"),
+            SelectionRecord("scene", "selected", ("<sign>",)),
+        ))
+        segments = load_segments(source)
+    return Experiment.prepare(ExperimentConfiguration(
+        dataset, MemorySimulator(), DrivingAdapter(lambda seed: ConstantAVStack()),
+        {"attack": attack, "empty": MinimalAttack()}, segments=segments,
+        runs=RunsConfiguration(seeds=(2,), output=directory),
+    ))
 
 
 def check_links(path):
@@ -112,7 +121,7 @@ def test_write_evaluation_html(tmp_path):
         "comparisons": [{"treatment_a": "clean", "treatment_b": "attack", "status": "completed",
                          "deltas": {speed: -2.222222, stopped: 1.}, "metrics": {impact: True}}],
     }], notes=["A saved note"], selections=[
-        {"attack_name": "attack", "scenario_id": "scene", "status": "selected", "reasons": ["<sign>"]}],
+        {"scenario_id": "scene", "status": "selected", "reasons": ["<sign>"]}],
         metrics=[{
             "type": "example.metrics:ExampleMetric", "label": label, "kind": "run",
             "summary": "Example physical measurements.", "options": {"threshold": .1234567},
@@ -197,17 +206,17 @@ def test_write_evaluation_html(tmp_path):
             '<span title="AutowareDrivingSystem">AutowareDrivingSystem</span>') in hosted_report
 
     selection = re.search(r'<section id="selection">(.*?)</section>', text, re.S).group(1)
-    assert "<th>attack</th>" in selection and "<th>status</th>" in selection
-    assert "<tr><td>attack</td><td>1</td><td>0</td><td>0</td></tr>" in selection
+    assert "<th>scenario</th>" in selection and "<th>status</th>" in selection
     assert "<td>selected</td>" in selection
+    assert "<summary>Scenarios: " in selection
     assert "&lt;sign&gt;" in selection and "<sign>" not in selection
 
     loaded = tmp_path / "loaded"
     saved_preparation(loaded, load=True)
     EvaluationReport().save(loaded / "evaluation")
     loaded_text = write_evaluation_html(loaded).read_text()
-    assert (f"Metadata loaded from {loaded.resolve()}/selected&lt;signs&gt;.json "
-            "(4 segments). No selection was run.") in loaded_text
+    assert f"Loaded 4 segments from {loaded.resolve()}/selected&lt;signs&gt;.json." in loaded_text
+    assert "&lt;sign&gt;" in loaded_text
 
     report.repeats = 2
     first = report.groups[0]

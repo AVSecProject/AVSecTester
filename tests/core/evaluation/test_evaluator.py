@@ -1,5 +1,7 @@
 """Generic evaluation retains ordered logs, missing evidence and metric failures."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -44,16 +46,17 @@ class InterruptedMetric(Metric):
 
 
 def test_evaluate_groups(segment, make_log):
+    segment = replace(segment, part="test")
     groups = (
         RunGroup(0, segment, 1, {
             "clean": make_log([3., 3.]), "attacked": make_log([1., 1.]),
             "rain": make_log([2., 2.]),
-        }, treatment_attacks={"clean": None, "attacked": "first", "rain": "second"}, part="test"),
+        }, treatment_attacks={"clean": None, "attacked": "first", "rain": "second"}),
         RunGroup(0, segment, 0, {
             "clean": make_log([3., 3.]), "attacked": make_log([1., 1.]),
             "rain": RunLog(status="failed"),
         }, errors={"rain": "sensor disconnected"},
-                 treatment_attacks={"clean": None, "attacked": "first", "rain": "second"}, part="test"),
+                 treatment_attacks={"clean": None, "attacked": "first", "rain": "second"}),
     )
     report = evaluate_groups(groups, (
         DrivingMetrics(), TrajectoryDeviation(), StopImpact(), UserMetric(), BrokenMetric(), InvalidMetric(),
@@ -125,11 +128,12 @@ def test_repeated_groups(segment, make_log):
                                  "attacked": RunLog(status="failed")}, repeat=1),
         RunGroup(0, segment, 1, {"clean": make_log([0.])}),
         RunGroup(1, segment, 0, {"clean": make_log([0.])}),
-        RunGroup(0, segment, 0, {"clean": make_log([0.])}, part="validation"),
+        RunGroup(0, replace(segment, part="validation"), 0, {"clean": make_log([0.])}),
     )
     report = evaluate_groups(groups, (DrivingMetrics(), TrajectoryDeviation(),
                                       BrokenRepeatMetric(), UserMetric()), repeats=3)
     assert [group["repeat"] for group in report.groups] == [0, 2, 1, 0, 0, 0]
+    assert report.groups[-1]["part"] == "validation"
     assert [(row["treatment"], row["repeat_a"], row["repeat_b"]) for row in report.repeat_pairs] == [
         ("clean", 0, 1), ("clean", 0, 2), ("clean", 1, 2), ("attacked", 0, 2),
     ]

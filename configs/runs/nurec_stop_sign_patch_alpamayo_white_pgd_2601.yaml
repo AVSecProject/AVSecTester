@@ -5,11 +5,9 @@
 # Paths are relative to this file.
 device: cuda:0
 dataset: ../dataset/nurec_2601.yaml
-split:
-  train_segments: 1
-  seed: 0
-  execute:
-  - test
+# Shared, pre-selected stop-sign approaches (configs/selection/stop_sign_alpamayo_2601.yaml);
+# offline training is capped to one segment by the attack's max_training_segments.
+segments: ../segments/stop_sign_alpamayo_2601.json
 simulator: ../simulator/nurec_surround_2601.yaml
 avstack: ../avstack/alpamayo_whitebox.yaml
 attacks:

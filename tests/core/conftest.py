@@ -127,10 +127,10 @@ def make_log(make_actor):
 
 @pytest.fixture
 def segment():
-    from avsectester.attack import AttackSegment
+    from avsectester.segments import ScenarioSegment
 
-    return AttackSegment("scene", FrameReference("scene", 0, 0, 0.),
-                         FrameReference("scene", 3, 3, .3))
+    return ScenarioSegment("scene", FrameReference("scene", 0, 0, 0.),
+                           FrameReference("scene", 3, 3, .3))
 
 
 @pytest.fixture

@@ -62,8 +62,10 @@ masked-TV smoothness term.
 This replaced an earlier keep-moving term, `relu(stop_speed_mps + margin − planned_min_speed)` over
 `planned_min_speed = min over consecutive waypoints of ||Δposition|| / Δt`. That term only
 constrained the single slowest segment and under-specified the plan's shape; the drive-through
-target gives a denser gradient over the whole horizon. Frame and target selection live in the
-shared metabuilder so optimization and any diagnostics agree on which frames and targets are used.
+target gives a denser gradient over the whole horizon. Frame selection and the drive-through target
+are computed in `policy_optimization` (`approach_decisions` / `drive_through_target`) from the
+segment's `StopSignTarget` and the recorded route, so optimization and any diagnostics agree on
+which frames and targets are used.
 
 ## File layout (aligned to the framework)
 

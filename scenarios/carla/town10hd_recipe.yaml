@@ -1,0 +1,17 @@
+# Recipe template for sampling Town10HD Scenic scenarios.
+time_step: 0.1
+decision_steps: 150
+scenario:
+  client:
+    map_name: Town10HD_Opt
+  ego:
+    type: CarlaMobileActor
+    vehicle: vehicle.tesla.model3
+    autopilot: false
+    destination: null
+    sensors:
+    - type: CarlaLidar
+      name: lidar-0
+      rotation_frequency: 20
+      sensor_tick: 0.0
+      range: 70.0

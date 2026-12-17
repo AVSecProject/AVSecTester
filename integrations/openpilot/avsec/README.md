@@ -97,8 +97,7 @@ cameras (`camera.py`) and warps each to the model input (`preprocess.py`, the al
 | `preprocess.py` | differentiable camera→model-input warp (aligned / on-car) |
 | `camera.py` | reproject the scene's wide camera into openpilot's two cameras (torch, no OpenCV) |
 | `trace_models.py` | offline ONNX → TorchScript conversion (run by `bin/install openpilot`) |
-| `attack/attack.py` | `LaneShiftAttack`: a thin coordinator over the metabuilder, offline and online phases |
-| `attack/metabuilder.py` | *what* the attack targets: pick the driving windows, label which frames + lookahead to attack |
+| `attack/attack.py` | `LaneShiftAttack`: a thin coordinator over the offline and online phases; carries the attack objective (direction, lookahead, which frames) |
 | `attack/assets.py` | the road-patch quad: `road_patch_asset` (flat textured object) + road-surface pose |
 | `attack/offline.py` | *how* it is optimised: white-box PGD maximising the plan lane error (framework `PGD`) |
 | `attack/diagnostics.py` | optional offline sanity checks (gradient reaches the patch; surrogate↔deploy transfer) |

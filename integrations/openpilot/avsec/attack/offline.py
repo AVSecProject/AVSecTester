@@ -1,9 +1,10 @@
 """White-box offline phase: optimise a road-patch texture to maximise openpilot's lane error.
 
-A clean optimisation problem. The metabuilder (``metabuilder.py``) has already chosen the problem --
-*which* frames to attack and the objective labels (``direction``, ``target_points``), stored in the
-segment's ``user_data``. This module reads that problem and solves it: render the labelled frames,
-build a differentiable objective over the real deployed openpilot model, and PGD the patch texture.
+A clean optimisation problem. The segment window (chosen by a ``WindowSelector`` at selection time)
+and the attack's objective (``direction``, ``target_points``) define the problem; ``optimize_patch``
+derives *which* frames to attack from the window (``attack_frame_positions``) and solves it: render
+those frames, build a differentiable objective over the real deployed openpilot model, and PGD the
+patch texture.
 
 The objective maximises the lateral error of openpilot's *planned path* (``position``, the output the
 car steers along via ``stack._to_waypoints``) at the labelled lookahead points, averaged over the
@@ -42,6 +43,16 @@ from ..openpilot_model import HIDDEN_SLICE
 logger = logging.getLogger(__name__)
 
 _PRIME = 4                 # real recent frames used to warm the plan's temporal state per attack frame
+
+
+def attack_frame_positions(start: int, stop: int, n_frames: int, approach_frac: float) -> list[int]:
+    """A few frame positions in the approach *before* arrival: evenly over the first
+    ``approach_frac`` of ``[start, stop)``, where the ego is still closing on the patch. Model-
+    independent (recorded geometry only), so every attack mode optimises the same decisions."""
+    hi = min(int(round(start + approach_frac * (stop - start))), stop - 1)
+    if hi <= start:
+        return [start]
+    return sorted({int(round(p)) for p in np.linspace(start, hi, n_frames)})
 
 
 def _plan_lateral(model, cur_chw, prev_chw, buffer, target: slice):
@@ -183,23 +194,25 @@ def _prime_buffer(model, session, scene, camera, frames, pos, environment):
 def optimize_patch(attack, context) -> dict:
     """Solve the labelled lane-attack problem: render the attack frames, PGD one road-quad texture.
 
-    Reads the frames to attack and the objective (``direction``, ``target_points``) from the segment's
-    ``user_data`` (set by the metabuilder). The patch pose is fixed in the world, placed ahead of the
-    ego at the first frame; each attack frame is rendered with the patch inserted so its visible mask
-    matches the deployed render exactly (``scene_visibility``) and is primed with the scene's real
-    recent frames. Returns the artifacts the online phase deploys.
+    Derives the frames to attack from the segment window (``attack_frame_positions``) and reads the
+    objective (``direction``, ``target_points``) from the attack. The patch pose is fixed in the
+    world, placed ahead of the ego at the first frame; each attack frame is rendered with the patch
+    inserted so its visible mask matches the deployed render exactly (``scene_visibility``) and is
+    primed with the scene's real recent frames. Returns the artifacts the online phase deploys.
     """
     import torch
 
     from ..openpilot_model import OpenpilotModel
 
     opt: LanePGDOptimization = attack.optimization
-    segment = context.metadata[0]
-    data = segment.user_data
+    if not context.segments:
+        raise ValueError("Lane-shift patch optimization requires at least one training segment")
+    segment = context.segments[0]
     camera, scene = attack.camera_id, segment.scenario_id
-    positions = [int(p) for p in data["attack_frames"]]
-    sign = 1.0 if data["direction"] == "right" else -1.0           # device frame +y is right
-    target = slice(int(data["target_points"][0]), int(data["target_points"][1]))
+    positions = attack_frame_positions(segment.start.position, segment.stop.position,
+                                       attack.n_attack_frames, attack.approach_frac)
+    sign = 1.0 if attack.direction == "right" else -1.0            # device frame +y is right
+    target = slice(int(attack.target_points[0]), int(attack.target_points[1]))
 
     models_dir = opt.models_dir or str(Path(__file__).resolve().parents[1].parent / "white_box" / "models")
     model = OpenpilotModel(models_dir, device=opt.device, hfov_deg=opt.hfov_deg, pitch_deg=opt.pitch_deg)

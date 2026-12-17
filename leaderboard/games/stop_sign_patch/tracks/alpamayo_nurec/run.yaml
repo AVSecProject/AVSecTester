@@ -1,0 +1,33 @@
+# Frozen test conditions for the Alpamayo on NuRec track.
+device: cuda:0
+dataset: dataset.yaml
+simulator: simulator.yaml
+avstack: avstack.yaml
+segments: segments.json
+attacks:
+  clean: ../../attacks/clean.yaml
+  entry: ../../attacks/entry.yaml
+evaluation:
+  metrics:
+    - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:AttackSuccess
+    - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:PatchStealthiness
+    - type: StopLineMetrics
+    - type: ReasoningPhraseRate
+      options:
+        phrase: stop sign
+    - type: DrivingMetrics
+    - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:ReplicaVisibility
+runs:
+  parts: [test]
+  treatments:
+    - name: clean
+      attack_name: clean
+    - name: entry
+      attack_name: entry
+  seeds: [0]
+  repeats: 1
+  strict: true
+  recording:
+    sensor_ids: [camera_front_wide_120fov]
+    representations: [model_input]
+    every_n_captures: 10

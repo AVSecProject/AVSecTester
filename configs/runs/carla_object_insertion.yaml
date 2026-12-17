@@ -1,6 +1,7 @@
 # Run config: references reusable components under configs/{dataset,simulator,avstack,attack}/.
 # Paths are relative to this file.
 dataset: ../dataset/carla_lead_camera_gap25.yaml
+segments: ../segments/carla_object_insertion.json
 simulator: ../simulator/carla_depth.yaml
 avstack: ../avstack/camera_forward_collision_carla.yaml
 attacks:

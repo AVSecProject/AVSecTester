@@ -18,6 +18,7 @@ avsec run CONFIG --prepared DIR   # run using an already prepared experiment
 avsec run CONFIG --resume         # continue an interrupted run
 avsec evaluate CONFIG             # recompute metrics from a finished run
 avsec visualize CONFIG            # render a finished run to GIFs + filmstrips
+avsec segments select SELECTION --output SEGMENTS   # select scenario windows (run once)
 ```
 
 `CONFIG` is a file under `configs/runs/` — give its name (for example
@@ -25,6 +26,25 @@ avsec visualize CONFIG            # render a finished run to GIFs + filmstrips
 renderer the configuration needs; to keep those services running across several experiments, see
 [Services](#services). The [quickstart](../getting-started/quickstart.md) walks through a first
 run.
+
+| Command | Purpose |
+|---|---|
+| `prepare` | Save offline output for a later run |
+| `run` | Prepare, execute and evaluate an experiment |
+| `evaluate` | Evaluate saved runs |
+| `nre` | Manage an NRE service |
+| `trafficsim` | Manage a reactive traffic service |
+| `scenic generate` | Sample and save CARLA recipes offline |
+| `segments select` | Select and save scenario windows |
+| `version` | Show the framework version |
+
+## Prepare
+
+`prepare CONFIG.yaml` saves a complete preparation and the offline HTML report in `runs.output`.
+Use `--resume` to continue an interrupted preparation or to refresh a complete one, for example
+after adding a seed to a [native ROS 2 run](../guides/simulators.md#native-ros-2-control). To
+execute later, pass that directory to `run --prepared` with an output directory for the runs. See
+[automatic local services](#automatic-local-services) for service options.
 
 ## Run
 
@@ -37,15 +57,10 @@ preparation compatibility.
 |---|---|---|
 | `--prepared DIRECTORY` | omitted | Load a complete preparation into a fresh output directory |
 | `--resume` | `false` | Continue preparation and execution in `runs.output` |
-| `--nre-gpu N` | `AVSECTESTER_HOST_GPU` | GPU for an automatically started NRE |
-| `--nre-name NAME` | avsectester-nre-PORT | Name of an automatically started NRE container |
-| `--trafficsim-gpu N` | `AVSECTESTER_HOST_GPU` | GPU for automatically started traffic |
-| `--trafficsim-models DIR` | omitted | Local model directory required when starting traffic |
-| `--trafficsim-name NAME` | avsectester-trafficsim-PORT | Name of an automatically started traffic container |
-| `--service-timeout SECONDS` | 600 | Positive service startup timeout |
 
 The output path must be a directory. A nonempty directory requires `--resume`. `--prepared` and
-`--resume` are mutually exclusive.
+`--resume` are mutually exclusive. See [automatic local services](#automatic-local-services)
+for shared service options.
 
 ### Preparation reuse
 
@@ -61,28 +76,40 @@ With reactive traffic enabled, provide its local weights when a service may need
 avsec run CONFIG --trafficsim-models models/alpasim-trafficsim
 ```
 
-`run` checks the configured NuRec renderer and traffic endpoints after configuration, output and
-preparation checks. A running service must contain every configured dataset scene. A compatible
-service is reused and left running, even when another user started it. On a shared host, give your
-renderer endpoint a port that no other user's service uses. A scene mismatch is an error. When `run`
-starts services, it uses their default images and an NRE cache size of two. Use the service commands
-to select an image explicitly.
+`prepare`, `run` and `segments select` share service options and check the required NuRec renderer
+and traffic endpoints after their configuration and output checks. A running service must contain
+every configured dataset scene. A compatible service is reused and left running, even when another
+user started it. On a shared host, choose your own renderer port with `--nre-port` or in the
+configured endpoint. A scene mismatch is an error.
+Started services use their default images and an NRE cache size of two. Use the service commands to
+select an image explicitly. A CARLA server is never started automatically. Start it with Compose as
+in [Installation](../getting-started/installation.md).
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--nre-gpu N` | `AVSECTESTER_HOST_GPU` | GPU for an automatically started NRE |
+| `--nre-name NAME` | `avsectester-nre-PORT` | Name of an automatically started NRE container |
+| `--nre-port PORT` | omitted | Use an NRE at `127.0.0.1:PORT` instead of the configured endpoint |
+| `--trafficsim-gpu N` | `AVSECTESTER_HOST_GPU` | GPU for automatically started traffic |
+| `--trafficsim-models DIR` | omitted | Local model directory required when starting traffic |
+| `--trafficsim-name NAME` | `avsectester-trafficsim-PORT` | Name of an automatically started traffic container |
+| `--service-timeout SECONDS` | `600` | Positive service startup timeout |
 
 Missing services can start only on local endpoints: `127.0.0.1`, `localhost`, `0.0.0.0` or `::1`.
-Starting traffic requires `--trafficsim-models`. GPU selection uses the explicit service option
-or `AVSECTESTER_HOST_GPU`, which the NuRec Compose service sets from `NUREC_GPU`. The value must
-be one nonnegative host GPU index. This selects the physical device independently of the model's
-YAML `device` option. An automatically started NRE and the driving model both use `NUREC_GPU`
-unless `--nre-gpu` selects another GPU, so choose GPUs whose free memory covers what they run.
+GPU selection uses the explicit service option or `AVSECTESTER_HOST_GPU`, which the NuRec Compose
+service sets from `NUREC_GPU`. The value must be one nonnegative host GPU index. This selects the
+physical device independently of the model's YAML `device` option. An automatically started NRE and
+the driving model both use `NUREC_GPU` unless `--nre-gpu` selects another GPU, so choose GPUs whose
+free memory covers what they run.
 
 Python callers start required services themselves, for example with
 [`local_services`](python-api.md#avsectesterclosed_loopsimulatorsnurecserver).
 
-Managed services cover preparation, execution and evaluation. Startup, reuse and shutdown each
-print a progress line. On completion, exceptions or Ctrl-C, only containers started by this
-command are stopped and removed, in reverse startup order. Cleanup errors are attached to an
-active exception. After a completed experiment they are reported without replacing its result.
-A killed command can leave its exited container behind. The next start removes it, following the
+Managed services cover the requested selection, preparation or full run. Startup, reuse and
+shutdown each print a progress line. On completion, exceptions or Ctrl-C, only containers started
+by this command are stopped and removed, in reverse startup order. Cleanup errors are attached to
+an active exception. After a completed command they are reported without replacing its result. A
+killed command can leave its exited container behind. The next start removes it, following the
 [NRE rules](#nre) for existing containers.
 
 NRE startup creates its client asset directory. Docker mounts each archive read-only at
@@ -96,9 +123,8 @@ The optional manual service commands below support reuse across multiple experim
 ## Evaluate
 
 `evaluate CONFIG.yaml` reads `runs.output`, recomputes metrics and replaces evaluation outputs.
-It leaves run logs and preparation unchanged. It uses saved segments, maps and the metadata
-hash. The dataset, external metadata file, model inference and simulator services are
-not needed.
+It leaves run logs and preparation unchanged. It evaluates the saved segments and scenario maps.
+The dataset, model inference and simulator services are unnecessary for reevaluation.
 
 `Metric` configuration may change before reevaluation, subject to the saved
 [compatibility rules](configuration.md#saved-preparation-compatibility). Corrupt individual run
@@ -133,7 +159,8 @@ The NuRec renderer (NRE) is normally started by `avsec up` or `avsec run`. For e
 over the image, cache size or a dry run, use the service command directly:
 
 ```text
-nre serve CONFIG --gpu N [--name NAME] [--image IMAGE] [--cache-size 2] [--timeout 600] [--dry-run]
+nre serve CONFIG --gpu N [--name NAME] [--image IMAGE] [--cache-size 2]
+    [--network host|none] [--timeout 600] [--dry-run]
 ```
 loads the configuration, starts Docker and waits for `Serving on`.
 
@@ -143,12 +170,15 @@ loads the configuration, starts Docker and waits for `Serving on`.
 | `--name NAME` | avsectester-nre-PORT |
 | `--image IMAGE` | `nvcr.io/nvidia/nre/nre-ga:26.04` |
 | `--cache-size K` | 2 |
+| `--network NETWORK` | `host` |
 | `--timeout SECONDS` | 600 |
 | `--dry-run` | `false` |
 
 The configuration must contain `NuRecDataset` and `NuRecRenderer` with a local endpoint. This
 command does not validate experiment environments. Archive and asset mounts follow the
 [automatic service rules](#automatic-local-services).
+With `--network none`, a client sharing the renderer's Docker network namespace can reach it
+over loopback.
 
 ```bash
 docker compose run --rm nurec-experiment nre serve configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml --gpu N
@@ -199,6 +229,34 @@ existing container handling follow the [NRE rules](#nre).
 and removes that container. Use the same explicit name for serve and stop. Reactive traffic
 behavior is described in [Simulators](../guides/simulators.md#reactive-traffic).
 
+## Scenic
+
+`scenic generate PROGRAM...` compiles and samples each Scenic program and writes a reusable
+`CarlaDataset` component YAML. Run it in the
+[Scenic environment](../getting-started/installation.md#scenic-environment). The destination
+must be a new file. The dataset references the map directory relative to that destination.
+
+| Option | Meaning |
+|---|---|
+| `--template PATH` | Recipe YAML with `time_step`, `decision_steps`, `scenario.client.map_name` and `scenario.ego`. The generator supplies the spawn and sampled actors |
+| `--map-directory DIR` | Directory containing the template town's exported `.xodr` |
+| `--count N` | Number of recipes per program |
+| `--seed S` | Seed applied at the start of each program |
+| `--output PATH` | Destination for the component YAML |
+
+See [Generate CARLA recipes with Scenic](../guides/datasets.md#generate-carla-recipes-with-scenic)
+for input and sampling rules.
+
+## Segments
+
+`avsec segments select SELECTION.yaml --output SEGMENTS.json` runs a selector and writes a new
+segment file. The command reports scenario and segment counts for each part. The configuration
+names a dataset, simulator and selector. Selectors that render use the NuRec services with the
+[same options as `run`](#automatic-local-services), or a running CARLA server. The others read
+recorded data and need no service. See
+[Select scenario segments](../guides/segments.md) and the
+[selection configuration reference](configuration.md#selection-configuration).
+
 ## Interruptions
 
 Ctrl-C exits 130, cleans up owned containers and prints the output directory when available.
@@ -212,7 +270,6 @@ Checkpoint and retry behavior follow
 <output>/
   preparation-progress.json
   prepared.json
-  attacks/<attack>/metadata.json
   attacks/<attack>/artifacts/artifacts.pkl
   attacks/<attack>/artifacts/manifest.json
   attacks/<attack>/offline_report/report.json
@@ -235,10 +292,10 @@ Repeated experiments add `repeat-R` between the seed and treatment directories a
 `repeat: R` to run metadata, with zero-based repeat numbers. Single runs omit both.
 Repeated experiments write `evaluation/repeat_pair.csv` even when it has no data rows.
 
-Each attack directory holds the selected segments in `metadata.json`, its artifacts in
-`artifacts/` and its offline report in `offline_report/`. The `artifacts/` directory is created
-only when the offline phase returns a value other than `None`. A failed or interrupted offline
-phase moves its partial report to `incomplete_offline_reports/` before the phase runs again.
+The shared segments and source provenance are in `prepared.json`. Each attack directory holds
+its saved artifacts in `artifacts/` and its offline report in `offline_report/`. The artifact
+directory is created when preparation has a non-`None` artifact value. A failed or interrupted
+offline phase moves its partial report to `incomplete_offline_reports/` before the phase runs again.
 Artifact filenames above describe the default trusted-pickle format. Attacks may override
 artifact persistence, and their files stay inside `artifacts/`. Segment numbers are global unit
 indexes. Each run directory contains
@@ -257,9 +314,9 @@ load artifacts for every completed attack.
 
 | Code | Meaning |
 |---|---|
-| 0 | Command completed without failed runs, selection errors or metric errors. This does not establish attack effectiveness |
-| 1 | Unexpected configuration loading errors, preparation load or validation errors, selection, execution, result reading, metric evaluation or service startup/stop failed |
-| 2 | Invalid command usage, configuration or metadata contents, output conflict or incompatible saved preparation |
+| 0 | Command completed without failed runs or metric errors |
+| 1 | Unexpected configuration loading, selection, preparation, execution, result reading, metric evaluation or service startup/stop failure |
+| 2 | Invalid command usage, configuration or segment file contents, failed segment selection, output conflict or incompatible saved preparation |
 | 130 | Keyboard interruption. Available partial output is retained |
 
 Service scene mismatch, a missing service at a nonlocal endpoint, absent `--trafficsim-models`

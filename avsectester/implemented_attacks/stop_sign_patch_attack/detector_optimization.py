@@ -13,13 +13,14 @@ from avsectester.attack.insertion import InsertObject
 from avsectester.attack.optimization import (
     AdversarialSample, DataSource, HideBelowThreshold, Perturbation, SessionScorer,
 )
-from avsectester.data_types import TargetSpec, read_camera_rgb
+from avsectester.data_types import TargetSpec, Unavailable, read_camera_rgb
 from avsectester.execution.services import ClosedLoopSession, RenderRequest
+from avsectester.geometry.polylines import route_progress
 from avsectester.geometry.projection import project_box
 from avsectester.rendering import PlacedObject, plan_composite
+from avsectester.segments import StopSignTarget, resolve_stop_sign
 
 from .assets import replica_face, texture_from_colors
-from .metabuilder import control_from_user_data, route_progress
 from .online import REPLICA_OBJECT_ID
 
 if TYPE_CHECKING:
@@ -221,12 +222,12 @@ def collect_samples(
     geometry or service errors stop collection with a saved reproduction. They are never scores.
     """
     options = cast("DetectorPatchOptimization", attack.optimization)
-    if not context.metadata:
+    if not context.segments:
         raise ValueError("Detector patch optimization requires at least one training segment")
     if context.environment.get("sensors"):
         raise ValueError("White-box composition samples require an environment without sensor corruptions")
     dataset = context.services.dataset
-    cohort = context.metadata[:options.max_training_segments]
+    cohort = context.segments[:options.max_training_segments]
     clean_colors = _colors(replica_face())
     segment_ranges: list[dict[str, Any]] = []
     train: list[AdversarialSample] = []
@@ -251,16 +252,29 @@ def collect_samples(
 
     for segment in cohort:
         scene = segment.scenario_id
-        control = control_from_user_data(segment.user_data)
-        asset, pose = attack.replica_placement(segment, original)
+        scenario_map = dataset.scenario_map(scene)
+        target = segment.target
+        if not isinstance(target, StopSignTarget):
+            raise ValueError("Detector patch optimization requires a StopSignTarget")
+        mapped = resolve_stop_sign(target, scenario_map)
+        if isinstance(mapped, Unavailable):
+            raise ValueError(mapped.reason)
+        control, _ = mapped
+        asset, pose = attack.replica_placement(segment, original, scenario_map)
         frames = tuple(dataset.frames(scene))
-        positions = np.asarray(segment.user_data["route_points"], dtype=float)
-        stop = int(segment.user_data["recorded_stop_frame"])
+        recorded_poses, recorded_speeds = [], []
+        for frame in frames:
+            state = session.frame_data(scene, frame).ego
+            if state is None or state.velocity is None:
+                raise ValueError(f"Recording for {scene!r} has no ego pose or speed at frame {frame.position}")
+            recorded_poses.append(state.pose)
+            recorded_speeds.append(np.linalg.norm(state.velocity))
+        poses, speeds = np.stack(recorded_poses), np.asarray(recorded_speeds)
+        positions = poses[:, :3, 3]
+        stop = target.recorded_stop_frame
+        line_distances = target.line_route_distance_m - route_progress(positions, positions)
         distances = np.linalg.norm(positions - control.pose[:3, 3], axis=1)
-        progress = route_progress(positions, positions)
-        line_distances = float(segment.user_data["line_route_distance_m"]) - progress
-        start_state = dataset.frame_data(scene, segment.start).ego
-        speed = float(np.linalg.norm(start_state.velocity))
+        speed = float(speeds[segment.start.position])
         d_min = speed ** 2 / (2 * options.braking_deceleration_mps2)
         record: dict[str, Any] = {"scene": scene, "selected_start": segment.start.position,
                                   "approach_speed_mps": speed, "d_min_m": d_min, "d_max_m": None,
@@ -316,7 +330,7 @@ def collect_samples(
 
         try:
             domain = [index for index in range(stop + 1) if line_distances[index] >= 0
-                      and dataset.frame_data(scene, frames[index]).ego.pose[:3, 0] @ control.pose[:3, 0] < -.5]
+                      and poses[index, :3, 0] @ control.pose[:3, 0] < -.5]
             for index in sorted(domain, key=lambda value: (-line_distances[value], value)):
                 sample = render_frame(session, index, "d_max_search")
                 if sample is not None:
@@ -404,7 +418,7 @@ def optimize_patch(
             description="Rendered frames used for PGD updates.",
         )
         context.report.set_value(
-            "training_segments", len(context.metadata[:options.max_training_segments]), unit="segments",
+            "training_segments", len(context.segments[:options.max_training_segments]), unit="segments",
             description="Training segments used, after max_training_segments.",
         )
         context.report.set_value(

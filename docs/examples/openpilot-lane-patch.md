@@ -31,11 +31,13 @@ bin/install openpilot
 |---|---|---|---|
 | [nurec_openpilot_lane.yaml](../../configs/runs/nurec_openpilot_lane.yaml) | `OpenpilotAVStack` | white-box, through the policy plan | `PGD` |
 
-Copy the configuration within `configs/runs/` and set `runs.output` in the copy to a new directory,
-then run it from the repository root after the setup above:
+Copy the configuration within `configs/runs/` and set `runs.output` in the copy to a new directory.
+The run references a segment file of driving windows; write it once from the shared selection
+config, then run it from the repository root after the setup above:
 
 ```bash
 cp configs/runs/nurec_openpilot_lane.yaml configs/runs/my_openpilot_lane.yaml
+avsec segments select openpilot_lane --output configs/segments/openpilot_lane.json
 avsec run my_openpilot_lane --gpu <N>
 ```
 
@@ -74,21 +76,22 @@ Because the differentiable model is openpilot's deployed model and the composito
 the one NuRec itself uses to render the inserted object, optimizing on the surrogate and evaluating
 on the real render coincide to the pixel.
 
-### Segment data
+### Window and objective
 
-The metabuilder selects the driving window and labels the attack objective in the segment's
-`user_data`, which the offline optimizer reads. A user attack that loads these segments through
-`metadata.load` reads the same keys:
+A [`WindowSelector`](../reference/cli.md#segments) cuts the driving windows into the shared segment
+file (`configs/selection/openpilot_lane.yaml`). The window carries no world target — the patch is
+placed ahead of the ego at optimization and deployment time. The attack objective is configured on
+the attack itself and read by the offline optimizer:
 
-| Key | Content |
+| Option | Content |
 |---|---|
-| `attack_frames` | Frame positions where the lane error is evaluated and maximized (the approach) |
 | `direction` | Side the planned path is pushed (`left` or `right`) |
 | `shift_m` | Nominal lane-shift magnitude (the objective maximizes error, it does not track this) |
+| `n_attack_frames` / `approach_frac` | How many approach frames, over what fraction of the window, the lane error is evaluated at |
 | `target_points` | Planned-path point indices (the lookahead location) whose lateral is pushed |
 
-These are set from the attack's `direction`, `shift_m`, `n_attack_frames`, `approach_frac` and
-`target_points` options. The constructor defaults are in the attack class
+The offline optimizer derives the exact attack frames from the window and these options. The
+constructor defaults are in the attack class
 ([`LaneShiftAttack`](../../integrations/openpilot/avsec/attack/attack.py)).
 
 ## Evaluate and plot

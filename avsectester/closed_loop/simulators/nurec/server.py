@@ -52,23 +52,27 @@ def _archive_mounts(dataset: NuRecDataset) -> list[str]:
     return mounts
 
 
-def _docker_run(gpu: str | int, name: str) -> list[str]:
-    return ["docker", "run", "-d", "--name", name, "--network", "host", "--gpus",
+def _docker_run(gpu: str | int, name: str, network: str = "host") -> list[str]:
+    return ["docker", "run", "-d", "--name", name, "--network", network, "--gpus",
             f"device={gpu}", "-e", "HOME=/tmp"]
 
 
 def renderer_command(dataset: NuRecDataset, renderer: NuRecRenderer, *, gpu: str | int,
-                     name: str, image: str, cache_size: int) -> list[str]:
+                     name: str, image: str = DEFAULT_NRE_IMAGE, cache_size: int = 2,
+                     network: str = "host") -> list[str]:
     """Return Docker argv for one local renderer serving resolved, read-only archives.
 
-    Archive basenames must be unique. This function creates no directories, starts
-    no processes and connects to no service.
+    Archive basenames must be unique. Use ``network='none'`` to serve only the container's
+    loopback namespace. This function creates no directories, starts no processes and
+    connects to no service.
     """
     if not isinstance(dataset, NuRecDataset) or not isinstance(renderer, NuRecRenderer):
         raise ValueError("NRE serve requires NuRecDataset and NuRecRenderer")
+    if network not in {"host", "none"}:
+        raise ValueError("NRE network must be host or none")
     require_positive_integer(cache_size, "cache_size")
     port = _local_port(renderer.endpoint, "NRE")
-    command = _docker_run(gpu, name) + _archive_mounts(dataset)
+    command = _docker_run(gpu, name, network) + _archive_mounts(dataset)
     if renderer.asset_directory is not None:
         client_path = Path(renderer.asset_directory).resolve()
         server_path = renderer.server_asset_directory or str(client_path)
@@ -80,6 +84,27 @@ def renderer_command(dataset: NuRecDataset, renderer: NuRecRenderer, *, gpu: str
         "--enable-editing-actors",
     ])
     return command
+
+
+def start_renderer(
+    dataset: NuRecDataset, renderer: NuRecRenderer, *, gpu: str | int, name: str,
+    network: str = "host", timeout_s: float = 600., log: Callable[[str], Any] = print,
+) -> str:
+    """Start one local renderer and return its container identity once it serves.
+
+    Creates the renderer's asset directory. The caller stops the container. With
+    ``network='none'``, only containers that join its network namespace reach the renderer.
+    """
+    command = renderer_command(dataset, renderer, gpu=gpu, name=name, network=network)
+
+    def prepare() -> None:
+        if renderer.asset_directory is not None:
+            Path(renderer.asset_directory).mkdir(parents=True, exist_ok=True)
+
+    return start_container(
+        command, name=name, ready_log="Serving on", timeout_s=timeout_s, prepare=prepare,
+        log=lambda message: log(f"Starting NRE: endpoint={renderer.endpoint}, GPU={gpu}, container={name}"),
+    )
 
 
 def default_renderer_container_name(renderer: NuRecRenderer) -> str:
@@ -166,18 +191,9 @@ def local_services(
             else:
                 name = nre_name or default_renderer_container_name(renderer)
                 gpu = _service_gpu(nre_gpu)
-                command = renderer_command(dataset, renderer, gpu=gpu, name=name,
-                                           image=DEFAULT_NRE_IMAGE, cache_size=2)
-
-                def prepare() -> None:
-                    if renderer.asset_directory is not None:
-                        Path(renderer.asset_directory).mkdir(parents=True, exist_ok=True)
-
                 if remove_exited_container(name):
                     log(f"Removed exited NRE container: {name}")
-                identity = start_container(command, name=name, ready_log="Serving on", timeout_s=timeout_s,
-                                prepare=prepare,
-                                log=lambda message: log(f"Starting NRE: endpoint={renderer.endpoint}, GPU={gpu}, container={name}"))
+                identity = start_renderer(dataset, renderer, gpu=gpu, name=name, timeout_s=timeout_s, log=log)
                 owned.append(("NRE", name, identity))
         if traffic is not None:
             if not isinstance(traffic, AlpaSimTraffic):
@@ -220,4 +236,4 @@ def local_services(
                 log(f"Stopped and removed {service} container: {name}")
 
 
-__all__ = ['local_services']
+__all__ = ["local_services", "start_renderer"]

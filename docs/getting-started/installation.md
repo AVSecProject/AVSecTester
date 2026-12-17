@@ -50,6 +50,7 @@ nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv
 | `carla-server` | carlasim/carla:1.0, pinned by digest in Compose | CARLA server |
 | `carla-experiment` | `AVSECTESTER_IMAGE:carla`, which the script sets to `avsectester-UID:carla` | CARLA driving-system environment |
 | `nurec-experiment` | `AVSECTESTER_IMAGE:nurec`, which the script sets to `avsectester-UID:nurec` | NuRec, AlpaSim controller and Alpamayo environment |
+| `scenic` | `AVSECTESTER_IMAGE:scenic` | Offline Scenic recipe generation |
 | `autoware` | `AVSECTESTER_IMAGE:autoware`, which the script sets to `avsectester-UID:autoware` | Hosted Autoware with the radar sensor kit, built only |
 
 The checkout is bind-mounted at its host absolute path. Experiments run as the configured user.
@@ -285,6 +286,19 @@ avsec prep maps --host 127.0.0.1 --port 2000 --town Town03_Opt Town10HD_Opt --ou
 The files are written into the mounted checkout. Map use and unavailable-map behavior are
 described in [Datasets](../guides/datasets.md).
 
+### Scenic environment
+
+Build the separate CPU-only Scenic image after setting up the Compose environment.
+
+```bash
+docker compose build scenic
+docker compose run --rm scenic scenic generate --help
+```
+
+The `scenic` service samples recipes offline with its own geometry dependencies. It uses
+exported maps from the checkout. Run the generated recipes with `carla-experiment`.
+See [Scenic scenarios](../examples/scenic-scenarios.md) for the workflow.
+
 ## NuRec environment
 
 Use an NGC account for NRE images. Obtain Hugging Face access to the selected NuRec dataset
@@ -357,7 +371,9 @@ export AVSECTESTER_ALPAMAYO_CHECKPOINT=/srv/models/Alpamayo-1.5-10B
 docker compose run --rm -e AVSECTESTER_ALPAMAYO_CHECKPOINT nurec-experiment run CONFIG.yaml
 ```
 
-The path must exist inside the experiment container.
+The path must exist inside the experiment container. The first run also downloads small processor
+files. The `nurec-experiment` service keeps files that it downloads at run time in
+`models/huggingface` and `models/torch`.
 [Driving systems](../guides/driving-systems.md) describes model loading.
 
 ### YOLOX detector weights

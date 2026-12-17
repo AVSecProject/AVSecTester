@@ -70,7 +70,7 @@ class PolicyGradientPatchOptimization:
     Backpropagates a planned-trajectory loss through the Alpamayo policy itself to the patch
     pixels (unlike ``DetectorPatchOptimization``, which attacks a separate detector, or
     ``RolloutPatchOptimization``, which is black-box NES). Which decisions to attack and the ideal
-    trajectory are the shared, model-independent scenario meta from ``metabuilder``:
+    trajectory are the model-independent scenario meta computed in ``policy_optimization``:
     ``approach_decisions`` ranks recorded approach frames within ``approach_m`` of the stop line by the
     recorded ego's reaction to the sign (how far it decelerated below its approach-cruise speed while
     still moving above ``moving_floor_mps``), keeping ``samples_per_scene`` of up to ``candidate_pool``
@@ -91,6 +91,7 @@ class PolicyGradientPatchOptimization:
     max_training_segments: int | None = None
     samples_per_scene: int | Literal["all"] = "all"
     candidate_pool: int = 12
+    approach_m: float = 50.
     moving_floor_mps: float = 1.0
     min_visible_pixels: int = 100
     stop_speed_mps: float = .5
@@ -104,6 +105,7 @@ class PolicyGradientPatchOptimization:
 
         if not isinstance(self.optimizer, PGD):
             raise TypeError("optimizer must be PGD for policy-gradient patch optimization")
+        require_positive_number(self.approach_m, "approach_m")
         if self.sensor_id is not None and (not isinstance(self.sensor_id, str) or not self.sensor_id):
             raise ValueError("sensor_id must be a nonempty string or None")
         if self.model_device is not None and (not isinstance(self.model_device, str) or not self.model_device):

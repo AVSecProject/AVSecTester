@@ -45,7 +45,8 @@ sensor environments apply.
 class's `history`. When the factory declares an `AVStack` subclass, `DrivingAdapter` uses that
 type's `required_history(factory.avstack_options)` and `decision_time_step`. Otherwise the
 adapter's own declarations apply. An instance whose history differs from its adapter raises
-an error. History requirements control selection and recorded reads.
+an error. History requirements control recorded reads and the segment starts that preparation
+accepts.
 
 Read newly delivered frames, oldest first, through `observation.delivered(sensor_id)` and new
 pose estimates through `observation.estimated_states()`. Convert measurements with their

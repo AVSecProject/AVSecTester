@@ -1,21 +1,9 @@
-"""The user's attack: the metabuilder, the offline phase and the online phase.
-
-The framework calls the three parts in a fixed order:
-
-1. ``build_metadata(scenario)`` selects the scenario's ``AttackSegment`` records. All selected
-   segments together are the attack metadata. It is called once per scenario.
-2. ``run_offline(context)`` turns the metadata into artifacts, for example by
-   optimizing a patch. It is called once.
-3. ``create_runtime(segment, artifacts)`` creates one ``AttackRuntime`` for each run.
-
-The offline and online phases have defaults, so either may be trivial.
-"""
+"""Attack preparation and per-run behavior over an experiment's supplied segments."""
 
 from __future__ import annotations
 
 from abc import ABC
-from collections.abc import Mapping, Sequence
-from copy import deepcopy
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 import json
 from inspect import Parameter, signature
@@ -26,80 +14,48 @@ from typing import TYPE_CHECKING, Any
 
 from avsectester.attack.runtime import AttackRuntime
 from avsectester.attack.offline_report import OfflineReport
-from avsectester.datasets.base import FrameReference
+from avsectester.data_types import Unavailable
+from avsectester.segments import ScenarioSegment, SegmentTarget
 
 if TYPE_CHECKING:
-    from avsectester.execution.services import ClosedLoopServices, ScenarioView
+    from avsectester.execution.services import ClosedLoopServices
     from avsectester.closed_loop.simulators.base import DeploymentPlan
-
-
-@dataclass(frozen=True)
-class AttackSegment:
-    """One selected scenario and decision interval with attack-owned data.
-
-    Decisions run at positions ``[start, stop)``. ``stop`` is the terminal state. Candidate
-    rollouts use the same record. ``user_data`` stores all attack-specific information without
-    framework interpretation. Persisted values must be JSON-like data or NumPy arrays.
-    """
-
-    scenario_id: str
-    start: FrameReference
-    stop: FrameReference
-    user_data: Mapping[str, Any] = field(default_factory=dict)
-
-    def __post_init__(self) -> None:
-        if self.start.scenario_id != self.scenario_id or self.stop.scenario_id != self.scenario_id:
-            raise ValueError("Segment boundaries must belong to the segment's scenario")
-        if self.stop.position <= self.start.position:
-            raise ValueError("Segment stop must follow start and include the terminal state")
-        if not isinstance(self.user_data, Mapping):
-            raise TypeError("user_data must be a mapping")
-        object.__setattr__(self, "user_data", deepcopy(dict(self.user_data)))
-
-    @property
-    def decision_steps(self) -> int:
-        """Number of decisions between the inclusive start and exclusive stop references."""
-        return self.stop.position - self.start.position
+    from avsectester.maps import ScenarioMap
 
 
 @dataclass(frozen=True)
 class OfflineContext:
-    """What ``run_offline`` receives: the closed-loop services and the attack metadata."""
+    """The closed-loop services and segment cohorts available to offline preparation."""
 
     services: ClosedLoopServices
-    metadata: tuple[AttackSegment, ...]
+    segments: tuple[ScenarioSegment, ...]
     seed: int = 0
     environment: Mapping[str, Any] = field(default_factory=dict)
     deployment: DeploymentPlan | None = None
-    validation_metadata: tuple[AttackSegment, ...] = ()
+    validation_segments: tuple[ScenarioSegment, ...] = ()
     report: OfflineReport = field(default_factory=lambda: OfflineReport(None))
 
 
 class Attack(ABC):
     """One attack with its own parameters and optional offline preparation."""
+    target_type: type[SegmentTarget] | None = None
+    """Type of target required on each experiment segment, or None for no requirement."""
+
     environment: Mapping[str, Any] = MappingProxyType({})
     """Environment overrides merged after ``runs.environment`` for the offline phase and attacked
     treatments. Selection does not apply them."""
-
-    def build_metadata(self, scenario: ScenarioView) -> Sequence[AttackSegment]:
-        """Select segments, or leave selection to a shared metadata.load file."""
-        raise NotImplementedError(
-            f"{type(self).__name__} does not select segments. Set metadata.load"
-        )
-
-    def validate_segment(self, segment: AttackSegment) -> None:
-        """Accept shared metadata, or raise ValueError explaining why it is unsuitable."""
 
     def run_offline(self, context: OfflineContext) -> Any:
         """Return the artifacts used by the online phase, or None when no preparation is needed."""
         return None
 
-    def deployment_ticks(self, segment: AttackSegment) -> int:
+    def deployment_ticks(self, segment: ScenarioSegment) -> int:
         """Declare native setup ticks before preparing artifacts. Default has no world deployment."""
         return 0
 
-    def create_runtime(self, segment: AttackSegment, artifacts: Any) -> AttackRuntime:
-        """Create the runtime for one run. By default, a runtime without attack actions."""
+    def create_runtime(self, segment: ScenarioSegment, artifacts: Any,
+                       scenario_map: ScenarioMap | Unavailable) -> AttackRuntime:
+        """Create the runtime for one run, with the map or its unavailable reason."""
         return AttackRuntime()
 
     def configuration_parameters(self) -> Mapping[str, Any]:
@@ -139,7 +95,8 @@ class Attack(ABC):
     def load_artifacts(self, directory: str | Path) -> Any:
         """Return saved artifacts without changing this attack's configuration or state.
 
-        The framework calls this method only for attacks whose preparation saved artifacts.
+        The framework calls this method for saved preparations and for directories configured in
+        ``artifacts``, whose content may come from elsewhere.
         """
         source = Path(directory)
         manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
@@ -149,7 +106,6 @@ class Attack(ABC):
 
 
 __all__ = [
-    'AttackSegment',
     'OfflineContext',
     'Attack',
 ]

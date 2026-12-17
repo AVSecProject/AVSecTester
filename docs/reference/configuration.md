@@ -29,6 +29,7 @@ Type paths and hook imports execute Python code. Use only trusted sources.
 | `avstack.type` | `ModularAVStack`, `CameraForwardCollisionAVStack`, `AlpamayoAVStack`, `RuleBasedAVStack`, `ExternalAVStack` |
 | `evaluation.metrics[].type` | `DrivingMetrics`, `DetectionMetrics`, `TrajectoryDeviation`, `StopImpact`, `StopLineMetrics`, `ReasoningPhraseRate` |
 | `attacks.<name>.type` | Discovered `Attack` subclasses in [class-name-derived directories](../../avsectester/implemented_attacks/README.md) |
+| `selector.type` in a [selection configuration](../guides/segments.md) | `WindowSelector`, `StopSignSelector`, `VisibleInsertionSelector`, `VisibleHostSelector`, `RoutePlacementSelector` |
 | `environment.sensors[].type` | `GaussianNoise`, `ShotNoise`, `Fog`, `Rain`, `Snow`, `Brightness`, `LowLight`, `Contrast`, `Gamma`, `ColorTemp`, `MotionBlur`, `DefocusBlur`, `JPEGCompression`, `ChromaticAberration`, `AlbumentationsCorruption` |
 
 Nested `type` mappings construct the registered component short names
@@ -41,50 +42,34 @@ through as native data.
 |---|---|---|
 | `device` | omitted | Default for constructors with an explicit device parameter |
 | `dataset` | required | Scenario source |
-| `metadata` | `save`/`load` both `null` | Export or load one shared segment file |
-| `split` | `null` | Training, validation and test segment allocation |
+| `segments` | required | Path to one shared segment file |
 | `simulator` | required | World and sensor provider |
 | `avstack` | required | Driving system and optional bindings |
 | `attacks` | required, nonempty | Names mapped to `Attack` specifications |
+| `artifacts` | `{}` | Attack names mapped to directories containing saved artifacts |
 | `hooks` | `null` | Stage handlers shared by all treatments |
 | `evaluation` | automatic metric set | `Metric` specifications |
 | `runs` | defaults below | Treatments, seeds, environment, recording and output |
 
-This complete example uses the checkout's memory components and needs no simulator service or
-model weights. Supplied simulator configurations use the same structure. See the
-[configuration list](../examples/README.md).
+This example uses memory components and an in-memory segment. YAML configurations name a segment
+file in the same key. See the [configuration list](../examples/README.md).
 
 <!-- runnable -->
-```yaml
-device: cpu
-dataset:
-  type: tests.fakes:MemoryDataset
-  options: {decision_steps: 6, time_step: 0.1}
-simulator:
-  type: tests.fakes:MemorySimulator
-avstack:
-  type: tests.fakes:ConstantAVStack
-  options:
-    command:
-      type: avsectester.data_types:Control
-      options: {throttle: 0.2}
-attacks:
-  probe:
-    type: tests.fakes:MinimalAttack
-    options: {decision_steps: 2, max_segments: 1}
-evaluation:
-  metrics:
-    - {type: DrivingMetrics}
-runs:
-  treatments:
-    - {name: clean}
-    - {name: probe, attack_name: probe}
-  seeds: [0]
-  recording:
-    sensor_ids: [front]
-    representations: [model_input]
-    every_n_captures: 1
-  output: results/memory
+```python
+from avsectester.experiment import load_configuration
+from avsectester.segments import ScenarioSegment
+from tests.fakes import MemoryDataset, MemorySimulator
+
+dataset = MemoryDataset()
+frames = dataset.frames("scene")
+configuration = load_configuration({
+    "dataset": dataset,
+    "simulator": MemorySimulator(),
+    "avstack": {"type": "tests.fakes:ConstantAVStack"},
+    "attacks": {"probe": {"type": "tests.fakes:MinimalAttack"}},
+    "segments": [ScenarioSegment("scene", frames[0], frames[2])],
+    "evaluation": {"metrics": [{"type": "DrivingMetrics"}]},
+})
 ```
 
 ### Reusable component files
@@ -95,7 +80,7 @@ referencing file, and a component file's own filesystem arguments are resolved r
 component file. The supplied configs use this to avoid duplication: shared components live under
 `configs/dataset/`, `configs/simulator/`, `configs/avstack/` and `configs/attack/`, the run
 configs live in `configs/runs/`, and each run config references the components and adds only
-`split`, `evaluation`, `runs` and `device`.
+`segments`, `evaluation`, `runs` and `device`.
 
 ```yaml
 # configs/runs/<name>.yaml — references resolve relative to this file
@@ -147,76 +132,90 @@ mutually exclusive. Dataset behavior and semantic maps are described in
 Each `CarlaRecipe` requires `scenario`, `decision_steps`, `time_step` and `motion`.
 Its `metadata` defaults to an empty mapping.
 
-## Metadata
+### CARLA recipe motion
 
-The JSON file contains `format: "avsectester.metadata"`, `version: 1`,
-`dataset_type: "module:Class"` and `segments` encoded by `DEFAULT_REGISTRY`. The dataset type
-must match. See [Experiments](../guides/experiments.md#save-and-reuse-selected-metadata) for
-save, load and validation timing.
+`motion` maps stable actor IDs such as `ego`, `lead` and `npc:0` to component specifications.
+`PrescribedMotion` takes one of `constant_control`, `controls` or `trajectory`. Only NPCs can
+use `ScriptedDriving`. Scripted NPCs follow their explicit route and stop at its end.
 
-`metadata.save` and `metadata.load` both default to `null` and are mutually exclusive. Paths
-resolve relative to the containing YAML file. Python configurations use `MetadataConfiguration`.
+| `ScriptedDriving` option | Default or requirement |
+|---|---|
+| `route` | At least two world-coordinate XYZ points in meters |
+| `speed_mps` | Nonnegative initial and target speed in meters per second |
+| `time_headway_s` | `1.5` seconds |
+| `minimum_gap_m` | `2.0` meters between bumpers |
+| `maneuvers` | Empty sequence of `Maneuver` components |
 
-```yaml
-metadata:
-  save: ../results/metadata/stop_sign_2601.json
-```
-
-```yaml
-metadata:
-  load: ../results/metadata/stop_sign_2601.json
-```
-
-Duplicate complete segments are rejected on save and load. There are no per-attack or
-per-treatment overrides.
-The preparation records the source path and raw-byte SHA256. Compatibility depends only on that
-hash, so moving an unchanged file is allowed. Changing any bytes, including whitespace, changes
-its identity. Reusing preparation for execution checks the current file's hash and rechecks
-saved segment frames. Other checks follow
-[Input validation](../guides/experiments.md#input-validation).
-Reevaluation uses the saved hash and segments without reading this file. Adding or removing
-`metadata.load` relative to the saved configuration is incompatible.
-
-The [Python API](python-api.md) provides `save_metadata` and `load_metadata` for user-generated
-segments. The [experiment workflow](../guides/experiments.md) describes preparation reuse.
-
-## Data split
-
-Without `split`, each attack receives all its selected segments in its offline phase and all
-units are executed. With `split`:
+Each `Maneuver` takes one condition in `when` and a nonempty list of actions in `then`.
+This example shows fields inside a `CarlaRecipe`:
 
 ```yaml
-split:
-  train_segments: 5
-  validation_segments: 0
-  seed: 0
-  execute: [test]
+motion:
+  ego:
+    type: avsectester.datasets.carla:PrescribedMotion
+    options:
+      constant_control:
+        type: avsectester.data_types:Control
+        options: {throttle: 0.35}
+  "npc:0":
+    type: avsectester.datasets.scripted_driving:ScriptedDriving
+    options:
+      route: [[0, 0, 0], [60, 0, 0]]
+      speed_mps: 8
+      maneuvers:
+        - type: avsectester.datasets.scripted_driving:Maneuver
+          options:
+            when:
+              type: avsectester.datasets.scripted_driving:AheadOfEgo
+              options: {distance_m: 10}
+            then:
+              - type: avsectester.datasets.scripted_driving:SetSpeed
+                options: {speed_mps: 5}
 ```
+
+`scenario.traffic_lights` is an optional mapping from string OpenDRIVE IDs to `red`, `yellow`,
+`green` or `off`. Quote numeric IDs and the string `off` in YAML. Declaring any state freezes
+every traffic light in the world. See
+[scripted driving](../guides/simulators.md#scripted-driving-and-navigation).
+
+## Segments
+
+Set `segments: path/to/segments.json` to load a segment file relative to the run configuration.
+Python callers can supply a sequence of `ScenarioSegment` records. All attacks and treatments
+share those records in file order. The dataset type and each frame reference must match the
+configured dataset. Preparation also checks target types, timing, history and deployment.
+
+To produce the file, use [Select scenario segments](../guides/segments.md). Use
+`runs.parts` to choose which saved parts execute. The offline phase receives the training
+and validation segments, or the complete set if it is unpartitioned.
+
+## Selection configuration
+
+`segments select` and `load_selection_configuration` accept a separate YAML file. Paths resolve
+from the file that declares them. `dataset`, `simulator` and `selector` accept inline constructor
+specifications or paths to component files.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `train_segments` | required | Positive number of training units |
-| `validation_segments` | 0 | Nonnegative number of validation units |
-| `seed` | 0 | Nonnegative permutation seed |
-| `execute` | `[test]` | Unique subset of `train`, `validation` and `test`. An empty list executes no units |
+| `dataset` | Required | Dataset supplying the scenario timelines and frames |
+| `simulator` | Required | Simulator used for startup checks and clean evidence |
+| `selector` | Required | Selector type and constructor options |
+| `split` | `null` | Scenario partitions using exactly one of `random` or `manual`. `null` leaves the selection unpartitioned |
+| `seed` | `0` | Nonnegative seed for selection and replay |
+| `history.duration_us` | `0` | Required duration of recorded driving context |
+| `history.samples` | `1` | Required number of recorded context samples |
+| `timing` | Default [scheduling](#scheduling) | Same keys and defaults as `runs.timing` |
+| `deployment_ticks` | `0` | Native simulator setup ticks reserved at each window start |
+| `environment` | Empty world and sensor settings | Same structure as the run [environment](#environment) |
 
-Unknown keys are rejected. Executing validation requires a positive validation count. Training
-plus validation must be smaller than the number of units, leaving at least one test unit.
-
-A unit matches on scenario, start, stop and all `user_data`, encoded as canonical JSON. Units
-follow dataset scenario order, then start, stop and configured attack order. A seeded NumPy
-permutation assigns training units first, validation units next and test units last. Identical
-selections share a part. The same window with different `user_data` forms separate units.
-Training and test may therefore contain the same captured scene.
-
-`OfflineContext.metadata` contains training segments and `validation_metadata` contains
-validation segments, each in selection order. `PreparedExperiment.metadata` keeps all selections
-and `units` records the part and selecting attacks. `split.execute` affects execution, not
-preparation compatibility.
+`split.random` accepts `train`, `validation` and `test` ratios, each defaulting to zero. The
+ratios must sum to one. Its `seed` defaults to `0` independently of the selection seed.
+`split.manual` accepts the same three names with scenario IDs as lists. Omitted lists are empty.
+See [partition by scenario](../guides/segments.md#partition-by-scenario) for assignment rules.
 
 ## Scheduling
 
-`runs.timing` uses integer microseconds and AlpaSim parameter names and timing semantics.
+Timing settings use integer microseconds and AlpaSim parameter names and timing semantics.
 Defaults use one frame per sensor per decision, instantaneous camera exposure, no intermediate
 pose reports, no planning delay and no recorded-motion period.
 
@@ -318,6 +317,7 @@ CARLA initialization and external-control options are:
 | `occlusion_tolerance_m` | `0.1` | Nonnegative occlusion tolerance in meters |
 | `camera_warmup_s` | `4.0` | Nonnegative RGB-camera warmup duration |
 | `ground_settle_s` | `2.0` | Nonnegative duration for vehicles to settle before holding |
+| `route_generator` | `"none"` | `"none"`, `"recorded"` or `"map"`. Navigation requires an ego trajectory. The map mode requires `map_directory` |
 | `external_startup_s` | `0.0` | Nonnegative fixed hold duration for an external system without a lifecycle plugin |
 | `ego_control` | `"framework"` | `"framework"` or `"ros2"` |
 | `realtime_factor` | `null` | Positive simulation-time to wall-time ratio on the cumulative pacing schedule, required for `"ros2"` |
@@ -526,8 +526,8 @@ traffic:
 
 Traffic defaults to `null`. Its fixed traffic step is 0.1 s. Decision periods must be whole
 multiples of that step. Selection requires `history_steps - 1` preceding recorded decisions.
-Traffic configuration affects preparation identity. `metadata.load` can
-share segments between modes. Services are managed by [run](cli.md#automatic-local-services).
+Traffic configuration affects preparation identity. One segment file can describe both modes.
+[Run](cli.md#automatic-local-services) manages the services.
 
 ### CARLA with NuRec settings
 
@@ -620,22 +620,30 @@ components and scorers without constructing the stack.
 ## Attack specification
 
 `attacks` is a nonempty mapping of names to `Attack` specifications or YAML paths. Each entry
-has `type`, optional `options` and optional `environment`. Each attack selects its own segments
-unless `metadata.load` supplies them. See [Writing attacks](../guides/attacks.md) for lifecycle
-phases and implementer responsibilities.
-Attacks that do not override `build_metadata` require `metadata.load`.
+has `type`, optional `options` and optional `environment`. Each attack can declare a required
+segment target type. See [Writing attacks](../guides/attacks.md) for the offline and online
+interfaces.
 
 ```yaml
 attacks:
   speed_feedback:
     type: SpeedFeedbackAttack
-    options: {decision_steps: 20, target_speed: 3.0, gain: 0.1, max_bias: 5.0}
+    options: {target_speed: 3.0, gain: 0.1, max_bias: 5.0}
     environment:
       world: {weather: SoftRainNoon}
 ```
 
 See the [configuration list](../examples/README.md) for supplied attacks and
 [component construction](#experiment-configuration) for user type paths.
+
+### Existing artifacts
+
+Use `artifacts` to load saved output for a configured attack. Each value is an existing directory
+in the attack's artifact format. Relative paths resolve from the run YAML directory. For example,
+`artifacts: {entry: previous/attacks/entry/artifacts}` loads the saved output for the attack
+named `entry`. The default artifact loader uses pickle, so supply trusted files.
+
+See [Preparation](../guides/experiments.md#preparation) for how this affects offline phases.
 
 ## Hooks
 
@@ -688,11 +696,14 @@ Run controls belong under `runs`, represented in Python by frozen `RunsConfigura
 | `seeds` | [0] | Nonempty unique nonnegative integers |
 | `repeats` | `1` | Positive integer. Values above one require simulator support, currently CARLA. See [Repeating treatments](../guides/experiments.md#repeating-treatments) |
 | `decision_steps` | `null` | Optional positive upper bound per selected segment |
+| `parts` | `[test]` for partitioned files | Nonempty subset of available parts |
 | `environment` | empty | Shared world and sensor settings |
 | `recording` | defaults below | Sensor payload retention |
 | `output` | `null` | Output directory, required by the CLI |
-| `strict` | `false` | Stop on the first execution or selection error |
+| `strict` | `false` | Stop on the first execution error |
 | `timing` | default clocks | [Scheduling](#scheduling) rates and delays |
+
+Unpartitioned inputs always execute all segments. Setting `parts` on these inputs is an error.
 
 Treatments can be a sequence of entries with `name`, or a mapping keyed by treatment name.
 Attack and treatment names must be nonempty, contain no path separators and differ from
@@ -783,22 +794,22 @@ Component YAML references and `runs.output` also resolve relative to their conta
 ## Saved preparation compatibility
 
 The saved identity includes dataset type/scenario IDs, simulator identity and each attack's
-type, parameters and environment. Its preparation record includes the first run seed, split
-counts/seed, merged offline environments, `runs.timing` and the driving history requirement.
+type, parameters and environment. Its preparation record includes the first run seed, segment
+records and their saved partition, merged offline environments, timing and driving history.
 
-Loading a preparation checks these values and recomputes saved units under the configured split.
-A current metadata file must have the saved raw-byte hash, but its path may differ. A mismatch
-raises `ConfigurationMismatchError`. Saved preparations require an offline report for every
-completed attack, including attacks whose offline phase is a no-op.
+Loading a preparation checks these values. A segment file supplied for execution must have the
+saved raw-byte hash. The `artifacts` setting must name the same attacks, and a source directory that
+still exists must have its saved content. A mismatch raises `ConfigurationMismatchError`. Saved
+preparations require an offline report for every completed attack, including attacks whose offline
+phase is a no-op.
 
 Additional `seeds`, `treatments`, `repeats`, `recording`, `output`, `strict`, decision limits,
-`split.execute` and evaluation settings may change. The first seed, partition and offline
-environments must match. `run --prepared` writes the loaded preparation record, units, deployment
-budget and metadata source unchanged into the new output. Driving-system options that change its
+`runs.parts` and evaluation settings may change. The first seed, saved partition and offline
+environments must match. `run --prepared` reuses the saved segments, deployment budget and source
+provenance. Driving-system options that change its
 history affect compatibility through that declaration. Other `AVStack` and hook settings are not
-compared. Current preparations require matching timing and driving history declarations. Legacy
-preparations without these declarations require default timing and recheck saved starts with
-`can_start_at` under the current driving history. `Attack` constructor options are compared as
+compared. Preparations require matching timing and driving history declarations.
+`Attack` constructor options are compared as
 written, including an explicitly written default versus an omitted option. Lists and tuples with
 identical contents compare equally. Booleans, integers and floating-point numbers remain distinct,
 so `true`, `1` and `1.0` are incompatible. The current hooks' setup ticks plus the attack's
@@ -808,6 +819,6 @@ YAML declarations retain their constructor options. Direct Python attacks descri
 through `configuration_parameters()`. An undescribable value produces a warning and marks
 parameters unverified. Loading or evaluating that preparation is then rejected.
 
-Reevaluation checks the saved identity and uses saved metadata and maps without accessing the
-external metadata file or the dataset. Workflow details are in
+Reevaluation checks the saved identity and uses saved segments and maps without opening the
+dataset. Workflow details are in
 [Experiments](../guides/experiments.md). Commands and exit codes are in [CLI](cli.md).

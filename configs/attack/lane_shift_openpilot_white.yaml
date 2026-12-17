@@ -3,8 +3,6 @@
 # baseline; adds the offline optimiser.
 type: integrations.openpilot.avsec.attack.attack:LaneShiftAttack
 options:
-  decision_steps: 16
-  max_segments: 2
   direction: right
   shift_m: 1.5             # nominal lane-shift magnitude (the objective maximises the error, not tracks this)
   n_attack_frames: 3       # a few approach frames before arrival (not the whole trajectory)

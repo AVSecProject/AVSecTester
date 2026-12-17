@@ -10,7 +10,8 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from avsectester.evaluation import signed_stop_line_distances
-from avsectester.maps import ScenarioMap
+from avsectester.data_types import Unavailable
+from avsectester.segments.targets import resolve_stop_sign
 
 if TYPE_CHECKING:
     from avsectester.experiment import ExperimentResult
@@ -31,12 +32,12 @@ def plot_stop_line_approaches(
     for run in result.runs:
         scenario_id = run.segment.scenario_id
         scenario_map = result.scenario_maps.get(scenario_id)
-        if not isinstance(scenario_map, ScenarioMap):
+        if scenario_map is None:
             continue
-        line_id = run.segment.user_data.get("stop_line_id")
-        line = scenario_map.stop_lines.get(line_id)
-        if line is None:
+        mapped = resolve_stop_sign(run.segment.target, scenario_map)
+        if isinstance(mapped, Unavailable):
             continue
+        _, line = mapped
         states = (
             [run.log.steps[0].physical_pre]
             + [step.physical_post for step in run.log.steps]

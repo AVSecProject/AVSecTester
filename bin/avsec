@@ -49,6 +49,15 @@ resolve_config() { # <arg> -> path relative to ROOT (must exist)
   realpath --relative-to="$ROOT" "$(realpath -m "$p")"
 }
 
+resolve_selection() { # <arg> -> selection config relative to ROOT (must exist)
+  local a="$1" p
+  if   [ -f "$a" ];                         then p="$a"
+  elif [ -f "configs/selection/$a" ];       then p="configs/selection/$a"
+  elif [ -f "configs/selection/$a.yaml" ];  then p="configs/selection/$a.yaml"
+  else die "selection config not found: $a (tried ./$a and configs/selection/$a[.yaml])"; fi
+  realpath --relative-to="$ROOT" "$(realpath -m "$p")"
+}
+
 # ---------------------------------------------------------------------------
 # Inference: set SIM_TYPE, AUTOWARE, and the orchestration variables
 #   SERVICE, RUN_MODE (exec|run), UP_SERVICES, NO_DEPS, USES_CARLA_GPU, USES_NUREC_GPU
@@ -269,6 +278,43 @@ cmd_visualize() {
   run_module "$SERVICE" scripts.visualization.animate_runs "$cfg" "${pass[@]}"
 }
 
+# Select recorded scenario windows from a selection config and write their partitioned segment
+# file. Run configurations reference that file, so selection happens once and every treatment
+# shares it. The CLI starts and stops the NuRec renderer itself when the selector needs it.
+cmd_segments() {
+  local sub="${1:-}"; shift || true
+  [ "$sub" = select ] || die "usage: avsec segments select <selection-config> --output <file> [--gpu N]
+     Writes a partitioned segment file the run configurations reference."
+  local config="" out="" GPU="" pass=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --gpu)       GPU="$2"; shift 2 ;;
+      --gpu=*)     GPU="${1#*=}"; shift ;;
+      --output)    out="$2"; shift 2 ;;
+      --output=*)  out="${1#*=}"; shift ;;
+      --*)         pass+=("$1"); shift ;;
+      *)           [ -z "$config" ] && config="$1" || pass+=("$1"); shift ;;
+    esac
+  done
+  [ -n "$config" ] || die "segments select: missing selection config (name or path)"
+  [ -n "$out" ] || die "segments select: missing --output <file>"
+  local cfg; cfg="$(resolve_selection "$config")"
+  infer "$cfg"
+  compose_files
+  apply_gpu
+  ensure_up   # CARLA selectors render against a running server; NuRec starts no up-front service
+  note "segments select: simulator=$SIM_TYPE service=$SERVICE mode=$RUN_MODE${GPU:+ gpu=$GPU}"
+  # For NuRec the CLI starts and stops the renderer itself, so pass the GPU through as --nre-gpu.
+  local nre_flag=(); [ "$NEEDS_NRE" = yes ] && [ -n "$GPU" ] && nre_flag=(--nre-gpu "$GPU")
+  if [ "$RUN_MODE" = exec ]; then
+    "${COMPOSE[@]}" exec "$SERVICE" avsectester segments select "$cfg" --output "$out" \
+      "${nre_flag[@]}" "${pass[@]}"
+  else
+    "${COMPOSE[@]}" run --rm "$SERVICE" segments select "$cfg" --output "$out" \
+      "${nre_flag[@]}" "${pass[@]}"
+  fi
+}
+
 cmd_validate() {
   local what="${1:-}"; shift || true
   case "$what" in
@@ -300,6 +346,10 @@ Experiments (the backend is selected automatically from the config):
   avsec visualize <config> [--output DIR] [--fps N]          render a finished run to GIFs + filmstrips
   <config> is a file under configs/runs/ — give its name (e.g. nurec_stop_sign_patch) or a path.
 
+Scenario selection (run once; the supplied configs already ship a selected segment file):
+  avsec segments select <selection-config> --output <file> [--gpu N]   write a segment file
+  <selection-config> is a file under configs/selection/ — give its name or a path.
+
 Simulators and renderers (CARLA, the NuRec renderer, CATK traffic):
   avsec up <config> [--gpu N] [--models DIR]   start the services this config needs
   avsec down [config]                          stop the services this project started
@@ -320,6 +370,7 @@ main() {
     run)        cmd_run_or_eval run "$@" ;;
     evaluate)   cmd_run_or_eval evaluate "$@" ;;
     visualize)  cmd_visualize "$@" ;;
+    segments)   cmd_segments "$@" ;;
     up)         cmd_up "$@" ;;
     down)       cmd_down "$@" ;;
     status)     cmd_status ;;

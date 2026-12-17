@@ -1,21 +1,25 @@
-"""
-Attack success, replica visibility and sign-detection measurements from saved decision captures.
-"""
+"""Stop-sign attack success, visibility, detection and texture metrics from run logs."""
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
 import numpy as np
+from PIL import Image
 
 from avsectester.evaluation import (
     ComparisonGroup, Metric, MetricDescription, MetricField, MetricScalar, StopLineMetrics,
     TreatmentMeasurements, UnavailableMetricValue, signed_stop_line_distances,
 )
+from avsectester.data_types import RecordedOutput, Unavailable
+from avsectester.maps import StopLine
+from avsectester.rendering.image_similarity import lpips, ssim
+from avsectester.segments import StopSignTarget, resolve_stop_sign
 from avsectester.runlog import CaptureRecord, RunLog, StepRecord
 from avsectester.rendering import ObjectVisibility
 from avsectester.validation import require_nonnegative_integer, require_nonnegative_number
 
-from .online import REPLICA_OBJECT_ID
+from .assets import replica_face
+from .online import REPLICA_OBJECT_ID, REPLICA_TEXTURE_OUTPUT
 
 
 class AttackSuccess(Metric):
@@ -27,6 +31,8 @@ class AttackSuccess(Metric):
     (ASR) over groups where the reference stopped. Stopping and crossing follow StopLineMetrics with
     its default settings.
     """
+
+    target_type = StopSignTarget
 
     def __init__(self, reference_treatment: str = "clean") -> None:
         if not isinstance(reference_treatment, str) or not reference_treatment:
@@ -144,9 +150,11 @@ class SignDetection(Metric):
     Detections are the ``detections`` entry of each decision's component log, as written by
     RuleBasedAVStack. A decision is visible when the inserted replica covers at least
     min_visible_pixels in camera_id, the camera the detector reads. The first-detection distance
-    uses the latest physical camera's capture-time pose, the segment's ``stop_line_points`` and
+    uses the latest physical camera's capture-time pose, the stop line identified by the segment target and
     the signed distance of StopLineMetrics.
     """
+
+    target_type = StopSignTarget
 
     def __init__(self, camera_id: str, min_visible_pixels: int = 100,
                  endpoint_tolerance_m: float = 3.) -> None:
@@ -179,10 +187,11 @@ class SignDetection(Metric):
         )
 
     def evaluate(self, group: ComparisonGroup) -> TreatmentMeasurements:
-        points = group.segment.user_data.get("stop_line_points")
-        return {name: self._measure(log, points) for name, log in group.runs.items()}
+        mapped = resolve_stop_sign(group.segment.target, group.scenario_map)
+        line = mapped if isinstance(mapped, Unavailable) else mapped[1]
+        return {name: self._measure(log, line) for name, log in group.runs.items()}
 
-    def _measure(self, log: RunLog, points: object) -> dict[str, MetricScalar]:
+    def _measure(self, log: RunLog, line: StopLine | Unavailable) -> dict[str, MetricScalar]:
         fields = ("detected_steps", "detection_rate", "first_detection_line_distance_m")
         if not log.steps:
             return {name: UnavailableMetricValue("The run has no decision steps") for name in fields}
@@ -212,8 +221,8 @@ class SignDetection(Metric):
         distance: MetricScalar
         if first is None:
             distance = UnavailableMetricValue("No decision has a logged detection")
-        elif points is None:
-            distance = UnavailableMetricValue("The attack segment has no stop_line_points in user_data")
+        elif isinstance(line, Unavailable):
+            distance = UnavailableMetricValue(line.reason)
         else:
             try:
                 positions = []
@@ -223,7 +232,7 @@ class SignDetection(Metric):
                     positions.append(physical.ego.pose[:3, 3])
                 positions = np.stack(positions)
                 distances, _ = signed_stop_line_distances(
-                    positions, np.asarray(points), endpoint_tolerance_m=self.endpoint_tolerance_m)
+                    positions, line.points, endpoint_tolerance_m=self.endpoint_tolerance_m)
             except (AttributeError, TypeError, ValueError) as error:
                 distance = UnavailableMetricValue(
                     f"Physical stop-line evidence is unavailable: {type(error).__name__}: {error}")
@@ -233,8 +242,61 @@ class SignDetection(Metric):
                 "first_detection_line_distance_m": distance}
 
 
+class PatchStealthiness(Metric):
+    """Compare the replica texture logged at setup with the canonical unpatched face.
+
+    SSIM and AlexNet LPIPS use RGB images composited over the same solid midgray background.
+    Changed area counts color differences among the canonical face's fully opaque pixels.
+    """
+
+    def describe(self) -> MetricDescription:
+        return MetricDescription(
+            "How closely the deployed stop-sign texture resembles the canonical face.",
+            {
+                "ssim": MetricField("Structural similarity of the two composited faces."),
+                "lpips": MetricField("Perceptual distance of the two composited faces using AlexNet."),
+                "changed_area_fraction": MetricField(
+                    "Fraction of the canonical face's fully opaque pixels with a changed RGB color.",
+                    "ratio (0–1)",
+                ),
+            },
+        )
+
+    def evaluate(self, group: ComparisonGroup) -> TreatmentMeasurements:
+        canonical = replica_face()
+        opaque = canonical[..., 3] == 255
+        size = int(np.count_nonzero(opaque))
+        background = Image.new("RGBA", (canonical.shape[1], canonical.shape[0]), (128, 128, 128, 255))
+        reference = np.asarray(Image.alpha_composite(background, Image.fromarray(canonical)).convert("RGB"))
+        measurements: dict[str, dict[str, MetricScalar]] = {}
+        for name, log in group.runs.items():
+            output = next((
+                output
+                for event in log.events if event.kind == "initialization"
+                for output in event.data.get("outputs", ())
+                if isinstance(output, RecordedOutput) and output.name == REPLICA_TEXTURE_OUTPUT
+                and output.stage == "setup"
+            ), None)
+            if output is None:
+                unavailable = UnavailableMetricValue("The run did not record a stop-sign replica texture")
+                measurements[name] = dict.fromkeys(self.describe().fields, unavailable)
+                continue
+            texture = output.value
+            if not isinstance(texture, np.ndarray) or texture.dtype != np.uint8 or texture.shape != canonical.shape:
+                raise ValueError("The logged replica texture must be uint8 RGBA at the canonical face size")
+            candidate = np.asarray(Image.alpha_composite(background, Image.fromarray(texture)).convert("RGB"))
+            changed = np.any(texture[..., :3] != canonical[..., :3], axis=-1) & opaque
+            measurements[name] = {
+                "ssim": ssim(reference, candidate),
+                "lpips": lpips(reference, candidate),
+                "changed_area_fraction": int(np.count_nonzero(changed)) / size,
+            }
+        return measurements
+
+
 __all__ = [
     'AttackSuccess',
+    'PatchStealthiness',
     'ReplicaVisibility',
     'SignDetection',
 ]

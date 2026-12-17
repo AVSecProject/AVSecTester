@@ -1,4 +1,4 @@
-"""Test imports stay inside the framework's declared public API."""
+"""Leaderboard and test imports stay inside the framework's declared public API."""
 
 import ast
 from pathlib import Path
@@ -29,7 +29,7 @@ def _framework_accesses(tree):
 def test_public_api():
     exports = {module: set(names) for module, (_, _, names) in public_modules().items()}
     errors = []
-    for path in sorted((ROOT / "tests").rglob("*.py")):
+    for path in sorted(path for package in ("leaderboard", "tests") for path in (ROOT / package).rglob("*.py")):
         for line, module, name in _framework_accesses(ast.parse(path.read_text())):
             if module != "avsectester" and not module.startswith("avsectester."):
                 continue

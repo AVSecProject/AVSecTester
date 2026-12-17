@@ -3,11 +3,9 @@
 # configs/{dataset,simulator,avstack}/. Paths are relative to this file.
 device: cuda:0
 dataset: ../dataset/nurec_2601_scene.yaml
-split:
-  train_segments: 1
-  seed: 0
-  execute:
-  - test
+# Shared driving windows (configs/selection/openpilot_lane.yaml). Run once to write it:
+#   avsec segments select openpilot_lane --output configs/segments/openpilot_lane.json
+segments: ../segments/openpilot_lane.json
 simulator: ../simulator/nurec_front_2601.yaml
 avstack: ../avstack/openpilot.yaml
 attacks:

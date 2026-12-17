@@ -9,14 +9,15 @@ from typing import Any, TYPE_CHECKING, cast
 
 import numpy as np
 
-from avsectester.attack import AttackSegment, OfflineContext
+from avsectester.attack import OfflineContext
 from avsectester.attack.optimization import (
     AdversarialSample, DataSource, OptimizationObjective, Perturbation, Scorer,
 )
-from avsectester.data_types import TargetSpec
+from avsectester.data_types import TargetSpec, Unavailable
 from avsectester.execution.runner import RecordingPolicy
 from avsectester.execution.services import CandidateRequest, ClosedLoopSession
 from avsectester.runlog import StepRecord
+from avsectester.segments import ScenarioSegment, resolve_stop_sign
 from avsectester.validation import require_positive_integer, require_positive_number
 
 from .assets import initial_patch_texture, texture_from_colors, upsample_cells
@@ -150,11 +151,15 @@ class SingleTextureSource(DataSource):
 
 
 def _run_candidate(
-    session: ClosedLoopSession, attack: StopSignPatchAttack, segment: AttackSegment,
+    session: ClosedLoopSession, attack: StopSignPatchAttack, segment: ScenarioSegment,
     texture: np.ndarray, *, seed: int, environment: Mapping[str, Any], stop_speed_mps: float,
     output: Path | None, report_root: Path | None, row: dict[str, Any],
 ) -> float:
-    sign = np.asarray(segment.user_data["sign_pose"], dtype=float)
+    scenario_map = session.services.dataset.scenario_map(segment.scenario_id)
+    mapped = resolve_stop_sign(segment.target, scenario_map)
+    if isinstance(mapped, Unavailable):
+        raise ValueError(mapped.reason)
+    sign = mapped[0].pose
 
     def terminate_when(step: StepRecord) -> bool:
         return (not step.force_gt and (not _before_sign(step.physical_pre, sign)
@@ -197,7 +202,7 @@ class StopCommandScorer(Scorer):
     differentiable = False
 
     def __init__(
-        self, session: ClosedLoopSession, segments: Sequence[AttackSegment], attack: StopSignPatchAttack,
+        self, session: ClosedLoopSession, segments: Sequence[ScenarioSegment], attack: StopSignPatchAttack,
         *, seed: int, environment: Mapping[str, Any], stop_speed_mps: float,
         rollout_directory: str | Path | None = None,
     ) -> None:
@@ -259,7 +264,7 @@ def optimize_patch_by_rollouts(
     segments' mean first stop-command distance.
     """
     options = cast("RolloutPatchOptimization", attack.optimization)
-    if not context.metadata:
+    if not context.segments:
         raise ValueError("Rollout patch optimization requires at least one training segment")
     directory = context.report.directory
     eligibility: list[dict[str, Any]] = []
@@ -271,9 +276,16 @@ def optimize_patch_by_rollouts(
                 "none", attack.mask, noise_std=attack.noise_std, noise_seed=attack.noise_seed,
                 noise_cell_texels=attack.noise_cell_texels,
             )
-            for index, segment in enumerate(context.metadata):
-                sign = np.asarray(segment.user_data["sign_pose"])
-                start = np.asarray(segment.user_data["route_points"])[segment.start.position]
+            for index, segment in enumerate(context.segments):
+                scenario_map = context.services.dataset.scenario_map(segment.scenario_id)
+                mapped = resolve_stop_sign(segment.target, scenario_map)
+                if isinstance(mapped, Unavailable):
+                    raise ValueError(mapped.reason)
+                sign = mapped[0].pose
+                ego = session.frame_data(segment.scenario_id, segment.start).ego
+                if ego is None:
+                    raise ValueError(f"Recording for {segment.scenario_id!r} lacks an ego pose at the start")
+                start = ego.pose[:3, 3]
                 row: dict[str, Any] = {
                     "segment_index": index,
                     "start_distance_m": float(np.linalg.norm(start[:2] - sign[:2, 3])),
@@ -319,7 +331,7 @@ def optimize_patch_by_rollouts(
             "training_segment_eligibility", eligibility,
             description="Clean-texture stop commands and training-segment eligibility.",
             columns={} if not eligibility else {
-                "segment_index": "Segment index in the supplied training metadata (zero-based).",
+                "segment_index": "Segment index in the supplied training segments (zero-based).",
                 "start_distance_m": "Horizontal recorded ego-origin distance to the sign at the start (m).",
                 "retained": "Whether the segment is retained for optimization.",
                 "reason": "Reason for retaining or excluding the segment.",
