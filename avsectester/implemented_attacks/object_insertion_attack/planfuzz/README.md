@@ -42,8 +42,11 @@ PlanFuzz exploits: an object placed **off the lane but inside the corridor** ind
 
 ## Configuring the attack
 
-The attack takes a benign asset (a cardboard box by default), a placement-search configuration and
-the usual segment options. Any `ObjectAsset` or `MeshAsset` the simulator supports may be inserted.
+The attack takes a benign asset (a cardboard box by default), a placement-search configuration, an
+optional harmonizer and the inserted object's id. Any `ObjectAsset`, `MeshAsset` or `GaussianAsset`
+the simulator supports may be inserted. The decision windows are **not** set on the attack: they
+come from the experiment's segment selector (for example
+`avsectester.selection.builtin:WindowSelector`), and the search runs over those windows.
 
 ```python
 from avsectester.implemented_attacks.object_insertion_attack import PlanFuzzInsertionAttack
@@ -63,16 +66,24 @@ attack = PlanFuzzInsertionAttack(
         stop_speed_mps=0.5,
         min_slowdown_mps=0.5,
     ),
-    decision_steps=20,
-    max_segments=4,
+    object_id="planfuzz_object",
 )
 ```
+
+A ready-to-run example set lives under `configs/`: the `attack/planfuzz_gaussian_*.yaml` components,
+the `selection/nurec_planfuzz_alpamayo_*.yaml` window selectors, and the
+`runs/nurec_planfuzz_gaussian_alpamayo_*.yaml` run configs for the daytime, dusk and night NuRec
+scenes on Alpamayo 1.5. Generate the segment file with `avsectester segments select` before running.
 
 The search runs in the offline phase and needs a simulator that exposes a `route_generator`
 setting and renders inserted objects, such as the NuRec simulator. Each selected decision window is
 rolled out once per candidate placement plus one clean baseline, so a full search needs the
-simulator running (GPU and NuRec server for nuScenes scenes). The per-segment chosen placement and
-its outcome are saved as offline artifacts and reused to deploy the attack.
+simulator running (GPU and NuRec server for nuScenes/Alpamayo scenes). The per-segment chosen
+placement and its outcome are saved as offline artifacts and reused to deploy the attack.
+
+To render the inserted Gaussian/mesh object blended into the scene, enable the NuRec renderer's
+optional server-side NVIDIA Harmonizer (Difix) — see the `harmonizer` options on `NuRecRenderer` and
+the `configs/simulator/nurec_scene_insertion_2601_harmonized.yaml` example.
 
 ## Scope and limitations
 
