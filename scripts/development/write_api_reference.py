@@ -10,7 +10,7 @@ import sys
 import textwrap
 import tokenize
 from dataclasses import fields, is_dataclass
-from functools import cache
+from functools import cache, cached_property
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -352,12 +352,14 @@ def member_rows(cls, name, module):
                 label = module + "." + name + "." + key
                 if isinstance(value, property):
                     function = value.fget
+                elif isinstance(value, cached_property):
+                    function = value.func
                 elif isinstance(value, (classmethod, staticmethod)):
                     function = value.__func__
                 else:
                     function = value
                 meaning = callable_meaning(function, meaning_node, label)
-                if isinstance(value, property):
+                if isinstance(value, (property, cached_property)):
                     if member.returns is None:
                         raise ValueError(f"Missing property return annotation: {label}")
                     signature = ": " + fragment(source, member.returns)

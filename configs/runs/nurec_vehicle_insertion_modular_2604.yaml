@@ -2,6 +2,7 @@
 # Paths are relative to this file.
 device: cuda:0
 dataset: ../dataset/nurec_2604.yaml
+segments: ../segments/nurec_vehicle_insertion_modular_2604.json
 simulator: ../simulator/nurec_scene_insertion_2604.yaml
 avstack: ../avstack/rule_based_yolox_tracker.yaml
 attacks:

@@ -10,6 +10,7 @@ before extending the framework.
 |---|---|
 | Choose a simulation option | Architecture → Quickstart |
 | Execute a supplied experiment | Quickstart → Examples → CLI |
+| Select inputs for a comparison | Datasets → Segments → Experiments |
 | Run CARLA with hosted Autoware | Installation → Hosted Autoware → Simulators |
 | Write an attack | Architecture → Attacks → Optimization |
 | Integrate a simulator | Simulators → Runtime → Python API |
@@ -24,8 +25,9 @@ before extending the framework.
 | [Quickstart](getting-started/quickstart.md) | First CARLA and NuRec runs |
 | [Architecture](concepts/architecture.md) | Simulation options, terms, components, layers and isolation |
 | [Datasets](guides/datasets.md) | Timelines, frame data and semantic maps |
+| [Segments](guides/segments.md) | Selection, typed targets and partitions |
 | [Experiments](guides/experiments.md) | Prepare, execute, resume and saved maps |
-| [Attacks](guides/attacks.md) | Selection, offline and online phases |
+| [Attacks](guides/attacks.md) | Required targets, offline and online phases |
 | [Optimization](guides/optimization.md) | Scorers, perturbations and offline reports |
 | [Environments](guides/environments.md) | World and sensor environments |
 | [Simulators](guides/simulators.md) | `Simulator` behavior and custom simulators |
@@ -44,5 +46,6 @@ before extending the framework.
 Repository tools are indexed in [scripts](../scripts/README.md). Test commands and prerequisites
 are in [tests](../tests/README.md).
 
-See [Leaderboard maintenance](../leaderboard/README.md) for game specifications and results.
+See [Leaderboard](../leaderboard/README.md) to prepare, evaluate and reproduce submissions or to
+define a game.
 

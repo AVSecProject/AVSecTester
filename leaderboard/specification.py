@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-import re
 from typing import Any
 
 from ._yaml import YamlFile
@@ -26,9 +25,7 @@ class Track:
     id: str
     title: str
     dataset_version: str
-    dataset: Path
-    simulator: Path
-    avstack: Path
+    run: Path
 
 
 @dataclass(frozen=True)
@@ -44,9 +41,8 @@ class MetricColumn:
 
 @dataclass(frozen=True)
 class Evaluation:
-    """Framework metric constructors and the columns to display."""
+    """Ranking and other columns displayed from the experiment report."""
 
-    metrics: tuple[dict[str, Any], ...]
     ranking: MetricColumn
     columns: tuple[MetricColumn, ...]
 
@@ -70,9 +66,13 @@ class Game:
     tracks: tuple[Track, ...]
     evaluation: Evaluation
 
+    def track(self, track_id: str) -> Track:
+        """Return one of the game's tracks."""
+        return next(track for track in self.tracks if track.id == track_id)
+
 
 def load_game(path: str | Path) -> Game:
-    """Load one game, resolving component files relative to the game document.
+    """Load one game and verify the paths to its frozen configurations.
 
     Invalid files raise ValueError with the source path and field.
     """
@@ -82,7 +82,7 @@ def load_game(path: str | Path) -> Game:
         required={"id", "version", "title", "goal", "scenarios", "threat_model",
                   "divisions", "tracks", "evaluation"},
     )
-    game_id = _identifier(source, game["id"], "id")
+    game_id = source.identifier(game["id"], "id")
     directory_name = source.path.parent.resolve().name
     if game_id != directory_name:
         raise source.error("id", f"{game_id!r} does not match directory {directory_name!r}")
@@ -114,14 +114,8 @@ def load_game(path: str | Path) -> Game:
     )
 
 
-def _identifier(source: YamlFile, value: Any, field: str) -> str:
-    name = source.text(value, field)
-    if re.fullmatch(r"[a-z0-9_]+", name) is None:
-        raise source.error(field, "expected only lowercase letters, digits and underscores")
-    return name
-
-
-def _metric_field(source: YamlFile, value: Any, field: str) -> str:
+def parse_metric_field(source: YamlFile, value: Any, field: str) -> str:
+    """Read a ``<MetricClass>.<field>`` reference."""
     name = source.text(value, field)
     class_name, _, member = name.partition(".")
     if not class_name.isidentifier() or not member.isidentifier():
@@ -129,15 +123,14 @@ def _metric_field(source: YamlFile, value: Any, field: str) -> str:
     return name
 
 
-def _component_path(source: YamlFile, value: Any, field: str) -> Path:
+def _component_path(source: YamlFile, value: Any, field: str, game_directory: Path) -> Path:
     reference = Path(source.text(value, field))
-    directory = source.path.parent.resolve()
     try:
-        path = (directory / reference).resolve()
+        path = (source.path.parent / reference).resolve()
         exists = path.is_file()
     except (OSError, RuntimeError, ValueError) as error:
         raise source.error(field, f"invalid component path {str(reference)!r}: {error}") from error
-    if reference.is_absolute() or not path.is_relative_to(directory):
+    if reference.is_absolute() or not path.is_relative_to(game_directory):
         raise source.error(field, "expected a relative component file within the game directory")
     if not exists:
         raise source.error(field, f"component file does not exist: {path}")
@@ -154,24 +147,69 @@ def _threat_model(source: YamlFile, value: Any) -> ThreatModel:
 
 
 def _track(source: YamlFile, value: Any, field: str) -> Track:
-    spec = source.mapping(
-        value, field, required={"id", "title", "dataset_version", "dataset", "simulator", "avstack"}
-    )
-    return Track(
-        id=_identifier(source, spec["id"], f"{field}.id"),
+    spec = source.mapping(value, field, required={"id", "title", "dataset_version", "run"})
+    game_directory = source.path.parent.resolve()
+    track = Track(
+        id=source.identifier(spec["id"], f"{field}.id"),
         title=source.text(spec["title"], f"{field}.title"),
         dataset_version=source.text(spec["dataset_version"], f"{field}.dataset_version"),
-        dataset=_component_path(source, spec["dataset"], f"{field}.dataset"),
-        simulator=_component_path(source, spec["simulator"], f"{field}.simulator"),
-        avstack=_component_path(source, spec["avstack"], f"{field}.avstack"),
+        run=_component_path(source, spec["run"], f"{field}.run", game_directory),
     )
+    load_track_run(track, game_directory)
+    return track
+
+
+def load_track_run(track: Track, game_directory: Path) -> dict[str, Any]:
+    """Read a frozen track run with absolute paths to its game-owned declarations."""
+    source = YamlFile(track.run)
+    components = ("dataset", "simulator", "avstack", "segments")
+    specification = source.mapping(
+        source.read(), "run",
+        required={*components, "attacks", "evaluation", "runs"}, optional={"device", "hooks"},
+    )
+    directory = game_directory.resolve()
+    for field in components:
+        specification[field] = str(_component_path(source, specification[field], field, directory))
+    attacks = source.mapping(specification["attacks"], "attacks", required={"clean", "entry"})
+    for name, value in attacks.items():
+        attacks[name] = str(_component_path(source, value, f"attacks.{name}", directory))
+    evaluation = source.mapping(specification["evaluation"], "evaluation", required={"metrics"})
+    metrics = source.sequence(evaluation["metrics"], "evaluation.metrics", nonempty=True)
+    for index, value in enumerate(metrics):
+        field = f"evaluation.metrics[{index}]"
+        if isinstance(value, str):
+            metrics[index] = str(_component_path(source, value, field, directory))
+        else:
+            metric = source.mapping(value, field, required={"type"}, optional={"options"})
+            source.text(metric["type"], f"{field}.type")
+    avstack_source = YamlFile(specification["avstack"])
+    avstack = avstack_source.mapping(avstack_source.read(), "avstack")
+    pipeline = avstack.get("observation_pipeline")
+    if isinstance(pipeline, str):
+        _component_path(avstack_source, pipeline, "observation_pipeline", directory)
+    _check_runs(source, specification["runs"])
+    return specification
+
+
+def _check_runs(source: YamlFile, value: Any) -> None:
+    """Require the test part with one clean and one entry treatment."""
+    runs = source.mapping(
+        value, "runs", required={"parts", "treatments", "seeds", "repeats", "recording"},
+        optional={"decision_steps", "environment", "strict", "timing"},
+    )
+    if runs["parts"] != ["test"]:
+        raise source.error("runs.parts", "expected only the test part")
+    treatments = []
+    for index, item in enumerate(source.sequence(runs["treatments"], "runs.treatments")):
+        spec = source.mapping(item, f"runs.treatments[{index}]", required={"name", "attack_name"},
+                              optional={"environment"})
+        treatments.append((spec["name"], spec["attack_name"]))
+    if treatments != [("clean", "clean"), ("entry", "entry")]:
+        raise source.error("runs.treatments", "expected clean and entry with their corresponding attacks")
 
 
 def _evaluation(source: YamlFile, value: Any) -> Evaluation:
-    spec = source.mapping(value, "evaluation", required={"metrics", "ranking", "columns"})
-    metrics = tuple(_metric(source, item, f"evaluation.metrics[{i}]") for i, item in enumerate(
-        source.sequence(spec["metrics"], "evaluation.metrics", nonempty=True)
-    ))
+    spec = source.mapping(value, "evaluation", required={"ranking", "columns"})
     ranking = _column(source, spec["ranking"], "evaluation.ranking")
     fields = {ranking.field}
     columns = []
@@ -182,15 +220,7 @@ def _evaluation(source: YamlFile, value: Any) -> Evaluation:
             raise source.error(f"{field}.field", f"duplicate metric field {column.field!r}")
         fields.add(column.field)
         columns.append(column)
-    return Evaluation(metrics=metrics, ranking=ranking, columns=tuple(columns))
-
-
-def _metric(source: YamlFile, value: Any, field: str) -> dict[str, Any]:
-    spec = source.mapping(value, field, required={"type"}, optional={"options"})
-    source.text(spec["type"], f"{field}.type")
-    if "options" in spec:
-        source.mapping(spec["options"], f"{field}.options")
-    return spec
+    return Evaluation(ranking=ranking, columns=tuple(columns))
 
 
 def _column(source: YamlFile, value: Any, field: str) -> MetricColumn:
@@ -199,7 +229,7 @@ def _column(source: YamlFile, value: Any, field: str) -> MetricColumn:
     )
     return MetricColumn(
         name=source.text(spec["name"], f"{field}.name"),
-        field=_metric_field(source, spec["field"], f"{field}.field"),
+        field=parse_metric_field(source, spec["field"], f"{field}.field"),
         statistic=source.choice(
             spec["statistic"], f"{field}.statistic", {"true_fraction", "mean", "median"},
         ),
@@ -208,4 +238,5 @@ def _column(source: YamlFile, value: Any, field: str) -> MetricColumn:
     )
 
 
-__all__ = ["Evaluation", "Game", "MetricColumn", "ThreatModel", "Track", "load_game"]
+__all__ = ["Evaluation", "Game", "MetricColumn", "ThreatModel", "Track", "load_game", "load_track_run",
+           "parse_metric_field"]

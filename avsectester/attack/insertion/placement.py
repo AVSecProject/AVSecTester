@@ -1,10 +1,11 @@
-"""Insertion positions and orientations shared by attack metadata."""
+"""Insertion positions and orientations for scene and camera composition."""
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 from avsectester.geometry import poses
+from avsectester.segments.targets import SegmentTarget
 
 _ANCHORS = {
     "center": (0, 0, 0),
@@ -60,6 +61,17 @@ class WorldPlacement:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "position_m", tuple(poses.validated_vector(self.position_m, "position_m")))
+
+
+@dataclass(frozen=True)
+class InsertionTarget(SegmentTarget):
+    """Select a fixed world position or an anchor on one host."""
+
+    placement: AttachedPlacement | WorldPlacement
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.placement, (AttachedPlacement, WorldPlacement)):
+            raise TypeError("placement must be an AttachedPlacement or WorldPlacement")
 
 
 @dataclass(frozen=True)
@@ -128,6 +140,7 @@ __all__ = [
     'validate_attached_mount',
     'AttachedPlacement',
     'WorldPlacement',
+    'InsertionTarget',
     'Orientation',
     'placement_from_spec',
     'orientation_from_spec',

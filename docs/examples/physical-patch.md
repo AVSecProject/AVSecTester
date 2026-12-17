@@ -9,16 +9,21 @@
 
 ## Configuration
 
+For a first run, [check a reduced configuration](README.md#check-a-reduced-configuration).
+
 ```bash
 avsec run configs/runs/carla_patch.yaml
 avsec run configs/runs/carla_patch_optimized.yaml
 avsec run configs/runs/nurec_patch.yaml
 ```
 
-Each configuration selects and prepares its own segments. The NuRec configuration includes:
+## Select segments
+
+`VisibleHostSelector` ranks hosts within each eligible window and stores the placement in an
+`InsertionTarget`. The NuRec selection configuration includes:
 
 ```yaml
-type: PatchAttack
+type: VisibleHostSelector
 options:
   decision_steps: 20
   max_windows: 1
@@ -45,26 +50,27 @@ class SolidTexture:
     def rgba(self):
         return np.full((32, 64, 4), (255, 64, 0, 255), dtype=np.uint8)
 
-attack = PatchAttack(decision_steps=5, assets=SolidTexture())
+attack = PatchAttack(deployment="sensor", assets=SolidTexture())
 ```
 
 ## Offline phase
 
-Selection ranks candidate hosts within each eligible window. Without optimization, the input
-texture becomes the artifact. An optimization option prepares a texture using the selected
-training segments and configured scorer. See [Optimization](../guides/optimization.md).
+The input texture becomes the artifact when optimization is omitted. An optimization option
+prepares a texture using the training segments and configured scorer. See
+[Optimization](../guides/optimization.md).
 
 ## Online phase
 
-The runtime receives the explicit texture artifact. CARLA defaults to `static.prop.mesh` with
-the packaged IronPlank asset specified by `DEFAULT_PROP_MESH_PATH` in the
+The runtime receives the texture artifact. The CARLA configuration uses `deployment: world`
+and defaults to `static.prop.mesh` with the packaged IronPlank asset specified by
+`DEFAULT_PROP_MESH_PATH` in the
 [panel API](../reference/python-api.md#avsectesterimplemented_attackspatch_attackonline).
 Set `PatchAttack.prop_mesh_path` to select another mesh. Other prop blueprints require
 `prop_mesh_path=None`. The installation orientation is calibrated for the default mesh and is
 not guaranteed for other meshes or props. The default mesh's native UV mapping crops the right
 edge of the texture.
-NuRec composites into the selected camera capture. Their geometry and occlusion behavior are
-described in [Simulators](../guides/simulators.md).
+The NuRec configuration uses `deployment: sensor` to composite into the selected camera capture.
+See [Simulators](../guides/simulators.md) for geometry and occlusion behavior.
 The CARLA mesh requires the mounted AdditionalMaps pack on both maps, including `Town10HD_Opt`.
 See [CARLA map packs](../getting-started/installation.md#carla-map-packs).
 

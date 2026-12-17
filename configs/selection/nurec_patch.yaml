@@ -1,0 +1,23 @@
+# Select scenario segments for the supplied run configuration.
+dataset: ../dataset/nurec_2601_scene.yaml
+simulator: ../simulator/nurec_scene_surround.yaml
+selector:
+  type: avsectester.selection.builtin:VisibleHostSelector
+  options:
+    decision_steps: 20
+    max_windows: 1
+    sensor: camera_front_wide_120fov
+    width_m: 1.0
+    height_m: 0.5
+    max_distance: 30.0
+    candidate_hosts:
+    - '15'
+    hosts_per_window: 1
+    assets:
+      type: avsectester.rendering.textures:CheckerboardTexture
+      options:
+        size: 256
+        cells: 8
+history:
+  duration_us: 1500000
+  samples: 4

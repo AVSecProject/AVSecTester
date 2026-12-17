@@ -14,9 +14,37 @@ from avsectester.data_types import Control, Unavailable
 from avsectester.datasets import FrameData, FrameReference, ScenarioStart
 from avsectester.datasets.carla import CarlaDataset, CarlaRecipe, PrescribedMotion
 from avsectester.datasets.nurec import NuRecDataset, read_scene_mesh
+from avsectester.datasets.scripted_driving import ScriptedDriving
 from avsectester.geometry.poses import rotation_matrix
 from avsectester.maps import ScenarioMap
 from tests.fakes import actor_state
+
+
+def test_carla_recipe_scripted_motion_and_traffic_lights():
+    scenario = {"ego": {}, "npcs": [{"spawn": 1}], "traffic_lights": {"12": "green"}}
+    hold = PrescribedMotion(constant_control=Control(brake=1.))
+    script = ScriptedDriving(((0., 0., 0.), (50., 0., 0.)), 6.)
+    motion = {"ego": hold, "npc:0": script}
+    recipe = CarlaRecipe(scenario, 2, .1, motion)
+    assert recipe.motion["npc:0"] == script
+    assert recipe.scenario["traffic_lights"] == {"12": "green"}
+    with pytest.raises(ValueError, match="ego requires PrescribedMotion"):
+        CarlaRecipe(scenario, 2, .1, {**motion, "ego": script})
+    with pytest.raises(ValueError, match="traffic_lights"):
+        CarlaRecipe({**scenario, "traffic_lights": {12: "green"}}, 2, .1, motion)
+    with pytest.raises(ValueError, match="traffic_lights"):
+        CarlaRecipe({**scenario, "traffic_lights": {"12": "blue"}}, 2, .1, motion)
+
+
+def test_carla_scenario_start_exposes_recorded_ego_trajectory():
+    states = (actor_state((0., 0., 0.), 6.), actor_state((.6, 0., 0.), 6.))
+    recipe = CarlaRecipe({"ego": {}}, 1, .1, {"ego": PrescribedMotion(trajectory=states)})
+    dataset = CarlaDataset({"scene": recipe})
+    start = dataset.scenario_start("scene", dataset.frames("scene")[1])
+    assert len(start.recorded_ego) == 2
+    for actual, expected in zip(start.recorded_ego, states):
+        np.testing.assert_array_equal(actual.pose, expected.pose)
+        assert actual.velocity == expected.velocity
 
 
 @pytest.fixture(params=[
@@ -216,11 +244,21 @@ def test_nurec_opendrive(nurec_dataset, nurec_usdz_path, tmp_path):
     assert NuRecDataset([missing]).opendrive("scene") is None
 
 
-def test_nurec_ecef_from_scene(nurec_dataset):
+def test_nurec_ecef_from_world(nurec_dataset, nurec_usdz_path, tmp_path):
     np.testing.assert_array_equal(
-        nurec_dataset.ecef_from_scene("scene"),
+        nurec_dataset.ecef_from_world("scene"),
         [[0., 0., 1., 6378137.], [1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 0., 1.]],
     )
+    missing = tmp_path / "without-position.usdz"
+    with zipfile.ZipFile(nurec_usdz_path) as source, zipfile.ZipFile(missing, "w") as destination:
+        for member in source.namelist():
+            content = source.read(member)
+            if member == "rig_trajectories.json":
+                rig = json.loads(content)
+                del rig["T_world_base"]
+                content = json.dumps(rig)
+            destination.writestr(member, content)
+    assert isinstance(NuRecDataset([missing]).ecef_from_world("scene"), Unavailable)
 
 
 def test_nurec_scene_mesh(nurec_dataset, nurec_usdz_path, tmp_path):
@@ -261,14 +299,15 @@ def test_nurec_map_with_unconfirmed_alignment(nurec_usdz_path, tmp_path):
 
 
 def test_nurec_camera_calibration(nurec_dataset, nurec_usdz_path, tmp_path):
-    camera, rig_from_camera = nurec_dataset.camera_geometry("scene")
+    calibration = nurec_dataset.cameras("scene")[nurec_dataset.camera_id]
+    camera, rig_from_camera = calibration.camera, calibration.rig_from_camera
     assert (camera.width, camera.height) == (16, 12)
     np.testing.assert_allclose(rig_from_camera,
         [[0, 0, 1, 0], [-1, 0, 0, 0], [0, -1, 0, 1.5], [0, 0, 0, 1]])
     rig_from_camera[:] = 0.
-    assert nurec_dataset.camera_geometry("scene")[1][2, 3] == 1.5
+    assert nurec_dataset.cameras("scene")[nurec_dataset.camera_id].rig_from_camera[2, 3] == 1.5
     with pytest.raises(KeyError, match="Unknown NuRec scenario"):
-        nurec_dataset.camera_geometry("missing")
+        nurec_dataset.cameras("missing")
 
     windshield = {"reference_poly": "FORWARD", "horizontal_poly": [.01, 1., 0., 0., 0., 0.],
                   "vertical_poly": [0., 0., 0., 1., 0., 0.], "horizontal_poly_inverse": [-.01, 1., 0., 0., 0., 0.],
@@ -284,7 +323,7 @@ def test_nurec_camera_calibration(nurec_dataset, nurec_usdz_path, tmp_path):
                     calibration["camera_model"]["parameters"]["external_distortion_parameters"] = windshield
                 data = json.dumps(rig).encode()
             target.writestr(name, data)
-    camera, _ = NuRecDataset([distorted], time_step=.1).camera_geometry("scene")
+    camera = NuRecDataset([distorted], time_step=.1).cameras("scene")[nurec_dataset.camera_id].camera
     assert camera.windshield is not None and camera.windshield.horizontal_poly == (.01, 1., 0., 0., 0., 0.)
     assert (camera.cx, camera.cy) == (8., 6.)
 
@@ -296,24 +335,56 @@ def test_nurec_camera_timestamps(nurec_dataset):
     np.testing.assert_allclose(nurec_dataset.camera_timestamps("scene"), [0., .25, .5])
 
 
-def test_nurec_selected_camera_geometry(nurec_usdz_path, tmp_path):
-    archive_path = tmp_path / "side_only.usdz"
+def test_nurec_cameras_include_other_archive_calibrations(nurec_usdz_path, tmp_path):
+    archive_path = tmp_path / "surround.usdz"
     with zipfile.ZipFile(nurec_usdz_path) as source:
         metadata = json.loads(source.read("rig_trajectories.json"))
         previous = next(iter(metadata["camera_calibrations"]))
         replacement = "side@scene"
-        metadata["camera_calibrations"] = {
-            replacement: metadata["camera_calibrations"][previous]}
+        side_camera = json.loads(json.dumps(metadata["camera_calibrations"][previous]))
+        side_camera["T_sensor_rig"][1][3] = 0.7
+        metadata["camera_calibrations"][replacement] = side_camera
         for trajectory in metadata["rig_trajectories"]:
             for field in ("cameras_frame_timestamps_us", "cameras_frame_T_rig_worlds"):
-                trajectory[field] = {replacement: trajectory[field][previous]}
+                trajectory[field][replacement] = trajectory[field][previous]
         with zipfile.ZipFile(archive_path, "w") as target:
             for name in source.namelist():
                 target.writestr(name, json.dumps(metadata) if name == "rig_trajectories.json"
                                 else source.read(name))
     side = NuRecDataset([archive_path], camera_id="side", time_step=.1)
-    camera, _ = side.camera_geometry("scene")
-    np.testing.assert_allclose(camera.unproject([[8., 6.]]), [[0., 0., 1.]])
+    calibrations = side.cameras("scene")
+    assert set(calibrations) == {"camera_front_wide_120fov", "side"}
+    assert calibrations["side"].rig_from_camera[1, 3] == 0.7
+    np.testing.assert_allclose(calibrations["side"].camera.unproject([[8., 6.]]), [[0., 0., 1.]])
+
+
+def test_carla_cameras_use_explicit_recipe_mounts():
+    mounted = {
+        "type": "CarlaRgbCamera", "name": "front", "source_ID": 7,
+        "fov": 90, "image_size_x": 640, "image_size_y": 320,
+        "reference": {"type": "CarlaReferenceFrame", "location": [1.2, -.2, 1.7],
+                      "rotation": [0., 0., 90.], "camera": True},
+    }
+    unspecified = {"type": "CarlaRgbCamera", "name": "rear"}
+    default_source = {**mounted, "name": "side"}
+    del default_source["source_ID"]
+    no_geometry = {"type": "CarlaRgbCamera", "name": "top", "reference": mounted["reference"]}
+    hold = {"ego": PrescribedMotion(constant_control=Control(brake=1.))}
+    dataset = CarlaDataset({
+        "mounted": CarlaRecipe({"ego": {"sensors": [mounted, unspecified, default_source, no_geometry]}}, 1, .1, hold),
+        "unspecified": CarlaRecipe({"ego": {"sensors": [unspecified]}}, 1, .1, hold),
+    })
+    cameras = dataset.cameras("mounted")
+    assert set(cameras) == {"front-7", "side-0"}
+    calibration = cameras["front-7"]
+    np.testing.assert_allclose(calibration.camera.K, [[320., 0., 320.], [0., 320., 160.], [0., 0., 1.]])
+    np.testing.assert_allclose(
+        calibration.rig_from_camera,
+        [[1., 0., 0., 1.2], [0., 0., 1., -.2], [0., -1., 0., 1.7], [0., 0., 0., 1.]],
+        atol=1e-12,
+    )
+    unavailable = dataset.cameras("unspecified")
+    assert isinstance(unavailable, Unavailable) and "reference" in unavailable.reason
 
 
 def test_nuscenes_sensor_references(nuscenes_dataset):

@@ -45,12 +45,12 @@ class SessionDataSource(DataSource):
     environment, alpha, placement and prop mesh remain fixed for that optimization.
     """
 
-    def __init__(self, session, attack, metadata, *, size, device, target_box=None,
+    def __init__(self, session, attack, segments, *, size, device, target_box=None,
                  brightness=(0.8, 1.2), contrast=(0.8, 1.2), seed=0, at_segment_start=False,
                  environment=None, require_patch_grid=True):
-        if not metadata:
+        if not segments:
             raise ValueError("Patch optimization requires selected segments")
-        self.session, self.attack, self.metadata = session, attack, tuple(metadata)
+        self.session, self.attack, self.segments = session, attack, tuple(segments)
         self.size, self.device, self.target_box = tuple(size), device, target_box
         self.brightness, self.contrast = brightness, contrast
         self.at_segment_start = at_segment_start
@@ -59,9 +59,9 @@ class SessionDataSource(DataSource):
         self._rng = random.Random(seed)
         self._native_samples = {}
         self._candidates = []
-        for segment in self.metadata:
+        for segment in self.segments:
             frames = self.session.services.dataset.frames(segment.scenario_id)
-            physical = segment.user_data.get("deployment") == "world"
+            physical = self.attack.deployment == "world"
             if self.at_segment_start:
                 if physical and not self.session.can_start_at(segment.start.position):
                     raise ValueError("Selected patch start cannot preserve the deployment window")
@@ -119,7 +119,7 @@ class SessionDataSource(DataSource):
         if not 0 <= index < len(self):
             raise IndexError(index)
         segment, frame = self._candidates[index]
-        physical = segment.user_data.get("deployment") == "world"
+        physical = self.attack.deployment == "world"
         sampling = None
         if physical and self.require_patch_grid:
             capture, grid, mask = self._physical_capture(index)
@@ -157,9 +157,7 @@ class SessionDataSource(DataSource):
             raise ValueError("Patch has no visible pixels in the optimization camera")
         box = self.target_box
         if box is None:
-            host = segment.user_data.get("host")
-            if not isinstance(host, str) or not host:
-                raise ValueError("Default patch objective requires one selected host")
+            host = self.attack.selected_placement(segment).host
             if host not in view.actors:
                 raise ValueError(f"Optimization host {host!r} is missing from the selected view")
             actor = view.actors[host]

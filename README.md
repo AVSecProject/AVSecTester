@@ -47,6 +47,7 @@ available workflows.
 | Configure components | [Configuration](docs/reference/configuration.md) |
 | Use commands and automatic services | [CLI](docs/reference/cli.md) |
 | Look up public contracts | [Python API](docs/reference/python-api.md) |
+| Submit to or maintain the leaderboard | [Leaderboard](leaderboard/README.md) |
 | Contribute | [Contributing](docs/development/contributing.md) |
 
 The [documentation index](docs/README.md) lists the full reading paths.

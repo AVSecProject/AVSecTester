@@ -19,7 +19,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from leaderboard import load_leaderboard
-from leaderboard.entries import Entry
+from leaderboard.entries import Entry, Score
 from leaderboard.specification import Game, MetricColumn
 
 MARKER = "<!-- leaderboard:render -->"
@@ -42,15 +42,15 @@ def _metric_header(column: MetricColumn) -> str:
     return f"{_text(column.name)} {'↑' if column.objective == 'maximize' else '↓'}"
 
 
-def _metric_cell(value: int | float | None) -> str:
-    if value is None:
+def _metric_cell(score: Score) -> str:
+    if score.value is None:
         return "—"
-    display = f"{value}.0000" if isinstance(value, int) else f"{value:z.4f}"
-    return f'<span data-sort-value="{value}">{display}</span>'
+    display = f"{score.value}.0000" if isinstance(score.value, int) else f"{score.value:z.4f}"
+    return f'<span data-sort-value="{score.value}">{display} ({score.groups})</span>'
 
 
 def _rank(entry: Entry, ranking: MetricColumn) -> tuple[bool, int | float]:
-    value = entry.metrics[ranking.field]
+    value = entry.metrics[ranking.field].value
     if value is None:
         return True, 0
     return False, -value if ranking.objective == "maximize" else value
@@ -94,6 +94,7 @@ def _render_game(game: Game, entries: tuple[Entry, ...]) -> str:
         f"**Divisions.** {', '.join(game.divisions)}",
         f"**Scenarios.** {_text(game.scenarios)}",
         "**Metrics**\n\n" + "\n".join(metrics),
+        "Tables show each value with the number of test groups that have one in parentheses.",
     ])
     for track in game.tracks:
         current = tuple(

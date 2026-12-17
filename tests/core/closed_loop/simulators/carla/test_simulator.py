@@ -19,6 +19,7 @@ from avsectester.closed_loop.simulators.carla.sensors import SensorAlignmentErro
 from avsectester.closed_loop.simulators.base import Initialization
 from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, TimingConfiguration
 from avsectester.datasets.carla import CarlaDataset, PrescribedMotion
+from avsectester.datasets.scripted_driving import AheadOfEgo, FollowRoute, Maneuver, ScriptedDriving, SetSpeed
 from avsectester.data_types import ActorState, Control, Observation
 from avsectester.execution.runner import ClosedLoopRunner, RunRequest
 from tests.fakes import (
@@ -91,6 +92,121 @@ def test_traffic_light_state(monkeypatch, carla_dataset):
         traffic_light.set_state("Green")
         assert runtime.state().traffic_lights == {"signal-1": "green"}
         assert state.traffic_lights == {"signal-1": "red"}
+
+
+def test_recipe_freezes_every_traffic_light(monkeypatch, carla_dataset):
+    CarlaNativeBoundary(traffic_light_ids=("signal-1", "signal-2")).install(monkeypatch)
+    recipe = carla_dataset.native("scene")
+    scenario = {**recipe.scenario, "traffic_lights": {"signal-1": "green", "missing": "red"}}
+    dataset = CarlaDataset({"scene": replace(recipe, scenario=scenario)})
+    start = dataset.scenario_start("scene", dataset.frames("scene")[0])
+    with CarlaSimulator({"rate": 10}, settle_iters=0).create_runtime() as runtime:
+        runtime.reset(start)
+        world = runtime.native["world"]
+        lights = [world.get_traffic_light_from_opendrive_id(name) for name in ("signal-1", "signal-2")]
+        assert all(light.frozen for light in lights)
+        assert runtime.initialization_report["traffic_lights"] == {
+            "applied": {"signal-1": "green"}, "absent": ["missing"],
+        }
+        elapsed = [light.elapsed_s for light in lights]
+        runtime.step(Control())
+        assert runtime.state().traffic_lights == {"signal-1": "green", "signal-2": "red"}
+        assert [light.elapsed_s for light in lights] == elapsed
+    assert not any(light.frozen for light in lights)
+
+
+@pytest.fixture
+def scripted_start(carla_dataset):
+    recipe = carla_dataset.native("scene")
+    lane = ((0., 0., 0.), (90., 0., 0.))
+    adjacent = ((0., 3.5, 0.), (90., 3.5, 0.))
+    scenario = {**recipe.scenario, "npcs": [{"type": "CarlaNpc", "spawn": 1, "npc_type": "vehicle.a"}]}
+    driving = ScriptedDriving(lane, 1., maneuvers=(
+        Maneuver(AheadOfEgo(2.), (FollowRoute(adjacent), SetSpeed(4.))),
+        Maneuver(AheadOfEgo(2.), (SetSpeed(0.),)),
+    ))
+    dataset = CarlaDataset({"scene": replace(recipe, scenario=scenario,
+                                             motion={**recipe.motion, "npc:0": driving})})
+    return dataset.scenario_start("scene", dataset.frames("scene")[0])
+
+
+def _actor_controls(events, actor):
+    return [cmd.arguments[0] for event in events if event[0] == "batch"
+            for cmd in event[1] if cmd.actor_id == actor.id and cmd.method == "apply_control"]
+
+
+def test_scripted_npc_commands_and_maneuver_report(monkeypatch, scripted_start):
+    CarlaNativeBoundary().install(monkeypatch)
+    with CarlaSimulator({"rate": 10}, settle_iters=0).create_runtime() as runtime:
+        runtime.reset(scripted_start)
+        actor = runtime.native["actors"]["npc:0"]
+        events = runtime.native["world"].command_events
+        assert runtime.state().actors["npc:0"].velocity == pytest.approx((1., 0., 0.))
+        assert runtime.termination_details["scripted_driving"] == {"npc:0": [None, None]}
+        begin = len(events)
+        runtime.step(Control())
+        first, = _actor_controls(events[begin:], actor)
+        assert first.steer < 0. and first.throttle > 0. and first.brake == 0.
+        assert runtime.termination_details["scripted_driving"] == {"npc:0": [0., None]}
+        begin = len(events)
+        runtime.step(Control())
+        second, = _actor_controls(events[begin:], actor)
+        assert second.steer < 0. and second.throttle == 0. and second.brake > 0.
+        assert runtime.termination_details["scripted_driving"] == {"npc:0": [0., .1]}
+    assert runtime.termination_details["scripted_driving"] == {"npc:0": [0., .1]}
+
+
+def test_scripted_npc_stops_issuing_commands_after_takeover(monkeypatch, scripted_start):
+    CarlaNativeBoundary().install(monkeypatch)
+    with CarlaSimulator({"rate": 10}, settle_iters=0).create_runtime() as runtime:
+        runtime.reset(scripted_start)
+        actor = runtime.native["actors"]["npc:0"]
+        events = runtime.native["world"].command_events
+        begin = len(events)
+        runtime.control_actor("npc:0", Control(brake=.7))
+        runtime.step(Control())
+        runtime.step(Control())
+        command, = _actor_controls(events[begin:], actor)
+        assert command.brake == .7
+        assert runtime.termination_details["scripted_driving"] == {"npc:0": [None, None]}
+
+
+def test_scripted_npc_brakes_near_route_end(monkeypatch, scripted_start):
+    CarlaNativeBoundary().install(monkeypatch)
+    recipe = scripted_start.payload["recipe"]
+    driving = ScriptedDriving(((0., 0., 0.), (3.01, 0., 0.)), 1.)
+    dataset = CarlaDataset({"scene": replace(recipe, motion={**recipe.motion, "npc:0": driving})})
+    start = dataset.scenario_start("scene", dataset.frames("scene")[0])
+    with CarlaSimulator({"rate": 10}, settle_iters=0).create_runtime() as runtime:
+        runtime.reset(start)
+        actor = runtime.native["actors"]["npc:0"]
+        events = runtime.native["world"].command_events
+        begin = len(events)
+        runtime.step(Control())
+        command, = _actor_controls(events[begin:], actor)
+        assert command.brake > 0. and command.throttle == 0. and command.steer == 0.
+
+
+@pytest.mark.parametrize("include_rgb", [True, False])
+def test_carla_observation_route(monkeypatch, scripted_start, include_rgb):
+    CarlaNativeBoundary(include_rgb=include_rgb).install(monkeypatch)
+    trajectory = []
+    for index in range(5):
+        pose = np.eye(4)
+        pose[0, 3] = index
+        trajectory.append(ActorState(pose, (10., 0., 0.)))
+    recipe = scripted_start.payload["recipe"]
+    dataset = CarlaDataset({"scene": replace(
+        recipe, motion={**recipe.motion, "ego": PrescribedMotion(trajectory=tuple(trajectory))})})
+    start = dataset.scenario_start("scene", dataset.frames("scene")[0])
+    simulator = CarlaSimulator({"rate": 10}, settle_iters=0, route_generator="recorded")
+    with simulator.create_runtime() as runtime:
+        runtime.reset(start)
+        assert runtime.observe().route.shape == (20, 3)
+        runtime.step(Control())
+        endpoint = 4. - runtime.state().ego.pose[0, 3]
+        np.testing.assert_allclose(runtime.observe().route[1:], np.tile((endpoint, 0., 0.), (19, 1)))
+    assert simulator.identity["route_generator"] == "recorded"
 
 
 def test_world_settings(monkeypatch, carla_dataset):

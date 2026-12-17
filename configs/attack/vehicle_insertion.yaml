@@ -14,8 +14,3 @@ options:
     type: avsectester.rendering.harmonizers:ExposureHarmonizer
     options:
       reference: ring
-  distance_m: 25.0
-  time_ahead_s: 4.0
-  lateral_offset_m: 0.0
-  decision_steps: 160
-  max_segments: 1

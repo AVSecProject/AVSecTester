@@ -1,0 +1,13 @@
+# Component config (attack) for CARLA Scenic runs.
+type: PhantomInjectionAttack
+options:
+  target_xyz:
+  - 6.0
+  - 0.0
+  - -0.7
+  object_type: Car
+  score: 0.9
+  extent:
+  - 4.0
+  - 1.8
+  - 1.6

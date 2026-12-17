@@ -1,0 +1,8 @@
+# Select scenario segments for the supplied run configuration.
+dataset: ../dataset/carla_lead_lidar.yaml
+simulator: ../simulator/carla.yaml
+selector:
+  type: avsectester.selection.builtin:WindowSelector
+  options:
+    decision_steps: 20
+    max_segments: 2

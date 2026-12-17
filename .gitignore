@@ -258,6 +258,9 @@ third_party/lib-avstack-api
 
 # Downloaded model weights
 /models/**/*.safetensors
+# Files that the NuRec service downloads at run time
+/models/huggingface/
+/models/torch/
 
 # Local Compose mounts and machine-specific overrides
 /models/Alpamayo-1.5-10B

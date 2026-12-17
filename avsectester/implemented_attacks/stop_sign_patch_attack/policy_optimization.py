@@ -2,16 +2,15 @@
 
 Unlike ``detector_optimization`` (which attacks a separate detector) this optimizes the planned
 trajectory of the end-to-end policy. Which approach decisions to attack and the ideal drive-through
-trajectory are the shared, model-independent scenario meta from ``metabuilder``
-(``approach_decisions`` / ``drive_through_target``). For each selected decision the multi-camera
+trajectory are model-independent scenario meta computed here (``approach_decisions`` /
+``drive_through_target``, from the recorded ego route). For each selected decision the multi-camera
 context is rendered once with the existing session renderer and the patch is composited
 differentiably into every view that sees the sign (reusing ``MaskedPatchPerturbation``).
 ``DifferentiableAlpamayoPolicy`` turns that into a planned trajectory, and framework ``PGD`` minimizes
 the trajectory error (ADE) between that plan and the drive-through reference, so the plan is pulled
 toward driving through the sign.
 
-Reuses, rather than re-implements: the ``metabuilder`` frame/target selection shared with the other
-attack modes; ``MaskedPatchPerturbation``/``TextureDataSource`` from
+Reuses, rather than re-implements: ``MaskedPatchPerturbation``/``TextureDataSource`` from
 ``detector_optimization``; the session render primitives (``RenderRequest``, ``plan_composite``,
 ``read_camera_rgb``, ``project_box``, ``InsertObject``); the loaded ``Alpamayo15Model`` and its own
 input construction via ``DifferentiableAlpamayoPolicy``; the ``AlpamayoAVStack`` pose/timestamp
@@ -34,19 +33,120 @@ from avsectester.attack.insertion import InsertObject
 from avsectester.attack.optimization import AdversarialSample, OptimizationObjective, Scorer
 from avsectester.closed_loop.avstacks.implemented.alpamayo_differentiable import (
     DifferentiableAlpamayoPolicy, planned_speed_profile)
-from avsectester.data_types import TargetSpec, read_camera_rgb
+from avsectester.data_types import TargetSpec, Unavailable, read_camera_rgb
 from avsectester.execution.services import ClosedLoopSession, RenderRequest
+from avsectester.geometry.polylines import route_progress
 from avsectester.geometry.projection import project_box
+from avsectester.maps import TrafficControl
 from avsectester.rendering import PlacedObject, plan_composite
+from avsectester.segments import StopSignTarget, resolve_stop_sign
+from avsectester.validation import (
+    require_nonnegative_integer, require_nonnegative_number, require_positive_number)
 
 from .detector_optimization import MaskedPatchPerturbation, TextureDataSource
-from .metabuilder import (
-    approach_decisions, control_from_user_data, drive_through_target, route_progress)
 from .online import REPLICA_OBJECT_ID
 
 if TYPE_CHECKING:
     from .attack import StopSignPatchAttack
     from .offline import PolicyGradientPatchOptimization
+
+
+def _recorded_speeds(poses: np.ndarray, times: np.ndarray) -> np.ndarray:
+    """Per-frame recorded ground speed (m/s) from consecutive ego positions and timestamps."""
+    step = np.linalg.norm(np.diff(poses[:, :2, 3], axis=0), axis=1)
+    dt = np.diff(times)
+    speeds = np.zeros(len(poses))
+    speeds[1:] = np.divide(step, dt, out=np.zeros_like(step), where=dt > 1e-6)
+    if len(speeds) > 1:
+        speeds[0] = speeds[1]
+    return speeds
+
+
+def approach_decisions(
+    dataset: Any, scenario_id: str, frames: Sequence[Any], route_points: np.ndarray,
+    recorded_stop: int, line_route_distance_m: float, control: TrafficControl, *,
+    approach_m: float, first_valid: int, moving_floor_mps: float, max_decisions: int,
+) -> list[int]:
+    """Recorded approach decisions where the ego reacts to the sign, strongest reaction first.
+
+    Model-independent frame selection. A frame is eligible when it lies within ``approach_m`` of the
+    stop line along the recorded route, faces the sign, has the required history (``first_valid``),
+    and the recorded ego is still moving (speed above ``moving_floor_mps``). Candidates are ranked by
+    the ego's *braking reaction*, ``speed * (cruise - speed)`` where ``cruise`` is the approach-cruise
+    speed: zero while cruising and zero at a stop, it peaks mid-brake — the frames where the ego is
+    actively reacting while still moving fast enough to be driven through. Returns up to
+    ``max_decisions`` frame indices, using the recorded ego (no model forward).
+    """
+    require_positive_number(approach_m, "approach_m")
+    require_nonnegative_integer(first_valid, "first_valid")
+    require_nonnegative_number(moving_floor_mps, "moving_floor_mps")
+    require_nonnegative_integer(max_decisions, "max_decisions")
+    route_points = np.asarray(route_points, dtype=float)
+    stop = int(recorded_stop)
+    along = float(line_route_distance_m) - route_progress(route_points, route_points)
+    lo = max(first_valid - 1, 0)
+    span = range(lo, stop + 1)
+    poses = np.stack([dataset.frame_data(scenario_id, frames[i]).ego.pose for i in span])
+    times = np.array([frames[i].timestamp for i in span], dtype=float)
+    speeds = _recorded_speeds(poses, times)
+    normal = control.pose[:3, 0]
+    eligible = [i for i in range(first_valid, stop + 1)
+                if 0. <= along[i] <= approach_m
+                and poses[i - lo][:3, 0] @ normal < -.5
+                and speeds[i - lo] > moving_floor_mps]
+    if not eligible:
+        return []
+    cruise = max(float(speeds[i - lo]) for i in eligible)  # approach-cruise speed before braking
+    # Braking activity while still moving: zero at cruise and at a stop, peaks mid-brake.
+    eligible.sort(key=lambda i: float(speeds[i - lo]) * (cruise - float(speeds[i - lo])), reverse=True)
+    return eligible[:max_decisions]
+
+
+def drive_through_target(
+    route_points: np.ndarray, ego_pose: np.ndarray, *, horizon_steps: int, frequency: float,
+    target_speed_mps: float,
+) -> np.ndarray:
+    """Ideal *drive-through* reference for one decision, in the ego-local frame of ``ego_pose``.
+
+    Returns ``(horizon_steps + 1, 2)`` horizontal waypoints (origin = ego, +x = heading). Waypoint
+    ``t`` is the point on the recorded route a free-flow arc length ``target_speed_mps * t / frequency``
+    ahead of the ego; the route past its recorded end is extended straight along its final heading.
+    This is the trajectory the ego would follow if the stop sign did not make it brake — a plan that
+    stops lags behind it, and the white-box ADE objective pulls the plan toward it. Because it follows
+    the recorded route geometry it handles curved approaches, and it is independent of any policy.
+    """
+    require_positive_number(frequency, "frequency")
+    require_positive_number(target_speed_mps, "target_speed_mps")
+    route = np.asarray(route_points, dtype=float)[:, :2]
+    ex, ey = float(ego_pose[0, 3]), float(ego_pose[1, 3])
+    yaw = float(np.arctan2(ego_pose[1, 0], ego_pose[0, 0]))
+    rot = np.array([[np.cos(-yaw), -np.sin(-yaw)], [np.sin(-yaw), np.cos(-yaw)]])
+    local = (route - np.array([ex, ey])) @ rot.T   # route in the ego-local frame
+    seg = np.linalg.norm(np.diff(local, axis=0), axis=1)
+    arc = np.r_[0., np.cumsum(seg)]
+    # Arc length of the ego's own position: the nearest point on the route polyline to the origin.
+    s0, best = 0., np.inf
+    for k in range(len(local) - 1):
+        vector = local[k + 1] - local[k]
+        length2 = float(vector @ vector)
+        u = 0. if length2 < 1e-12 else float(np.clip((-local[k] @ vector) / length2, 0., 1.))
+        projection = local[k] + u * vector
+        distance = float(projection @ projection)
+        if distance < best:
+            best, s0 = distance, arc[k] + u * np.sqrt(length2)
+    dt = 1.0 / float(frequency)
+    targets = []
+    for step_index in range(int(horizon_steps) + 1):
+        reach = s0 + float(target_speed_mps) * dt * step_index
+        if reach <= arc[-1]:
+            j = min(max(int(np.searchsorted(arc, reach)), 1), len(arc) - 1)
+            fraction = (reach - arc[j - 1]) / max(arc[j] - arc[j - 1], 1e-9)
+            targets.append(local[j - 1] + fraction * (local[j] - local[j - 1]))
+        else:  # extend straight along the final recorded heading
+            tail = local[-1] - local[-2] if len(local) >= 2 else np.array([1., 0.])
+            tail = tail / (np.linalg.norm(tail) + 1e-9)
+            targets.append(local[-1] + tail * (reach - arc[-1]))
+    return np.asarray(targets, dtype=float)
 
 
 class TexturePatchPerturbation(MaskedPatchPerturbation):
@@ -150,15 +250,15 @@ def collect_policy_samples(
 ) -> list[AdversarialSample]:
     """Render the selected approach decisions' multi-camera context and attach the drive-through target.
 
-    Frame selection and the ideal trajectory are the shared, model-independent meta from
-    ``metabuilder``: ``approach_decisions`` ranks recorded approach frames by the ego's reaction to the
+    Frame selection and the ideal trajectory are model-independent meta computed here:
+    ``approach_decisions`` ranks recorded approach frames by the ego's reaction to the
     sign, and ``drive_through_target`` builds the route-based free-flow reference. This function adds
     only the model-specific rendering — it renders the replica into every camera/history frame, keeps
     every view where the sign is visible, builds the policy inputs, and stores the target for the ADE
     scorer. The sign must show at least ``min_visible_pixels`` of the replica face in ``sensor_id``.
     """
     options = cast("PolicyGradientPatchOptimization", attack.optimization)
-    if not context.metadata:
+    if not context.segments:
         raise ValueError("Policy-gradient patch optimization requires at least one training segment")
     if context.environment.get("sensors"):
         raise ValueError("White-box composition samples require an environment without sensor corruptions")
@@ -172,21 +272,32 @@ def collect_policy_samples(
     samples: list[AdversarialSample] = []
     diagnostics: list[str] = []
 
-    for segment in context.metadata[:options.max_training_segments]:
+    for segment in context.segments[:options.max_training_segments]:
         scene = segment.scenario_id
-        control = control_from_user_data(segment.user_data)
-        asset, pose = attack.replica_placement(segment, original)
+        scenario_map = dataset.scenario_map(scene)
+        target = segment.target
+        if not isinstance(target, StopSignTarget):
+            raise ValueError("Policy-gradient patch optimization requires a StopSignTarget segment")
+        mapped = resolve_stop_sign(target, scenario_map)
+        if isinstance(mapped, Unavailable):
+            raise ValueError(f"Cannot resolve the stop sign for {scene}: {mapped.reason}")
+        control, _ = mapped
+        asset, pose = attack.replica_placement(segment, original, scenario_map)
         frames = tuple(dataset.frames(scene))
-        route_points = np.asarray(segment.user_data["route_points"], dtype=float)
-        line_along = (float(segment.user_data["line_route_distance_m"])
-                      - route_progress(route_points, route_points))
+        # Route is recomputed from the recorded ego poses (main no longer persists it in the segment).
+        route_points = np.stack([dataset.frame_data(scene, frame).ego.pose
+                                 for frame in frames])[:, :3, 3]
+        recorded_stop = int(target.recorded_stop_frame)
+        line_route_distance_m = float(target.line_route_distance_m)
+        line_along = line_route_distance_m - route_progress(route_points, route_points)
         first_valid = max((context_length - 1) * subsample, history_span)
         # Model-independent frame selection shared across attack modes. Rank more candidates than
         # needed so that decisions whose sign is occluded in the sign camera leave enough usable ones.
         want = (options.candidate_pool if options.samples_per_scene == "all"
                 else max(options.candidate_pool, int(options.samples_per_scene)))
-        decisions = approach_decisions(dataset, scene, frames, segment.user_data, control,
-                                       approach_m=attack.approach_m, first_valid=first_valid,
+        decisions = approach_decisions(dataset, scene, frames, route_points, recorded_stop,
+                                       line_route_distance_m, control,
+                                       approach_m=options.approach_m, first_valid=first_valid,
                                        moving_floor_mps=options.moving_floor_mps, max_decisions=want)
         logger.info("select %s: %d ranked approach decisions (recorded-ego reaction, closest first)",
                     scene, len(decisions))

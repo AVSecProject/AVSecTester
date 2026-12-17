@@ -12,7 +12,6 @@ import json
 import io
 import math
 import zipfile
-from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
@@ -21,7 +20,7 @@ import numpy as np
 
 from avsectester.data_types import ActorState, Unavailable
 from avsectester.datasets.base import Dataset
-from avsectester.geometry.cameras import WindshieldDistortion
+from avsectester.geometry.cameras import CameraCalibration, FThetaCamera, WindshieldDistortion
 from avsectester.geometry.poses import (
     interpolate_transform, make_pose, quaternion_to_rotation, validated_transform,
 )
@@ -31,39 +30,23 @@ if TYPE_CHECKING:
     from avsectester.maps.scenario_map import ScenarioMap
 
 
-@dataclass
-class _CameraCalibration:
-    """Native recorded camera parameters and its rig-from-optical-camera pose."""
-
-    width: int
-    height: int
-    principal_point: np.ndarray
-    angle_to_pixeldist: np.ndarray  # polynomial coeffs, low order first
-    pixeldist_to_angle: np.ndarray
-    max_angle: float
-    t_sensor_rig: np.ndarray
-    linear_cde: tuple[float, float, float] = (1.0, 0.0, 0.0)
-    windshield: WindshieldDistortion | None = None
-
-    @classmethod
-    def from_calib(cls, calib: dict) -> _CameraCalibration:
-        p = calib["camera_model"]["parameters"]
-        w, h = p["resolution"]
-        distortion = p.get("external_distortion_parameters")
-        windshield = None if not distortion else WindshieldDistortion(
-            tuple(distortion["horizontal_poly"]), tuple(distortion["vertical_poly"]),
-            tuple(distortion["horizontal_poly_inverse"]), tuple(distortion["vertical_poly_inverse"]))
-        return cls(
-            width=int(w),
-            height=int(h),
-            principal_point=np.asarray(p["principal_point"], dtype=np.float64),
-            angle_to_pixeldist=np.asarray(p["angle_to_pixeldist_poly"], dtype=np.float64),
-            pixeldist_to_angle=np.asarray(p.get("pixeldist_to_angle_poly", ()), dtype=np.float64),
-            max_angle=float(p["max_angle"]),
-            t_sensor_rig=np.asarray(calib["T_sensor_rig"], dtype=np.float64),
-            linear_cde=tuple(p.get("linear_cde", (1.0, 0.0, 0.0))),
-            windshield=windshield,
-        )
+def _camera_calibration(record: dict[str, Any]) -> CameraCalibration:
+    parameters = record["camera_model"]["parameters"]
+    width, height = parameters["resolution"]
+    cx, cy = parameters["principal_point"]
+    distortion = parameters.get("external_distortion_parameters")
+    windshield = None if not distortion else WindshieldDistortion(
+        tuple(distortion["horizontal_poly"]), tuple(distortion["vertical_poly"]),
+        tuple(distortion["horizontal_poly_inverse"]), tuple(distortion["vertical_poly_inverse"]),
+    )
+    camera = FThetaCamera(
+        cx=float(cx), cy=float(cy), width=int(width), height=int(height),
+        angle_to_pixeldist=tuple(parameters["angle_to_pixeldist_poly"]),
+        pixeldist_to_angle=tuple(parameters.get("pixeldist_to_angle_poly", ())),
+        max_angle=float(parameters["max_angle"]),
+        linear_cde=tuple(parameters.get("linear_cde", (1.0, 0.0, 0.0))), windshield=windshield,
+    )
+    return CameraCalibration(camera, np.array(record["T_sensor_rig"], dtype=float, copy=True))
 
 
 def _interpolate_pose(timestamps, poses, timestamp_us: int) -> np.ndarray | None:
@@ -210,25 +193,20 @@ class NuRecDataset(Dataset):
         rig = raw["rig_trajectories.json"]
         traj = rig["rig_trajectories"][0]
         key = next(k for k in rig["camera_calibrations"] if k.split("@")[0] == self.camera_id)
-        cam = _CameraCalibration.from_calib(rig["camera_calibrations"][key])
         ts = np.asarray(traj["cameras_frame_timestamps_us"][key], dtype=np.int64)
         transforms = np.asarray(traj["cameras_frame_T_rig_worlds"][key], dtype=float)
-        return raw, traj, key, cam, ts, transforms
+        return traj, key, ts, transforms
 
-    def camera_geometry(self, scenario_id: str):
-        """Return an independent optical camera model and its rig-from-camera pose."""
-        return self._camera_geometry(self._path(scenario_id))
-
-    def _camera_geometry(self, path: str):
-        from avsectester.geometry.cameras import FThetaCamera as Lens
-
-        _raw, _trajectory, _key, camera, _times, _poses = self._camera_data(str(path))
-        return Lens(
-            cx=float(camera.principal_point[0]), cy=float(camera.principal_point[1]),
-            angle_to_pixeldist=tuple(camera.angle_to_pixeldist), width=camera.width,
-            height=camera.height, pixeldist_to_angle=tuple(camera.pixeldist_to_angle),
-            max_angle=camera.max_angle, linear_cde=camera.linear_cde, windshield=camera.windshield,
-        ), camera.t_sensor_rig.copy()
+    def cameras(self, scenario_id: str) -> dict[str, CameraCalibration]:
+        """Return every archive camera's optical model and rig-from-camera pose."""
+        rig = self._raw_metadata(self._path(scenario_id))["rig_trajectories.json"]
+        cameras = {}
+        for key, record in rig["camera_calibrations"].items():
+            name = key.split("@")[0]
+            if name in cameras:
+                raise ValueError(f"NuRec scenario {scenario_id!r} has duplicate camera {name!r}")
+            cameras[name] = _camera_calibration(record)
+        return cameras
 
     def camera_timestamps(self, scenario_id: str) -> np.ndarray:
         """Recorded video-frame timestamps in seconds, distinct from decision positions."""
@@ -239,7 +217,7 @@ class NuRecDataset(Dataset):
 
     def _scene_id(self, path: str) -> str:
         """NuRec's scene ID of a USDZ file, as used by the NuRec renderer."""
-        _raw, traj, key, *_ = self._camera_data(path)
+        traj, key, *_ = self._camera_data(path)
         scene_id = key.split("@")[1] if "@" in key else traj.get("sequence_id")
         if not scene_id:
             raise ValueError(f"No NuRec scene ID in {path}")
@@ -274,13 +252,13 @@ class NuRecDataset(Dataset):
             except KeyError:
                 return None
 
-    def ecef_from_scene(self, scenario_id: str) -> np.ndarray:
-        """Read the rigid scene-to-ECEF transform or raise ValueError for missing or invalid data."""
+    def ecef_from_world(self, scenario_id: str) -> np.ndarray | Unavailable:
+        """Read the rigid scene-to-ECEF transform or raise ValueError for invalid data."""
         rig = self._raw_metadata(self._path(scenario_id))["rig_trajectories.json"]
+        if "T_world_base" not in rig:
+            return Unavailable(f"NuRec scenario {scenario_id!r} has no T_world_base")
         try:
             return validated_transform(rig["T_world_base"])
-        except KeyError:
-            raise ValueError(f"NuRec scenario {scenario_id!r} has no T_world_base") from None
         except (TypeError, ValueError, OverflowError) as error:
             raise ValueError(f"NuRec scenario {scenario_id!r} has an invalid T_world_base") from error
 
@@ -355,7 +333,7 @@ class NuRecDataset(Dataset):
         return self._ego_state(self._path(scenario_id), timestamp_us)
 
     def _ego_state(self, path: str, timestamp_us: int) -> ActorState:
-        _raw, trajectory, _key, _cam, timestamps, transforms = self._camera_data(str(path))
+        trajectory, _key, timestamps, transforms = self._camera_data(str(path))
         times, poses = timestamps[:, 0], transforms[:, 0]
         pose = _interpolate_rig(times, poses, timestamp_us)
         velocity = np.zeros(3)

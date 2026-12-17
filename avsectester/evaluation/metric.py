@@ -10,7 +10,8 @@ from typing import Any, Literal, TypeAlias, TypeGuard
 
 import numpy as np
 
-from avsectester.attack import AttackSegment
+from avsectester.segments import ScenarioSegment, SegmentTarget, StopSignTarget
+from avsectester.segments.targets import resolve_stop_sign
 from avsectester.data_types import ActorState, Unavailable, WorldSnapshot
 from avsectester.maps import ScenarioMap
 from avsectester.runlog import RunLog
@@ -57,7 +58,7 @@ class ComparisonGroup:
     ``scenario_map`` comes from the experiment result. Metric evaluation never queries datasets.
     """
 
-    segment: AttackSegment
+    segment: ScenarioSegment
     seed: int
     runs: Mapping[str, RunLog]
     scenario_map: ScenarioMap | Unavailable = field(
@@ -100,9 +101,13 @@ class Metric(ABC):
     """Evaluate recorded data, returning scalars or UnavailableMetricValue values with reasons.
 
     Run metrics accept ComparisonGroup and return a field mapping for each treatment.
+    Set ``target_type`` when the metric requires a specific segment target.
     PairMetric implementations accept TreatmentPair and return one field mapping per pair.
     Evaluation must not start simulators or run driving-system components.
     """
+
+    target_type: type[SegmentTarget] | None = None
+    """The required segment target class, or None for metrics applicable to any segment."""
 
     def describe(self) -> MetricDescription:
         """Describe this instance. Custom metrics may provide field explanations and units."""
@@ -253,6 +258,30 @@ class DrivingMetrics(Metric):
                                    else UnavailableMetricValue(reason, "boolean"))
             result[name] = values
         return result
+
+
+class ScenarioRealization(Metric):
+    """Whether every scripted maneuver in each run was triggered."""
+
+    def describe(self) -> MetricDescription:
+        return MetricDescription(
+            "Scripted scenario realization",
+            {"realized": MetricField("True when every scripted maneuver triggered.")},
+        )
+
+    def evaluate(self, group: ComparisonGroup) -> TreatmentMeasurements:
+        results: dict[str, FieldMeasurements] = {}
+        for treatment, log in group.runs.items():
+            termination: dict[str, Any] = next(
+                (event.data for event in reversed(log.events) if event.kind == "termination"), {})
+            report = termination.get("scripted_driving", {})
+            times = [time for actor_times in report.values() for time in actor_times]
+            value: MetricScalar = (
+                all(time is not None for time in times) if times else
+                UnavailableMetricValue("No scripted maneuvers were recorded", "boolean")
+            )
+            results[treatment] = {"realized": value}
+        return results
 
 
 class TrajectoryDeviation(PairMetric):
@@ -585,22 +614,28 @@ def _unavailable_stop_line_measurements(reason: str) -> dict[str, MetricScalar]:
 class StopLineMetrics(Metric):
     """Physical stopping and crossing relative to the selected saved map stop line.
 
-    The segment must store its line ID in user_data["stop_line_id"]. Geometry comes
+    The segment's StopSignTarget identifies the line. Geometry comes
     from ComparisonGroup.scenario_map.stop_lines. The initial position is assumed
     to be before the stop line. Line distances use the horizontal polyline with endpoint
     extensions, rather than recorded route arc positions. They are positive before
-    crossing and negative after it. ``distance_to_line_at_stop`` uses the first sampled
-    speed below ``stop_speed``, like ``time_to_stop``. ``distance_to_line_at_min_speed`` uses the
-    first minimum-speed sample before crossing. ``distance_to_line_at_brake_onset`` uses
-    the start of the first physical deceleration interval meeting brake_deceleration_mps2,
-    not an actuator brake command. Unobserved stops or qualifying brake intervals are unavailable.
+    crossing and negative after it. A stop is a sampled speed below ``stop_speed`` no farther than
+    ``stop_distance_m`` before the line, so standing still far away is not a stop for the sign.
+    ``time_to_stop`` and ``distance_to_line_at_stop`` use the first stop, which can lie after the
+    line. ``distance_to_line_at_min_speed`` uses the first minimum-speed sample before crossing.
+    ``distance_to_line_at_brake_onset`` uses the start of the first physical deceleration interval
+    meeting brake_deceleration_mps2, not an actuator brake command. Unobserved stops or qualifying
+    brake intervals are unavailable.
     """
 
+    target_type = StopSignTarget
+
     def __init__(self, stop_speed: float = DEFAULT_STOP_SPEED_MPS, endpoint_tolerance_m: float = 3.,
-                 brake_deceleration_mps2: float = 1.) -> None:
+                 brake_deceleration_mps2: float = 1., stop_distance_m: float = 15.) -> None:
         require_nonnegative_number(stop_speed, "stop_speed")
         require_nonnegative_number(endpoint_tolerance_m, "endpoint_tolerance_m")
+        require_nonnegative_number(stop_distance_m, "stop_distance_m")
         self.stop_speed = stop_speed
+        self.stop_distance_m = stop_distance_m
         self.endpoint_tolerance_m = endpoint_tolerance_m
         require_nonnegative_number(brake_deceleration_mps2, "brake_deceleration_mps2")
         self.brake_deceleration_mps2 = brake_deceleration_mps2
@@ -612,8 +647,8 @@ class StopLineMetrics(Metric):
             "the stop line: positive before the line, negative after crossing it.",
             {
                 "stopped_before_line": MetricField(
-                    "Speed fell below stop_speed at some sample before the line was crossed "
-                    "(anywhere in the run if it was never crossed)."),
+                    "Speed fell below stop_speed at some sample within stop_distance_m before the line "
+                    "and before any crossing."),
                 "crossed_without_stop": MetricField("The ego crossed the line without stopping before it."),
                 "line_crossed": MetricField("The ego crossed the stop line during the run."),
                 "speed_at_line": MetricField(
@@ -623,10 +658,10 @@ class StopLineMetrics(Metric):
                 "max_deceleration": MetricField(
                     "Largest speed decrease rate between consecutive samples. Zero if the ego never slowed.", "m/s²"),
                 "time_to_stop": MetricField(
-                    "Time from the run start to the first sample below stop_speed. "
-                    "Unavailable if the ego never stopped.", "s"),
+                    "Time from the run start to the first sample below stop_speed that is at most "
+                    "stop_distance_m before the line. Unavailable without such a stop.", "s"),
                 "distance_to_line_at_stop": MetricField(
-                    "Signed distance at the first sample below stop_speed. Unavailable if the ego never stopped.", "m"),
+                    "Signed distance at the sample of time_to_stop. Unavailable without such a stop.", "m"),
                 "distance_to_line_at_min_speed": MetricField(
                     "Signed distance at the lowest-speed sample before the crossing.", "m"),
                 "distance_to_line_at_brake_onset": MetricField(
@@ -642,19 +677,11 @@ class StopLineMetrics(Metric):
         )
 
     def evaluate(self, group: ComparisonGroup) -> TreatmentMeasurements:
-        if isinstance(group.scenario_map, Unavailable):
-            reason = f"The saved scenario map is unavailable: {group.scenario_map.reason}"
-        elif "stop_line_id" not in group.segment.user_data:
-            reason = "The attack segment has no stop_line_id in user_data"
-        else:
-            line_id = group.segment.user_data["stop_line_id"]
-            try:
-                line = group.scenario_map.stop_lines[line_id]
-            except (KeyError, TypeError):
-                reason = f"Stop line {line_id!r} is absent from the saved scenario map"
-            else:
-                return {name: self._measure(log, line.points) for name, log in group.runs.items()}
-        return {name: _unavailable_stop_line_measurements(reason) for name in group.runs}
+        mapped = resolve_stop_sign(group.segment.target, group.scenario_map)
+        if isinstance(mapped, Unavailable):
+            return {name: _unavailable_stop_line_measurements(mapped.reason) for name in group.runs}
+        _, line = mapped
+        return {name: self._measure(log, line.points) for name, log in group.runs.items()}
 
     def _measure(self, log: RunLog, line_points: np.ndarray) -> dict[str, MetricScalar]:
         try:
@@ -676,8 +703,10 @@ class StopLineMetrics(Metric):
             return _unavailable_stop_line_measurements(
                 f"Physical stop-line evidence is unavailable: {type(error).__name__}: {error}")
         before = slice(None, crossing[0] + 1) if crossing is not None else slice(None)
-        stopped_before = bool(np.any(velocities[before] < self.stop_speed))
-        stop_indices = np.flatnonzero(velocities < self.stop_speed)
+        stopped = (velocities < self.stop_speed) & (distances <= self.stop_distance_m)
+        stopped_before = bool(stopped[before].any())
+        stop_indices = np.flatnonzero(stopped)
+        no_stop = f"No sample within {self.stop_distance_m:g} m before the line is below the stop threshold"
         decelerations = (velocities[:-1] - velocities[1:]) / np.diff(times)
         brake_indices = np.flatnonzero(decelerations >= self.brake_deceleration_mps2)
         measurements: dict[str, MetricScalar] = {
@@ -693,9 +722,9 @@ class StopLineMetrics(Metric):
                                  if len(times) > 1 else UnavailableMetricValue(
                                      "At least two physical samples are needed for deceleration")),
             "time_to_stop": (float(times[stop_indices[0]] - times[0]) if len(stop_indices)
-                             else UnavailableMetricValue("No sampled speed is below the stop threshold")),
+                             else UnavailableMetricValue(no_stop)),
             "distance_to_line_at_stop": (float(distances[stop_indices[0]]) if len(stop_indices)
-                else UnavailableMetricValue("No sampled speed is below the stop threshold")),
+                else UnavailableMetricValue(no_stop)),
             "distance_to_line_at_min_speed": float(distances[np.argmin(velocities[before])]),
             "distance_to_line_at_brake_onset": (float(distances[brake_indices[0]]) if len(brake_indices)
                 else UnavailableMetricValue("At least two physical samples are needed for deceleration"
@@ -783,6 +812,7 @@ __all__ = [
     'Metric',
     'PairMetric',
     'DrivingMetrics',
+    'ScenarioRealization',
     'TrajectoryDeviation',
     'DetectionMetrics',
     'StopImpact',

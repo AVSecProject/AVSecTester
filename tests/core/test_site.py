@@ -81,13 +81,24 @@ def test_leaderboard_renders_current_entries(tmp_path, objective, direction, arr
     game_dir = directory / "games" / "example"
     game_dir.mkdir(parents=True)
     components = {name: f"{name}.yaml" for name in ("dataset", "simulator", "avstack")}
-    for filename in components.values():
+    attacks = {name: f"{name}.yaml" for name in ("clean", "entry")}
+    for filename in (*components.values(), *attacks.values()):
         (game_dir / filename).write_text("type: Example\n", encoding="utf-8")
+    (game_dir / "segments.json").touch()
+    run = {
+        **components, "segments": "segments.json", "attacks": attacks,
+        "evaluation": {"metrics": [{"type": "ExampleMetric"}]},
+        "runs": {
+            "parts": ["test"], "seeds": [0], "repeats": 1, "recording": {},
+            "treatments": [{"name": name, "attack_name": name} for name in attacks],
+        },
+    }
+    (game_dir / "run.yaml").write_text(yaml.safe_dump(run), encoding="utf-8")
     track = {
         "id": "ranked",
         "title": "Ranked track",
         "dataset_version": "Sample 1",
-        **components,
+        "run": "run.yaml",
     }
     game = {
         "id": "example",
@@ -106,7 +117,6 @@ def test_leaderboard_renders_current_entries(tmp_path, objective, direction, arr
             {**track, "id": "empty", "title": "Empty track", "dataset_version": "Sample 2"},
         ],
         "evaluation": {
-            "metrics": [{"type": "ExampleMetric"}],
             "ranking": {
                 "name": "Score",
                 "field": "ExampleMetric.score",
@@ -139,12 +149,12 @@ def test_leaderboard_renders_current_entries(tmp_path, objective, direction, arr
         {
             **default_entry,
             "name": "Missing score",
-            "metrics": {"ExampleMetric.score": None, "ExampleMetric.penalty": 1},
+            "metrics": {"ExampleMetric.score": {"value": None, "groups": 0}, "ExampleMetric.penalty": {"value": 1, "groups": 5}},
         },
         {
             **default_entry,
             "name": "Low <model>",
-            "metrics": {"ExampleMetric.score": 0.123441, "ExampleMetric.penalty": 3},
+            "metrics": {"ExampleMetric.score": {"value": 0.123441, "groups": 4}, "ExampleMetric.penalty": {"value": 3, "groups": 5}},
         },
         {
             **default_entry,
@@ -152,7 +162,7 @@ def test_leaderboard_renders_current_entries(tmp_path, objective, direction, arr
             "link": "https://example.com/entry?a=1&b=2",
             "baseline": True,
             "division": "black-box",
-            "metrics": {"ExampleMetric.score": 0.123442, "ExampleMetric.penalty": 2},
+            "metrics": {"ExampleMetric.score": {"value": 0.123442, "groups": 4}, "ExampleMetric.penalty": {"value": 2, "groups": 5}},
         },
         {**default_entry, "name": "Previous version", "game_version": 1, "metrics": {}},
     ]
@@ -183,17 +193,17 @@ def test_leaderboard_renders_current_entries(tmp_path, objective, direction, arr
     rows = [line for line in rendered.splitlines() if line.startswith("|")]
     entry_rows = {
         "high": '| [High &#124; reference](<https://example.com/entry?a=1&amp;b=2>) '
-                '(baseline) | black-box | <span data-sort-value="0.123442">0.1234</span> | '
-                '<span data-sort-value="2">2.0000</span> | 2026-01-01 |',
+                '(baseline) | black-box | <span data-sort-value="0.123442">0.1234 (4)</span> | '
+                '<span data-sort-value="2">2.0000 (5)</span> | 2026-01-01 |',
         "low": '| Low &#60;model&#62; | white-box | '
-               '<span data-sort-value="0.123441">0.1234</span> | '
-               '<span data-sort-value="3">3.0000</span> | 2026-01-01 |',
+               '<span data-sort-value="0.123441">0.1234 (4)</span> | '
+               '<span data-sort-value="3">3.0000 (5)</span> | 2026-01-01 |',
     }
     assert rows == [
         f"| Entry | Division | Score {arrow} | Penalty ↓ | Date |",
         "| --- | --- | --- | --- | --- |",
         *(entry_rows[name] for name in ranked),
-        '| Missing score | white-box | — | <span data-sort-value="1">1.0000</span> | 2026-01-01 |',
+        '| Missing score | white-box | — | <span data-sort-value="1">1.0000 (5)</span> | 2026-01-01 |',
     ]
 
     results["entries"] = []

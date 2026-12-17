@@ -1,0 +1,55 @@
+{
+  "dataset_configuration": {
+    "component": "../dataset/carla_autoware_town10.yaml",
+    "sha256": "235f6ec34c82fe21604dad4cf3e1b1466b4092dd71c80318b62fe2ab20496b4d"
+  },
+  "dataset_type": "avsectester.datasets.carla:CarlaDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "all": {
+      "scenarios": 1,
+      "segments": 1
+    }
+  },
+  "segments": [
+    {
+      "part": null,
+      "scenario_id": "town10hd_autoware",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "town10hd_autoware",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 4800,
+        "position": 4800,
+        "scenario_id": "town10hd_autoware",
+        "timestamp": 240.0
+      },
+      "target": null
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../dataset/carla_autoware_town10.yaml",
+    "selector": {
+      "type": "avsectester.selection.builtin:WindowSelector"
+    },
+    "simulator": "../simulator/carla_autoware.yaml",
+    "timing": {
+      "sensors": {
+        "camera-0-0": {
+          "frame_interval_us": 1000000
+        }
+      }
+    }
+  },
+  "selections": [
+    {
+      "reasons": [],
+      "scenario_id": "town10hd_autoware",
+      "status": "selected"
+    }
+  ],
+  "version": 1
+}

@@ -7,6 +7,7 @@ owns them. Other documents link to these component sections.
 
 - [x] **NuRec dataset** ported to NuRec and Alpamayo.
 - [x] **Carla scenarios** ported with Carla 1.0.
+- [x] **Segment selection.** Select scenario windows and targets for experiments.
 - [ ] **Scenic** for picking test scenarios from full datasets. On NuRec, Scenic should help build
   the scenario filter and guide object adjustments to create desired scenarios. On Carla, Scenic has
   been integrated for building Carla scenarios.
@@ -43,15 +44,14 @@ owns them. Other documents link to these component sections.
 - [ ] **mmWave radar spoofing attack.**
 - [ ] **Physical object attack.**
 - [ ] **Agent motion attack.**
-- [ ] **Metadata builder.** Building applicable scenarios with associated attack targets,
-  strategies, and parameters. Connected to Scenic interface.
 - [ ] **Adaptive attack.** Controlling attack parameters or strategy to maximize attack impact.
 - [ ] **Benchmarking.** We should formulate attack categories and generate benchmarks for each
-  (e.g., fixed metadata that can support fair comparison).
+  (e.g., fixed segment files that can support fair comparison).
 
 ## Evaluation
 
-- [ ] **Leaderboard!**
+- [ ] **Leaderboard.** Printability and black-box query count metrics, baselines and Hugging Face
+  submission.
 - [ ] **Cross-layer diagnosis.** How attack signals propagate through the system stack?
 - [ ] **External benchmark integrations.**
 

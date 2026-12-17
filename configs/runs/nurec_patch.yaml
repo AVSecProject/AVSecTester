@@ -2,6 +2,7 @@
 # Paths are relative to this file.
 device: cuda:0
 dataset: ../dataset/nurec_2601_scene.yaml
+segments: ../segments/nurec_patch.json
 simulator: ../simulator/nurec_scene_surround.yaml
 avstack: ../avstack/alpamayo_10hz.yaml
 attacks:

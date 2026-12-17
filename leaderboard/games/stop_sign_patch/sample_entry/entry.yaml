@@ -1,0 +1,8 @@
+name: Random noise patch
+authors: [AVSecTester]
+link: null
+game: stop_sign_patch
+game_version: 1
+track: alpamayo_nurec
+division: white-box
+framework_commit: a3cf93c83e9cbd3691c4c428d59902913be1e9bd

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from itertools import chain
+from typing import TYPE_CHECKING
 import numpy as np
 
 from avsectester.data_types import ActorState
@@ -15,6 +16,9 @@ from avsectester.geometry.boxes import box_ray_distances
 from avsectester.rendering.surfaces import prepare_surface, rasterize
 from avsectester.rendering import MeshAsset, PlacedObject
 from .types import Visibility, VisibilityEvidence
+
+if TYPE_CHECKING:
+    from avsectester.closed_loop.simulators.base import SensorView
 
 
 class _VisibilityEstimator:
@@ -288,9 +292,25 @@ def visibility_from_depth(
     return None if result is None else Visibility(result.fraction, "depth", camera)
 
 
+def estimate_insertion_visibility(resolved: ResolvedInsertion, view: SensorView) -> VisibilityEvidence:
+    """Measure insertion visibility in a calibrated view using depth or actor cuboids."""
+    if view.camera is None or view.cam_from_world is None:
+        raise ValueError("Insertion visibility requires a calibrated camera SensorView")
+    if view.depth is not None:
+        return DepthVisibilityEstimator().estimate(
+            resolved, view.camera, view.cam_from_world, scene_depth=view.depth,
+            depth_convention="z", camera_name=view.sensor,
+        )
+    return CuboidVisibilityEstimator().estimate(
+        resolved, view.camera, view.cam_from_world, occluders=view.actors,
+        camera_name=view.sensor, world_objects=tuple(view.objects.values()),
+    )
+
+
 __all__ = [
     'CuboidVisibilityEstimator',
     'DepthVisibilityEstimator',
+    'estimate_insertion_visibility',
     'visibility_from_masks',
     'visibility_from_depth',
 ]

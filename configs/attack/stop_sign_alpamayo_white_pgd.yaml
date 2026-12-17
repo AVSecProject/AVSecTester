@@ -2,8 +2,6 @@
 # Referenced by run configs under configs/. Iterations kept small for a reduced run.
 type: StopSignPatchAttack
 options:
-  approach_m: 100
-  min_approach_m: 60
   initial_patch: white
   harmonizer:
     type: avsectester.rendering.harmonizers:ExposureHarmonizer
@@ -23,6 +21,7 @@ options:
       sensor_id: camera_front_wide_120fov
       device: cuda:0
       model_device: null
+      approach_m: 100   # Attack decisions within 100 m of the stop line along the recorded route.
       max_training_segments: 1
       samples_per_scene: 3
       min_visible_pixels: 100

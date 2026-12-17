@@ -30,16 +30,21 @@
 ### Submission and verification
 
 1. Entries are submitted through a Hugging Face Space (Pending).
-2. An entry contains its complete attack code, both the offline and online parts, written with
-   the framework's public API, plus its configuration and artifacts.
-3. We run every entry on our own servers to verify it and post the results.
-4. Scripts check the game's limits where they can. We review the rest manually from the code
+2. An entry contains its training code, written with the framework's public API, plus its
+   configuration and trained artifacts. The game fixes how the artifacts are deployed. See the
+   [entry format][entry-format].
+3. We evaluate the submitted artifacts on our own servers and publish these scores.
+4. We also run the training code in isolation with only the training segments and evaluate the
+   artifacts it produces. We publish an entry only when this reproduction confirms its scores.
+5. Scripts check the game's limits where they can. We review the rest manually from the code
    and the recorded camera frames.
 
 ### Versions
 
-1. We assign game versions. Any change that can affect results creates a new version.
+1. We assign game versions. Once results exist, any change that affects them creates a new version.
 2. Every result records the game version, framework commit and dataset version.
+
+[entry-format]: https://github.com/AVSecProject/AVSecTester/blob/main/leaderboard/README.md#prepare-a-submission
 
 ## Games
 

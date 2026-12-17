@@ -18,14 +18,15 @@ follow the [CLI evaluate command](../reference/cli.md#evaluate).
 
 ## Comparison groups
 
-Every unattacked treatment runs for each unit, seed and repeat. An attacked treatment runs only
-in units selected by its attack. All applicable treatments in a group are compared pairwise.
+Every treatment runs for each segment in the execution parts, seed and repeat. All completed
+treatments in a group are compared pairwise.
 In repeated experiments, two runs with the same repeat number are independent samples.
 The number groups them for reporting.
 
 The [architecture terms](../concepts/architecture.md#terms) define units and comparison groups.
 `RunGroup` retains all supplied logs in their order, including failed, cancelled and incomplete
-logs, plus optional errors, part, treatment attacks and a scenario map.
+logs, plus optional errors, treatment attacks and a scenario map. The segment carries its part
+and target.
 
 `evaluate_groups` passes only completed logs to the `ComparisonGroup` supplied to each metric. All
 treatment pairs are considered in supplied order. For treatments A then B, single-run metric
@@ -62,6 +63,10 @@ Commands absent because driving was skipped are not stop commands.
 | `StopImpact` | Stopping and braking comparisons in both directions |
 | `StopLineMetrics` | Physical stopping, crossing and signed distance relative to the selected map stop line |
 | `ReasoningPhraseRate` | Case-insensitive phrase mentions in recorded reasoning text |
+| `ScenarioRealization` | Whether every configured scripted maneuver triggered |
+
+`ScenarioRealization` reads maneuver trigger times from the termination event. A missed
+maneuver yields `realized: false`. Runs without scripted maneuvers have unavailable evidence.
 
 Built-in metrics treat recorded actors and inserted world objects alike. A treatment that
 inserts objects includes them in its measurements, so paired differences include their effect.
@@ -92,15 +97,18 @@ pairs detections with the nearest centers within `match_distance`. Its range fil
 horizontal. Category matching follows `category_map` when configured. The metric evaluates
 the supplied detections and reports TP, FP, FN, precision, recall and F1.
 
-`StopLineMetrics` uses `segment.user_data["stop_line_id"]` to identify a stop line in the
+`StopLineMetrics` uses `StopSignTarget.stop_line_id` to identify a stop line in the
 saved map and assumes the run starts before it. It uses the initial physical state and each
 decision's physical result. Distances to the line are horizontal and positive before the first
 crossing, then negative. Crossing speed is interpolated between adjacent samples. The post-line
 `min_vehicle_distance_after_line` considers only objects with `category == "vehicle"`.
+
+A stop is a sample below `stop_speed` at most `stop_distance_m` before the line, default 15 m.
+An ego that stands still farther away, for example behind traffic, has not stopped for this sign.
 Three distances distinguish stopping and physical braking:
 
--  `distance_to_line_at_stop` uses the first sample below `stop_speed`, also used by
-  `time_to_stop`. It is unavailable if the ego never stops.
+-  `distance_to_line_at_stop` uses the first stop, also used by `time_to_stop`. It is unavailable
+  without a stop.
 -  `distance_to_line_at_min_speed` uses the first minimum-speed sample before crossing, or the
   whole run when no crossing occurs.
 -  `distance_to_line_at_brake_onset` uses the start of the first adjacent-sample interval whose
@@ -115,6 +123,17 @@ parameter constraints.
 
 `ReasoningPhraseRate` reads native component attributes or mapping fields. Its rate uses all
 decisions as the denominator and is unavailable if any decision lacks text.
+
+## Deployment texture similarity
+
+`PatchStealthiness` compares the stop-sign replica texture recorded in the run log at setup with
+the canonical sign face. It reports `ssim` and AlexNet `lpips` on RGB images composited over the
+same solid gray background. `changed_area_fraction` counts pixels with changed RGB color as a
+fraction of the canonical face's fully opaque pixels. A run with no texture record has
+unavailable values. The metric uses the `image-similarity` optional dependency group. LPIPS
+downloads its AlexNet weights when they are absent from the Torch cache.
+
+See the [stop-sign example](../examples/stop-sign-patch.md#custom-metric-example) for configuration.
 
 ## Reports and statistics
 
@@ -243,11 +262,11 @@ For repeated runs, pass `repeats` and give each group its zero-based `repeat`.
 <!-- runnable -->
 ```python
 import numpy as np
-from avsectester.attack import AttackSegment
 from avsectester.datasets import FrameReference
 from avsectester.data_types import ActorState, Control, WorldSnapshot
 from avsectester.evaluation import DrivingMetrics, RunGroup, evaluate_groups
 from avsectester.runlog import RunLog, StepRecord
+from avsectester.segments import ScenarioSegment
 
 ego = ActorState(np.eye(4), (1, 0, 0), "vehicle", (4, 2, 1.5))
 state = WorldSnapshot(0.1, 1, ego_speed=1.0, ego=ego)
@@ -255,7 +274,7 @@ log = RunLog(steps=[StepRecord(0, physical_pre=state, physical_post=state,
                              executed_command=Control())], status="completed")
 start = FrameReference("road", 0, 0, 0.0)
 stop = FrameReference("road", 1, 1, 0.1)
-group = RunGroup(0, AttackSegment("road", start, stop), 0, {"clean": log},
+group = RunGroup(0, ScenarioSegment("road", start, stop), 0, {"clean": log},
                  treatment_attacks={"clean": None})
 report = evaluate_groups((group,), (DrivingMetrics(),), notes=("Existing in-memory log",))
 assert len(report.groups) == 1

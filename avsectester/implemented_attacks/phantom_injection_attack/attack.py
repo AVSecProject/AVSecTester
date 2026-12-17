@@ -4,8 +4,6 @@ from __future__ import annotations
 import math
 
 from avsectester.attack.attack import Attack
-from avsectester.attack.segments import validate_segment_options
-from .metabuilder import build_metadata
 from .online import PhantomInjectionAttackRuntime
 
 
@@ -18,11 +16,8 @@ class PhantomInjectionAttack(Attack):
     the default 1.6 m tall box's bottom at source-frame z=-1.5 m.
     """
 
-    def __init__(self, *, decision_steps: int, max_segments: int | None = None,
-                 target_xyz=(6.0, 0.0, -0.7), object_type="Car", score=0.9,
-                 extent=(4.0, 1.8, 1.6), object_id=90002, keep_tail: bool = False):
-        validate_segment_options(decision_steps, max_segments, keep_tail)
-        self.decision_steps, self.max_segments, self.keep_tail = decision_steps, max_segments, keep_tail
+    def __init__(self, *, target_xyz=(6.0, 0.0, -0.7), object_type="Car", score=0.9,
+                 extent=(4.0, 1.8, 1.6), object_id=90002):
         self.target_xyz = tuple(float(value) for value in target_xyz)
         self.object_type, self.score = object_type, float(score)
         self.extent, self.object_id = tuple(float(value) for value in extent), object_id
@@ -35,10 +30,7 @@ class PhantomInjectionAttack(Attack):
         if isinstance(object_id, bool) or not isinstance(object_id, int):
             raise TypeError("object_id must be an integer")
 
-    def build_metadata(self, scenario):
-        return build_metadata(self, scenario)
-
-    def create_runtime(self, segment, artifacts):
+    def create_runtime(self, segment, artifacts, scenario_map):
         return PhantomInjectionAttackRuntime(self)
 
 
