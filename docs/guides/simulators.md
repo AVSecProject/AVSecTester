@@ -96,10 +96,10 @@ A projected but fully hidden object has an empty mask and a camera entry with ze
 pixels. An object outside a camera projection has no entry. Captures retain their own object
 membership until the next capture.
 
-`SensorView.composition` exists only for composite insertion. It records the unmodified
-background and its `CompositePlan`, whose `plan.apply(background).image` reproduces the capture.
-Scene insertion has `composition=None`. An attack can build its own differentiable plan using
-the captured camera geometry and `object_masks`. See [Optimization](optimization.md) and the
+`SensorView.composition` contains the background and a `CompositePlan` that reproduces the
+capture through `plan.apply(background).image`. Composite insertion supplies this record.
+With frame harmonization, scene insertion also supplies it when editable texels project
+onto the image. See [Optimization](optimization.md) and the
 [compositing API](../reference/python-api.md#avsectesterrenderingcompositing).
 
 Composite insertion combines native depth with object surface depth. Rendered visibility and
@@ -119,6 +119,59 @@ See [Writing attacks](attacks.md#insert-a-world-object) for insertion actions an
 
 **Not yet implemented.** CARLA scene insertion and non-camera insertion in composite mode.
 See [TODO](../development/TODO.md#simulators).
+
+## Image harmonization
+
+Harmonization is off by default. Each harmonizer declares where it can run and which pixels it
+can change.
+
+| Scope | Configuration location | Pixels it can change |
+|---|---|---|
+| `object` (default) | An inserted object or attack | The object's visible pixels, limited to editable texels when frame harmonization is enabled |
+| `frame` | `CarlaSimulator`, `NuRecSimulator` or `CarlaNuRecSimulator` | The whole camera frame, preserving image geometry |
+
+Both scopes receive an image containing the insertion, a uint8 mask of the relevant visible
+pixels (255 inside and 0 outside), and a background image. Without an insertion, the frame
+harmonizer receives the same render as the image and background, with an empty mask.
+
+Both composite and scene insertion use the same texture ownership rule. The frame harmonizer
+sees a scene with the inserted objects' nominal textures. A surface without a nominal texture
+appears with its actual texture, as do mesh assets. After frame harmonization, the simulator
+overlays only the projected editable texels, with any per-object harmonization limited to
+those pixels. The frame harmonizer's output remains visible everywhere else, including the
+rest of each object. An object without editable texels therefore cannot have its own
+harmonizer while a frame harmonizer is configured. Attack sensor actions and sensor noise run
+afterward. Without a frame harmonizer, objects use the regular rendering and harmonization for
+the insertion mode.
+
+A CARLA native patch with `deployment: world` cannot supply a separate nominal render.
+With a frame harmonizer, use `deployment: sensor` or composite insertion with `InsertObject`.
+CARLA requires `ego_control: framework` for frame harmonization. NuRec's `render.post` runs
+before frame harmonization and the editable overlay. Visibility and coverage probes bypass
+harmonization.
+
+`DiffusionHarmonizer` uses NVIDIA's single-frame model. It can erase details that the driving
+system relies on, such as small distant objects, and can add artifacts or produce inconsistent
+details across frames. It processes every camera capture of that simulator, including segment
+selection, offline phases and every treatment, including controls. Compare experiments with
+matching harmonization settings. These settings are part of the simulator identity and must
+match when reusing a saved preparation.
+
+Each camera frame waits for one request. More cameras and higher frame rates increase runtime.
+Higher model `resolution` can preserve more detail and uses more time and GPU memory. The
+service handles one request at a time. Bitwise reproducibility follows the
+[experiment rules](experiments.md#reproducibility).
+
+After [installing the checkpoint](../getting-started/installation.md#diffusion-harmonizer),
+add the following to the simulator options. The CLI starts and stops the service automatically.
+See [automatic local services](../reference/cli.md#automatic-local-services) for options.
+
+```yaml
+harmonizer:
+  type: avsectester.rendering.harmonizers:DiffusionHarmonizer
+  options:
+    endpoint: 127.0.0.1:50061
+```
 
 ## CARLA
 
@@ -381,13 +434,14 @@ NRE registers one track for each object and texture. Moving an object reuses its
 remain until the NRE process restarts.
 
 For each projected object, visibility requires two additional camera renders with white and
-black copies. A harmonizer also needs a background render. A differentiable harmonizer also
-needs a nominal-texture render when its object has nominal textures. These extra
-renders use the capture's request pose and bypass hooks. They add rendering work in proportion
-to the projected objects and cameras. A harmonizer also adjusts partially covered pixels at
-object edges, outside `object_masks`. With scene insertion, `render.post` receives images and
-point clouds that already contain the inserted objects. With composite insertion, the hook
-receives the native capture before camera composition.
+black copies. Object and frame harmonizers use a background render without the inserted
+objects. With frame harmonization, the main render uses nominal textures and the editable
+overlay uses the scene visibility masks. Without frame harmonization, a differentiable
+object harmonizer uses a nominal-texture render when any object has a nominal texture. In this
+mode, object harmonization can also adjust partially covered edges outside `object_masks`.
+Extra renders use the capture request pose and bypass hooks. With scene insertion,
+`render.post` receives images and point clouds that already contain the inserted objects.
+With composite insertion, it receives the native capture before camera composition.
 
 Reconstructed objects remain in the scene and can hide an inserted object placed very close
 to them.

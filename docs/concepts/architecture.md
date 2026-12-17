@@ -104,7 +104,7 @@ Paths are relative to `avsectester/`.
 | `datasets/` | Stateless recordings, recipes, scripted maneuver specifications and offline Scenic generation |
 | `maps/` | Semantic records and map readers |
 | `rendering/` | Assets, surfaces, textures, harmonizers and composition |
-| `closed_loop/` | Hooks, environments, sensor corruptions, Docker lifecycle in `docker_containers.py` and clocks in `timing.py` |
+| `closed_loop/` | Hooks, clocks, environments, sensor corruptions, Docker lifecycle, local services and the harmonizer service |
 | `closed_loop/ros_interception/` | ROS declarations, socket transport, forwarding and observation processes, message conversion and pose projection |
 | `closed_loop/simulators/` | Contracts, recorded playback, dynamics, navigation, ground contact and object composition |
 | `closed_loop/simulators/messages.py` | Message-stage and relay transport contracts for simulators |

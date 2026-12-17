@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from dataclasses import asdict, replace
-from typing import Any
+from typing import Any, TYPE_CHECKING
 
 import numpy as np
 
@@ -26,6 +26,9 @@ from ..ego_dynamics import EgoMotion, PlanarEgoState
 from ..nurec.scene import EgoPropagation, NuRecSceneRuntime, NuRecSceneSimulator
 from .alignment import SceneAlignment
 from .proxies import RecordedTrackProxies
+
+if TYPE_CHECKING:
+    from avsectester.rendering import Harmonizer
 
 
 _CLIENT_OPTIONS = frozenset({"connect_ip", "connect_port", "rate", "synchronous",
@@ -63,12 +66,13 @@ class CarlaNuRecSimulator(NuRecSceneSimulator):
         occlusion_tolerance_m: float = 0.15, min_track_duration_s: float = 3.0,
         ego_blueprint: str | None = None, settle_s: float = 1.0,
         tracker: TrajectoryTracker | None = None, timeout_s: float = 60.0,
+        harmonizer: Harmonizer | None = None,
     ) -> None:
         super().__init__(
             renderer, time_step=time_step, camera_aliases=camera_aliases, depth=depth,
             route_generator=route_generator, object_occlusion=object_occlusion,
             object_insertion=object_insertion, occlusion_tolerance_m=occlusion_tolerance_m,
-            min_track_duration_s=min_track_duration_s,
+            min_track_duration_s=min_track_duration_s, harmonizer=harmonizer,
         )
         self.client_config, self._base_tick_us = validated_client_settings(dict(client), allowed=_CLIENT_OPTIONS)
         if seconds_to_microseconds(self.time_step) % self._base_tick_us:

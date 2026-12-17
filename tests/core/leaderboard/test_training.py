@@ -6,6 +6,7 @@ from pathlib import Path
 from shutil import rmtree
 
 import pytest
+import yaml
 
 from leaderboard.runs import CHECKOUT, configure
 from leaderboard.training import train
@@ -98,6 +99,29 @@ def test_train_again_requires_removing_the_earlier_outputs(training_boundary):
         if (workspace.path / name).exists():
             rmtree(workspace.path / name)
     assert train(workspace.path, gpu=0, nre_gpu=1).is_dir()
+
+
+def test_train_shares_harmonizer_with_isolated_renderer(training_boundary, tmp_path, monkeypatch):
+    workspace, unrelated, calls = training_boundary
+    submission = workspace.submission
+    file = submission.track.run.parent / "simulator.yaml"
+    simulator = yaml.safe_load(file.read_text())
+    simulator["options"]["harmonizer"] = {"type": "avsectester.rendering:DiffusionHarmonizer"}
+    file.write_text(yaml.safe_dump(simulator))
+    configured = configure(submission.path, tmp_path / "harmonized",
+                           games_root=submission.game_file.parent.parent)
+    monkeypatch.setenv("TRAINING_WORKSPACE", str(configured.path))
+    assert train(configured.path, gpu=2, nre_gpu=3).is_dir()
+
+    commands = [json.loads(line) for line in calls.read_text().splitlines()]
+    renderer, harmonizer, trainer = [argv for argv in commands if argv[0] == "run"]
+    renderer_id = next(argv[-1] for argv in commands if argv[:3] == ["logs", "--tail", "50"])
+    assert option_values(renderer, "--network") == ["none"]
+    assert option_values(harmonizer, "--network") == option_values(trainer, "--network") == [
+        f"container:{renderer_id}",
+    ]
+    assert option_values(harmonizer, "--gpus") == ["device=3"]
+    assert sorted(unrelated.parent.iterdir()) == [unrelated]
 
 
 def test_train_rejects_artifacts_linked_to_other_files(training_boundary, monkeypatch):

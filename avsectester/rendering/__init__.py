@@ -2,7 +2,10 @@
 
 from .meshes import MeshAsset, MeshPart, load_mesh_asset
 from .objects import ObjectAsset, PlacedObject, PlaneSurface
-from .harmonizers import ClassicHarmonizer, ExposureHarmonizer, Harmonizer, PCTNetHarmonizer
+from .harmonizers import (
+    ClassicHarmonizer, DiffusionHarmonizer, ExposureHarmonizer, Harmonizer, PCTNetHarmonizer,
+    validated_harmonizer,
+)
 from .surfaces import render_surfaces
 from .compositing import (
     CompositePlan, CompositeResult, ObjectComposition, ObjectVisibility, blend_rgba, composite_objects,
@@ -19,9 +22,11 @@ __all__ = [
     'PlacedObject',
     'PlaneSurface',
     'ClassicHarmonizer',
+    'DiffusionHarmonizer',
     'ExposureHarmonizer',
     'Harmonizer',
     'PCTNetHarmonizer',
+    'validated_harmonizer',
     'render_surfaces',
     'CompositePlan',
     'CompositeResult',

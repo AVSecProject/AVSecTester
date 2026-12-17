@@ -7,6 +7,7 @@ from avsectester.attack import Attack, AttackRuntime
 from avsectester.data_types import Unavailable
 from avsectester.maps import ScenarioMap
 from avsectester.rendering import Harmonizer, MeshAsset
+from avsectester.rendering.harmonizers import validated_harmonizer
 from avsectester.segments import ScenarioSegment, WorldPoseTarget
 
 from .online import VehicleInsertionAttackRuntime
@@ -22,10 +23,8 @@ class VehicleInsertionAttack(Attack):
     def __init__(self, asset: MeshAsset, *, harmonizer: Harmonizer | None = None) -> None:
         if not isinstance(asset, MeshAsset):
             raise TypeError("asset must be a MeshAsset")
-        if harmonizer is not None and not callable(harmonizer):
-            raise TypeError("harmonizer must be callable or None")
         self.asset: MeshAsset = asset
-        self.harmonizer: Harmonizer | None = harmonizer
+        self.harmonizer: Harmonizer | None = validated_harmonizer(harmonizer, "object")
 
     def create_runtime(self, segment: ScenarioSegment, artifacts: Any,
                        scenario_map: ScenarioMap | Unavailable) -> AttackRuntime:

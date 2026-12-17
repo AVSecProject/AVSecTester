@@ -14,6 +14,7 @@ from avsectester.geometry.cameras import Camera
 from avsectester.attack.insertion.types import VisibilityEvidence
 
 from avsectester.rendering import Harmonizer, blend_rgba, render_surfaces
+from avsectester.rendering.harmonizers import validated_harmonizer
 
 
 @dataclass(frozen=True)
@@ -32,8 +33,7 @@ class PatchCompositor:
     def __post_init__(self) -> None:
         if not np.isfinite(self.soften) or self.soften < 0:
             raise ValueError("soften must be finite and nonnegative")
-        if self.harmonizer is not None and not callable(self.harmonizer):
-            raise TypeError("harmonizer must implement Harmonizer")
+        validated_harmonizer(self.harmonizer, "object")
         object.__setattr__(self, "soften", float(self.soften))
 
 

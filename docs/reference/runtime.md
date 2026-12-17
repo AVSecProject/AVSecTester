@@ -254,8 +254,9 @@ cameras. `SimulatorRuntime.sensors` lists all views. `camera_sensors` lists its 
 
 `object_masks` maps those same object IDs to boolean H×W masks of visible pixels in `data`.
 Each mask's pixel count equals the corresponding `ObjectVisibility.visible_pixels`.
-`composition` exists only for composite insertion. It describes how the framework composed
-objects into `data`, and `composition.plan.apply(composition.background).image` reproduces it.
+`composition` describes how the framework composed objects into `data`.
+`composition.plan.apply(composition.background).image` reproduces it. The record is
+available for composite insertion and for scene insertion with a visible editable overlay.
 Other captures have `composition=None`. `object_occlusion` is `geometry`, `rendered_probes` or
 `scene_render`. Scene insertion uses `occlusion_tolerance_m=0.0`. See
 [Simulators](../guides/simulators.md#inserted-world-objects) for insertion and visibility behavior.

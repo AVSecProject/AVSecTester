@@ -108,14 +108,18 @@ pattern.
 Capture a view with the object inserted. Pass its camera, `cam_from_world`, the placed object
 sequence and `object_masks[object_id]` as `scene_visibility` to `plan_composite`. Composite
 candidate colors over a clean render of the same frame. This works for composite and scene
-insertion. With composite insertion, `SensorView.composition` also retains the background and plan
-of the capture. In geometry occlusion mode, a clean view can build a plan through `composite_plan`.
+insertion. When present, `SensorView.composition` retains the capture's background and plan.
+In geometry occlusion mode, a clean view can build a plan through `composite_plan`.
 The [Simulator guide](simulators.md#inserted-world-objects) describes these views.
 
 Plans fix object geometry, so gradients reach surface colors only.
 
 **Not yet implemented.** Shape optimization. See
 [TODO](../development/TODO.md#attacks).
+
+With a frame harmonizer, `SensorView.composition.background` is the harmonized nominal frame
+on which deployment and differentiable composition overlay the editable texels. See
+[Image harmonization](simulators.md#image-harmonization).
 
 Differentiable harmonizers use the same floating-point computation during optimization and
 deployment, followed by uint8 rounding for deployment. This example checks that equivalence and

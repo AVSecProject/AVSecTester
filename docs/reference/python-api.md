@@ -63,7 +63,9 @@
 | L2 | [`avsectester.closed_loop.avstacks.implemented.scorers`](#avsectesterclosed_loopavstacksimplementedscorers) |
 | L2 | [`avsectester.closed_loop.docker_containers`](#avsectesterclosed_loopdocker_containers) |
 | L2 | [`avsectester.closed_loop.environment`](#avsectesterclosed_loopenvironment) |
+| L2 | [`avsectester.closed_loop.harmonizer_service`](#avsectesterclosed_loopharmonizer_service) |
 | L2 | [`avsectester.closed_loop.hooks`](#avsectesterclosed_loophooks) |
+| L2 | [`avsectester.closed_loop.local_services`](#avsectesterclosed_looplocal_services) |
 | L2 | [`avsectester.closed_loop.ros_interception.channel`](#avsectesterclosed_loopros_interceptionchannel) |
 | L2 | [`avsectester.closed_loop.ros_interception.declaration`](#avsectesterclosed_loopros_interceptiondeclaration) |
 | L2 | [`avsectester.closed_loop.ros_interception.projection`](#avsectesterclosed_loopros_interceptionprojection) |
@@ -831,9 +833,11 @@ Simulator-independent world objects, planar rendering and appearance compositing
 | `PlacedObject` | [PlacedObject](#avsectesterrenderingobjects) |
 | `PlaneSurface` | [PlaneSurface](#avsectesterrenderingobjects) |
 | `ClassicHarmonizer` | [ClassicHarmonizer](#avsectesterrenderingharmonizers) |
+| `DiffusionHarmonizer` | [DiffusionHarmonizer](#avsectesterrenderingharmonizers) |
 | `ExposureHarmonizer` | [ExposureHarmonizer](#avsectesterrenderingharmonizers) |
 | `Harmonizer` | [Harmonizer](#avsectesterrenderingharmonizers) |
 | `PCTNetHarmonizer` | [PCTNetHarmonizer](#avsectesterrenderingharmonizers) |
+| `validated_harmonizer` | [validated_harmonizer](#avsectesterrenderingharmonizers) |
 | `render_surfaces` | [render_surfaces](#avsectesterrenderingsurfaces) |
 | `CompositePlan` | [CompositePlan](#avsectesterrenderingcompositing) |
 | `CompositeResult` | [CompositeResult](#avsectesterrenderingcompositing) |
@@ -864,10 +868,13 @@ visible-region blending.
 | `CompositeResult(image: np.ndarray, depth: np.ndarray, visible_mask: np.ndarray, occlusion_source: str, ignored_occluders: tuple[str, ...] = (), object_visibility: Mapping[str, ObjectVisibility] = dict(), object_masks: Mapping[str, np.ndarray] = dict())` | Composite pixels, optical z-depth, visibility, occlusion source and ignored_occluders. |
 | `blend_rgba(image: np.ndarray, rgba: np.ndarray, visible_mask: np.ndarray, *, harmonizer: Harmonizer \| None = None, soften: float = 0.0) -> np.ndarray` | Blend sampled RGBA only at visible pixels, optionally softening and harmonizing there. |
 | `CompositePlan(objects: tuple[PlacedObject, ...], depth: np.ndarray, visible_mask: np.ndarray, occlusion_source: str, ignored_occluders: tuple[str, ...], object_visibility: Mapping[str, ObjectVisibility])` | Texture-independent geometry and composition for one camera image. |
+| `CompositePlan.editable_mask: np.ndarray` | Projected editable texels in an overlay, or an empty mask on an ordinary plan. |
+| `CompositePlan.editable_overlay(nominal: np.ndarray) -> CompositePlan` | Reuse geometry to place only editable texels over a processed frame. |
 | `CompositePlan.composite(image: torch.Tensor, textures: Mapping[tuple[str, int], torch.Tensor] \| None = None) -> torch.Tensor` | Blend surfaces and differentiable harmonizers over a (3, H, W) image in [0, 1]. |
+| `CompositePlan.nominal_composite(image: np.ndarray) -> np.ndarray` | Blend available nominal textures over uint8 RGB without applying harmonizers. |
 | `CompositePlan.apply(image: np.ndarray) -> CompositeResult` | Deploy uint8 RGB, rounding once after differentiable composition. |
 | `ObjectComposition(background: np.ndarray, plan: CompositePlan)` | How placed objects were composed into one capture: the image beneath them and the plan. |
-| `plan_composite(camera: Camera, cam_from_world: np.ndarray, objects: Sequence[PlacedObject], *, scene_depth: np.ndarray \| None = None, occluders: Mapping[str, ActorState] \| None = None, occlusion_tolerance_m: float = 0.1, scene_visibility: np.ndarray \| None = None) -> CompositePlan` | Plan the nearest object surfaces and their unoccluded pixels in one camera. |
+| `plan_composite(camera: Camera, cam_from_world: np.ndarray, objects: Sequence[PlacedObject], *, scene_depth: np.ndarray \| None = None, occluders: Mapping[str, ActorState] \| None = None, occlusion_tolerance_m: float = 0.1, scene_visibility: np.ndarray \| Mapping[str, np.ndarray] \| None = None) -> CompositePlan` | Plan the nearest object surfaces and their unoccluded pixels in one camera. |
 | `composite_objects(image: np.ndarray, camera: Camera, cam_from_world: np.ndarray, objects: Sequence[PlacedObject], *, scene_depth: np.ndarray \| None = None, occluders: Mapping[str, ActorState] \| None = None, occlusion_tolerance_m: float = 0.1) -> CompositeResult` | Plan and apply a composite. See `plan_composite` and `CompositePlan.apply`. |
 <!-- api:end -->
 
@@ -875,18 +882,22 @@ visible-region blending.
 
 `plan_composite` raises `ValueError` for a negative or non-finite `occlusion_tolerance_m`,
 duplicate object IDs, `scene_depth` at another size, or `scene_visibility` that is combined with
-scene depth or occluders or is not a boolean image at the camera size. It raises `TypeError` for
-an object that is not `PlacedObject`. `occlusion_source` is `scene_visibility`, `depth` or
+scene depth or occluders. Visibility uses a boolean image at the camera size, shared by all
+objects or supplied per object ID. It raises `TypeError` for an object that is not
+`PlacedObject`. `occlusion_source` is `scene_visibility`, `depth` or
 `actor_cuboids`, according to the supplied evidence.
 
-`CompositePlan.apply` and `composite_objects` raise `ValueError` unless the image is uint8 RGB at
-the camera size. `CompositePlan.composite` raises `ValueError` for a non-differentiable
-harmonizer, naming its object, an image that is not (3, H, W) at the planned size, or
+`CompositePlan.apply`, `CompositePlan.nominal_composite` and `composite_objects` require
+uint8 RGB at the camera size and raise `ValueError` otherwise. `CompositePlan.editable_overlay`
+requires a nominal uint8 RGB frame at the same size. The resulting plan blends only editable
+texels and uses that nominal frame to guide object harmonizers. `CompositePlan.composite`
+raises `ValueError` for an active non-differentiable harmonizer, naming its object, an image
+that is not (3, H, W) at the planned size, or
 replacement colors whose shape differs from the surface texture's (3, h, w). A key that is not a
 planned `(object_id, surface_index)` raises `KeyError`.
 
-`blend_rgba` raises `ValueError` for inputs at different sizes or a negative or non-finite
-`soften`, and `TypeError` for a non-callable harmonizer.
+`blend_rgba` raises `ValueError` for different image sizes, a negative or non-finite
+`soften`, or a frame harmonizer. A non-callable harmonizer raises `TypeError`.
 
 #### See also
 
@@ -895,14 +906,19 @@ planned `(object_id, surface_index)` raises `KeyError`.
 ### avsectester.rendering.harmonizers
 
 <!-- api:begin module=avsectester.rendering.harmonizers -->
-Image harmonization with optional in-process PCTNet inference.
+Object and frame harmonization, with in-process and service-backed implementations.
 
 | Name and signature | Meaning |
 |---|---|
-| `Harmonizer()` | Adjust the pasted foreground to fit the background. Must preserve the patch's texture. |
+| `Harmonizer()` | Harmonize inserted content with its surroundings. |
+| `Harmonizer.scope: ClassVar[Literal["object", "frame"]] = "object"` | Pixels this harmonizer may change: its object's visible pixels or the whole camera frame. |
 | `Harmonizer.differentiable: ClassVar[bool] = False` | Whether input-image gradients are supported by this component. |
 | `Harmonizer.harmonize_tensor(composite: torch.Tensor, mask: torch.Tensor, background: torch.Tensor, nominal_composite: torch.Tensor) -> torch.Tensor` | Adjust CHW floating sRGB only within the HW boolean visible mask. |
-| `Harmonizer.__call__(composite_rgb: np.ndarray, mask: np.ndarray, background_rgb: np.ndarray) -> np.ndarray` | Abstract. Adjust `composite_rgb` against `background_rgb` inside the H×W `mask`. |
+| `Harmonizer.__call__(composite_rgb: np.ndarray, mask: np.ndarray, background_rgb: np.ndarray) -> np.ndarray` | Abstract. Adjust an image containing an insertion against its original background. |
+| `DiffusionHarmonizer(endpoint: str = "127.0.0.1:50061", resolution: tuple[int, int] = (576, 1024), timeout_s: float = 120.0, checkpoint_sha256: str = "ece8e2daa914e8c2a027a2da94e0eb2064491d5b3fd8514009fae9a442e06e90")` | Subclass of `Harmonizer`. Redraw an image with NVIDIA's single-frame Harmonizer, served in its own container. |
+| `DiffusionHarmonizer.scope = "frame"` | Pixels this harmonizer may change: its object's visible pixels or the whole camera frame. |
+| `DiffusionHarmonizer.served_checkpoint(timeout_s: float = 2.0) -> str \| None` | Return the SHA-256 of the checkpoint a ready service loaded, or None if none answers. |
+| `DiffusionHarmonizer.__call__(composite_rgb: np.ndarray, mask: np.ndarray, background_rgb: np.ndarray) -> np.ndarray` | Return the redrawn image at the input size. |
 | `ExposureHarmonizer(reference: str = "ring", ring_px: int = 12, gain_range: tuple[float, float] = (.05, 1.2), feather_sigma: float = 1.2)` | Subclass of `Harmonizer`. Match visible foreground exposure to a background reference in linear RGB. |
 | `ExposureHarmonizer.differentiable: ClassVar[bool] = True` | Whether input-image gradients are supported by this component. |
 | `ExposureHarmonizer.exposure_gain(composite: torch.Tensor, mask: torch.Tensor, background: torch.Tensor) -> torch.Tensor \| None` | Return the clipped gain from `composite`'s visible luminance to the reference. |
@@ -911,9 +927,16 @@ Image harmonization with optional in-process PCTNet inference.
 | `ClassicHarmonizer.__call__(composite_rgb, mask, background_rgb)` | Transfer foreground color statistics and optionally blend its boundary with Poisson editing. |
 | `PCTNetHarmonizer(libcom_directory: str \| Path, device: str = "cuda:0", weights: str \| Path \| None = None, strict: bool = False)` | Subclass of `Harmonizer`. Color harmonization with libcom's PCTNet. |
 | `PCTNetHarmonizer.__call__(composite_rgb, mask, background_rgb)` | Harmonize visible foreground with PCTNet, applying the configured strict error policy. |
+| `validated_harmonizer(harmonizer: Harmonizer \| None, scope: Literal["object", "frame"]) -> Harmonizer \| None` | Validate a harmonizer against the scope accepted by its configuration location. |
 <!-- api:end -->
 
 #### Constraints and errors
+
+Object positions accept only object harmonizers. Simulators accept only frame harmonizers,
+which must be dataclass instances. `validated_harmonizer` applies these checks for custom
+attacks and simulators. A scope mismatch raises `ValueError`. A non-callable
+harmonizer or a frame harmonizer that is not a dataclass instance raises `TypeError`.
+Simulator identity includes the frame harmonizer's constructor fields.
 
 `ExposureHarmonizer` raises `ValueError` for a `reference` other than `ring` or `under`, a
 negative `ring_px` or `feather_sigma`, or a `gain_range` that is not two positive finite values
@@ -932,6 +955,13 @@ c = 1.055l^(1/2.4) − 0.055. An empty visible or reference region returns the i
 With `feather_sigma` above zero, output = a × adjusted + (1 − a) × background inside the mask,
 where a is the mask blurred by a Gaussian with that sigma.
 
+`DiffusionHarmonizer` requires a `HOST:PORT` endpoint, two positive integer dimensions in
+height and width order, a positive finite timeout in seconds and a `checkpoint_sha256` of 64
+lowercase hexadecimal digits. Invalid settings raise `ValueError`. An unavailable service, a
+model failure or a response of the wrong size raises `RuntimeError` with the endpoint in the
+error message. `served_checkpoint` raises `RuntimeError` when the endpoint answers without a
+harmonizer status.
+
 `PCTNetHarmonizer` falls back to CPU when CUDA is unavailable. Explicit `weights` take
 precedence. Otherwise it uses
 `<libcom_directory>/libcom/image_harmonization/pretrained_models/PCTNet.pth`, downloading
@@ -942,9 +972,15 @@ on first use when the file is absent. With `strict=True`, a loading or inference
 #### Extension contract
 
 Implement `Harmonizer.__call__(composite_rgb, mask, background_rgb)` for aligned H×W×3
-uint8 RGB arrays. The H×W mask marks visible pixels with nonzero values. The framework passes
-uint8 0/255. Return matching RGB shape and dtype, preserve mask-exterior pixels and leave inputs
-unchanged.
+uint8 RGB arrays. The composite includes framework-tracked insertions, the background excludes them,
+and the H×W uint8 mask marks the visible inserted pixels with 255 and all others with 0.
+Return a uint8 RGB image with the input's shape and geometry. Leave the inputs unchanged.
+
+Declare `scope = "object"` to adjust only the object's visible pixels while preserving
+foreground texture structure and pixels outside the mask. Declare `scope = "frame"` to
+adjust any pixel in the camera image. Frame harmonizers receive the nominal composite
+when available. Without inserted content, they receive the same image as the composite and
+background and an empty mask.
 
 For differentiable composition, declare `differentiable=True` and implement
 `harmonize_tensor(composite, mask, background, nominal_composite)`. The image tensors are CHW
@@ -989,10 +1025,11 @@ Textured world-object descriptions, independent of simulators and attacks.
 
 | Name and signature | Meaning |
 |---|---|
-| `PlaneSurface(corners: np.ndarray, texture: np.ndarray, nominal_texture: np.ndarray \| None = None)` | A textured rectangle, with corners ordered TL, TR, BR, BL from its front. |
+| `PlaneSurface(corners: np.ndarray, texture: np.ndarray, nominal_texture: np.ndarray \| None = None, editable_mask: np.ndarray \| None = None)` | A textured rectangle, with corners ordered TL, TR, BR, BL from its front. |
+| `PlaneSurface.editable_texels: np.ndarray` | Boolean texels at the texture resolution whose colors may differ from the nominal texture. |
 | `ObjectAsset(surfaces: tuple[PlaneSurface, ...], extent: tuple[float, float, float], category: str)` | Local rectangular faces in x-forward, y-left, z-up axes, with bottom-center origin. |
 | `ObjectAsset.from_surfaces(surfaces: Sequence[PlaneSurface], category: str) -> ObjectAsset` | Infer full extent from local corners without moving the bottom-center origin. |
-| `ObjectAsset.from_panel(texture: np.ndarray \| str \| Path \| Texture, *, category: str, width_m: float, mount_height_m: float = 0.0, post_count: int = 0, post_width_m: float = 0.07, nominal_texture: np.ndarray \| str \| Path \| Texture \| None = None) -> ObjectAsset` | Build a +X-facing panel and optional support posts above a ground-level origin. |
+| `ObjectAsset.from_panel(texture: np.ndarray \| str \| Path \| Texture, *, category: str, width_m: float, mount_height_m: float = 0.0, post_count: int = 0, post_width_m: float = 0.07, nominal_texture: np.ndarray \| str \| Path \| Texture \| None = None, editable_mask: np.ndarray \| None = None) -> ObjectAsset` | Build a +X-facing panel and optional support posts above a ground-level origin. |
 | `PlacedObject(object_id: str, asset: ObjectAsset \| MeshAsset, world_from_object: np.ndarray, harmonizer: Harmonizer \| None = None)` | One asset at a rigid world-from-object transform with its own optional harmonizer. |
 | `PlacedObject.world_surfaces() -> tuple[PlaneSurface, ...]` | Return planar asset surfaces with world coordinates. |
 | `PlacedObject.world_mesh() -> tuple[np.ndarray, np.ndarray]` | Return mesh vertices in world coordinates and concatenated triangle indices. |
@@ -1002,8 +1039,11 @@ Textured world-object descriptions, independent of simulators and attacks.
 
 `PlaneSurface` raises `ValueError` unless its corners are four finite 3-D points forming a
 nondegenerate rectangle in TL, TR, BR, BL order, its texture is nonempty uint8 RGBA, and any
-`nominal_texture` is uint8 RGBA with the texture's shape and alpha. Transparent texture pixels do
-not cover the background.
+`nominal_texture` is uint8 RGBA with the texture's shape and alpha. `editable_mask` is a
+boolean H×W array and requires a nominal texture. RGB outside its editable texels must match
+the nominal texture. When omitted, the nominal texture makes the whole surface editable.
+Without a nominal texture, the surface is fixed. Transparent texture pixels do not cover
+the background.
 
 `ObjectAsset` raises `ValueError` without a surface, for an empty category, an extent that is not
 three finite nonnegative values, or a surface outside its bottom-centered box. `from_panel`
@@ -1671,11 +1711,17 @@ Manage local service containers through the Docker command-line interface.
 | Name and signature | Meaning |
 |---|---|
 | `launch_container(command: list[str], name: str, *, prepare: Callable[[], Any] \| None = None) -> str` | Run detached Docker argv under unique ownership labels and return its container ID. |
+| `local_port(endpoint: str, service: str) -> int` | Return the TCP port of a local service endpoint. |
 | `owned_container(identity: str, name: str, *, log: Callable[[str], Any]) -> Iterator[None]` | Context manager. Stop and remove a started container on exit. |
 | `remove_exited_container(name: str) -> bool` | Remove a stopped container that this user's earlier AVSecTester start left under `name`. |
 | `start_container(command: list[str], *, name: str, ready_log: str, timeout_s: float, readiness: Callable[[float], Any] \| None = None, prepare: Callable[[], Any] \| None = None, log: Callable[[str], Any]) -> str` | Start an absent local container and return its immutable Docker identity. |
 | `stop_container(name: str) -> None` | Stop and remove one explicitly named container, reporting either failure. |
 <!-- api:end -->
+
+#### Constraints and errors
+
+`local_port` accepts loopback and local wildcard addresses with an explicit port. It raises
+`ValueError` for a nonlocal endpoint or an invalid port.
 
 ### avsectester.closed_loop.environment
 
@@ -1710,6 +1756,32 @@ raise `ValueError`. Omitting `available_sensors` keeps the missing-camera error.
 #### See also
 
 [Experiment environments](../guides/environments.md).
+
+### avsectester.closed_loop.harmonizer_service
+
+<!-- api:begin module=avsectester.closed_loop.harmonizer_service -->
+Build and start a local diffusion harmonizer container.
+
+| Name and signature | Meaning |
+|---|---|
+| `DEFAULT_HARMONIZER_CHECKPOINT = Path("models/harmonizer/harmonizer_nontemporal.pt")` | Checkpoint location below the checkout used when none is given. |
+| `HARMONIZER_IMAGE = "nvcr.io/nvidia/nre/nre-ga:26.04@sha256:97f43e7130c5636ce3e80ea3184d97f56a87fdd989b05cce42230881dbdea284"` | NRE image whose Python environment runs the server. The digest fixes the environment it relies on. |
+| `default_harmonizer_container_name(harmonizer: DiffusionHarmonizer) -> str` | Return the default local harmonizer container name for its port. |
+| `harmonizer_command(harmonizer: DiffusionHarmonizer, *, checkpoint: str \| Path, gpu: str \| int, name: str, network: str = "host", image: str = HARMONIZER_IMAGE) -> list[str]` | Return detached Docker argv with a read-only server script and checkpoint directory. |
+| `start_harmonizer(harmonizer: DiffusionHarmonizer, *, checkpoint: str \| Path, gpu: str \| int, name: str, network: str = "host", timeout_s: float = 600., log: Callable[[str], Any] = print) -> str` | Start the local harmonizer and return its Docker identity when it is ready. |
+<!-- api:end -->
+
+#### Constraints and errors
+
+`harmonizer_command` requires a local endpoint and accepts Docker networks `host` and
+`container:<id>`. It resolves the host checkpoint path and uses read-only bind mounts for
+the checkpoint directory and service script. Docker reports missing mount paths. The server
+exits before loading the model when the checkpoint differs from `checkpoint_sha256`.
+`start_harmonizer` waits for the readiness log and returns the started container's identity.
+
+#### See also
+
+[Automatic local services](cli.md#automatic-local-services).
 
 ### avsectester.closed_loop.hooks
 
@@ -1790,6 +1862,35 @@ that budget.
 #### See also
 
 [Runtime reference](runtime.md).
+
+### avsectester.closed_loop.local_services
+
+<!-- api:begin module=avsectester.closed_loop.local_services -->
+Manage the local services needed by a run or segment selection.
+
+| Name and signature | Meaning |
+|---|---|
+| `HOST_GPU_VARIABLE = "AVSECTESTER_HOST_GPU"` | Environment variable that supplies a host GPU index for automatic service startup. |
+| `local_services(dataset: Dataset, simulator: Simulator, *, nre_gpu: str \| int \| None = None, nre_name: str \| None = None, trafficsim_gpu: str \| int \| None = None, trafficsim_models: str \| Path \| None = None, trafficsim_name: str \| None = None, harmonizer_gpu: str \| int \| None = None, harmonizer_checkpoint: str \| Path \| None = None, timeout_s: float = 600., log: Callable[[str], Any] = print) -> Iterator[None]` | Context manager. Reuse compatible NRE, traffic and harmonizer services or start local containers. |
+<!-- api:end -->
+
+#### Constraints and errors
+
+`local_services` reuses a compatible renderer, traffic service or diffusion harmonizer.
+NuRec and traffic require a `NuRecDataset` with unique archive filenames. When traffic is
+configured it must be `AlpaSimTraffic`. An existing NuRec or traffic service must serve all
+dataset scenes. An existing harmonizer must serve the configured checkpoint. A service started
+locally requires a local endpoint, an unambiguous host GPU and a positive finite timeout.
+Starting traffic also requires a model directory. Starting a diffusion harmonizer also requires
+a checkpoint. Invalid configuration raises `ValueError`.
+
+Missing Docker, an occupied name, a failed launch, an exit before readiness and a readiness
+timeout raise `RuntimeError`. The context stops and removes containers it started.
+Cleanup failures are logged and added as notes to a propagating exception.
+
+#### See also
+
+[Automatic local services](cli.md#automatic-local-services).
 
 ### avsectester.closed_loop.ros_interception.channel
 
@@ -1972,6 +2073,7 @@ The simulator: a configuration (`Simulator`) and its live worlds (`SimulatorRunt
 | `Simulator.simulator_version = "1"` | Version identifier included in simulator compatibility summaries. |
 | `Simulator.capture_ticks = 0` | Simulator ticks consumed by a sensor capture. |
 | `Simulator.occlusion_tolerance_m: float = 0.1` | Depth tolerance in meters for deciding whether an inserted object is occluded. |
+| `Simulator.harmonizer: Harmonizer \| None = None` | Frame harmonizer applied to camera images using visible inserted objects as guidance. |
 | `Simulator.create_runtime(seed: int \| None = None) -> SimulatorRuntime` | Abstract. Create a new live world with this configuration. `seed` seeds its random choices. |
 | `Simulator.past_steps: int` | Recorded decision steps required before a selected start. |
 | `Simulator.observation_lead_steps: int` | Recorded decision steps needed before the earliest observation this simulator renders. |
@@ -2081,8 +2183,9 @@ Runtime subclasses implement `_initialize_world(start, initialization, environme
 `_supports_asset(asset)` accepts `ObjectAsset` by default. Override it to declare additional
 world-asset types supported by the runtime. Unsupported assets raise `TypeError` when inserted.
 `_compose_objects(view, objects)` returns the rendered `CompositeResult` and an
-`ObjectComposition` only for composite insertion. The default implementation applies
-`_composite_plan` to the capture and records its background.
+`ObjectComposition` when the runtime composites an object or an editable overlay. The
+default implementation applies `_composite_plan` to the capture and records its background.
+With a frame harmonizer it records the harmonized nominal frame and the editable plan.
 The default `_hold_tick` raises `ValueError`, so
 a runtime without it cannot hold an origin for deployment ticks. Defining `reset`, `step`,
 `advance_interval`, `capture_at`, `sensor_view`, `sensor_geometry`, `start_replay`,
@@ -2311,7 +2414,7 @@ Configured CARLA simulations and their live native-world runtimes.
 
 | Name and signature | Meaning |
 |---|---|
-| `CarlaSimulator(client: dict, settle_iters: int = 100, *, simulator_version="1.0", depth_camera: str \| None = None, occlusion_tolerance_m: float = 0.1, decision_period_us: int \| None = None, camera_warmup_s: float = 4.0, ground_settle_s: float = 2.0, ego_control: str = "framework", realtime_factor: float \| None = None, external_startup_s: float = 0.0, external_driving_system: ExternalDrivingSystem \| None = None, route_generator: str = "none")` | Subclass of `Simulator`. CARLA runtime settings, with scene content supplied by a dataset recipe. |
+| `CarlaSimulator(client: dict, settle_iters: int = 100, *, simulator_version="1.0", depth_camera: str \| None = None, occlusion_tolerance_m: float = 0.1, decision_period_us: int \| None = None, camera_warmup_s: float = 4.0, ground_settle_s: float = 2.0, ego_control: str = "framework", realtime_factor: float \| None = None, external_startup_s: float = 0.0, external_driving_system: ExternalDrivingSystem \| None = None, route_generator: str = "none", harmonizer: Harmonizer \| None = None)` | Subclass of `Simulator`. CARLA runtime settings, with scene content supplied by a dataset recipe. |
 | `CarlaSimulator.dataset_kinds = ("CarlaDataset",)` | Dataset kinds supported by this simulator. |
 | `CarlaSimulator.capture_ticks = 1` | Simulator ticks consumed by a sensor capture. |
 | `CarlaSimulator.can_render = True` | Whether arbitrary-view rendering is supported. |
@@ -2448,7 +2551,7 @@ CARLA ego dynamics and recorded obstacles in a NuRec reconstruction.
 
 | Name and signature | Meaning |
 |---|---|
-| `CarlaNuRecSimulator(renderer: Any, *, client: Mapping[str, Any], time_step: float \| None = None, camera_aliases: Mapping[str, str] \| None = None, depth: str = "mesh", route_generator: str = "map", object_occlusion: str = "rendered_probes", object_insertion: str = "composite", occlusion_tolerance_m: float = 0.15, min_track_duration_s: float = 3.0, ego_blueprint: str \| None = None, settle_s: float = 1.0, tracker: TrajectoryTracker \| None = None, timeout_s: float = 60.0)` | Subclass of `NuRecSceneSimulator`. Use CARLA vehicle physics with NRE rendering and recorded traffic as solid obstacles. |
+| `CarlaNuRecSimulator(renderer: Any, *, client: Mapping[str, Any], time_step: float \| None = None, camera_aliases: Mapping[str, str] \| None = None, depth: str = "mesh", route_generator: str = "map", object_occlusion: str = "rendered_probes", object_insertion: str = "composite", occlusion_tolerance_m: float = 0.15, min_track_duration_s: float = 3.0, ego_blueprint: str \| None = None, settle_s: float = 1.0, tracker: TrajectoryTracker \| None = None, timeout_s: float = 60.0, harmonizer: Harmonizer \| None = None)` | Subclass of `NuRecSceneSimulator`. Use CARLA vehicle physics with NRE rendering and recorded traffic as solid obstacles. |
 | `CarlaNuRecSimulator.command_modes: frozenset[str]` | Accept CARLA actuator commands and rig-frame trajectories. |
 | `CarlaNuRecSimulator.timing_capabilities: TimingCapabilities` | Align NuRec timing to the CARLA physics tick. |
 | `CarlaNuRecSimulator.validate_start(start: ScenarioStart \| None) -> None` | Require recorded ego dimensions and an aligned, loadable OpenDRIVE map. |
@@ -2672,7 +2775,7 @@ Shared NuRec scenery, rendering and motion reports.
 | Name and signature | Meaning |
 |---|---|
 | `EgoPropagation(motion: EgoMotion, pose: PlanarEgoState, world_from_ego: np.ndarray, poses: tuple[np.ndarray, ...] = ())` | The result of propagating the ego through one decision in scene coordinates. |
-| `NuRecSceneSimulator(renderer: Renderer, *, time_step: float \| None = None, camera_aliases: Mapping[str, str] \| None = None, depth: str = "mesh", route_generator: str = "map", object_occlusion: str = "rendered_probes", object_insertion: str = "composite", occlusion_tolerance_m: float = 0.15, min_track_duration_s: float = 3.)` | Subclass of `Simulator`. A NuRec scene and renderer configuration shared by the physics backends. |
+| `NuRecSceneSimulator(renderer: Renderer, *, time_step: float \| None = None, camera_aliases: Mapping[str, str] \| None = None, depth: str = "mesh", route_generator: str = "map", object_occlusion: str = "rendered_probes", object_insertion: str = "composite", occlusion_tolerance_m: float = 0.15, min_track_duration_s: float = 3., harmonizer: Harmonizer \| None = None)` | Subclass of `Simulator`. A NuRec scene and renderer configuration shared by the physics backends. |
 | `NuRecSceneSimulator.dataset_kinds = ("NuRecDataset",)` | Dataset kinds supported by this simulator. |
 | `NuRecSceneSimulator.can_render = True` | Whether arbitrary-view rendering is supported. |
 | `NuRecSceneSimulator.can_observe_past = True` | Whether observations before a selected start can be reconstructed. |
@@ -2693,19 +2796,8 @@ Build, start, reuse and stop local NuRec renderer and traffic-service containers
 
 | Name and signature | Meaning |
 |---|---|
-| `local_services(dataset: Dataset, simulator: Simulator, *, nre_gpu: str \| int \| None = None, nre_name: str \| None = None, trafficsim_gpu: str \| int \| None = None, trafficsim_models: str \| Path \| None = None, trafficsim_name: str \| None = None, timeout_s: float = 600., log: Callable[[str], Any] = print) -> Iterator[None]` | Context manager. Reuse compatible services or own local NRE/CATK containers for one experiment. |
 | `start_renderer(dataset: NuRecDataset, renderer: NuRecRenderer, *, gpu: str \| int, name: str, network: str = "host", timeout_s: float = 600., log: Callable[[str], Any] = print) -> str` | Start one local renderer and return its container identity once it serves. |
 <!-- api:end -->
-
-#### Constraints and errors
-
-`local_services` does nothing without a `NuRecRenderer` or traffic. Otherwise it raises
-`ValueError` for a nonpositive `timeout_s`, a dataset other than `NuRecDataset`, traffic other
-than `AlpaSimTraffic`, duplicate archive filenames, a running service that lacks dataset scenes,
-a nonlocal startup endpoint, an ambiguous GPU, or a missing models directory when trafficsim
-must start. A missing Docker command, an existing container name, a failed launch, an exit
-before readiness and a readiness timeout raise `RuntimeError`. Cleanup failures are logged and
-added as notes to a propagating exception. They never raise.
 
 #### See also
 
@@ -2718,7 +2810,7 @@ NuRec reconstruction with planar ego dynamics and optional reactive traffic.
 
 | Name and signature | Meaning |
 |---|---|
-| `NuRecSimulator(renderer: Renderer, dynamics: EgoDynamics \| None = None, *, time_step: float \| None = None, camera_aliases: Mapping[str, str] \| None = None, depth: str = "mesh", route_generator: str = "map", physics_update_mode: str = "ego_only", ground_mesh: str = "mesh", object_occlusion: str = "rendered_probes", object_insertion: str = "composite", occlusion_tolerance_m: float = 0.15, traffic: AlpaSimTraffic \| None = None, min_track_duration_s: float = 3.)` | Subclass of `NuRecSceneSimulator`. A NuRec neural reconstruction with in-process ego dynamics and a pluggable renderer. |
+| `NuRecSimulator(renderer: Renderer, dynamics: EgoDynamics \| None = None, *, time_step: float \| None = None, camera_aliases: Mapping[str, str] \| None = None, depth: str = "mesh", route_generator: str = "map", physics_update_mode: str = "ego_only", ground_mesh: str = "mesh", object_occlusion: str = "rendered_probes", object_insertion: str = "composite", occlusion_tolerance_m: float = 0.15, traffic: AlpaSimTraffic \| None = None, min_track_duration_s: float = 3., harmonizer: Harmonizer \| None = None)` | Subclass of `NuRecSceneSimulator`. A NuRec neural reconstruction with in-process ego dynamics and a pluggable renderer. |
 | `NuRecSimulator.create_runtime(seed: int \| None = None) -> NuRecSimulatorRuntime` | A new world. The optional traffic session receives seed for its log. |
 | `NuRecSimulator.past_steps: int` | Recorded decision history needed by the optional traffic model. |
 | `NuRecSimulator.command_modes: frozenset[str] \| None` | Delegate command capabilities to the selected ego dynamics implementation. |

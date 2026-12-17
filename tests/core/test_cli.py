@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import shlex
 from shutil import copyfile
+from socket import socket
 
 import pytest
 from typer.testing import CliRunner
@@ -481,6 +482,35 @@ def test_prepare_manages_local_nre(managed_nurec_cli):
     assert (path.parent / "results/prepared.json").is_file()
     assert not (path.parent / "results/runs").exists()
     assert not state.exists() and "device=2" in calls.read_text()
+
+
+def test_prepare_manages_local_harmonizer(managed_nurec_cli, tmp_path):
+    path, state, calls, _ = managed_nurec_cli
+    checkpoint = tmp_path / "model" / "checkpoint.pt"
+    with socket() as unused:
+        unused.bind(("127.0.0.1", 0))
+        port = unused.getsockname()[1]
+        command = [
+            "prepare", str(path), "--nre-gpu", "2", "--nre-name", state.name,
+            "--harmonizer-gpu", "3", "--harmonizer-port", str(port),
+            "--harmonizer-checkpoint", str(checkpoint),
+        ]
+        rejected = runner.invoke(cli.app, command)
+        assert rejected.exit_code == 2 and "DiffusionHarmonizer" in rejected.output
+        assert not calls.exists()
+
+        spec = yaml.safe_load(path.read_text())
+        spec["simulator"]["options"]["harmonizer"] = {"type": "avsectester.rendering:DiffusionHarmonizer"}
+        path.write_text(yaml.safe_dump(spec))
+        completed = runner.invoke(cli.app, command)
+
+    assert completed.exit_code == 0, completed.output
+    assert f"127.0.0.1:{port}" in completed.output
+    commands = [json.loads(line) for line in calls.read_text().splitlines()]
+    harmonizer = next(args for args in commands
+                      if args[0] == "run" and f"avsectester-harmonizer-{port}" in args)
+    assert "device=3" in harmonizer
+    assert any(f"source={checkpoint.parent}," in argument for argument in harmonizer)
 
 
 def test_segments_select_manages_local_nre(managed_nurec_cli):

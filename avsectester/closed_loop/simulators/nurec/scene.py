@@ -19,7 +19,8 @@ from avsectester.closed_loop.timing import (
     SensorTiming, TimingCapabilities, TimingConfiguration, seconds_to_microseconds,
 )
 from avsectester.closed_loop.simulators.base import (
-    ClockSnapshot, SensorGeometry, SensorView, Simulator, SimulatorRuntime, UnsupportedStartError, validated_camera_aliases,
+    ClockSnapshot, SensorGeometry, SensorView, Simulator, SimulatorRuntime, UnsupportedStartError,
+    validated_camera_aliases,
 )
 from avsectester.closed_loop.simulators.navigation import (
     RouteGenerator, RouteStartCheck, route_for_start,
@@ -41,7 +42,7 @@ if TYPE_CHECKING:
     from avsectester.closed_loop.hooks import CameraPoseRequest
     from avsectester.datasets.base import ScenarioStart
     from avsectester.rendering import (
-        CompositePlan, CompositeResult, MeshAsset, ObjectAsset, ObjectComposition, PlacedObject,
+        CompositePlan, CompositeResult, Harmonizer, MeshAsset, ObjectAsset, ObjectComposition, PlacedObject,
     )
     import numpy as np
 
@@ -155,7 +156,10 @@ class NuRecSceneSimulator(Simulator):
         object_insertion: str = "composite",
         occlusion_tolerance_m: float = 0.15,
         min_track_duration_s: float = 3.,
+        harmonizer: Harmonizer | None = None,
     ) -> None:
+        from avsectester.rendering.harmonizers import validated_harmonizer
+
         if time_step is None:
             raise ValueError("NuRec time_step is required. Experiment configuration supplies dataset.time_step")
         require_positive_number(time_step, "time_step")
@@ -185,6 +189,7 @@ class NuRecSceneSimulator(Simulator):
         self.occlusion_tolerance_m = occlusion_tolerance_m
         self.camera_aliases = validated_camera_aliases({} if camera_aliases is None else camera_aliases)
         self.renderer = renderer
+        self.harmonizer = validated_harmonizer(harmonizer, "frame")
         self.min_track_duration_s = min_track_duration_s
         self._route_check = RouteStartCheck()
 
@@ -492,17 +497,20 @@ class NuRecSceneRuntime(SimulatorRuntime):
             return range(end_time_us - interval, end_time_us)
         return super()._frame_range_us(sensor, end_time_us)
 
-    def _object_tracks(self, objects: Sequence[PlacedObject]) -> dict[str, tuple[str, np.ndarray]]:
+    def _object_tracks(self, objects: Sequence[PlacedObject], *,
+                       nominal: bool = False) -> dict[str, tuple[str, np.ndarray]]:
         """Map inserted-object IDs to the explicit scene tracks used for rendering."""
         if self.simulator.object_insertion == "composite":
             return {}
+        if nominal:
+            objects = [replace(placed, asset=self._nominal_asset(placed.asset)) for placed in objects]
         return dict(zip(
             (placed.object_id for placed in objects),
             self.renderer.scene_object_tracks(objects), strict=True))
 
     def _object_start_tracks(self, time_us: int, end_objects: Mapping[str, PlacedObject],
                              end_tracks: Mapping[str, tuple[str, np.ndarray]], *,
-                             recorded: bool = False,
+                             recorded: bool = False, nominal: bool = False,
                              ) -> tuple[Mapping[str, tuple[str, np.ndarray]], dict[str, np.ndarray]]:
         """Use the ending track entries unchanged for objects with the same starting pose."""
         import numpy as np
@@ -516,7 +524,7 @@ class NuRecSceneRuntime(SimulatorRuntime):
                  if not np.array_equal(placed.world_from_object, end_objects[identity].world_from_object)]
         if not moved:
             return end_tracks, {}
-        return ({**end_tracks, **self._object_tracks(moved)},
+        return ({**end_tracks, **self._object_tracks(moved, nominal=nominal)},
                 {placed.object_id: placed.world_from_object for placed in moved})
 
     def _supports_asset(self, asset: ObjectAsset | MeshAsset) -> bool:
@@ -950,10 +958,11 @@ class NuRecSceneRuntime(SimulatorRuntime):
 
         pose, timestamp_us, actors = self._recorded_capture(time_us)
         objects = self._start_objects_at(self._recorded_object_time_us(time_us))
+        lidar = self.renderer.lidar
         tracks = _RenderTracks(
             self._dynamic_objects(timestamp_us, actors),
-            self._object_tracks(tuple(objects.values())))
-        lidar = self.renderer.lidar
+            self._object_tracks(tuple(objects.values()), nominal=(
+                sensor != lidar and self.simulator.harmonizer is not None)))
         if sensor == lidar:
             import numpy as np
 
@@ -1041,15 +1050,22 @@ class NuRecSceneRuntime(SimulatorRuntime):
         for mask in masks.values():
             visible |= mask
         image = np.array(view.data, copy=True)
+        composition = None
+        frame_harmonizer = self.simulator.harmonizer
         harmonized_objects = [placed for placed in objects if placed.harmonizer is not None]
-        if harmonized_objects:
+        if frame_harmonizer is not None or harmonized_objects:
             background = self.renderer.render(
                 request.pose, timestamp_us, request.camera, dynamic_objects=actor_tracks,
                 **exposure)
-            # As in CompositePlan, only objects with differentiable harmonizers show nominal textures.
-            nominal_objects = [replace(placed, asset=self._nominal_asset(placed.asset))
-                               if getattr(placed.harmonizer, "differentiable", False) else placed
-                               for placed in objects]
+        if frame_harmonizer is not None:
+            image, composition = self._harmonize_scene_frame(view, objects, masks, visible, background)
+        elif harmonized_objects:
+            nominal_objects = objects
+            if any(getattr(placed.harmonizer, "differentiable", False)
+                   for placed in harmonized_objects):
+                # A differentiable harmonizer estimates adjustment from all nominal surfaces.
+                nominal_objects = [
+                    replace(placed, asset=self._nominal_asset(placed.asset)) for placed in objects]
             nominal = view.data
             if any(nominal_placed.asset is not placed.asset
                    for nominal_placed, placed in zip(nominal_objects, objects, strict=True)):
@@ -1100,7 +1116,26 @@ class NuRecSceneRuntime(SimulatorRuntime):
             image=image, depth=depth, visible_mask=visible, occlusion_source="scene_render",
             object_visibility={identity: ObjectVisibility("scene_render", (), int(mask.sum()))
                                for identity, mask in masks.items()},
-            object_masks=masks), None
+            object_masks=masks), composition
+
+    def _harmonize_scene_frame(
+        self, view: SensorView, objects: Sequence[PlacedObject], masks: Mapping[str, np.ndarray],
+        visible: np.ndarray, background: np.ndarray,
+    ) -> tuple[np.ndarray, ObjectComposition | None]:
+        """Overlay editable planar texels on the harmonized nominal NRE render."""
+        from avsectester.rendering import ObjectAsset, ObjectComposition, plan_composite
+
+        harmonized = self._harmonize_frame(view.data, visible, background)
+        planes = [placed for placed in objects if isinstance(placed.asset, ObjectAsset)]
+        if not planes:
+            return harmonized, None
+        assert view.camera is not None and view.cam_from_world is not None
+        plan = plan_composite(view.camera, view.cam_from_world, planes, scene_visibility={
+            placed.object_id: masks[placed.object_id] for placed in planes
+        }).editable_overlay(view.data)
+        if not plan.editable_mask.any():
+            return harmonized, None
+        return plan.apply(harmonized).image, ObjectComposition(harmonized, plan)
 
     def _object_depth(self, view: SensorView, placed: PlacedObject, mask: np.ndarray) -> np.ndarray:
         """Camera z depth of one world asset, computed only for captures with scene depth."""
@@ -1131,7 +1166,8 @@ class NuRecSceneRuntime(SimulatorRuntime):
         aliases = self.simulator.camera_aliases
         selected = self.sensors if sensors is None else set(sensors)
         objects = self._start_objects_at(self._recorded_object_time_us(time_us))
-        object_tracks = self._object_tracks(tuple(objects.values()))
+        nominal = self.simulator.harmonizer is not None
+        object_tracks = self._object_tracks(tuple(objects.values()), nominal=nominal)
         tracks = _RenderTracks(self._dynamic_objects(timestamp_us, actors), object_tracks)
         sensor_data = {}
         for camera in self.renderer.cameras:
@@ -1149,12 +1185,14 @@ class NuRecSceneRuntime(SimulatorRuntime):
         if lidar is not None and lidar in selected:
             scan_start = self.frame_range_us(lidar, time_us).start
             start_pose, start_us, start_actors = self._recorded_capture(scan_start)
-            object_starts, _ = self._object_start_tracks(scan_start, objects, object_tracks,
+            lidar_tracks = self._object_tracks(tuple(objects.values())) if nominal else object_tracks
+            object_starts, _ = self._object_start_tracks(scan_start, objects, lidar_tracks,
                                                          recorded=True)
+            end_tracks = _RenderTracks(tracks.actor_tracks, lidar_tracks)
             start_tracks = _RenderTracks(self._dynamic_objects(start_us, start_actors), object_starts)
             sensor_data[lidar] = self.renderer.render_lidar(
                 start_pose, pose, start_us, timestamp_us,
-                start_tracks.dynamic_objects, tracks.dynamic_objects)
+                start_tracks.dynamic_objects, end_tracks.dynamic_objects)
         vehicle_state = self._recorded_planar_state(int(time_us), self._recorded_ego(time_us))
         vehicle_state.t = relative_time
         # Route generation may extend its stored polyline. A past query must not change the
@@ -1190,7 +1228,8 @@ class NuRecSceneRuntime(SimulatorRuntime):
         true_end = self._recorded_ego(time_us).pose if recorded else self._world_from_ego
         pose = pose @ np.linalg.inv(true_end) @ end_pose
         object_tracks, object_poses_start = self._object_start_tracks(
-            start_us, end_objects, end_tracks.object_tracks, recorded=recorded)
+            start_us, end_objects, end_tracks.object_tracks, recorded=recorded,
+            nominal=self.simulator.harmonizer is not None)
         tracks = _RenderTracks(self._dynamic_objects(absolute, actors), object_tracks)
         return ({"frame_start_us": absolute, "world_from_rig_start": pose,
                  "dynamic_objects_start": tracks.dynamic_objects}, object_poses_start)
@@ -1204,7 +1243,9 @@ class NuRecSceneRuntime(SimulatorRuntime):
         aliases = self.simulator.camera_aliases
         requested = set(sensor_ids)
         sensor_data = {}
-        object_tracks = self._object_tracks(tuple(self._capture_objects.values()))
+        objects = tuple(self._capture_objects.values())
+        nominal = self.simulator.harmonizer is not None
+        object_tracks = self._object_tracks(objects, nominal=nominal)
         self._capture_requests.clear()
         calibration = {(aliases.get(key, key) if key in self.renderer.cameras else key): value
                        for key, value in self.renderer.calibration.items()
@@ -1244,8 +1285,9 @@ class NuRecSceneRuntime(SimulatorRuntime):
             scan_start = self.frame_range_us(lidar, self._state_time_us).start
             start_pose, start_us, start_actors = self._trajectory_capture(scan_start)
             actors = self._actors_at(timestamp_us)
-            tracks = _RenderTracks(self._dynamic_objects(timestamp_us, actors), object_tracks)
-            object_starts, _ = self._object_start_tracks(scan_start, self._capture_objects, object_tracks)
+            lidar_tracks = self._object_tracks(objects) if nominal else object_tracks
+            tracks = _RenderTracks(self._dynamic_objects(timestamp_us, actors), lidar_tracks)
+            object_starts, _ = self._object_start_tracks(scan_start, self._capture_objects, lidar_tracks)
             start_tracks = _RenderTracks(self._dynamic_objects(start_us, start_actors), object_starts)
             cloud = self.renderer.render_lidar(
                 start_pose, self._world_from_ego, start_us, timestamp_us,
