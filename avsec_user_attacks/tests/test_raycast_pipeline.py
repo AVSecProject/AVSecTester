@@ -171,7 +171,8 @@ def test_phantom_scan() -> None:
     _check("no return comes from behind the car's near face",
            float(scan10.distance.min()) >= front - 1.0)
     # A surface sample would cover the full depth of the mesh; a first-hit scan covers much less.
-    depth_mesh = float(np.linalg.norm(placed10, axis=1).max() - np.linalg.norm(placed10, axis=1).min())
+    mesh_ranges = np.linalg.norm(placed10, axis=1)
+    depth_mesh = float(mesh_ranges.max() - mesh_ranges.min())
     depth_scan = float(scan10.distance.max() - scan10.distance.min())
     _check(f"scan depth {depth_scan:.2f} m < mesh depth {depth_mesh:.2f} m (far side dropped)",
            depth_scan < depth_mesh)
