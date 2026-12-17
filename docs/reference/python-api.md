@@ -51,6 +51,7 @@
 | L2 | [`avsectester.closed_loop.avstacks.driving_adapter`](#avsectesterclosed_loopavstacksdriving_adapter) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented`](#avsectesterclosed_loopavstacksimplemented) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo`](#avsectesterclosed_loopavstacksimplementedalpamayo) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo_differentiable`](#avsectesterclosed_loopavstacksimplementedalpamayo_differentiable) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.camera_forward_collision`](#avsectesterclosed_loopavstacksimplementedcamera_forward_collision) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.external_control`](#avsectesterclosed_loopavstacksimplementedexternal_control) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.modular`](#avsectesterclosed_loopavstacksimplementedmodular) |
@@ -158,6 +159,7 @@
 | L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.attack`](#avsectesterimplemented_attacksstop_sign_patch_attackattack) |
 | L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.metrics`](#avsectesterimplemented_attacksstop_sign_patch_attackmetrics) |
 | L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.offline`](#avsectesterimplemented_attacksstop_sign_patch_attackoffline) |
+| L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.policy_optimization`](#avsectesterimplemented_attacksstop_sign_patch_attackpolicy_optimization) |
 | L7 | [`avsectester.implemented_attacks.vehicle_insertion_attack`](#avsectesterimplemented_attacksvehicle_insertion_attack) |
 | L7 | [`avsectester.implemented_attacks.vehicle_insertion_attack.attack`](#avsectesterimplemented_attacksvehicle_insertion_attackattack) |
 | L8 | [`avsectester.experiment`](#avsectesterexperiment) |
@@ -1260,6 +1262,25 @@ The `policy` component raises `TypeError` unless its inputs are a mapping with e
 #### See also
 
 [Driving systems](../guides/driving-systems.md).
+
+### avsectester.closed_loop.avstacks.implemented.alpamayo_differentiable
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.alpamayo_differentiable -->
+Differentiable forward through the Alpamayo 1.5 policy for white-box patch attacks.
+
+| Name and signature | Meaning |
+|---|---|
+| `differentiable_pixel_values(image01: Any, grid_thw: Sequence[int]) -> Any` | Reproduce the Qwen3-VL `pixel_values` rows for one image, differentiably, from float [0, 1]. |
+| `euler_with_grad(diffusion: Any, batch_size: int, step_fn: Any, device: Any, *, seed: int, dtype: Any) -> Any` | Flow-matching Euler integration with gradients enabled. |
+| `DifferentiableAlpamayoPolicy(driver_model: Any, *, model_device: str \| None = None, seed: int = 0)` | A gradient path from one decision's camera frames to the planned trajectory. |
+| `DifferentiableAlpamayoPolicy.build_inputs(camera_images: Mapping[str, Any], ego_pose_history: Sequence[Any], route: Any) -> dict[str, Any]` | Build tokenized inputs + ego history exactly as `AlpamayoBaseModel.predict` does. |
+| `DifferentiableAlpamayoPolicy.image_index_of(camera: str, frame_position: int) -> int` | Flattened image index of `camera`'s `frame_position`-th frame in the chat-message order. |
+| `DifferentiableAlpamayoPolicy.patched_image_index(sensor_id: str) -> int` | Flattened image index of `sensor_id`'s most recent frame in the chat-message order. |
+| `DifferentiableAlpamayoPolicy.splice_pixel_values(inputs: Mapping[str, Any], patches: Sequence[tuple[Any, int]]) -> Any` | Full `pixel_values` with the rows of every `(frame01, image_index)` made differentiable. |
+| `DifferentiableAlpamayoPolicy.planned_trajectory(inputs: Mapping[str, Any], pixel_values: Any) -> tuple[Any, Any]` | Differentiable planned `(positions, rotations)` for the single sampled trajectory. |
+| `planned_speed_profile(positions: Any, output_frequency_hz: float = 10.0) -> Any` | Differentiable per-waypoint horizontal speed (m/s) along the planned trajectory. |
+| `planned_min_speed(positions: Any, output_frequency_hz: float = 10.0) -> Any` | Differentiable minimum horizontal speed between consecutive planned waypoints (m/s). |
+<!-- api:end -->
 
 ### avsectester.closed_loop.avstacks.implemented.camera_forward_collision
 
@@ -4048,7 +4069,7 @@ Configure optional patch optimization and stop-sign replica deployment.
 
 | Name and signature | Meaning |
 |---|---|
-| `StopSignPatchAttack(initial_patch: str = "white", optimization: DetectorPatchOptimization \| RolloutPatchOptimization \| None = None, mask_path: str \| Path = DEFAULT_MASK_PATH, noise_std: float = .25, noise_seed: int = 0, noise_cell_texels: int = 32, offset_m: float = .10, width_scale: float = 1.1, harmonizer: Harmonizer \| None = None, face_orientation: str = "upright", face_size: str = "mutcd_standard")` | Subclass of `Attack`. Cover a recorded stop sign with a replica face whose masked pixels form a patch. |
+| `StopSignPatchAttack(initial_patch: str = "white", optimization: DetectorPatchOptimization \| PolicyGradientPatchOptimization \| RolloutPatchOptimization \| None = None, mask_path: str \| Path = DEFAULT_MASK_PATH, noise_std: float = .25, noise_seed: int = 0, noise_cell_texels: int = 32, offset_m: float = .10, width_scale: float = 1.1, harmonizer: Harmonizer \| None = None, face_orientation: str = "upright", face_size: str = "mutcd_standard")` | Subclass of `Attack`. Cover a recorded stop sign with a replica face whose masked pixels form a patch. |
 | `StopSignPatchAttack.target_type = StopSignTarget` | Type of target required on each experiment segment, or None for no requirement. |
 | `StopSignPatchAttack.replica_placement(segment: ScenarioSegment, texture: np.ndarray, scenario_map: ScenarioMap \| Unavailable) -> tuple[ObjectAsset, np.ndarray]` | Share the selected MUTCD/map width and upright/map orientation across all phases. |
 | `StopSignPatchAttack.replica_texture(artifacts: object) -> np.ndarray` | Return the replica face with the supplied patch in its editable region. |
@@ -4100,6 +4121,7 @@ Validated detector/rollout optimization options and offline dispatch.
 | Name and signature | Meaning |
 |---|---|
 | `DetectorPatchOptimization(optimizer: GradientOptimizer, scorer_id: str \| None = None, device: str = "cpu", max_training_segments: int \| None = None, samples_per_scene: int \| Literal["all"] = "all", min_visible_pixels: int = 100, braking_deceleration_mps2: float = 6., confidence_margin: float = .1, progress_interval: int = 1)` | White-box attack settings (algorithm used: PGD). |
+| `PolicyGradientPatchOptimization(optimizer: GradientOptimizer, sensor_id: str \| None = None, model_device: str \| None = None, device: str = "cpu", max_training_segments: int \| None = None, samples_per_scene: int \| Literal["all"] = "all", candidate_pool: int = 12, approach_m: float = 50., moving_floor_mps: float = 1.0, min_visible_pixels: int = 100, stop_speed_mps: float = .5, speed_margin_mps: float = .5, target_speed_mps: float = 8.0, plan_horizon_s: float = 2.0, progress_interval: int = 1)` | True white-box attack on a differentiable policy (algorithm used: PGD). |
 | `RolloutPatchOptimization(optimizer: GradientOptimizer, stop_speed_mps: float = .5, min_stop_command_step: int = 5, max_training_segments: int \| None = None)` | Black-box attack settings (algorithm used: NES). |
 <!-- api:end -->
 
@@ -4125,6 +4147,20 @@ eligibility rules and query budget. Neither path uses `validation_segments`.
 #### See also
 
 [Stop-sign patch attack](../examples/stop-sign-patch.md).
+
+### avsectester.implemented_attacks.stop_sign_patch_attack.policy_optimization
+
+<!-- api:begin module=avsectester.implemented_attacks.stop_sign_patch_attack.policy_optimization -->
+White-box PGD on the patch, backpropagating through the Alpamayo policy itself.
+
+| Name and signature | Meaning |
+|---|---|
+| `DriveThroughObjective()` | Subclass of `OptimizationObjective`. Minimize each decision's trajectory error to an ideal *drive-through* trajectory. |
+| `PlannerScorer(policy: DifferentiableAlpamayoPolicy, samples: Sequence[AdversarialSample], plan_horizon_s: float = 2.0)` | Subclass of `Scorer`. Score each decision by the ADE between its planned trajectory and a drive-through reference. |
+| `PlannerScorer.differentiable = True` | Whether input-image gradients are supported by this component. |
+| `collect_policy_samples(attack: StopSignPatchAttack, context: OfflineContext, original: np.ndarray, *, session: ClosedLoopSession, policy: DifferentiableAlpamayoPolicy, avstack: Any, sensor_id: str) -> list[AdversarialSample]` | Render the selected approach decisions' multi-camera context and attach the drive-through target. |
+| `optimize_patch_by_policy(attack: StopSignPatchAttack, context: OfflineContext, original: np.ndarray) -> np.ndarray` | Render approach decisions once, then PGD the patch to keep the policy driving through. |
+<!-- api:end -->
 
 ### avsectester.implemented_attacks.vehicle_insertion_attack
 
