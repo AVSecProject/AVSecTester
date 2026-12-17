@@ -225,6 +225,20 @@ Scorers also declare objective direction, camera and decision threshold where ap
 white-box attack can use the same detector as the driving system through its scorer binding.
 See [Optimization](optimization.md).
 
+## Openpilot
+
+`OpenpilotAVStack` runs comma.ai's [openpilot](https://github.com/commaai/openpilot) behind the
+`AVStack` interface, driving the NuRec closed loop. It runs openpilot's real deployed vision and
+policy models in-process as differentiable torch, traced from the shipped ONNX and verified to match
+the deployed model, so a white-box attack has gradient access to the real planner. openpilot infers
+motion from optical flow and steers by its planned path, so the stack primes the model with the
+scene's recent frames and cruises at the scene speed while openpilot steers — the standard
+lane-keeping threat model. The stack lives in its own integration package
+(`integrations/openpilot/avsec/`, referenced from configs by import path, no core change) and needs a
+one-time `bin/install openpilot` to build its models. See
+[Integrating openpilot](../development/openpilot-integration.md) and the
+[openpilot lane-patch example](../examples/openpilot-lane-patch.md).
+
 ## Hosted Autoware
 
 `ExternalAVStack` lets CARLA accept commands from a process outside the framework.

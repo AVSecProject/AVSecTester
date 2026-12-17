@@ -31,6 +31,7 @@ environment. See [Implement an attack](../guides/attacks.md) for lifecycle phase
 | [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2604.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.04_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), black-box attack, algorithm used: `NES` |
 | [nurec_stop_sign_patch_alpamayo_white_pgd_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_white_pgd_2601.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), white-box attack (policy), algorithm used: `PGD` |
 | [carla_nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml) | CARLA + NuRec | `AlpamayoAVStack` | CARLA 1.0 server, `data/nurec/26.04_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md) |
+| [nurec_openpilot_lane.yaml](../../configs/runs/nurec_openpilot_lane.yaml) | NuRec | `OpenpilotAVStack` | `data/nurec/26.01_release`, scene `023b7fcc-671c-40e3-9bd2-c66b0b073fbc`, openpilot models (`bin/install openpilot`) | [Openpilot lane patch](openpilot-lane-patch.md), white-box attack, algorithm used: `PGD` |
 
 The `_2601` and `_2604` suffixes select NuRec 26.01 and 26.04. In the NuRec stop-sign and vehicle
 insertion configuration names, `modular` selects `RuleBasedAVStack`.

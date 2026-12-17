@@ -3,11 +3,17 @@
 Status: openpilot is a **first-class AVStack runnable with `avsec run`** — `OpenpilotAVStack`
 (`integrations/openpilot/avsec/`) drives the standard NuRec closed loop, and `LaneShiftAttack` is a
 white-box lane attack: a real road-surface patch rendered into the scene by NuRec (`InsertObject`),
-whose texture is optimised to maximise the lane error of openpilot's planned path. On NuRec scene
-`023b7fcc` it shifts the real deployed openpilot's planned path **0.54 m** at the lookahead — verified
-pixel-identical between the offline composite and the deployed render — while `TrajectoryDeviation`
-(clean vs attacked) stays small because a lookahead shift is control-limited over a short rollout. See
-`integrations/openpilot/avsec/README.md`. Foundations: Phase-A bridge + white-box model access
+whose texture is optimised to maximise the lane error of openpilot's planned path. The attack follows
+the framework's three-phase shape: a **metabuilder** picks the driving window and labels the objective
+(which frames to attack, direction, lookahead) in the segment `user_data`; a clean **offline**
+optimiser reads that problem and PGDs the patch; the **online** phase inserts the quad. On NuRec scene
+`023b7fcc` the grayscale (road-grime) patch shifts the real deployed openpilot's planned path
+**~0.33 m** at the lookahead (a colour-unconstrained patch reaches ~0.54 m but looks conspicuous) —
+verified pixel-identical between the offline composite and the deployed render — while
+`TrajectoryDeviation` (clean vs attacked) stays small because a lookahead shift is control-limited over
+a short rollout. Set up the models once with `bin/install openpilot`; see
+`integrations/openpilot/avsec/README.md` and the
+[lane-patch example](../examples/openpilot-lane-patch.md). Foundations: Phase-A bridge + white-box model access
 (`integrations/openpilot/white_box/`); both the shipped vision and policy ONNX are traced to torch
 and verified to match the deployed tinygrad model to ~1e-6. This scopes adding comma.ai's
 [openpilot](https://github.com/commaai/openpilot) as a driving system behind the AVStack

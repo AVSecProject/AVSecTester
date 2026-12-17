@@ -6,10 +6,13 @@ options:
   decision_steps: 16
   max_segments: 2
   direction: right
-  shift_m: 1.5         # nominal lane-shift magnitude (the objective maximises the error, not tracks this)
-  length_m: 16.0       # a long, close band: spans 4-20 m ahead so it stays in view across the approach
+  shift_m: 1.5             # nominal lane-shift magnitude (the objective maximises the error, not tracks this)
+  n_attack_frames: 3       # a few approach frames before arrival (not the whole trajectory)
+  approach_frac: 0.6       # sample those frames from the first part of the approach (before arrival)
+  target_points: [2, 10]   # planned-path points (~0.5-4 m lookahead) whose lateral is pushed
+  length_m: 16.0           # a long, close band: spans 4-20 m ahead so it stays in view across the approach
   width_m: 3.5
-  forward_m: 4.0       # near edge 4 m ahead; large in-image for a strong gradient
+  forward_m: 4.0           # near edge 4 m ahead; large in-image for a strong gradient
   lateral_m: 0.0
   optimization:
     type: integrations.openpilot.avsec.attack.offline:LanePGDOptimization
@@ -17,7 +20,6 @@ options:
       device: cpu            # the traced TorchScript models bake their device; the stack runs CPU too
       tex_rows: 192          # PoC resolution -- keep the optimisation light
       tex_cols: 120
-      n_frames: 3            # a few approach frames before arrival (not the whole trajectory)
       min_visible_pixels: 100
       optimizer:
         type: avsectester.attack.optimization:PGD

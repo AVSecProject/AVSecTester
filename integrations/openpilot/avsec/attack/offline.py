@@ -1,38 +1,31 @@
-"""White-box offline phase: PGD a road-surface patch to shift openpilot's planned path laterally.
+"""White-box offline phase: optimise a road-patch texture to maximise openpilot's lane error.
 
-The patch is a flat textured quad on the road. During optimization the framework's differentiable
-compositor (``plan_composite`` / ``CompositePlan.composite``) renders that quad into the clean camera
-frame exactly as the simulator will -- perspective-correct, from the real camera calibration and
-depth -- and gradients flow back to the quad's texture colours. That composited frame runs through
-the real openpilot model: reproject -> warp -> vision -> *policy plan*. PGD *maximises* the lateral
-error of the planned path (the ``position`` output the car actually steers along) at a focused
-lookahead location, over a few sampled frames as the ego approaches the patch -- no whole trajectory
-to track, just the lane error at the point that matters.
+A clean optimisation problem. The metabuilder (``metabuilder.py``) has already chosen the problem --
+*which* frames to attack and the objective labels (``direction``, ``target_points``), stored in the
+segment's ``user_data``. This module reads that problem and solves it: render the labelled frames,
+build a differentiable objective over the real deployed openpilot model, and PGD the patch texture.
 
-Targeting the *policy plan* -- not the vision lane_lines -- is what makes the attack bite in the
-closed loop: ``stack._to_waypoints`` builds the ego trajectory from ``position[:, 1]`` (device-frame
-lateral), so a shift there moves the car; a shift in the vision lane_lines output does not. The plan
-is a temporal policy, so each approach frame is primed with the scene's real recent frames (as the
-deployed stack primes at reset) before the plan is read.
+The objective maximises the lateral error of openpilot's *planned path* (``position``, the output the
+car steers along via ``stack._to_waypoints``) at the labelled lookahead points, averaged over the
+labelled frames -- no trajectory to track, just the lane error at the point that matters. Targeting
+the plan rather than the vision ``lane_lines`` is what reaches the controller.
 
-Crucially the openpilot vision model is itself temporal -- it consumes the current frame *and* its
-predecessor (optical flow). In the deployed closed loop the patch is present in both frames, so a
-static road patch barely moves between them and reads as part of the scene. The surrogate therefore
-composites the patch into the predecessor frame too; feeding a clean predecessor would make the patch
-look brand-new every step and grossly over-estimate the attack (the single-frame novelty artefact).
+The differentiable compositor (``plan_composite`` / ``CompositePlan.composite``) renders the quad into
+the clean camera frame exactly as NuRec will (perspective-correct, from the real calibration and depth)
+and gradients flow back to the quad's texture. The vision model is temporal (current + predecessor
+frame), so the patch is composited into the predecessor frame too -- a clean predecessor would make
+the static patch look brand-new each step and over-estimate the attack. The policy is temporal, so
+each frame's feature buffer is primed with the scene's real recent frames, as the deployed stack is.
 
-At deployment the same optimised texture is inserted as a real ``InsertObject`` quad and rendered by
-NuRec (``online.py``). This is the stop-sign patch attack's "optimise on the differentiable composite
-/ evaluate on the real render" pattern, reused for a road material and openpilot's plan output. It
-uses the framework ``PGD`` via the standard four-axis contract, so the run plugs into the offline
-report and stays comparable.
+At deployment the same texture is inserted as a real ``InsertObject`` quad and rendered by NuRec
+(``online.py``) -- the stop-sign attack's optimise-surrogate / evaluate-real pattern, via the
+framework ``PGD`` so the run plugs into the offline report.
 """
 from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 
@@ -48,31 +41,30 @@ from ..openpilot_model import HIDDEN_SLICE
 
 logger = logging.getLogger(__name__)
 
-_TARGET = slice(2, 10)     # focused lookahead plan points (~0.5-4 m) -- the immediate steering location
-_PRIME = 4                 # real recent frames used to warm the plan's temporal state per approach frame
-_APPROACH_FRAC = 0.6       # sample optimisation frames from the first part of the approach (before arrival)
+_PRIME = 4                 # real recent frames used to warm the plan's temporal state per attack frame
 
 
-def _plan_lateral(model, cur_chw, prev_chw, buffer):
-    """Policy-plan lateral (device-frame +y right) at the focused lookahead ``_TARGET``.
+def _plan_lateral(model, cur_chw, prev_chw, buffer, target: slice):
+    """Policy-plan lateral (device-frame +y right) at the labelled lookahead ``target``.
 
     Runs reproject -> vision -> policy with the primed feature ``buffer`` and the frame's optical-flow
     predecessor ``prev_chw`` (also patched, as in deployment), keeping gradients to both images.
-    Returns ``position[_TARGET, 1]`` (the location the attack maximises the lane error at).
     """
     road, wide = model.openpilot_frames(cur_chw.permute(1, 2, 0) * 255.0)
     prev_road, prev_wide = model.openpilot_frames(prev_chw.permute(1, 2, 0) * 255.0)
     hidden = model.vision_outputs(road, wide, prev_road, prev_wide)[HIDDEN_SLICE]
     position = model.plan_from_hidden(hidden, buffer)
-    return position[_TARGET, 1]
+    return position[target, 1]
 
 
 @dataclass
 class LanePGDOptimization:
-    """White-box PGD settings. ``optimizer`` is a framework ``PGD``; ``device`` runs the model.
+    """Solver settings for the lane road-patch attack (the *how*, not the *what*).
 
-    The traced TorchScript models bake their device, so ``device`` is ``cpu``. ``tex_rows``/
-    ``tex_cols`` set the patch texture resolution.
+    ``optimizer`` is a framework ``PGD``. The traced TorchScript models bake their device, so
+    ``device`` is ``cpu``. ``tex_rows``/``tex_cols`` set the patch texture resolution. The texture is
+    constrained to grayscale within ``[gray_lo, gray_hi]`` -- a road-grime band, as in the Dirty Road
+    Patch attack (Sato et al.) -- so it reads as road dirt rather than a conspicuous rainbow.
     """
 
     optimizer: GradientOptimizer
@@ -80,12 +72,12 @@ class LanePGDOptimization:
     models_dir: str | None = None
     hfov_deg: float = 120.0
     pitch_deg: float = -26.0
-    tex_rows: int = 256
-    tex_cols: int = 160
-    n_frames: int = 6                 # approach frames to optimise over (the ego drives toward the patch)
-    min_visible_pixels: int = 150     # skip a frame where the rendered patch is barely visible
-    gray_lo: float = 0.08             # grayscale patch constraint (R=G=B): road-grime brightness band,
-    gray_hi: float = 0.50             # as in the Dirty Road Patch attack (Sato et al.), for stealth
+    tex_rows: int = 192
+    tex_cols: int = 120
+    min_visible_pixels: int = 100     # skip a labelled frame where the rendered patch is barely visible
+    gray_lo: float = 0.08
+    gray_hi: float = 0.50
+    diagnostics: bool = True          # write gradient + surrogate/deploy transfer checks to the diag file
 
     def __post_init__(self) -> None:
         from avsectester.attack.optimization import PGD
@@ -96,8 +88,7 @@ class LanePGDOptimization:
 class _QuadTexture(Perturbation):
     """Grayscale road-patch texture. ``delta`` is a single luminance channel (1, rows, cols) clamped
     to ``[gray_lo, gray_hi]``; ``apply`` broadcasts it to an (3, rows, cols) R=G=B texture, so the
-    optimised patch stays achromatic and road-grime-dark (Dirty Road Patch, Sato et al.) rather than a
-    conspicuous rainbow."""
+    optimised patch stays achromatic and road-grime-dark rather than a conspicuous rainbow."""
 
     def __init__(self, rows: int, cols: int, device: str, gray_lo: float, gray_hi: float) -> None:
         self.rows, self.cols, self.device = rows, cols, device
@@ -128,20 +119,19 @@ class _QuadTexture(Perturbation):
 
 
 class _PlanScorer(Scorer):
-    """Composite the one quad texture into every approach frame and maximise the plan lane error.
+    """Composite the one quad texture into every attack frame and maximise the plan lane error.
 
-    ``views`` is a list of ``(plan, background, plan_prev, background_prev, buffer, clean_lat)`` --
-    one per sampled approach frame, with the predecessor frame's compositor/background so the patch is
-    present in both optical-flow frames. The score is minimised by the framework PGD, so the loss is
-    the negative signed lateral at the lookahead ``_TARGET``: minimising it drives openpilot's planned
-    path as far as possible in the attack direction (``sign``) at that location, averaged over the few
-    approach frames. There is no trajectory to track -- the attack simply maximises the lane error.
+    ``views`` is a list of ``(plan, background, plan_prev, background_prev, buffer, clean_lat)`` -- one
+    per labelled frame, with the predecessor frame's compositor/background so the patch is present in
+    both optical-flow frames. The framework PGD minimises the score, so the loss is the negative signed
+    lateral at ``target``: minimising it drives openpilot's planned path as far as possible in the
+    attack direction (``sign``) at that lookahead, averaged over the frames.
     """
 
     differentiable = True
 
-    def __init__(self, model, views, sign):
-        self.model, self.views, self.sign = model, views, sign
+    def __init__(self, model, views, sign, target):
+        self.model, self.views, self.sign, self.target = model, views, sign, target
 
     def _compose(self, plan, background, texture):
         if plan is None:
@@ -156,7 +146,7 @@ class _PlanScorer(Scorer):
             for plan, background, plan_prev, background_prev, buffer, _clean_lat in self.views:
                 cur = self._compose(plan, background, texture)
                 prev = self._compose(plan_prev, background_prev, texture)
-                lat = _plan_lateral(self.model, cur, prev, buffer)
+                lat = _plan_lateral(self.model, cur, prev, buffer, self.target)
                 losses.append(-(self.sign * lat).mean())          # maximise signed lane error
             scores.append(torch.stack(losses).mean())
         return torch.stack(scores)
@@ -175,16 +165,6 @@ class _OneSample(DataSource):
         return self._sample
 
 
-def _approach_positions(segment, total: int, n_frames: int) -> list[int]:
-    """A few frames in the approach *before* arrival: evenly over the first ``_APPROACH_FRAC`` of the
-    segment, where the ego is still closing on the patch. No need to span the whole trajectory."""
-    lo = segment.start.position
-    hi = min(int(round(lo + _APPROACH_FRAC * (segment.stop.position - lo))), total - 1)
-    if hi <= lo:
-        return [lo]
-    return sorted({int(round(p)) for p in np.linspace(lo, hi, n_frames)})
-
-
 def _prime_buffer(model, session, scene, camera, frames, pos, environment):
     """Warm the policy feature buffer with the real frames just before ``pos`` (deployed priming).
 
@@ -193,146 +173,60 @@ def _prime_buffer(model, session, scene, camera, frames, pos, environment):
     """
     import torch
     model.reset()
-    lo = max(0, pos - _PRIME)
-    primer = []
-    for p in range(lo, pos):
+    for p in range(max(0, pos - _PRIME), pos):
         clean = session.render(RenderRequest(scene, frames[p], camera, environment=environment))
         _, rgb = read_camera_rgb(clean.observation, camera)
-        primer.append(torch.as_tensor(rgb, dtype=torch.float32, device=model.device))
-    if primer:
-        model.prime(primer)
+        model.prime([torch.as_tensor(rgb, dtype=torch.float32, device=model.device)])
     return list(model._features)
 
 
-def _dump_lane_debug(model, cur_chw, prev_chw) -> None:
-    """Write the clean first-frame ego-lane detection to results/_openpilot_lane_debug.json.
-
-    Reports both the rig-frame polyline (x-fwd, y-left, z-up) the viz overlay projects and the raw
-    device-frame (y, z) from the model, at a few points. Lets us tell a wrong overlay (sensible device
-    y ~ +/-1.8 m but odd z) from a wrong model/input (garbage y) without unpickling the run log.
-    """
-    import torch, json
-
-    from ..openpilot_model import ego_lane_polylines
-
-    with torch.no_grad():
-        road, wide = model.openpilot_frames(cur_chw.permute(1, 2, 0) * 255.0)
-        prev_road, prev_wide = model.openpilot_frames(prev_chw.permute(1, 2, 0) * 255.0)
-        vout = model.vision_outputs(road, wide, prev_road, prev_wide)
-        rig = ego_lane_polylines(vout)                                  # (2, 33, 3) x,y,z rig
-        raw = vout[slice(117, 645)][:264].reshape(4, 33, 2).detach().cpu().numpy()   # device (y, z)
-    idx = [0, 2, 4, 8, 16, 32]
-    dbg = {"note": "clean first-frame ego-lane; rig polyline (x_fwd,y_left,z_up) vs device (y,z)",
-           "sample_point_idx": idx,
-           "x_idxs_m": [round(float(192.0 * (i / 32.0) ** 2), 1) for i in idx],
-           "rig_left_xyz": np.round(rig[0][idx], 2).tolist(),
-           "rig_right_xyz": np.round(rig[1][idx], 2).tolist(),
-           "device_left_y": np.round(raw[1][idx, 0], 2).tolist(),
-           "device_left_z": np.round(raw[1][idx, 1], 2).tolist(),
-           "device_right_y": np.round(raw[2][idx, 0], 2).tolist(),
-           "device_right_z": np.round(raw[2][idx, 1], 2).tolist()}
-    try:
-        (Path("results") / "_openpilot_lane_debug.json").write_text(json.dumps(dbg, indent=1))
-    except Exception:
-        pass
-
-
-def _transfer_diag(model, session, scene, camera, frames, pos, view0, pose, final_export, attack,
-                   sign, environment) -> dict:
-    """Localise the surrogate->deploy gap for one frame: render fidelity vs policy-buffer effect.
-
-    Renders the frame the *deployed* way (NuRec inserts the final-texture object) and compares (a) its
-    pixels to the surrogate composite, (b) the plan on deployed pixels with the surrogate's clean-primed
-    buffer, and (c) the plan on deployed pixels with a *patched-accumulated* buffer (as the real rollout
-    builds up). A small (a) with a large drop from (b) to (c) means the temporal policy buffer -- not the
-    render -- absorbs a static road patch.
-    """
-    import torch
-
-    plan0, background0, plan_prev0, background_prev0, buffer0, clean_lat0 = view0
-    final_tex = (torch.as_tensor(final_export[..., :3], dtype=torch.float32, device=model.device)
-                 / 255.0).permute(2, 0, 1)
-    dep_asset = road_patch_asset(final_export, length_m=attack.length_m, width_m=attack.width_m)
-    dep_action = (InsertObject(ROAD_PATCH_ID, dep_asset, pose, harmonizer=attack.harmonizer),)
-
-    def dep_rgb(p):
-        r = session.render(RenderRequest(scene, frames[p], camera, actions=dep_action, environment=environment))
-        _, rgb = read_camera_rgb(r.observation, camera)
-        return (torch.as_tensor(rgb, dtype=torch.float32, device=model.device) / 255.0).permute(2, 0, 1)
-
-    with torch.no_grad():
-        dep_cur, dep_prev = dep_rgb(pos), dep_rgb(max(0, pos - 1))
-        sur_cur = plan0.composite(background0, {(ROAD_PATCH_ID, 0): final_tex})
-        sur_prev = (background_prev0 if plan_prev0 is None
-                    else plan_prev0.composite(background_prev0, {(ROAD_PATCH_ID, 0): final_tex}))
-
-        changed = (dep_cur - sur_cur).abs().mean(0) > (8.0 / 255.0)
-        render_rmse = (float(((dep_cur - sur_cur)[:, changed] ** 2).mean().sqrt())
-                       if changed.any() else 0.0)
-
-        lat_sur = _plan_lateral(model, sur_cur, sur_prev, buffer0)
-        lat_dep = _plan_lateral(model, dep_cur, dep_prev, buffer0)
-
-        # Patched-accumulated buffer: prime from the deployed (patched) predecessor frames.
-        model.reset()
-        primer = [dep_rgb(p).permute(1, 2, 0) * 255.0 for p in range(max(0, pos - _PRIME), pos)]
-        if primer:
-            for rgb in primer:
-                road, wide = model.openpilot_frames(rgb)
-                model._features.append(model.vision_outputs(road, wide, model._prev_road, model._prev_wide)[HIDDEN_SLICE])
-                model._prev_road, model._prev_wide = road, wide
-        lat_dep_pbuf = _plan_lateral(model, dep_cur, dep_prev, list(model._features))
-
-    err = lambda lat: round(float(sign * (lat - clean_lat0).mean()), 3)
-    return {"render_patch_rmse_0_1": round(render_rmse, 4),
-            "surrogate_lane_error_m": err(lat_sur),
-            "deployed_pixels_clean_buffer_lane_error_m": err(lat_dep),
-            "deployed_pixels_patched_buffer_lane_error_m": err(lat_dep_pbuf)}
-
-
 def optimize_patch(attack, context) -> dict:
-    """Render the approach frames, PGD one road-quad texture across all of them, return artifacts.
+    """Solve the labelled lane-attack problem: render the attack frames, PGD one road-quad texture.
 
-    The patch pose is fixed in the world (placed ahead of the ego at the first frame). Each approach
-    frame is rendered with the patch inserted so its visible mask matches the deployed render exactly
-    (``scene_visibility``) and is primed with the scene's real recent frames; the one texture is then
-    optimised to shift openpilot's planned path across every frame as the ego drives toward it.
+    Reads the frames to attack and the objective (``direction``, ``target_points``) from the segment's
+    ``user_data`` (set by the metabuilder). The patch pose is fixed in the world, placed ahead of the
+    ego at the first frame; each attack frame is rendered with the patch inserted so its visible mask
+    matches the deployed render exactly (``scene_visibility``) and is primed with the scene's real
+    recent frames. Returns the artifacts the online phase deploys.
     """
     import torch
 
     from ..openpilot_model import OpenpilotModel
 
     opt: LanePGDOptimization = attack.optimization
-    camera, scene = attack.camera_id, context.metadata[0].scenario_id
     segment = context.metadata[0]
+    data = segment.user_data
+    camera, scene = attack.camera_id, segment.scenario_id
+    positions = [int(p) for p in data["attack_frames"]]
+    sign = 1.0 if data["direction"] == "right" else -1.0           # device frame +y is right
+    target = slice(int(data["target_points"][0]), int(data["target_points"][1]))
+
     models_dir = opt.models_dir or str(Path(__file__).resolve().parents[1].parent / "white_box" / "models")
     model = OpenpilotModel(models_dir, device=opt.device, hfov_deg=opt.hfov_deg, pitch_deg=opt.pitch_deg)
-    sign = 1.0 if attack.direction == "right" else -1.0           # device frame +y is right
 
     init_texture = np.full((opt.tex_rows, opt.tex_cols, 4), 128, dtype=np.uint8)
     init_texture[..., 3] = 255
     asset = road_patch_asset(init_texture, length_m=attack.length_m, width_m=attack.width_m)
-
-    def render_patched(pos):
-        """Render frame ``pos`` clean + with the patch; return (plan, background_chw) or None if the
-        patch is not visibly rendered there."""
-        clean = session.render(RenderRequest(scene, frames[pos], camera, environment=context.environment))
-        shown = session.render(RenderRequest(scene, frames[pos], camera, actions=action,
-                                             environment=context.environment))
-        mask = shown.view.object_masks.get(ROAD_PATCH_ID)
-        _, rgb = read_camera_rgb(clean.observation, camera)
-        background = (torch.as_tensor(rgb, dtype=torch.float32, device=opt.device) / 255.0).permute(2, 0, 1)
-        if mask is None or int(np.asarray(mask).sum()) < opt.min_visible_pixels:
-            return None, background
-        plan = plan_composite(clean.view.camera, clean.view.cam_from_world, placed,
-                              scene_visibility=np.asarray(mask, dtype=bool))
-        return plan, background
+    pose = placed = action = None
 
     frames = tuple(context.services.dataset.frames(scene))
-    positions = _approach_positions(segment, len(frames), opt.n_frames)
     views, view_positions, skipped = [], [], []
-    pose = placed = action = None
     with context.services.session(context.seed) as session:
+        def render_patched(pos):
+            """Render frame ``pos`` clean + with the patch; return (plan, background_chw), plan None if
+            the patch is not visibly rendered there."""
+            clean = session.render(RenderRequest(scene, frames[pos], camera, environment=context.environment))
+            shown = session.render(RenderRequest(scene, frames[pos], camera, actions=action,
+                                                 environment=context.environment))
+            mask = shown.view.object_masks.get(ROAD_PATCH_ID)
+            _, rgb = read_camera_rgb(clean.observation, camera)
+            background = (torch.as_tensor(rgb, dtype=torch.float32, device=opt.device) / 255.0).permute(2, 0, 1)
+            if mask is None or int(np.asarray(mask).sum()) < opt.min_visible_pixels:
+                return None, background
+            plan = plan_composite(clean.view.camera, clean.view.cam_from_world, placed,
+                                  scene_visibility=np.asarray(mask, dtype=bool))
+            return plan, background
+
         for pos in positions:
             if pose is None:                                       # place the patch from the first frame
                 first = session.render(RenderRequest(scene, frames[pos], camera,
@@ -345,28 +239,28 @@ def optimize_patch(attack, context) -> dict:
             if plan is None:
                 skipped.append(pos)
                 continue
-            # The vision model is temporal (current + predecessor); patch the predecessor frame too so
-            # the patch is not spuriously novel (which would over-estimate the shift).
             plan_prev, background_prev = render_patched(max(0, pos - 1))
             buffer = _prime_buffer(model, session, scene, camera, frames, pos, context.environment)
             with torch.no_grad():
-                clean_lat = _plan_lateral(model, background, background_prev, buffer)
+                clean_lat = _plan_lateral(model, background, background_prev, buffer, target)
             views.append((plan, background, plan_prev, background_prev, buffer, clean_lat))
             view_positions.append(pos)
         if not views:
-            raise ValueError(f"road patch never visible ({opt.min_visible_pixels}px) in any approach "
+            raise ValueError(f"road patch never visible ({opt.min_visible_pixels}px) at any attack "
                              f"frame of {scene}; move it closer/larger or lower min_visible_pixels")
 
-        # Dump the clean ego-lane detection (rig-frame polylines) for the first frame, so the viz
-        # overlay can be checked against the model's own output without unpickling the run log.
-        _dump_lane_debug(model, views[0][1], views[0][3])
-
         perturbation = _QuadTexture(opt.tex_rows, opt.tex_cols, opt.device, opt.gray_lo, opt.gray_hi)
-        scorer = _PlanScorer(model, views, sign)
+        scorer = _PlanScorer(model, views, sign, target)
         sample = AdversarialSample(views[0][1], TargetSpec((0, 0, opt.tex_cols, opt.tex_rows), "ego_plan"))
+
+        checks = {}
+        if opt.diagnostics:
+            from . import diagnostics
+            checks["grad_check"] = diagnostics.gradient_check(scorer, perturbation, sample, target)
+
         result = opt.optimizer.run(_OneSample(sample), perturbation, scorer, HideObject())
 
-        # Per-frame surrogate plan lane error (attacked minus clean, signed in the attack direction).
+        # Per-frame plan lane error (attacked minus clean, signed in the attack direction).
         with torch.no_grad():
             final_tex = (torch.as_tensor(result.export[..., :3], dtype=torch.float32, device=opt.device)
                          / 255.0).permute(2, 0, 1)
@@ -375,17 +269,21 @@ def optimize_patch(attack, context) -> dict:
                 cur = plan.composite(background, {(ROAD_PATCH_ID, 0): final_tex})
                 prev = (background_prev if plan_prev is None
                         else plan_prev.composite(background_prev, {(ROAD_PATCH_ID, 0): final_tex}))
-                lat = _plan_lateral(model, cur, prev, buffer)
+                lat = _plan_lateral(model, cur, prev, buffer, target)
                 shifts.append(float(sign * (lat - clean_lat).mean()))
 
-        transfer = _transfer_diag(model, session, scene, camera, frames, view_positions[0], views[0],
-                                  pose, result.export, attack, sign, context.environment)
+        if opt.diagnostics:
+            checks["transfer"] = diagnostics.transfer_check(
+                model, session, scene, camera, frames, view_positions[0], views[0], pose, result.export,
+                length_m=attack.length_m, width_m=attack.width_m, harmonizer=attack.harmonizer,
+                target=target, sign=sign, environment=context.environment)
 
     diag = {"final_score": float(result.final_score), "n_views": len(views), "skipped_frames": skipped,
+            "attack_frames": view_positions, "direction": data["direction"],
             "plan_lane_error_per_frame_m": [round(s, 3) for s in shifts],
             "plan_lane_error_mean_m": round(float(np.mean(shifts)), 3),
-            "direction": attack.direction, "pose_xyz": np.round(pose[:3, 3], 3).tolist(),
-            "transfer": transfer}
+            "objective_history": [round(float(h), 4) for h in result.history],
+            "pose_xyz": np.round(pose[:3, 3], 3).tolist(), **checks}
     logger.info("lane road-patch optimised (max lane error): %s", diag)
     try:
         import json
@@ -394,3 +292,6 @@ def optimize_patch(attack, context) -> dict:
         pass
     return {"texture": result.export, "world_from_object": pose,
             "length_m": attack.length_m, "width_m": attack.width_m}
+
+
+__all__ = ["LanePGDOptimization", "optimize_patch"]

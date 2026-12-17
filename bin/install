@@ -1,15 +1,30 @@
 #!/usr/bin/env bash
-# bin/install — put the `avsec` command on your PATH by linking it into a bin directory.
+# bin/install — put the `avsec` command on your PATH, or set up an integration.
 #
 # Usage:
-#   ./bin/install              link avsec into ~/.local/bin (override with PREFIX=/some/bin)
-#   ./bin/install --uninstall  remove that link
+#   ./bin/install                link avsec into ~/.local/bin (override with PREFIX=/some/bin)
+#   ./bin/install --uninstall    remove that link
+#   ./bin/install <integration>  run that integration's one-command setup, e.g.:
+#       ./bin/install openpilot   # fetch + build the openpilot AVStack's driving models
 #
-# avsec finds its own checkout, so once linked it runs from any directory. This only creates a
-# symlink for the current user; it installs nothing and changes no system state.
+# avsec finds its own checkout, so once linked it runs from any directory. The link step installs
+# nothing and changes no system state; an integration setup does only what its own setup.sh does.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="$(cd "$here/.." && pwd)"
+
+# A non-flag argument names an integration: delegate to integrations/<name>/setup.sh.
+if [ -n "${1:-}" ] && [ "${1#-}" = "$1" ]; then
+  setup="$root/integrations/$1/setup.sh"
+  if [ ! -x "$setup" ]; then
+    echo "no setup for integration '$1' (looked for $setup)" >&2
+    exit 1
+  fi
+  shift
+  exec "$setup" "$@"
+fi
+
 target_dir="${PREFIX:-$HOME/.local/bin}"
 link="$target_dir/avsec"
 
