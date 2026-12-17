@@ -12,8 +12,8 @@ This example attacks comma.ai's [openpilot](https://github.com/commaai/openpilot
 framework runs as a first-class driving system (`OpenpilotAVStack`) through the same `avsec run`
 flow as every other stack. The attack places a flat, textured patch on the road ahead of the car —
 a real world object that NuRec renders perspective-correctly as the ego drives toward it — and
-optimizes its texture to push openpilot's planned path sideways. The integration and its design are
-documented in [Integrating openpilot](../development/openpilot-integration.md).
+optimizes its texture to push openpilot's planned path sideways. The integration lives in the
+`integrations/openpilot/` package.
 
 ## Set up the openpilot models (one time)
 
@@ -123,6 +123,5 @@ Read the closed-loop metrics with these behaviors in mind:
 
 ## Next steps
 
-Read [Integrating openpilot](../development/openpilot-integration.md) for the integration internals,
-and [Experiment workflows](../guides/experiments.md), [Evaluation](../guides/evaluation.md) and the
+Read [Experiment workflows](../guides/experiments.md), [Evaluation](../guides/evaluation.md) and the
 [attack-impact guidance](README.md#attack-impact).

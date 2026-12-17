@@ -236,8 +236,7 @@ motion from optical flow and steers by its planned path, so the stack primes the
 scene's recent frames and cruises at the scene speed while openpilot steers — the standard
 lane-keeping threat model. The stack lives in its own integration package
 (`integrations/openpilot/avsec/`, referenced from configs by import path, with no core change) and
-needs a one-time `bin/install openpilot` to build its models. See
-[Integrating openpilot](../development/openpilot-integration.md) and the
+needs a one-time `bin/install openpilot` to build its models. See the
 [openpilot lane-patch example](../examples/openpilot-lane-patch.md).
 
 ## Hosted Autoware

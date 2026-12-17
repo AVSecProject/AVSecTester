@@ -56,4 +56,4 @@ openpilot's own CI does); add `--gpus` if you want to try the GPU backend.
 Phase A is a feasibility proof: a synthetic frame in, a real openpilot trajectory out. It does not
 yet connect to AVSecTester. The next phases wire `set_frame()`/`set_speed()` to a network service so
 CARLA and NuRec frames drive openpilot, and expose the planned path / actuators back as an
-`OpenpilotAVStack`. See `docs/development/openpilot-integration.md` for the full design.
+`OpenpilotAVStack`.
