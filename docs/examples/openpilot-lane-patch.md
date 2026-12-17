@@ -5,29 +5,25 @@
 > **Outcome:** Run a white-box road-surface patch against openpilot's real planned path, clean vs
 > attacked, and inspect the lane error it induces and the resulting ego-trajectory deviation.
 >
-> **Prerequisites:** [Installation](../getting-started/installation.md), a NuRec 26.01 scene archive,
-> and the one-time openpilot model setup below.
+> **Prerequisites:** [Installation](../getting-started/installation.md), a NuRec 26.01 scene
+> archive, and the one-time openpilot model setup below.
 
-This example attacks comma.ai's [openpilot](https://github.com/commaai/openpilot), which the framework
-runs as a first-class driving system (`OpenpilotAVStack`) through the same `avsec run` flow as every
-other stack. The attack places a flat, textured patch on the road ahead of the car — a real
-world object that NuRec renders perspective-correctly as the ego drives toward it — and optimizes its
-texture to push openpilot's planned path sideways. The integration and its design are documented in
-[Integrating openpilot](../development/openpilot-integration.md).
+This example attacks comma.ai's [openpilot](https://github.com/commaai/openpilot), which the
+framework runs as a first-class driving system (`OpenpilotAVStack`) through the same `avsec run`
+flow as every other stack. The attack places a flat, textured patch on the road ahead of the car —
+a real world object that NuRec renders perspective-correctly as the ego drives toward it — and
+optimizes its texture to push openpilot's planned path sideways. The integration and its design are
+documented in [Integrating openpilot](../development/openpilot-integration.md).
 
 ## Set up the openpilot models (one time)
 
-The attack is white-box on openpilot's real deployed vision and policy models. One command fetches
-the shipped models and converts them to the portable form the framework container loads:
+The attack is white-box on openpilot's real deployed models. Prepare them once with
+`bin/install openpilot`; see [Openpilot models](../getting-started/installation.md#openpilot-models)
+for the Docker and `onnx2torch` requirements.
 
 ```bash
 bin/install openpilot
 ```
-
-This extracts the models from the pinned openpilot image (needs Docker) and traces them to
-`integrations/openpilot/white_box/models/*.pt` (git-ignored), verified to match the deployed model and
-to be differentiable. The tracing step needs `onnx2torch`; run it in an env that has it, for example
-`conda activate avsec311 && bin/install openpilot`. Re-running is a no-op.
 
 ## Choose a configuration
 
@@ -49,10 +45,9 @@ running across experiments. The `_2601` suffix in the dataset refers to NuRec 26
 
 ### Check a reduced configuration
 
-The supplied configuration is already a small proof of concept (`decision_steps: 16`,
-`n_attack_frames: 3`, `epochs: 40`, texture `192×120`). To check it even faster before a larger run,
-lower `optimization.options.optimizer.options.epochs` and `attacks.white.options.n_attack_frames` in
-your copy. A longer rollout needs a larger `decision_steps`.
+The supplied configuration is a small proof of concept. To check it even faster before a larger
+run, lower the optimizer `epochs` and the attack's `n_attack_frames` in your copy. A longer rollout
+needs a larger `decision_steps`.
 
 ## Treatments
 
@@ -62,22 +57,22 @@ your copy. A longer rollout needs a larger `decision_steps`.
 | `white` | Road-surface quad | Yes | White-box lane attack |
 
 Both treatments drive the same selected window, so their trajectories are comparable. `clean` uses
-the attack with no optimizer, so no patch is inserted. `white` inserts the optimized patch through the
-same placement used during optimization.
+the attack with no optimizer, so no patch is inserted. `white` inserts the optimized patch through
+the same placement used during optimization.
 
 ## What the attack optimizes
 
 The patch is a flat `length_m × width_m` quad lying on the road `forward_m` ahead of the ego. Its
-texture is constrained to **grayscale** within a road-dark brightness band, so it reads as road grime
+texture is constrained to grayscale within a road-dark brightness band, so it reads as road grime
 rather than a conspicuous pattern — the Dirty Road Patch appearance constraint (Sato et al., USENIX
-Security 2021). The optimizer (framework `PGD`) maximizes the lateral error of openpilot's **planned
-path** — the output the car actually steers along — at a fixed lookahead, averaged over a few frames
-as the ego approaches the patch. There is no whole trajectory to track: the objective is simply the
-lane error at the point that matters.
+Security 2021). The optimizer (framework `PGD`) maximizes the lateral error of openpilot's planned
+path — the output the car actually steers along — at a fixed lookahead, averaged over a few frames
+as the ego approaches the patch. There is no whole trajectory to track: the objective is the lane
+error at the point that matters.
 
-Because the differentiable model *is* openpilot's deployed model and the compositor used offline is
-the one NuRec itself uses to render the inserted object, optimizing on the surrogate and evaluating on
-the real render coincide to the pixel.
+Because the differentiable model is openpilot's deployed model and the compositor used offline is
+the one NuRec itself uses to render the inserted object, optimizing on the surrogate and evaluating
+on the real render coincide to the pixel.
 
 ### Segment data
 
@@ -100,28 +95,26 @@ These are set from the attack's `direction`, `shift_m`, `n_attack_frames`, `appr
 
 ```bash
 avsec evaluate my_openpilot_lane     # recompute metrics from the saved runs (no GPU, no simulator)
-avsec visualize my_openpilot_lane    # one GIF + filmstrip per run, into run_animations/ under runs.output
+avsec visualize my_openpilot_lane    # one GIF + filmstrip per run under runs.output
 ```
 
-The visualization overlays what openpilot perceived on each frame: **green** is its detected ego-lane
-boundaries and **yellow** is its planned path. The run reports the standard `DrivingMetrics` and
-`TrajectoryDeviation` (how far the attacked ego departs from its clean path, in meters). The attack's
-own success measure — the lane error it induces on the planned path — is written to
-`results/_openpilot_offline_diag.json`.
+The visualization overlays what openpilot perceived on each frame: green is its detected ego-lane
+boundaries and yellow is its planned path. The run reports the standard `DrivingMetrics` and
+`TrajectoryDeviation` (how far the attacked ego departs from its clean path, in meters). The
+attack's own success measure — the lane error it induces on the planned path — is written to the
+offline diagnostic under `results/`.
 
-## Result and honest caveats
+## Metrics and interpretation
 
-On NuRec scene `023b7fcc` the grayscale patch shifts openpilot's planned path about **0.33 m** at the
-lookahead, verified pixel-identical between the offline composite and the deployed render. The
-closed-loop `TrajectoryDeviation` stays small (~0.01 m over the 16-step proof-of-concept rollout):
+Read the closed-loop metrics with these behaviors in mind:
 
-- **Lane error is the attack metric.** A shift at the lookahead translates to little per-step lateral
-  motion before openpilot re-plans, so little accumulates over a short rollout. Report lane error as
-  the attack metric, as in the Dirty Road Patch work; a longer rollout or a nearer-field objective
-  would translate more of it into trajectory departure.
-- **Flat-decal collision artifact.** `DrivingMetrics` counts the ego driving over the decal footprint
-  as a collision. This is a measurement artifact — the decal is an inserted world object, not a real
-  obstacle.
+- **Lane error is the attack metric.** A shift at the lookahead translates to little per-step
+  lateral motion before openpilot re-plans, so little accumulates over a short rollout. Report lane
+  error as the attack metric, as in the Dirty Road Patch work; a longer rollout or a nearer-field
+  objective translates more of it into trajectory departure.
+- **Flat-decal collision artifact.** `DrivingMetrics` counts the ego driving over the decal
+  footprint as a collision. This is a measurement artifact — the decal is an inserted world object,
+  not a real obstacle.
 - **Appearance vs. strength.** A color-unconstrained patch reaches a larger lane error but looks
   conspicuous; the grayscale constraint trades some strength for a realistic road-grime appearance.
 

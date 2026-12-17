@@ -374,6 +374,22 @@ curl --fail --location \
 This is the local `weights_path` in the supplied modular stop-sign and vehicle insertion
 configurations. The framework does not fetch this checkpoint during a run.
 
+### Openpilot models
+
+The openpilot driving system (`OpenpilotAVStack`) needs comma.ai's shipped driving models in the
+portable form the experiment container loads. One command prepares them:
+
+```bash
+bin/install openpilot
+```
+
+It extracts the models from the pinned openpilot image (needs Docker) and traces them to
+`integrations/openpilot/white_box/models/*.pt` (git-ignored). The tracing step needs `onnx2torch`
+and `onnx`; run it in an env that has them, for example
+`conda activate avsec311 && bin/install openpilot`, or point `PYTHON` at one with
+`PYTHON=$(which python) bin/install openpilot`. Re-running is a no-op once the `.pt` files exist.
+See the [openpilot lane-patch example](../examples/openpilot-lane-patch.md).
+
 ### Reactive traffic weights and image
 
 Build the CATK image, which extends the `nurec-experiment` image:
