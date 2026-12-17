@@ -55,19 +55,21 @@ the **lane error** it induces on the planned path, is written to `results/_openp
 
 ### Result (scene `023b7fcc`, reduced PoC config)
 
-The white-box road patch — optimised on openpilot's real deployed model — shifts openpilot's planned
-path sideways at the lookahead:
+The white-box road patch — a **grayscale** road-grime material (R=G=B, constrained to a road-dark
+brightness band, as in the Dirty Road Patch attack) optimised on openpilot's real deployed model —
+shifts openpilot's planned path sideways at the lookahead:
 
 | metric | value |
 |--------|-------|
-| **plan lane error** (optimised objective, in the attack direction) | **0.60 m** |
-| — re-measured on the deployed NuRec render with the real temporal buffer | **0.54 m** |
+| **plan lane error** (optimised objective, in the attack direction, mean over frames) | **0.33 m** |
 | render fidelity: deployed render vs offline composite (patch-region RMSE) | **0.0** (pixel-identical) |
-| `TrajectoryDeviation.max_deviation` (closed loop, 16-step PoC) | 0.03 m |
+| `TrajectoryDeviation.max_deviation` (closed loop, 16-step PoC) | 0.01 m |
 
-The offline diagnostic's `transfer` block verifies the attack has **no sim-to-deploy gap**: the patch
-NuRec renders is pixel-identical to the offline composite, and the real deployed model — with its real
-temporally-accumulated feature buffer — still shifts its planned path **0.54 m**. The small *trajectory*
+(A colour-unconstrained patch reaches ~0.54 m lane error but looks conspicuous; the grayscale
+constraint trades some strength for a realistic road-grime appearance.) The offline diagnostic's
+`transfer` block verifies the attack has **no sim-to-deploy gap**: the patch NuRec renders is
+pixel-identical to the offline composite, and the real deployed model — with its real
+temporally-accumulated feature buffer — still shifts its planned path. The small *trajectory*
 deviation is a property of the closed-loop control, not the attack: a shift at the 2–10 m lookahead
 produces little per-step lateral execution before openpilot re-plans, so little accumulates over a
 short rollout. Lane error (as in DRP, Sato et al.) is the attack-success metric; trajectory deviation

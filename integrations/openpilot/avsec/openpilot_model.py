@@ -38,13 +38,20 @@ _EGO_LANES = (1, 2)
 
 
 def ego_lane_polylines(vision_out: torch.Tensor) -> np.ndarray:
-    """Ego-lane boundaries as rig-frame polylines (2 lanes, 33, 3 = x-fwd, y-left, z-up)."""
+    """Ego-lane boundaries as rig-frame polylines (2 lanes, 33, 3 = x-fwd, y-left, z-up).
+
+    The model emits each lane point as (lateral, height) in the camera/device frame -- its height is
+    camera-relative (~+1.3 m, the mount height, at the car) and is NOT the rig-up height. Feeding it as
+    rig z lifts the near lane to eye level and smears it along the horizon. The lane boundaries lie on
+    the road, the same plane the planned path is drawn on, so we draw them at road level (z=0, as the
+    trajectory does) and keep only the (reliable) lateral at the fixed X_IDXS forward anchors.
+    """
     lanes = vision_out[_LANE_LINES][:264].reshape(4, 33, 2).detach().cpu().numpy()
     out = np.zeros((len(_EGO_LANES), PLAN_IDX_N, 3))
     for k, lane in enumerate(_EGO_LANES):
         out[k, :, 0] = X_IDXS                 # longitudinal (forward)
         out[k, :, 1] = -lanes[lane, :, 0]     # device +y right -> rig +y left
-        out[k, :, 2] = lanes[lane, :, 1]      # height
+        out[k, :, 2] = 0.0                     # road plane (the camera-relative height is not rig-up)
     return out
 
 

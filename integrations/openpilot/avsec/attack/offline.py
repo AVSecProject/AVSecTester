@@ -84,6 +84,8 @@ class LanePGDOptimization:
     tex_cols: int = 160
     n_frames: int = 6                 # approach frames to optimise over (the ego drives toward the patch)
     min_visible_pixels: int = 150     # skip a frame where the rendered patch is barely visible
+    gray_lo: float = 0.08             # grayscale patch constraint (R=G=B): road-grime brightness band,
+    gray_hi: float = 0.50             # as in the Dirty Road Patch attack (Sato et al.), for stealth
 
     def __post_init__(self) -> None:
         from avsectester.attack.optimization import PGD
@@ -92,30 +94,35 @@ class LanePGDOptimization:
 
 
 class _QuadTexture(Perturbation):
-    """delta is the quad RGB texture in [0,1], shape (3, rows, cols); apply returns it."""
+    """Grayscale road-patch texture. ``delta`` is a single luminance channel (1, rows, cols) clamped
+    to ``[gray_lo, gray_hi]``; ``apply`` broadcasts it to an (3, rows, cols) R=G=B texture, so the
+    optimised patch stays achromatic and road-grime-dark (Dirty Road Patch, Sato et al.) rather than a
+    conspicuous rainbow."""
 
-    def __init__(self, rows: int, cols: int, device: str) -> None:
+    def __init__(self, rows: int, cols: int, device: str, gray_lo: float, gray_hi: float) -> None:
         self.rows, self.cols, self.device = rows, cols, device
+        self.lo, self.hi = float(gray_lo), float(gray_hi)
 
     def init(self):
         import torch
-        # Start from low-frequency colour noise, not flat grey: gives the optimiser contrast to shape
-        # (flat grey is a saddle for a road-coloured patch and barely moves).
+        # Low-frequency grayscale noise within the grime band -- gives the optimiser contrast to shape
+        # (a flat grey is a saddle) while staying achromatic.
         g = torch.Generator().manual_seed(0)
-        coarse = torch.rand(3, max(1, self.rows // 16), max(1, self.cols // 16), generator=g)
+        coarse = torch.rand(1, max(1, self.rows // 16), max(1, self.cols // 16), generator=g)
         field = torch.nn.functional.interpolate(coarse[None], size=(self.rows, self.cols),
                                                  mode="bilinear", align_corners=False)[0]
-        return (0.25 + 0.5 * field).to(self.device).clamp(0, 1).requires_grad_(True)
+        return (self.lo + (self.hi - self.lo) * field).to(self.device).clamp(self.lo, self.hi).requires_grad_(True)
 
     def apply(self, sample: AdversarialSample, delta):
-        return self.project(delta)
+        return self.project(delta).expand(3, -1, -1)       # R=G=B -> grayscale texture
 
     def project(self, delta):
-        return delta.clamp(0.0, 1.0)
+        return delta.clamp(self.lo, self.hi)
 
     def export(self, delta) -> np.ndarray:
         import torch
-        rgb = (self.project(delta).detach() * 255).round().to(torch.uint8).permute(1, 2, 0).cpu().numpy()
+        gray = (self.project(delta).detach() * 255).round().to(torch.uint8)   # (1, rows, cols)
+        rgb = gray.expand(3, -1, -1).permute(1, 2, 0).cpu().numpy()
         alpha = np.full(rgb.shape[:2] + (1,), 255, dtype=np.uint8)
         return np.concatenate([rgb, alpha], axis=2)
 
@@ -195,6 +202,39 @@ def _prime_buffer(model, session, scene, camera, frames, pos, environment):
     if primer:
         model.prime(primer)
     return list(model._features)
+
+
+def _dump_lane_debug(model, cur_chw, prev_chw) -> None:
+    """Write the clean first-frame ego-lane detection to results/_openpilot_lane_debug.json.
+
+    Reports both the rig-frame polyline (x-fwd, y-left, z-up) the viz overlay projects and the raw
+    device-frame (y, z) from the model, at a few points. Lets us tell a wrong overlay (sensible device
+    y ~ +/-1.8 m but odd z) from a wrong model/input (garbage y) without unpickling the run log.
+    """
+    import torch, json
+
+    from ..openpilot_model import ego_lane_polylines
+
+    with torch.no_grad():
+        road, wide = model.openpilot_frames(cur_chw.permute(1, 2, 0) * 255.0)
+        prev_road, prev_wide = model.openpilot_frames(prev_chw.permute(1, 2, 0) * 255.0)
+        vout = model.vision_outputs(road, wide, prev_road, prev_wide)
+        rig = ego_lane_polylines(vout)                                  # (2, 33, 3) x,y,z rig
+        raw = vout[slice(117, 645)][:264].reshape(4, 33, 2).detach().cpu().numpy()   # device (y, z)
+    idx = [0, 2, 4, 8, 16, 32]
+    dbg = {"note": "clean first-frame ego-lane; rig polyline (x_fwd,y_left,z_up) vs device (y,z)",
+           "sample_point_idx": idx,
+           "x_idxs_m": [round(float(192.0 * (i / 32.0) ** 2), 1) for i in idx],
+           "rig_left_xyz": np.round(rig[0][idx], 2).tolist(),
+           "rig_right_xyz": np.round(rig[1][idx], 2).tolist(),
+           "device_left_y": np.round(raw[1][idx, 0], 2).tolist(),
+           "device_left_z": np.round(raw[1][idx, 1], 2).tolist(),
+           "device_right_y": np.round(raw[2][idx, 0], 2).tolist(),
+           "device_right_z": np.round(raw[2][idx, 1], 2).tolist()}
+    try:
+        (Path("results") / "_openpilot_lane_debug.json").write_text(json.dumps(dbg, indent=1))
+    except Exception:
+        pass
 
 
 def _transfer_diag(model, session, scene, camera, frames, pos, view0, pose, final_export, attack,
@@ -317,7 +357,11 @@ def optimize_patch(attack, context) -> dict:
             raise ValueError(f"road patch never visible ({opt.min_visible_pixels}px) in any approach "
                              f"frame of {scene}; move it closer/larger or lower min_visible_pixels")
 
-        perturbation = _QuadTexture(opt.tex_rows, opt.tex_cols, opt.device)
+        # Dump the clean ego-lane detection (rig-frame polylines) for the first frame, so the viz
+        # overlay can be checked against the model's own output without unpickling the run log.
+        _dump_lane_debug(model, views[0][1], views[0][3])
+
+        perturbation = _QuadTexture(opt.tex_rows, opt.tex_cols, opt.device, opt.gray_lo, opt.gray_hi)
         scorer = _PlanScorer(model, views, sign)
         sample = AdversarialSample(views[0][1], TargetSpec((0, 0, opt.tex_cols, opt.tex_rows), "ego_plan"))
         result = opt.optimizer.run(_OneSample(sample), perturbation, scorer, HideObject())
