@@ -1,5 +1,6 @@
 """The CLI runs and evaluates actual in-memory experiments through YAML configuration."""
 
+from dataclasses import replace
 import json
 from itertools import pairwise
 from math import dist
@@ -13,12 +14,15 @@ from typer.testing import CliRunner
 import yaml
 
 from avsectester import __version__
+from avsectester.datasets.carla import CarlaDataset
 from avsectester.datasets.nurec import NuRecDataset
+from avsectester.experiment import PreparedExperiment
 from avsectester.segments import ScenarioSegment, load_segments
 from avsectester.selection import SegmentSelector
+from avsectester.type_paths import configuration_value
 import avsectester.cli as cli
 from tests.fakes import (
-    MemoryDataset, NuRecRpcBoundary, TrafficServiceBoundary, dataset_segments,
+    CarlaNativeBoundary, MemoryDataset, MinimalAttack, NuRecRpcBoundary, TrafficServiceBoundary, dataset_segments,
     docker_process_boundary, write_test_segments,
 )
 
@@ -37,6 +41,19 @@ class ServiceCheckingSelector(SegmentSelector):
         if self.fail:
             raise RuntimeError("synthetic selection failure")
         return (ScenarioSegment(view.scenario_id, view.frames[0], view.frames[1]),)
+
+
+class OfflineFailureAttack(MinimalAttack):
+    """Fail or interrupt while the experiment generates its offline output."""
+
+    def __init__(self, interrupt=False):
+        super().__init__()
+        self.interrupt = interrupt
+
+    def run_offline(self, context):
+        if self.interrupt:
+            raise KeyboardInterrupt
+        raise RuntimeError("Offline inputs are unavailable")
 
 
 def test_segments_select(tmp_path):
@@ -116,8 +133,14 @@ def test_run(tmp_path):
 
 def test_run_prepared(tmp_path):
     path = write_configuration(tmp_path)
-    assert runner.invoke(cli.app, ["run", str(path)]).exit_code == 0
+    prepared = runner.invoke(cli.app, ["prepare", str(path)])
+    assert prepared.exit_code == 0, prepared.output
     output = tmp_path / "results"
+    assert (output / "prepared.json").is_file()
+    assert (output / "offline_report.html").is_file()
+    assert not (output / "runs").exists() and not (output / "evaluation").exists()
+    resumed = runner.invoke(cli.app, ["prepare", str(path), "--resume"])
+    assert resumed.exit_code == 0, resumed.output
     second_path = write_configuration(tmp_path / "reused", world={"weather": "rain"})
     second_configuration = yaml.safe_load(second_path.read_text())
     second_configuration["segments"] = str(tmp_path / "segments.json")
@@ -135,6 +158,48 @@ def test_run_prepared(tmp_path):
     reused = runner.invoke(cli.app, ["run", str(second_path), "--prepared", str(output)])
     assert reused.exit_code == 0, reused.output
     assert (tmp_path / "reused/results/prepared.json").read_bytes() == (output / "prepared.json").read_bytes()
+
+
+def test_prepare_resume_adds_an_origin_reference(tmp_path, monkeypatch, carla_dataset):
+    CarlaNativeBoundary().install(monkeypatch, None)
+    recipe = carla_dataset.native("scene")
+    ego = {**recipe.scenario["ego"], "blueprint_attributes": {"role_name": "hero", "ros2_ackermann_control": True}}
+    dataset = CarlaDataset({"scene": replace(recipe, scenario={**recipe.scenario, "ego": ego})})
+    write_test_segments(tmp_path / "segments.json", dataset, dataset_segments(dataset, max_segments=1))
+    path = tmp_path / "experiment.yaml"
+    specification = {
+        "dataset": {"type": "CarlaDataset", "options": {"recipes": configuration_value(
+            {"scene": dataset.native("scene")})}},
+        "simulator": {"type": "CarlaSimulator", "options": {
+            "client": {"rate": 10}, "ground_settle_s": 0., "camera_warmup_s": 0., "ego_control": "ros2",
+            "realtime_factor": 1000.}},
+        "avstack": {"type": "ExternalAVStack"}, "segments": "segments.json",
+        "attacks": {"probe": {"type": "tests.fakes:MinimalAttack"}},
+        "runs": {"treatments": [{"name": "clean"}], "strict": True, "output": "results"},
+    }
+    for seeds in ([0], [0, 17]):
+        specification["runs"]["seeds"] = seeds
+        path.write_text(yaml.safe_dump(specification))
+        prepared = runner.invoke(cli.app, ["prepare", str(path), "--resume"])
+        assert prepared.exit_code == 0, prepared.output
+    saved = PreparedExperiment.load(path, tmp_path / "results")
+    assert saved.initializations["scene"].keys() == {"0", "17"}
+
+
+@pytest.mark.parametrize(("interrupt", "code", "message"), [
+    pytest.param(False, 1, "Preparation error: RuntimeError: Offline inputs are unavailable", id="failure"),
+    pytest.param(True, 130, "Preparation interrupted.", id="interrupt"),
+])
+def test_prepare_failure(tmp_path, interrupt, code, message):
+    path = write_configuration(tmp_path)
+    spec = yaml.safe_load(path.read_text())
+    spec["attacks"]["probe"] = {"type": f"{__name__}:OfflineFailureAttack", "options": {"interrupt": interrupt}}
+    path.write_text(yaml.safe_dump(spec))
+    result = runner.invoke(cli.app, ["prepare", str(path)])
+    assert result.exit_code == code, result.output
+    assert message in result.output
+    assert (tmp_path / "results/preparation-progress.json").is_file()
+    assert not (tmp_path / "results/prepared.json").exists()
 
 
 def test_run_resume(tmp_path):
@@ -164,9 +229,15 @@ def test_run_resume(tmp_path):
 
 def test_evaluate(tmp_path):
     path = write_configuration(tmp_path)
+    source = tmp_path / "artifacts"
+    MinimalAttack().save_artifacts("user-supplied", source)
+    specification = yaml.safe_load(path.read_text())
+    specification["artifacts"] = {"probe": source.name}
+    path.write_text(yaml.safe_dump(specification))
     missing = runner.invoke(cli.app, ["evaluate", str(path)])
     assert missing.exit_code == 1 and "No saved experiment results" in missing.output
     assert runner.invoke(cli.app, ["run", str(path)]).exit_code == 0
+    source.rename(tmp_path / "relocated-artifacts")
     report_path = tmp_path / "results/evaluation/report.json"
     original = json.loads(report_path.read_text())
     evaluated = runner.invoke(cli.app, ["evaluate", str(path)])
@@ -222,6 +293,13 @@ def test_nre_serve(tmp_path, monkeypatch):
     command = shlex.split(dry.output.strip())
     assert command[:4] == ["docker", "run", "-d", "--name"]
     assert command[4] == "avsectester-nre-50152" and "device=2" in command
+    assert command[command.index("--network") + 1] == "host"
+    isolated = runner.invoke(cli.app, ["nre", "serve", str(path), "--gpu", "2", "--network", "none", "--dry-run"])
+    assert isolated.exit_code == 0, isolated.output
+    command = shlex.split(isolated.output.strip())
+    assert command[command.index("--network") + 1] == "none"
+    bad_network = runner.invoke(cli.app, ["nre", "serve", str(path), "--gpu", "2", "--network", "bridge"])
+    assert bad_network.exit_code == 2 and "network" in bad_network.output
     assert not calls.exists() and not (tmp_path / "assets").exists()
     served = runner.invoke(cli.app, ["nre", "serve", str(path), "--gpu", "2"])
     assert served.exit_code == 0, served.output
@@ -390,6 +468,19 @@ def test_run_manages_local_services(managed_nurec_cli, monkeypatch):
         "run", str(path), "--resume", "--nre-gpu", "2", "--nre-name", "owned-nre"])
     assert interrupted.exit_code == 130, interrupted.output
     assert not state.exists()
+
+
+def test_prepare_manages_local_nre(managed_nurec_cli):
+    path, state, calls, _ = managed_nurec_cli
+    prepared = runner.invoke(cli.app, [
+        "prepare", str(path), "--nre-gpu", "2", "--nre-name", state.name, "--nre-port", "50999",
+    ])
+    assert prepared.exit_code == 0, prepared.output
+    assert "endpoint=127.0.0.1:50999" in prepared.output and '"--port=50999"' in calls.read_text()
+    assert "Starting NRE" in prepared.output and "Stopped and removed NRE" in prepared.output
+    assert (path.parent / "results/prepared.json").is_file()
+    assert not (path.parent / "results/runs").exists()
+    assert not state.exists() and "device=2" in calls.read_text()
 
 
 def test_segments_select_manages_local_nre(managed_nurec_cli):

@@ -163,7 +163,10 @@ class SelectionConfiguration:
 
 @dataclass(frozen=True)
 class ExperimentConfiguration:
-    """Reusable components and run settings. Every run owns fresh driving and simulator state."""
+    """Reusable components and run settings. Every run owns fresh driving and simulator state.
+
+    ``artifacts`` maps configured attack names to directories containing saved offline output.
+    """
 
     dataset: Dataset
     simulator: Simulator
@@ -173,6 +176,7 @@ class ExperimentConfiguration:
     evaluation: EvaluationConfiguration = field(default_factory=EvaluationConfiguration)
     runs: RunsConfiguration = field(default_factory=RunsConfiguration)
     segments: Sequence[ScenarioSegment] | SegmentFile = field(kw_only=True)
+    artifacts: Mapping[str, Path] = field(default_factory=dict, kw_only=True)
     # Loader-owned constructor descriptions. Keeping the source object alongside its options
     # prevents dataclasses.replace(attacks=...) from reusing another attack's description.
     _attack_specifications: Mapping[str, tuple[Attack, Mapping[str, Any]]] = field(
@@ -208,6 +212,10 @@ class ExperimentConfiguration:
             _name(name, "Attack name")
             if not isinstance(attack, Attack):
                 raise TypeError("An attack configuration must construct Attack")
+        artifacts = _artifact_paths(self.artifacts, Path.cwd())
+        if unknown := artifacts.keys() - attacks.keys():
+            raise ValueError(f"artifacts references unknown attacks: {', '.join(sorted(unknown))}")
+        object.__setattr__(self, "artifacts", artifacts)
         treatments = self.runs.treatments
         if not treatments:
             treatments = (TreatmentConfiguration("clean"),) + tuple(
@@ -309,6 +317,7 @@ def load_configuration(
     spec, directory = _mapping(config, Path.cwd(), "Experiment")
     _keys(spec, {
         "dataset", "simulator", "avstack", "attacks", "hooks", "evaluation", "runs", "segments", "device",
+        "artifacts",
     }, "experiment")
     device = spec.get("device")
     if "device" in spec:
@@ -340,9 +349,22 @@ def load_configuration(
         hooks=_hooks(spec.get("hooks"), directory, device),
         evaluation=_evaluation(spec.get("evaluation"), directory, device),
         runs=runs, segments=_segment_input(spec["segments"], directory),
+        artifacts=_artifact_paths(spec.get("artifacts", {}), directory),
     )
     _validate_metric_configuration(configuration)
     return configuration
+
+
+def _artifact_paths(value: Any, directory: Path) -> dict[str, Path]:
+    if not isinstance(value, Mapping):
+        raise TypeError("artifacts must map attack names to artifact directories")
+    result = {}
+    for name, path in value.items():
+        name = _name(name, "Artifact attack name")
+        if not isinstance(path, (str, PathLike)) or not str(path).strip():
+            raise TypeError(f"artifacts.{name} must be a directory path")
+        result[name] = _path(path, directory)
+    return result
 
 
 def load_selection_configuration(config: Mapping[str, Any] | str | Path) -> SelectionConfiguration:

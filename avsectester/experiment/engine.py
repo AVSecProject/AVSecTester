@@ -32,7 +32,7 @@ from .config import ExperimentConfiguration, TreatmentConfiguration, load_config
 from .configuration_summary import type_name
 from .models import ExperimentResult, PreparedExperiment, TreatmentResult, preparation_record
 from .output_directory import (
-    check_segment_source, segment_source,
+    artifact_sources, check_segment_source, segment_source,
     run_directory, stored_repeat, load_prepared, load_preparation_progress, save_preparation_progress,
     save_completed_artifact,
     recorded_data_equal, offline_report_directory, incomplete_offline_report_directory, read_treatment_log,
@@ -176,12 +176,17 @@ def _validate(configuration: ExperimentConfiguration, resume: bool) -> _Validati
             raise ValueError(f"Preparation output already exists: {output}")
     segment_source(configuration)
     deployment = _validate_dataset(configuration)
+    progress = None
     if output is not None and resume:
         if (output / "prepared.json").is_file():
             return _Validation(deployment, prepared=load_prepared(configuration, output))
         if (output / "preparation-progress.json").is_file():
-            return _Validation(deployment, progress=load_preparation_progress(configuration, output))
-    return _Validation(deployment)
+            progress = load_preparation_progress(configuration, output)
+    completed = () if progress is None else progress[1]
+    for name, directory in configuration.artifacts.items():
+        if name not in completed and not directory.is_dir():
+            raise ValueError(f"artifacts.{name} must be an existing directory: {directory}")
+    return _Validation(deployment, progress=progress)
 
 
 def _uses_prepared_references(config: ExperimentConfiguration) -> bool:
@@ -248,14 +253,15 @@ class Experiment:
         """Validate preparation inputs without creating a runtime or connecting to services.
 
         Segments are checked against the dataset, configured targets, shared deployment budget and
-        simulator start requirements. Resuming also checks the saved preparation configuration.
+        simulator start requirements. Pending imported artifacts require source directories. Resuming
+        also checks the saved preparation configuration.
         """
         _validate(load_configuration(config), resume)
 
     @staticmethod
     def prepare(config: ExperimentConfiguration | Mapping[str, Any] | str | Path,
                 resume: bool = False) -> PreparedExperiment:
-        """Validate the shared segments and checkpoint each completed offline phase."""
+        """Validate segments and save offline output or artifacts loaded from configured directories."""
         configuration = load_configuration(config)
         validated = _validate(configuration, resume)
         output = configuration.runs.output
@@ -280,6 +286,7 @@ class Experiment:
                 selections=() if segment_file is None else segment_file.selections,
                 preparation=preparation_record(configuration), deployment=deployment,
                 segments_source=segment_source(configuration),
+                artifact_sources=artifact_sources(configuration),
             )
             completed = []
             if output is not None:
@@ -292,7 +299,6 @@ class Experiment:
         for name, attack in configuration.attacks.items():
             if name in completed:
                 continue
-            environment = merge_environments(configuration.runs.environment, attack.environment)
             report_root = None if output is None else offline_report_directory(output, name)
             if output is not None and report_root is not None and report_root.exists():
                 archive_root = incomplete_offline_report_directory(output, name)
@@ -309,14 +315,20 @@ class Experiment:
             if report.directory is not None:
                 report.directory.mkdir(parents=True, exist_ok=True)
             try:
-                with ClosedLoopServices(
-                    configuration.dataset, configuration.simulator, configuration.avstack,
-                    cache, deployment=deployment,
-                    timing=configuration.runs.timing,
-                ) as services:
-                    artifacts[name] = attack.run_offline(OfflineContext(
-                        services, training, seed, environment, deployment, validation, report,
-                    ))
+                source = configuration.artifacts.get(name)
+                if source is not None:
+                    report.set_value("artifact_source", str(source), description="Supplied artifact directory")
+                    artifacts[name] = attack.load_artifacts(source)
+                else:
+                    environment = merge_environments(configuration.runs.environment, attack.environment)
+                    with ClosedLoopServices(
+                        configuration.dataset, configuration.simulator, configuration.avstack,
+                        cache, deployment=deployment,
+                        timing=configuration.runs.timing,
+                    ) as services:
+                        artifacts[name] = attack.run_offline(OfflineContext(
+                            services, training, seed, environment, deployment, validation, report,
+                        ))
             except BaseException as error:
                 report.status = "failed"
                 try:

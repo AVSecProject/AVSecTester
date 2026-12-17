@@ -50,9 +50,15 @@ path is relative to the run configuration.
 
 ## Partition by scenario
 
-Without `split`, every segment is unpartitioned. A random split assigns only scenarios with
-selected segments. Proportions sum to one and use largest-remainder rounding for scenario counts.
-The seed shuffles scenarios before assignment:
+Without `split`, every segment is unpartitioned. Every segment from one scenario has the same
+part. Scenarios recorded at the same place also have the same part, so a test scenario never shows
+an intersection from training. Two scenarios share a place when recorded ego positions in their
+segments are at most 50 m apart on Earth. This needs `Dataset.ecef_from_world`, which NuRec
+supplies. Scenarios from other supplied datasets are assigned independently.
+
+A random split assigns only scenarios with selected segments. Proportions sum to one and use
+largest-remainder rounding for scenario counts. The seed shuffles places before assignment. Counts
+can differ from the rounded numbers when several scenarios share a place:
 
 ```yaml
 split:
@@ -62,7 +68,8 @@ split:
     seed: 0
 ```
 
-A manual split lists scenario IDs. Unlisted scenarios are recorded as skipped.
+A manual split lists scenario IDs. Unlisted scenarios are recorded as skipped. Selection fails when
+the lists separate scenarios recorded at the same place.
 
 ```yaml
 split:
@@ -72,8 +79,7 @@ split:
 ```
 
 Use `train`, `validation` and `test`. Scenario IDs must be known and unique in a manual split.
-A part with a positive ratio or listed scenarios must contain at least one segment.
-Every segment from one scenario has the same part. See
+A part with a positive ratio or listed scenarios must contain at least one segment. See
 [Run settings](../reference/configuration.md#run-settings) to choose execution parts.
 
 ## Built-in selectors
@@ -85,6 +91,11 @@ Every segment from one scenario has the same part. See
 | `VisibleInsertionSelector` | A visible fixed or attached insertion with an `InsertionTarget` |
 | `VisibleHostSelector` | A visible host and mount with an `InsertionTarget` |
 | `RoutePlacementSelector` | A pose ahead of the ego using the simulator's route mode, with a `WorldPoseTarget` |
+
+A stop-sign approach starts after the last recorded turn and after any earlier stop line whose
+sign or traffic light addresses the recorded vehicle. Scenarios whose remaining approach is
+shorter than `min_approach_m` are rejected. `max_heading_change_deg` sets which heading change
+counts as a turn, default 30 degrees.
 
 Stop-sign visibility uses the named camera's calibration and recorded ego poses. Set `camera`,
 `max_view_angle_deg`, `min_pixel_height` and `min_visible_duration_s` for a continuous visible

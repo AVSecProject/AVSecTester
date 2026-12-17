@@ -244,11 +244,21 @@ def test_nurec_opendrive(nurec_dataset, nurec_usdz_path, tmp_path):
     assert NuRecDataset([missing]).opendrive("scene") is None
 
 
-def test_nurec_ecef_from_scene(nurec_dataset):
+def test_nurec_ecef_from_world(nurec_dataset, nurec_usdz_path, tmp_path):
     np.testing.assert_array_equal(
-        nurec_dataset.ecef_from_scene("scene"),
+        nurec_dataset.ecef_from_world("scene"),
         [[0., 0., 1., 6378137.], [1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 0., 1.]],
     )
+    missing = tmp_path / "without-position.usdz"
+    with zipfile.ZipFile(nurec_usdz_path) as source, zipfile.ZipFile(missing, "w") as destination:
+        for member in source.namelist():
+            content = source.read(member)
+            if member == "rig_trajectories.json":
+                rig = json.loads(content)
+                del rig["T_world_base"]
+                content = json.dumps(rig)
+            destination.writestr(member, content)
+    assert isinstance(NuRecDataset([missing]).ecef_from_world("scene"), Unavailable)
 
 
 def test_nurec_scene_mesh(nurec_dataset, nurec_usdz_path, tmp_path):

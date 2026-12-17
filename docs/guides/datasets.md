@@ -41,6 +41,10 @@ dimensions. See [record constraints](../reference/python-api.md#avsectesterdata_
 
 Map records are shared as read-only data. Start payloads are independent copies.
 
+`Dataset.ecef_from_world` returns a scenario's position on Earth, or `Unavailable` with a reason.
+Selection uses it to [keep scenarios at one place together](segments.md#partition-by-scenario).
+`NuRecDataset` reads the position from the archive. The base implementation provides none.
+
 ## CARLA recipes
 
 `CarlaDataset` holds named `CarlaRecipe` records. Each recipe supplies actor spawns and motion.

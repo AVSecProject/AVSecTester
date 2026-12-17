@@ -9,7 +9,7 @@
 ## Prepare and execute attacks
 
 `Experiment` accepts a typed configuration, mapping or YAML path. `prepare` checks the supplied
-segments and runs each configured attack's offline phase. `execute` runs the treatment groups.
+segments and obtains the configured attacks' artifacts. `execute` runs the treatment groups.
 The module-level `evaluate` function measures the recorded evidence. `PreparedExperiment` contains
 the segments, artifacts, offline reports, deployment plan and prepared initializations.
 
@@ -59,6 +59,10 @@ All attacks use the same segments. With partitioned segments, their offline phas
 offline phases and execution use all segments. See [Segments](segments.md) and
 [`runs.parts`](../reference/configuration.md#run-settings).
 
+For each attack in [`artifacts`](../reference/configuration.md#existing-artifacts), preparation
+loads the supplied files through the attack's `load_artifacts` and records their source in the
+offline report. The remaining attacks run their offline phases.
+
 For [native ROS 2 runs](simulators.md#native-ros-2-control), preparation also saves a clean
 origin reference for each selected scenario and execution seed. Execution reads these
 references without replaying the recipe. Resume preparation with the external controller stopped
@@ -72,8 +76,8 @@ to refresh references after changing a recipe or adding execution seeds.
 `load_configuration` checks the segment file's format without accessing dataset contents.
 `Experiment.validate_configuration` checks component settings, segment types and target
 requirements with the dataset unopened. `Experiment.validate` also checks the dataset, deployment
-budget and simulator startup requirements without constructing a runtime or connecting to a
-service. Resume checks the compatibility of saved inputs, including the segment file's hash.
+budget, simulator startup requirements and pending artifact directories without constructing a
+runtime or connecting to a service. Resume checks saved inputs, including the segment file's hash.
 [CLI exit codes](../reference/cli.md#exit-codes) distinguish input failures from
 execution failures.
 
@@ -121,10 +125,13 @@ phase saves its artifacts and report before its name is marked complete. The com
 manifest is written after every configured attack has finished.
 
 `PreparedExperiment.save` and `PreparedExperiment.load` persist and restore artifacts, segments
-and reports. Loading requires an explicit compatible configuration. Only load trusted
-preparation files. Artifact encoding is controlled by the attack. See
+and reports. Checkpoints save their own copy of imported artifacts using the attack's format, so a
+saved preparation no longer needs the source directory. Loading requires an explicit compatible
+configuration and trusted preparation files. See
 [compatibility rules](../reference/configuration.md#saved-preparation-compatibility) and
 [the preparation API](../reference/python-api.md#avsectesterexperimentmodels).
+
+[`prepare CONFIG`](../reference/cli.md#prepare) runs the same phase from the command line.
 
 ## Resume interrupted work
 

@@ -14,4 +14,4 @@ split:
   random:
     train: 0.2632
     test: 0.7368
-    seed: 0
+    seed: 2  # Keeps the scene of the website's white-box example in the test part.

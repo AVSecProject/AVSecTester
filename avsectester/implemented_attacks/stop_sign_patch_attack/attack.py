@@ -35,6 +35,9 @@ class StopSignPatchAttack(Attack):
     The patch lies in face-texture coordinates and never moves the legend.
     ``initial_patch="none"`` deploys the unpatched replica as a control. Optional detector PGD
     or rollout NES optimizes the masked pixels of the initial patch offline.
+
+    ``mask`` is the boolean patch region at the face resolution. A subclass with its own
+    ``run_offline`` returns the RGBA face with changed colors only inside ``mask``.
     """
 
     target_type = StopSignTarget

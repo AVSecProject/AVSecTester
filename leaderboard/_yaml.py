@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Hashable
 from pathlib import Path
+import re
 from typing import Any
 
 import yaml  # type: ignore[import-untyped]
@@ -72,6 +73,12 @@ class YamlFile:
     def texts(self, value: Any, field: str, *, nonempty: bool = False) -> tuple[str, ...]:
         items = self.sequence(value, field, nonempty=nonempty)
         return tuple(self.text(item, f"{field}[{i}]") for i, item in enumerate(items))
+
+    def identifier(self, value: Any, field: str) -> str:
+        name = self.text(value, field)
+        if re.fullmatch(r"[a-z0-9_]+", name) is None:
+            raise self.error(field, "expected only lowercase letters, digits and underscores")
+        return name
 
     def positive_integer(self, value: Any, field: str) -> int:
         if type(value) is not int or value < 1:

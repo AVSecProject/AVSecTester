@@ -50,10 +50,7 @@ owns them. Other documents link to these component sections.
 
 ## Evaluation
 
-- [ ] **Leaderboard.** Game specifications, result validation and the site page exist. Still
-  needed: the submission format, an evaluation entry that runs a submission under a game version,
-  frozen training and test segments, scripted limit checks, the remaining stop-sign metrics
-  (patch stealthiness, printability and black-box query count), baselines and Hugging Face
+- [ ] **Leaderboard.** Printability and black-box query count metrics, baselines and Hugging Face
   submission.
 - [ ] **Cross-layer diagnosis.** How attack signals propagate through the system stack?
 - [ ] **External benchmark integrations.**

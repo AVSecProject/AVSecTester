@@ -157,6 +157,8 @@ Within L2, the ROS socket transport implements the simulator's message channel c
 The CARLA + NuRec integration uses the CARLA and NuRec packages. Those two packages are independent.
 Generic attack tools do not import concrete attacks, and concrete attacks do not import one
 another. Optional SDK, model and GPU imports stay inside their owning implementations.
+The top-level `leaderboard/` package is an application of the framework. It uses only the public
+API, and the framework never imports it.
 
 ## Supported configurations
 

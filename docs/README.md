@@ -46,5 +46,6 @@ before extending the framework.
 Repository tools are indexed in [scripts](../scripts/README.md). Test commands and prerequisites
 are in [tests](../tests/README.md).
 
-See [Leaderboard maintenance](../leaderboard/README.md) for game specifications and results.
+See [Leaderboard](../leaderboard/README.md) to prepare, evaluate and reproduce submissions or to
+define a game.
 

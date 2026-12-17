@@ -116,13 +116,15 @@ def test_stop_sign_selector(select):
     selected = recorded("recorded", linked_sign=False)
     assert bounds(selected) == [(10, 63)]
     assert selected.segments[0].target == StopSignTarget("sign", "line", 58, 60.)
+    data = CalibratedStopApproach(stop_approach_map())
+    until_end = select("until-end", replace(selector, hold_steps=None), dataset=data)
+    assert bounds(until_end) == [(10, data.frames("scene")[-1].position)]
     assert bounds(recorded("parallel", line_offset_y=7.)) == []
     assert bounds(recorded("exit", facing=False)) == []
     assert bounds(recorded("wrong-line-kind", line_kind="traffic_light")) == []
     moving = CalibratedStopApproach(stop_approach_map(), stopped=False)
     assert bounds(select("no-stop", selector, dataset=moving)) == []
 
-    data = CalibratedStopApproach(stop_approach_map())
     too_small = replace(selector, min_pixel_height=200.)
     rejected = select("too-small", too_small, dataset=data)
     assert not rejected.segments
@@ -130,6 +132,47 @@ def test_stop_sign_selector(select):
     missing = replace(selector, camera="unknown")
     with pytest.raises(ValueError, match="has no calibration"):
         select("missing", missing, dataset=data)
+
+
+class TurningApproach(CalibratedStopApproach):
+    """The recorded vehicle heads 40 degrees to the side before x = 20 m."""
+
+    def frame_data(self, scenario_id, frame):
+        data = super().frame_data(scenario_id, frame)
+        position = self.positions[frame.position]
+        if position >= 20.:
+            return data
+        return replace(data, ego=actor_state((position, 0., 0.), 10., yaw=np.radians(40.)))
+
+
+def test_stop_sign_selector_starts_after_earlier_junctions(select):
+    selector = StopSignSelector("front", 75., .5, 1., min_approach_m=30.)
+
+    def with_second_line(position, kind="traffic_light", facing=True):
+        scenario_map = stop_approach_map()
+        line = scenario_map.stop_lines["line"]
+        second = replace(line, id="second", kind=kind, control_id="second",
+                         points=line.points + [position - 60., 0., 0.])
+        control = replace(scenario_map.traffic_controls["sign"], id="second", kind="traffic_light",
+                          pose=make_pose(np.diag([-1., -1., 1.] if facing else [1., 1., 1.]), (position, -3., 5.)))
+        return CalibratedStopApproach(replace(
+            scenario_map, stop_lines={"line": line, "second": second},
+            traffic_controls={**scenario_map.traffic_controls, "second": control}))
+
+    turning = TurningApproach(stop_approach_map())
+    assert [start for start, _ in bounds(select("earlier-line", selector, dataset=with_second_line(15.5)))] == [16]
+    assert [start for start, _ in bounds(select("same-line", selector, dataset=with_second_line(50.)))] == [10]
+    uncontrolled = with_second_line(40., kind="unknown")
+    assert [start for start, _ in bounds(select("uncontrolled", selector, dataset=uncontrolled))] == [10]
+    opposite = with_second_line(40., facing=False)
+    assert [start for start, _ in bounds(select("opposite-direction", selector, dataset=opposite))] == [10]
+    assert [start for start, _ in bounds(select("turn", selector, dataset=turning))] == [20]
+    wide = replace(selector, max_heading_change_deg=45.)
+    assert [start for start, _ in bounds(select("gentle-turn", wide, dataset=turning))] == [10]
+    for name, dataset, minimum in (("late-line", with_second_line(40.), 30.), ("late-turn", turning, 45.)):
+        rejected = select(name, replace(selector, min_approach_m=minimum), dataset=dataset)
+        assert not rejected.segments
+        assert "A turn or an earlier stop line is closer" in rejected.selections[0].reasons[0]
 
 
 def test_stop_sign_selector_measures_visibility_in_seconds(select):
@@ -151,6 +194,7 @@ def test_stop_sign_selector_validates_required_options():
     for key, value in {
         "camera": " ", "max_view_angle_deg": 91., "min_pixel_height": 0.,
         "min_visible_duration_s": 0., "min_approach_m": 51., "hold_steps": True,
+        "max_heading_change_deg": 181.,
     }.items():
         with pytest.raises(ValueError, match=key):
             replace(selector, **{key: value})

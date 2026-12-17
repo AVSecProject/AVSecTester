@@ -131,6 +131,60 @@ def test_prepare(tmp_path):
     assert prepared.selections == records
 
 
+def test_prepare_uses_existing_artifacts_on_resume(tmp_path):
+    class ImportedAttack(MinimalAttack):
+        def run_offline(self, context):
+            raise AssertionError("Imported artifacts should skip the offline phase")
+
+    class DeferredAttack(MinimalAttack):
+        def __init__(self, ready):
+            super().__init__()
+            self.ready = ready
+
+        def run_offline(self, context):
+            if not self.ready.exists():
+                raise RuntimeError("Offline inputs are unavailable")
+            return "generated"
+
+    source = tmp_path / "provided"
+    output = tmp_path / "prepared"
+    ready = tmp_path / "ready"
+    imported = ImportedAttack()
+    imported.save_artifacts({"texture": "provided"}, source)
+    config = replace(
+        configuration(imported, output=output),
+        attacks={"probe": imported, "second": DeferredAttack(ready)}, artifacts={"probe": source},
+    )
+    with pytest.raises(RuntimeError, match="Offline inputs are unavailable"):
+        Experiment.prepare(config)
+    source.rename(tmp_path / "moved-source")
+    ready.touch()
+    prepared = Experiment.prepare(config, resume=True)
+    assert prepared.artifacts == {"probe": {"texture": "provided"}, "second": "generated"}
+    assert prepared.offline_reports["probe"].values["artifact_source"].value == str(source)
+    restored = PreparedExperiment.load(config, output)
+    assert restored.artifacts == prepared.artifacts
+    assert restored.offline_reports["probe"].values == prepared.offline_reports["probe"].values
+
+    imported.save_artifacts({"texture": "replaced"}, source)
+    with pytest.raises(ConfigurationMismatchError, match="artifacts.probe changed since preparation"):
+        Experiment.prepare(config, resume=True)
+    with pytest.raises(ConfigurationMismatchError, match="imported artifacts for other attacks"):
+        Experiment.prepare(replace(config, artifacts={}), resume=True)
+
+
+def test_validate_artifact_directories_without_starting_services(tmp_path):
+    config = configuration(MinimalAttack())
+    missing = tmp_path / "missing"
+    with pytest.raises(ValueError, match="artifacts references unknown attacks: other"):
+        replace(config, artifacts={"other": missing})
+    with pytest.raises(ValueError, match=r"artifacts.probe must be an existing directory: .*missing"):
+        Experiment.validate(replace(config, artifacts={"probe": missing}))
+    missing.touch()
+    with pytest.raises(ValueError, match=r"artifacts.probe must be an existing directory: .*missing"):
+        Experiment.validate(replace(config, artifacts={"probe": missing}))
+
+
 def test_prepared_origin_references(tmp_path, monkeypatch, carla_dataset):
     CarlaNativeBoundary().install(monkeypatch, None)
     recipe = carla_dataset.native("scene")

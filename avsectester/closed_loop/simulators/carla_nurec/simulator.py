@@ -11,7 +11,7 @@ import numpy as np
 
 from avsectester.closed_loop.simulators.base import UnsupportedStartError
 from avsectester.closed_loop.timing import SensorTiming, TimingCapabilities, seconds_to_microseconds
-from avsectester.data_types import ActorState, Control
+from avsectester.data_types import ActorState, Control, Unavailable
 from avsectester.datasets.base import ScenarioStart
 from avsectester.datasets.nurec import NuRecDataset
 from avsectester.maps.opendrive import check_opendrive, opendrive_geo_origin
@@ -41,7 +41,10 @@ def _read_map_alignment(start: ScenarioStart, archive: str,
     if xodr is None or origin is None:
         raise UnsupportedStartError("CARLA + NuRec requires map.xodr with a complete geoReference origin")
     try:
-        alignment = SceneAlignment.from_scene(origin, source.ecef_from_scene(start.scenario_id))
+        ecef_from_scene = source.ecef_from_world(start.scenario_id)
+        if isinstance(ecef_from_scene, Unavailable):
+            raise ValueError(ecef_from_scene.reason)
+        alignment = SceneAlignment.from_scene(origin, ecef_from_scene)
     except ValueError as error:
         raise UnsupportedStartError(f"Invalid NuRec scene alignment: {error}") from error
     rejection = check_opendrive(xodr, timeout_s)

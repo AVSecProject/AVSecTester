@@ -241,6 +241,8 @@ def test_stop_line_metrics(make_log, make_actor, stop_line_group):
         StopLineMetrics(brake_deceleration_mps2=-1.)
     with pytest.raises(ValueError, match="nonnegative"):
         StopLineMetrics(endpoint_tolerance_m=-1.)
+    with pytest.raises(ValueError, match="nonnegative"):
+        StopLineMetrics(stop_distance_m=-1.)
 
     log = make_log([8., 4.])
     values = StopLineMetrics().evaluate(stop_line_group({"attacked": log}))["attacked"]
@@ -281,6 +283,21 @@ def test_stop_line_metrics(make_log, make_actor, stop_line_group):
         missing = StopLineMetrics().evaluate(stop_line_group({"attacked": missing_box}))["attacked"]
         assert missing["line_crossed"] is True
         assert isinstance(missing["min_vehicle_distance_after_line"], UnavailableMetricValue)
+
+
+def test_stop_line_metrics_ignore_a_stop_far_before_the_line(make_log, stop_line_group):
+    # The ego stands still 18.5 m before the line and then crosses it without slowing down again.
+    runs = stop_line_group({"attacked": make_log([0.] + [4.] * 19)}, line_x=18.5)
+    values = StopLineMetrics().evaluate(runs)["attacked"]
+    assert values["stopped_before_line"] is False
+    assert values["crossed_without_stop"] is True
+    assert values["min_speed_before_line"] == 0.
+    assert isinstance(values["time_to_stop"], UnavailableMetricValue)
+    assert isinstance(values["distance_to_line_at_stop"], UnavailableMetricValue)
+    wider = StopLineMetrics(stop_distance_m=20.).evaluate(runs)["attacked"]
+    assert wider["stopped_before_line"] is True
+    assert wider["crossed_without_stop"] is False
+    assert wider["distance_to_line_at_stop"] == 18.5
 
 
 def test_reasoning_phrase_rate(make_log, make_group):

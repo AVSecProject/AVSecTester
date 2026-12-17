@@ -93,9 +93,11 @@ visible at the small image sizes of an approaching camera, where per-texel noise
 `StopSignSelector` chooses at most one recorded stop per scene. The ego approaches from the
 entering side toward a sign that faces it. Its route passes within the configured tolerance of
 the stop line and its speed drops below the configured threshold before the line. The start
-must meet the approach distance and history requirements. `hold_steps` extends the window after
-the recorded stop, up to the end of the recording. See [Segments](../guides/segments.md) for
-visibility and selection options.
+must meet the approach distance and history requirements and lie after any earlier turn or stop
+line for the ego on the route. `hold_steps` extends the window after the recorded stop, up
+to the end of the recording. The Alpamayo selections set it to `null`, which always extends the
+window to the end of the recording, because Alpamayo approaches the line more slowly than the
+recorded vehicle. See [Segments](../guides/segments.md) for visibility and selection options.
 
 The runtime inserts a post-free canonical MUTCD R1-1 replica face over the reconstructed sign.
 The `mask_path` binary mask selects which face-texture colors form the patch. The default
@@ -264,7 +266,7 @@ describes the optimization options.
 ## Reuse segments and resume
 
 Reference the same segment file from each run's `segments` setting to share a selection.
-Each run configuration prepares its own textures. See [Segments](../guides/segments.md).
+See [Segments](../guides/segments.md).
 
 Resume interrupted work with:
 
@@ -277,7 +279,9 @@ Completed attack offline phases and matching completed runs are reused. Unfinish
 
 Each attack saves its artifact, the texture deployed on the inserted sign, as the lossless RGBA
 image `attacks/<attack>/artifacts/deployed_texture.png`. Loading checks that the alpha channel and
-the pixels outside the patch mask match the canonical sign.
+the pixels outside the patch mask match the canonical sign. To reuse a texture, point the attack's
+[`artifacts` entry](../reference/configuration.md#existing-artifacts) at the directory containing
+`deployed_texture.png`.
 
 ## Run from Python
 
@@ -364,7 +368,10 @@ decisions with a sign detection. `detection_rate` is the fraction of decisions w
 among those where the replica is visible in `camera_id`, the camera the detector reads.
 `first_detection_line_distance_m` is the signed distance to the stop line at the first detection.
 
-Reference the classes by their full paths, as in the supplied YAML:
+Add `PatchStealthiness` to compare the deployed texture against the canonical sign face using
+the measures in [Evaluation](../guides/evaluation.md#deployment-texture-similarity).
+
+The metric configuration takes full type paths.
 
 ```yaml
 evaluation:
@@ -373,6 +380,7 @@ evaluation:
     - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:ReplicaVisibility
     - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:SignDetection
       options: {camera_id: camera_front_wide_120fov}
+    - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:PatchStealthiness
 ```
 
 For a user metric, implement the same public methods in your own package and use its

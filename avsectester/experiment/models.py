@@ -94,6 +94,7 @@ class PreparedExperiment:
     deployment: DeploymentPlan | None = field(default=None, kw_only=True)
     offline_reports: Mapping[str, OfflineReport] = field(default_factory=dict, kw_only=True)
     segments_source: Mapping[str, str] | None = field(default=None, kw_only=True)
+    artifact_sources: Mapping[str, Mapping[str, str]] = field(default_factory=dict, kw_only=True)
     initializations: Mapping[str, Mapping[str, Initialization | Unavailable]] = field(default_factory=dict, kw_only=True)
 
     def __post_init__(self) -> None:

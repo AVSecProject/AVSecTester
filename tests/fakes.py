@@ -2127,7 +2127,7 @@ elif args[0] == "logs":
         import signal
         marker.touch()
         os.kill(os.getppid(), signal.SIGINT)
-    print("Serving on\nStarting CATK traffic gRPC server on" if mode == "ready" else "startup diagnostic")
+    print("Serving on\nStarting CATK traffic gRPC server on" if mode in {"ready", "stop-fail"} else "startup diagnostic")
 elif args[0] == "stop":
     if data is None:
         print("No such container", file=sys.stderr)

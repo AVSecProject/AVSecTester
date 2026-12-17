@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from contextlib import nullcontext
+from contextlib import AbstractContextManager, nullcontext
+from copy import copy
+from dataclasses import dataclass, replace
 from os.path import relpath
 from pathlib import Path
 import shlex
 import shutil
-from typing import Any, NoReturn, TYPE_CHECKING
+from typing import Annotated, Any, NoReturn, TYPE_CHECKING, TypeVar
 
 import typer
 import yaml  # type: ignore[import-untyped]
@@ -22,14 +24,16 @@ from avsectester.closed_loop.simulators.nurec.server import (
 )
 from avsectester.experiment import (
     ConfigurationMismatchError, Experiment, ExperimentConfiguration, ExperimentResult,
-    PreparedExperiment, load_configuration, load_selection_configuration,
+    PreparedExperiment, SelectionConfiguration, load_configuration, load_selection_configuration,
 )
 from avsectester.experiment.output_directory import run_directory, stored_repeat
 from avsectester.type_paths import configuration_value
 from avsectester.validation import require_positive_number
 
 if TYPE_CHECKING:
+    from avsectester.closed_loop.simulators.base import Simulator
     from avsectester.closed_loop.simulators.nurec import AlpaSimTraffic, NuRecRenderer
+    from avsectester.datasets import Dataset
 
 app = typer.Typer(help="Adversarial security testing for AV systems.")
 'Command-line application and its service subcommands.'
@@ -43,6 +47,48 @@ segments_app = typer.Typer(help="Select and save scenario windows.")
 app.add_typer(segments_app, name="segments")
 _CONFIGURATION_ERRORS = (ValueError, TypeError, ImportError, AttributeError, FileNotFoundError,
                          yaml.YAMLError)
+_ExperimentFile = Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True,
+                                                help="Experiment YAML file.")]
+_NREGPU = Annotated[str | None, typer.Option(help="Host GPU for an automatically started NRE.")]
+_NREName = Annotated[str | None, typer.Option(help="Name of an automatically started NRE container.")]
+_NREPort = Annotated[int | None, typer.Option(min=1, max=65535, help="Local NRE port instead of the configured endpoint.")]
+_TrafficGPU = Annotated[str | None, typer.Option(help="Host GPU for automatically started traffic.")]
+_TrafficModels = Annotated[Path | None, typer.Option(file_okay=False, help="Local CATK weights directory.")]
+_TrafficName = Annotated[str | None, typer.Option(help="Name of an automatically started traffic container.")]
+_ServiceTimeout = Annotated[float, typer.Option(min=.001, help="Service startup timeout in seconds.")]
+_DEFAULT_SERVICE_TIMEOUT = 600.
+_Configuration = TypeVar("_Configuration", ExperimentConfiguration, SelectionConfiguration)
+
+
+@dataclass(frozen=True)
+class _ServiceOptions:
+    """Command-line settings of the local services that a command may start."""
+
+    nre_gpu: str | None
+    nre_name: str | None
+    nre_port: int | None
+    trafficsim_gpu: str | None
+    trafficsim_models: Path | None
+    trafficsim_name: str | None
+    timeout: float
+
+    def apply(self, configuration: _Configuration) -> _Configuration:
+        """Return the configuration with its renderer moved to the requested local port."""
+        from avsectester.closed_loop.simulators.nurec import NuRecRenderer
+
+        if self.nre_port is None:
+            return configuration
+        simulator = copy(configuration.simulator)
+        renderer = getattr(simulator, "renderer", None)
+        if not isinstance(renderer, NuRecRenderer):
+            raise ValueError("--nre-port requires a simulator with NuRecRenderer")
+        setattr(simulator, "renderer", replace(renderer, endpoint=f"127.0.0.1:{self.nre_port}"))
+        return replace(configuration, simulator=simulator)
+
+    def scope(self, dataset: Dataset, simulator: Simulator) -> AbstractContextManager[None]:
+        return local_services(dataset, simulator, nre_gpu=self.nre_gpu, nre_name=self.nre_name,
+                              trafficsim_gpu=self.trafficsim_gpu, trafficsim_models=self.trafficsim_models,
+                              trafficsim_name=self.trafficsim_name, timeout_s=self.timeout, log=typer.echo)
 
 
 def _configuration(path: Path) -> ExperimentConfiguration:
@@ -118,25 +164,55 @@ def version() -> None:
 
 @app.command()
 def run(
-    config: Path = typer.Argument(
-        ..., exists=True, dir_okay=False, readable=True, help="Experiment YAML file.",
-    ),
+    config: _ExperimentFile,
     prepared: Path | None = typer.Option(
         None, exists=True, file_okay=False, readable=True,
         help="Reuse prepared segments and artifacts saved in this directory.",
     ),
     resume: bool = typer.Option(False, help="Resume preparation and unfinished runs in runs.output."),
-    nre_gpu: str | None = typer.Option(None, help="Host GPU for an automatically started NRE."),
-    nre_name: str | None = typer.Option(None, help="Name of an automatically started NRE container."),
-    trafficsim_gpu: str | None = typer.Option(None, help="Host GPU for automatically started traffic."),
-    trafficsim_models: Path | None = typer.Option(None, file_okay=False, help="Local CATK weights directory."),
-    trafficsim_name: str | None = typer.Option(None, help="Name of an automatically started traffic container."),
-    service_timeout: float = typer.Option(600., min=.001, help="Service startup timeout in seconds."),
+    nre_gpu: _NREGPU = None,
+    nre_name: _NREName = None,
+    nre_port: _NREPort = None,
+    trafficsim_gpu: _TrafficGPU = None,
+    trafficsim_models: _TrafficModels = None,
+    trafficsim_name: _TrafficName = None,
+    service_timeout: _ServiceTimeout = _DEFAULT_SERVICE_TIMEOUT,
 ) -> None:
     """Prepare attacks, execute treatments and write the configured evaluation report."""
     if resume and prepared is not None:
         _configuration_error(ValueError("--resume and --prepared cannot be used together"))
+    services = _ServiceOptions(
+        nre_gpu, nre_name, nre_port, trafficsim_gpu, trafficsim_models, trafficsim_name, service_timeout,
+    )
+    _prepare_or_run(config, services, resume=resume, prepared=prepared, execute=True)
+
+
+@app.command()
+def prepare(
+    config: _ExperimentFile,
+    resume: bool = typer.Option(False, help="Resume preparation in runs.output."),
+    nre_gpu: _NREGPU = None,
+    nre_name: _NREName = None,
+    nre_port: _NREPort = None,
+    trafficsim_gpu: _TrafficGPU = None,
+    trafficsim_models: _TrafficModels = None,
+    trafficsim_name: _TrafficName = None,
+    service_timeout: _ServiceTimeout = _DEFAULT_SERVICE_TIMEOUT,
+) -> None:
+    """Save preparation and offline output for a later run."""
+    services = _ServiceOptions(
+        nre_gpu, nre_name, nre_port, trafficsim_gpu, trafficsim_models, trafficsim_name, service_timeout,
+    )
+    _prepare_or_run(config, services, resume=resume, prepared=None, execute=False)
+
+
+def _prepare_or_run(config: Path, services: _ServiceOptions, *, resume: bool, prepared: Path | None,
+                    execute: bool) -> None:
     configuration = _configuration(config)
+    try:
+        configuration = services.apply(configuration)
+    except ValueError as error:
+        _configuration_error(error)
     output = configuration.runs.output
     assert output is not None
     if output.exists() and not output.is_dir():
@@ -145,7 +221,8 @@ def run(
         _configuration_error(ValueError(f"Experiment output already exists: {output}"))
     preparation = None
     source = prepared
-    if resume and (output / "prepared.json").is_file():
+    # Experiment.prepare also refreshes a complete preparation, for example after adding a seed.
+    if execute and resume and (output / "prepared.json").is_file():
         source = output
     if source is not None:
         try:
@@ -172,12 +249,10 @@ def run(
 
     saved_this_call = resume and (output / "prepared.json").is_file()
     phase = "services"
+    exit_code = 0
     try:
-        with local_services(configuration.dataset, configuration.simulator,
-                            nre_gpu=nre_gpu, nre_name=nre_name,
-                            trafficsim_gpu=trafficsim_gpu, trafficsim_models=trafficsim_models,
-                            trafficsim_name=trafficsim_name, timeout_s=service_timeout, log=typer.echo):
-            phase = "execution"
+        with services.scope(configuration.dataset, configuration.simulator):
+            phase = "execution" if execute else "preparation"
             if preparation is None:
                 preparation = Experiment.prepare(configuration, resume=resume)
                 saved_this_call = (output / "prepared.json").is_file()
@@ -185,10 +260,12 @@ def run(
                 if not resume:
                     preparation.save(output)
                 saved_this_call = True
-            result = Experiment.execute(preparation, resume=resume)
-            phase = "evaluation"
-            report = _evaluate_result(result, configuration)
-            _print_report(report, result, configuration)
+            if execute:
+                result = Experiment.execute(preparation, resume=resume)
+                phase = "evaluation"
+                report = _evaluate_result(result, configuration)
+                _print_report(report, result, configuration)
+                exit_code = _exit_code(result, report)
     except ConfigurationMismatchError as error:
         _configuration_error(error)
     except KeyboardInterrupt:
@@ -197,24 +274,28 @@ def run(
         elif phase == "evaluation":
             typer.echo("Evaluation interrupted. Report files may be incomplete. Saved run logs remain "
                        "available for evaluation.", err=True)
-        else:
+        elif execute:
             typer.echo("Preparation or execution interrupted.", err=True)
             _partial_report(configuration, saved_this_call)
+        else:
+            typer.echo("Preparation interrupted.", err=True)
         if saved_this_call:
             typer.echo(f"Output directory: {output}")
         raise typer.Exit(130) from None
     except Exception as error:
         if phase == "services" and isinstance(error, _CONFIGURATION_ERRORS):
             _configuration_error(error)
-        label = {"services": "Service", "execution": "Execution", "evaluation": "Evaluation"}[phase]
+        label = "Service" if phase == "services" else phase.capitalize()
         typer.echo(f"{label} error: {type(error).__name__}: {error}", err=True)
         if phase == "execution":
             _partial_report(configuration, saved_this_call)
         if saved_this_call:
             typer.echo(f"Output directory: {output}")
         raise typer.Exit(1) from error
-    typer.echo(f"Output directory: {configuration.runs.output}")
-    raise typer.Exit(_exit_code(result, report))
+    if not execute:
+        typer.echo(f"Offline HTML: {output / 'offline_report.html'}")
+    typer.echo(f"Output directory: {output}")
+    raise typer.Exit(exit_code)
 
 
 @app.command()
@@ -268,8 +349,8 @@ def _nre_configuration(config: Path) -> tuple[ExperimentConfiguration, NuRecRend
         _configuration_error(error)
 
 
-def _nre_launch_spec(config: Path, gpu: str, name: str | None, image: str,
-                     cache_size: int) -> tuple[ExperimentConfiguration, list[str], str]:
+def _nre_launch_spec(config: Path, gpu: str, name: str | None, image: str, cache_size: int,
+                     network: str) -> tuple[ExperimentConfiguration, list[str], str]:
     from avsectester.closed_loop.simulators.nurec.server import (
         default_renderer_container_name, renderer_command,
     )
@@ -278,7 +359,7 @@ def _nre_launch_spec(config: Path, gpu: str, name: str | None, image: str,
     try:
         chosen_name = name or default_renderer_container_name(renderer)
         command = renderer_command(configuration.dataset, renderer, gpu=gpu,
-                                   name=chosen_name, image=image, cache_size=cache_size)
+                                   name=chosen_name, image=image, cache_size=cache_size, network=network)
         return configuration, command, chosen_name
     except _CONFIGURATION_ERRORS as error:
         _configuration_error(error)
@@ -324,6 +405,7 @@ def nre_serve(
     name: str | None = typer.Option(None, help="Container name. Default avsectester-nre-PORT."),
     image: str = typer.Option(DEFAULT_NRE_IMAGE),
     cache_size: int = typer.Option(2, min=1),
+    network: str = typer.Option("host", help="Docker network, host or none."),
     timeout: float = typer.Option(600., min=0.001),
     dry_run: bool = typer.Option(False, help="Print the command without creating files or containers."),
 ) -> None:
@@ -332,7 +414,7 @@ def nre_serve(
         require_positive_number(timeout, "timeout")
     except _CONFIGURATION_ERRORS as error:
         _configuration_error(error)
-    configuration, command, chosen_name = _nre_launch_spec(config, gpu, name, image, cache_size)
+    configuration, command, chosen_name = _nre_launch_spec(config, gpu, name, image, cache_size, network)
     renderer = getattr(configuration.simulator, "renderer", None)
     assert renderer is not None  # Checked by _nre_launch_spec.
 
@@ -380,28 +462,28 @@ class _ScenicDumper(yaml.SafeDumper):
 
 @segments_app.command("select")
 def select_command(
-    config: Path = typer.Argument(..., exists=True, dir_okay=False, readable=True,
-                                 help="Segment selection YAML."),
+    config: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True,
+                                          help="Segment selection YAML.")],
     output: Path = typer.Option(..., "--output", dir_okay=False, help="New segment JSON file."),
-    nre_gpu: str | None = typer.Option(None, help="Host GPU for an automatically started NRE."),
-    nre_name: str | None = typer.Option(None, help="Name of an automatically started NRE container."),
-    trafficsim_gpu: str | None = typer.Option(None, help="Host GPU for automatically started traffic."),
-    trafficsim_models: Path | None = typer.Option(None, file_okay=False, help="Local CATK weights directory."),
-    trafficsim_name: str | None = typer.Option(None, help="Name of an automatically started traffic container."),
-    service_timeout: float = typer.Option(600., min=.001, help="Service startup timeout in seconds."),
+    nre_gpu: _NREGPU = None,
+    nre_name: _NREName = None,
+    nre_port: _NREPort = None,
+    trafficsim_gpu: _TrafficGPU = None,
+    trafficsim_models: _TrafficModels = None,
+    trafficsim_name: _TrafficName = None,
+    service_timeout: _ServiceTimeout = _DEFAULT_SERVICE_TIMEOUT,
 ) -> None:
     """Select recorded scenario windows and write their partitioned segment file."""
     try:
-        selection = load_selection_configuration(config)
+        services = _ServiceOptions(
+            nre_gpu, nre_name, nre_port, trafficsim_gpu, trafficsim_models, trafficsim_name, service_timeout,
+        )
+        selection = services.apply(load_selection_configuration(config))
         if output.exists():
             raise FileExistsError(f"Segment file already exists: {output}")
-        services = (local_services(
-            selection.dataset, selection.simulator,
-            nre_gpu=nre_gpu, nre_name=nre_name, trafficsim_gpu=trafficsim_gpu,
-            trafficsim_models=trafficsim_models, trafficsim_name=trafficsim_name,
-            timeout_s=service_timeout, log=typer.echo,
-        ) if selection.selector.requires_simulator_services else nullcontext())
-        with services:
+        scope = (services.scope(selection.dataset, selection.simulator)
+                 if selection.selector.requires_simulator_services else nullcontext())
+        with scope:
             document = selection.select(output)
     except (*_CONFIGURATION_ERRORS, FileExistsError) as error:
         _configuration_error(error)

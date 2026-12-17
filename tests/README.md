@@ -132,14 +132,19 @@ tests/
       test_implemented_attacks.py
       test_object_insertion_attack.py
       test_patch_attack.py
+      test_patch_stealthiness.py
       test_replica_visibility.py
       test_sign_detection.py
       test_speed_feedback_attack.py
       test_stop_sign_patch_attack.py
       test_vehicle_insertion_attack.py
     leaderboard/
+      conftest.py
+      test_configure.py
       test_games.py
       test_results.py
+      test_scores.py
+      test_training.py
     maps/
       fixtures/
         curved_lanes.xodr
@@ -154,6 +159,7 @@ tests/
     rendering/
       test_compositing.py
       test_harmonizers.py
+      test_image_similarity.py
       test_meshes.py
       test_objects.py
       test_surfaces.py
@@ -231,7 +237,7 @@ a virtual environment, run:
 python -m pip install 'pip>=25,<26'
 python -m pip install torch==2.1.0 torchvision==0.16.0 \
   --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -e '.[test,nurec]' -c constraints.txt
+python -m pip install -e '.[test,nurec,image-similarity]' -c constraints.txt
 ```
 
 For the native job, initialize the AVStack checkouts and replace the last install command with:

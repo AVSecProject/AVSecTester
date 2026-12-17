@@ -8,11 +8,11 @@ import pytest
 import torch
 from PIL import Image
 
-from avsectester.attack import OfflineContext, OfflineReport, OnlineContext
-from avsectester.attack.insertion import InsertObject
+from avsectester.attack import OfflineContext, OfflineReport
 from avsectester.attack.optimization import HideBelowThreshold, NES, PGD
 from avsectester.datasets.nurec import NuRecDataset
 from avsectester.execution.services import ClosedLoopServices
+from avsectester.execution.runner import ClosedLoopRunner, RunRequest
 from avsectester.closed_loop.avstacks import DrivingAdapter, ScorerDescriptor
 from avsectester.closed_loop.avstacks.implemented.modules import (
     RuleBasedAVStack, YOLOXDetector, rule_based_driving_adapter,
@@ -221,6 +221,15 @@ def test_replica_placement(replica_approach):
     scenario_map = services.dataset.scenario_map("scene")
     asset, pose = attack.replica_placement(segment, texture, scenario_map)
     assert asset.extent[1] == pytest.approx(.762)
+    assert asset.category == "stop_sign"
+    assert len(asset.surfaces) == 2
+    front, back = asset.surfaces
+    expected_back = front.corners[[1, 0, 3, 2]].copy()
+    expected_back[:, 0] = -.003
+    np.testing.assert_array_equal(back.corners, expected_back)
+    np.testing.assert_array_equal(back.texture[..., :3], 160)
+    np.testing.assert_array_equal(back.texture[..., 3], front.texture[:, ::-1, 3])
+    assert back.nominal_texture is None
     scaled = StopSignPatchAttack()
     assert scaled.replica_placement(segment, texture, scenario_map)[0].extent[1] == pytest.approx(.762 * 1.1)
     mapped = StopSignPatchAttack(face_size="map_width", width_scale=1.)
@@ -264,28 +273,27 @@ def test_replica_placement(replica_approach):
         attack.replica_placement(segment, texture, vertical_map)
 
 
-def test_create_replica_runtime(replica_approach):
+def test_create_replica_runtime(replica_approach, tmp_path):
     services, segment = replica_approach
-    harmonizer = ExposureHarmonizer(reference="under")
-    attack = StopSignPatchAttack(initial_patch="none", harmonizer=harmonizer)
+    attack = StopSignPatchAttack(initial_patch="none")
     canonical = attack.run_offline(OfflineContext(services, (segment,), seed=0))
     candidate = canonical.copy()
     candidate[..., :3][attack.mask] = (35, 85, 135)
     scenario_map = services.dataset.scenario_map("scene")
     runtime = attack.create_runtime(segment, candidate, scenario_map)
-    action, = runtime.setup(OnlineContext(0, "setup", 0., segment.start.position))
-    assert isinstance(action, InsertObject) and action.object_id == "stop_sign_replica"
-    assert action.harmonizer is harmonizer and action.asset.category == "stop_sign"
-    np.testing.assert_array_equal(action.asset.surfaces[0].texture, candidate)
-    np.testing.assert_array_equal(action.asset.surfaces[0].nominal_texture, canonical)
-    assert len(action.asset.surfaces) == 2
-    front, back = action.asset.surfaces
-    expected_back = front.corners[[1, 0, 3, 2]].copy()
-    expected_back[:, 0] = -.003
-    np.testing.assert_array_equal(back.corners, expected_back)
-    np.testing.assert_array_equal(back.texture[..., :3], 160)
-    np.testing.assert_array_equal(back.texture[..., 3], front.texture[:, ::-1, 3])
-    assert back.nominal_texture is None
+    start = services.dataset.scenario_start("scene", segment.start)
+    output = tmp_path / "run"
+    with services.simulator.create_runtime(seed=0) as simulator:
+        log = ClosedLoopRunner().run(simulator, ConstantAVStack(), RunRequest(
+            1, attacks=(runtime,), start=start, output_path=output,
+        ))
+    assert log.status == "completed"
+    saved = RunLog.read(output, load_sensor_data=False)
+    initialization = next(event for event in saved.events if event.kind == "initialization")
+    assert "stop_sign_replica" in initialization.data["physical_state"].objects
+    texture, = (item.value for item in initialization.data["outputs"]
+                if item.name == "stop_sign_replica_texture")
+    np.testing.assert_array_equal(texture, candidate)
     with pytest.raises(ValueError, match="shape"):
         attack.create_runtime(segment, np.zeros((2, 2, 4), np.uint8), scenario_map)
     changed_alpha = candidate.copy()

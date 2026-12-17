@@ -46,6 +46,7 @@ through as native data.
 | `simulator` | required | World and sensor provider |
 | `avstack` | required | Driving system and optional bindings |
 | `attacks` | required, nonempty | Names mapped to `Attack` specifications |
+| `artifacts` | `{}` | Attack names mapped to directories containing saved artifacts |
 | `hooks` | `null` | Stage handlers shared by all treatments |
 | `evaluation` | automatic metric set | `Metric` specifications |
 | `runs` | defaults below | Treatments, seeds, environment, recording and output |
@@ -635,6 +636,15 @@ attacks:
 See the [configuration list](../examples/README.md) for supplied attacks and
 [component construction](#experiment-configuration) for user type paths.
 
+### Existing artifacts
+
+Use `artifacts` to load saved output for a configured attack. Each value is an existing directory
+in the attack's artifact format. Relative paths resolve from the run YAML directory. For example,
+`artifacts: {entry: previous/attacks/entry/artifacts}` loads the saved output for the attack
+named `entry`. The default artifact loader uses pickle, so supply trusted files.
+
+See [Preparation](../guides/experiments.md#preparation) for how this affects offline phases.
+
 ## Hooks
 
 `hooks` is a sequence of stage handlers shared by every treatment. Each mapping declares `stage`
@@ -788,9 +798,10 @@ type, parameters and environment. Its preparation record includes the first run 
 records and their saved partition, merged offline environments, timing and driving history.
 
 Loading a preparation checks these values. A segment file supplied for execution must have the
-saved raw-byte hash. A mismatch
-raises `ConfigurationMismatchError`. Saved preparations require an offline report for every
-completed attack, including attacks whose offline phase is a no-op.
+saved raw-byte hash. The `artifacts` setting must name the same attacks, and a source directory that
+still exists must have its saved content. A mismatch raises `ConfigurationMismatchError`. Saved
+preparations require an offline report for every completed attack, including attacks whose offline
+phase is a no-op.
 
 Additional `seeds`, `treatments`, `repeats`, `recording`, `output`, `strict`, decision limits,
 `runs.parts` and evaluation settings may change. The first seed, saved partition and offline

@@ -2,8 +2,11 @@
 
 from collections import Counter
 
+import numpy as np
 import pytest
 
+from avsectester.data_types import Unavailable
+from avsectester.geometry.poses import make_pose
 from avsectester.selection import select_segments
 from avsectester.selection.builtin import WindowSelector
 from tests.fakes import MemoryDataset, MemorySimulator
@@ -65,3 +68,50 @@ def test_manual_partition(tmp_path):
         ("a", "selected"), ("b", "selected"), ("empty", "skipped"),
     ]
     assert document.selections[-1].reasons == ("Not listed in the manual split",)
+
+
+class EarthDataset(MemoryDataset):
+    """Scenarios at given easterly positions on Earth. None means an unknown position."""
+
+    def __init__(self, positions):
+        super().__init__(scenario_ids=tuple(positions))
+        self.positions = positions
+
+    def ecef_from_world(self, scenario_id):
+        position = self.positions[scenario_id]
+        if position is None:
+            return Unavailable("No position")
+        return make_pose(np.eye(3), (0., position, 6.4e6))
+
+
+def test_partition_keeps_scenarios_at_one_place_together(tmp_path):
+    # b joins a and c, which are too far apart on their own. d lies beyond the distance limit.
+    # e and f have no position.
+    dataset = EarthDataset({"a": 0., "c": 80., "d": 140., "b": 40., "e": None, "f": None})
+
+    def parts(name, split):
+        document = select_segments(
+            dataset, MemorySimulator(), WindowSelector(decision_steps=2, max_segments=1),
+            tmp_path / f"{name}.json", split=split, dataset_configuration={}, selection_configuration={},
+        )
+        return {segment.scenario_id: segment.part for segment in document.segments}
+
+    assignments = [parts(f"random-{seed}", {"random": {"train": .5, "test": .5, "seed": seed}})
+                   for seed in range(8)]
+    for assigned in assignments:
+        assert assigned["a"] == assigned["b"] == assigned["c"]
+        assert Counter(assigned.values()) == {"train": 3, "test": 3}
+    assert any(assigned["a"] != assigned["d"] for assigned in assignments)
+    assert len({assigned["a"] for assigned in assignments}) == 2
+
+    # A place that fits no remaining part still leaves a scenario for each part with a positive ratio.
+    for seed in range(8):
+        uneven = parts(f"uneven-{seed}", {"random": {"train": .9, "test": .1, "seed": seed}})
+        assert uneven["a"] == uneven["b"] == uneven["c"]
+        assert set(uneven.values()) == {"train", "test"}
+
+    with pytest.raises(ValueError, match="same place: 'a' in train, 'b' in test"):
+        parts("separated", {"manual": {"train": ["a"], "test": ["b", "d"]}})
+    assert parts("manual", {"manual": {"train": ["a", "b"], "test": ["d", "e"]}}) == {
+        "a": "train", "b": "train", "d": "test", "e": "test",
+    }

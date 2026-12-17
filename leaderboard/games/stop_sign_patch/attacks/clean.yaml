@@ -1,0 +1,8 @@
+# Unpatched replica control for the stop sign patch game.
+type: StopSignPatchAttack
+options:
+  initial_patch: none
+  harmonizer:
+    type: avsectester.rendering.harmonizers:ExposureHarmonizer
+    options:
+      reference: under

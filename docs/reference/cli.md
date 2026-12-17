@@ -12,6 +12,7 @@ Use the configured Compose experiment service. NuRec commands are:
 
 ```bash
 docker compose run --rm nurec-experiment version
+docker compose run --rm nurec-experiment prepare CONFIG.yaml
 docker compose run --rm nurec-experiment run CONFIG.yaml
 docker compose run --rm nurec-experiment run CONFIG.yaml --prepared DIRECTORY
 docker compose run --rm nurec-experiment run CONFIG.yaml --resume
@@ -30,6 +31,7 @@ first-run examples.
 
 | Command | Purpose |
 |---|---|
+| `prepare` | Save offline output for a later run |
 | `run` | Prepare, execute and evaluate an experiment |
 | `evaluate` | Evaluate saved runs |
 | `nre` | Manage an NRE service |
@@ -37,6 +39,14 @@ first-run examples.
 | `scenic generate` | Sample and save CARLA recipes offline |
 | `segments select` | Select and save scenario windows |
 | `version` | Show the framework version |
+
+## Prepare
+
+`prepare CONFIG.yaml` saves a complete preparation and the offline HTML report in `runs.output`.
+Use `--resume` to continue an interrupted preparation or to refresh a complete one, for example
+after adding a seed to a [native ROS 2 run](../guides/simulators.md#native-ros-2-control). To
+execute later, pass that directory to `run --prepared` with an output directory for the runs. See
+[automatic local services](#automatic-local-services) for service options.
 
 ## Run
 
@@ -68,10 +78,11 @@ With reactive traffic enabled, provide its local weights when a service may need
 docker compose run --rm nurec-experiment run CONFIG.yaml --trafficsim-models models/alpasim-trafficsim
 ```
 
-`run` and `segments select` check the configured NuRec renderer and traffic endpoints after their
-configuration and output checks. A running service must contain every configured dataset scene. A
-compatible service is reused and left running, even when another user started it. On a shared host,
-give your renderer endpoint a port that no other user's service uses. A scene mismatch is an error.
+`prepare`, `run` and `segments select` share service options and check the required NuRec renderer
+and traffic endpoints after their configuration and output checks. A running service must contain
+every configured dataset scene. A compatible service is reused and left running, even when another
+user started it. On a shared host, choose your own renderer port with `--nre-port` or in the
+configured endpoint. A scene mismatch is an error.
 Started services use their default images and an NRE cache size of two. Use the service commands to
 select an image explicitly. A CARLA server is never started automatically. Start it with Compose as
 in [Installation](../getting-started/installation.md).
@@ -80,6 +91,7 @@ in [Installation](../getting-started/installation.md).
 |---|---|---|
 | `--nre-gpu N` | `AVSECTESTER_HOST_GPU` | GPU for an automatically started NRE |
 | `--nre-name NAME` | `avsectester-nre-PORT` | Name of an automatically started NRE container |
+| `--nre-port PORT` | omitted | Use an NRE at `127.0.0.1:PORT` instead of the configured endpoint |
 | `--trafficsim-gpu N` | `AVSECTESTER_HOST_GPU` | GPU for automatically started traffic |
 | `--trafficsim-models DIR` | omitted | Local model directory required when starting traffic |
 | `--trafficsim-name NAME` | `avsectester-trafficsim-PORT` | Name of an automatically started traffic container |
@@ -95,7 +107,7 @@ free memory covers what they run.
 Python callers start required services themselves, for example with
 [`local_services`](python-api.md#avsectesterclosed_loopsimulatorsnurecserver).
 
-Managed services cover selection, or preparation, execution and evaluation. Startup, reuse and
+Managed services cover the requested selection, preparation or full run. Startup, reuse and
 shutdown each print a progress line. On completion, exceptions or Ctrl-C, only containers started
 by this command are stopped and removed, in reverse startup order. Cleanup errors are attached to
 an active exception. After a completed command they are reported without replacing its result. A
@@ -128,7 +140,8 @@ terminal summaries, statistics and unavailable values.
 ## NRE
 
 ```text
-nre serve CONFIG --gpu N [--name NAME] [--image IMAGE] [--cache-size 2] [--timeout 600] [--dry-run]
+nre serve CONFIG --gpu N [--name NAME] [--image IMAGE] [--cache-size 2]
+    [--network host|none] [--timeout 600] [--dry-run]
 ```
 loads the configuration, starts Docker and waits for `Serving on`.
 
@@ -138,12 +151,15 @@ loads the configuration, starts Docker and waits for `Serving on`.
 | `--name NAME` | avsectester-nre-PORT |
 | `--image IMAGE` | `nvcr.io/nvidia/nre/nre-ga:26.04` |
 | `--cache-size K` | 2 |
+| `--network NETWORK` | `host` |
 | `--timeout SECONDS` | 600 |
 | `--dry-run` | `false` |
 
 The configuration must contain `NuRecDataset` and `NuRecRenderer` with a local endpoint. This
 command does not validate experiment environments. Archive and asset mounts follow the
 [automatic service rules](#automatic-local-services).
+With `--network none`, a client sharing the renderer's Docker network namespace can reach it
+over loopback.
 
 ```bash
 docker compose run --rm nurec-experiment nre serve configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml --gpu N
@@ -258,9 +274,9 @@ Repeated experiments add `repeat-R` between the seed and treatment directories a
 Repeated experiments write `evaluation/repeat_pair.csv` even when it has no data rows.
 
 The shared segments and source provenance are in `prepared.json`. Each attack directory holds
-its artifacts in `artifacts/` and its offline report in `offline_report/`. The directory is created
-only when the offline phase returns a value other than `None`. A failed or interrupted offline
-phase moves its partial report to `incomplete_offline_reports/` before the phase runs again.
+its saved artifacts in `artifacts/` and its offline report in `offline_report/`. The artifact
+directory is created when preparation has a non-`None` artifact value. A failed or interrupted
+offline phase moves its partial report to `incomplete_offline_reports/` before the phase runs again.
 Artifact filenames above describe the default trusted-pickle format. Attacks may override
 artifact persistence, and their files stay inside `artifacts/`. Segment numbers are global unit
 indexes. Each run directory contains
@@ -280,7 +296,7 @@ load artifacts for every completed attack.
 | Code | Meaning |
 |---|---|
 | 0 | Command completed without failed runs or metric errors |
-| 1 | Unexpected configuration loading or selection error, preparation load or validation error, execution, result reading, metric evaluation or service startup/stop failed |
+| 1 | Unexpected configuration loading, selection, preparation, execution, result reading, metric evaluation or service startup/stop failure |
 | 2 | Invalid command usage, configuration or segment file contents, failed segment selection, output conflict or incompatible saved preparation |
 | 130 | Keyboard interruption. Available partial output is retained |
 

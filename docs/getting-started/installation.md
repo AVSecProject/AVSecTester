@@ -357,7 +357,9 @@ export AVSECTESTER_ALPAMAYO_CHECKPOINT=/srv/models/Alpamayo-1.5-10B
 docker compose run --rm -e AVSECTESTER_ALPAMAYO_CHECKPOINT nurec-experiment run CONFIG.yaml
 ```
 
-The path must exist inside the experiment container.
+The path must exist inside the experiment container. The first run also downloads small processor
+files. The `nurec-experiment` service keeps files that it downloads at run time in
+`models/huggingface` and `models/torch`.
 [Driving systems](../guides/driving-systems.md) describes model loading.
 
 ### YOLOX detector weights

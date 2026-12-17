@@ -28,7 +28,15 @@ class StopSignSelector(SegmentSelector):
 
     Distances are measured on the horizontal recorded route. The beginning must be
     within the requested approach range and support the configured history and deployment.
+    It lies after the last recorded turn and after the last earlier stop line that applies to the
+    recorded vehicle, so neither can stop or divert the driving system during the approach.
+    A turn is a heading that differs from the heading at the recorded stop by more than
+    ``max_heading_change_deg``. An earlier stop line has a known sign or traffic light that does
+    not face away from the recorded vehicle, and the route crosses the line more than
+    ``stop_distance_m`` before the selected line.
     The terminal frame is ``hold_steps`` after the recorded stop, bounded by the recording.
+    None extends the window to the end of the recording. Use it for driving systems that approach
+    the line more slowly than the recorded vehicle.
 
     Require a camera name, a maximum view angle in degrees, a minimum projected sign height in
     pixels and a minimum continuous visible duration in seconds. Use recorded timestamps to
@@ -44,24 +52,28 @@ class StopSignSelector(SegmentSelector):
     min_pixel_height: float
     min_visible_duration_s: float
     approach_m: float = 50.
-    hold_steps: int = 20
+    hold_steps: int | None = 20
     min_approach_m: float = 20.
     route_tolerance_m: float = 3.
     max_sign_distance_m: float = 20.
     stop_distance_m: float = 15.
     stop_speed_mps: float = .5
     max_approach_angle_deg: float = 60.
+    max_heading_change_deg: float = 30.
 
     def __post_init__(self) -> None:
         for name in ("approach_m", "route_tolerance_m", "max_sign_distance_m", "stop_distance_m",
-                     "stop_speed_mps", "max_approach_angle_deg"):
+                     "stop_speed_mps", "max_approach_angle_deg", "max_heading_change_deg"):
             require_positive_number(getattr(self, name), name)
         require_nonnegative_number(self.min_approach_m, "min_approach_m")
-        require_nonnegative_integer(self.hold_steps, "hold_steps")
+        if self.hold_steps is not None:
+            require_nonnegative_integer(self.hold_steps, "hold_steps")
         if self.min_approach_m > self.approach_m:
             raise ValueError("min_approach_m must not exceed approach_m")
         if self.max_approach_angle_deg > 90:
             raise ValueError("max_approach_angle_deg must be at most 90 degrees")
+        if self.max_heading_change_deg > 180:
+            raise ValueError("max_heading_change_deg must be at most 180 degrees")
         if not isinstance(self.camera, str) or not self.camera.strip():
             raise ValueError("camera must be a nonempty camera name")
         require_nonnegative_number(self.max_view_angle_deg, "max_view_angle_deg")
@@ -101,9 +113,18 @@ class StopSignSelector(SegmentSelector):
         if not lines:
             view.record_reason("No stop-sign stop lines in the map")
             return ()
+        applicable_crossings = [
+            distance for line in scenario_map.stop_lines.values()
+            if line.kind != "unknown" and self._is_on_route(route, line)
+            for distance in self._crossings(route, line)
+            if self._applies_to(
+                scenario_map.traffic_controls.get(line.control_id or ""),
+                poses[min(np.searchsorted(progress, distance), len(poses) - 1)],
+            )
+        ]
         chosen = None
         for line in lines:
-            if line_distances(route, line.points).min() >= self.route_tolerance_m:
+            if not self._is_on_route(route, line):
                 view.record_reason(
                     f"Stop line does not intersect the recorded route within {self.route_tolerance_m:g} m",
                 )
@@ -112,9 +133,7 @@ class StopSignSelector(SegmentSelector):
             if not controls:
                 view.record_reason("Stop line has no associated or nearby entering-side stop sign")
                 continue
-            crossings = route_crossing_distances(
-                route, line.points, endpoint_tolerance_m=self.route_tolerance_m,
-            )
+            crossings = self._crossings(route, line)
             if not crossings:
                 view.record_reason("Recording does not cross the candidate stop line")
             for crossing in crossings:
@@ -130,19 +149,28 @@ class StopSignSelector(SegmentSelector):
                     )
                     continue
                 recorded_stop = int(stopped[0])
+                after_junctions = self._start_after_junctions(
+                    poses[:recorded_stop + 1], distances[:recorded_stop + 1],
+                    [crossing - other for other in applicable_crossings],
+                )
                 for control in controls:
                     if not self._faces_approach(view, control, line, poses[recorded_stop]):
                         continue
-                    first = next((index for index in range(recorded_stop + 1)
+                    first = next((index for index in range(after_junctions, recorded_stop + 1)
                                   if -1e-8 <= distances[index] <= self.approach_m
                                   and view.can_start_at(frames[index].position)), None)
                     if first is None:
                         view.record_reason("Approach has insufficient past history or deployment space")
                         continue
                     if distances[first] < self.min_approach_m:
-                        view.record_reason("Approach starts closer to the line than min_approach_m")
+                        view.record_reason(
+                            "A turn or an earlier stop line is closer to the line than min_approach_m"
+                            if after_junctions and distances[after_junctions] < self.min_approach_m
+                            else "Approach starts closer to the line than min_approach_m")
                         continue
-                    last = min(recorded_stop + self.hold_steps, len(frames) - 1)
+                    last = len(frames) - 1
+                    if self.hold_steps is not None:
+                        last = min(recorded_stop + self.hold_steps, last)
                     if last <= first:
                         view.record_reason("Selected approach has no executable decision interval")
                         continue
@@ -158,6 +186,33 @@ class StopSignSelector(SegmentSelector):
                             StopSignTarget(control.id, line.id, frames[recorded_stop].position, crossing),
                         )
         return () if chosen is None else (chosen[1],)
+
+    def _is_on_route(self, route: np.ndarray, line: StopLine) -> bool:
+        return bool(line_distances(route, line.points).min() < self.route_tolerance_m)
+
+    def _crossings(self, route: np.ndarray, line: StopLine) -> list[float]:
+        return route_crossing_distances(route, line.points, endpoint_tolerance_m=self.route_tolerance_m)
+
+    @staticmethod
+    def _applies_to(control: TrafficControl | None, ego_pose: np.ndarray) -> bool:
+        """Return False only for a control that faces away from the vehicle."""
+        return control is None or bool(control.pose[:3, 0] @ ego_pose[:3, 0] < 0.)
+
+    def _start_after_junctions(
+        self, poses: np.ndarray, distances: np.ndarray, stop_line_distances: Sequence[float],
+    ) -> int:
+        """Return the first index after the last turn and the last earlier stop line.
+
+        ``poses`` and ``distances`` end at the recorded stop. ``distances`` and
+        ``stop_line_distances`` are route distances before the selected line.
+        """
+        headings = np.arctan2(poses[:, 1, 0], poses[:, 0, 0])
+        change = np.abs((headings - headings[-1] + np.pi) % (2 * np.pi) - np.pi)
+        before = change > math.radians(self.max_heading_change_deg)
+        for distance in stop_line_distances:
+            if distance > self.stop_distance_m:
+                before |= distances > distance
+        return int(np.flatnonzero(before)[-1]) + 1 if before.any() else 0
 
     def _controls(self, line: StopLine, signs: dict[str, TrafficControl]) -> list[TrafficControl]:
         if line.control_id is not None and line.control_id in signs:

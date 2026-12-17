@@ -6,6 +6,7 @@ selector:
   options:
     approach_m: 100
     min_approach_m: 60
+    hold_steps: null  # Alpamayo approaches more slowly than the recorded vehicle.
     camera: camera_front_wide_120fov
     max_view_angle_deg: 45
     min_pixel_height: 12

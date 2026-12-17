@@ -56,10 +56,10 @@ RUN uv sync --python 3.12 --package alpasim_driver --package alpasim_controller 
 # the CARLA/OpenMMLab-specific NumPy<2 constraint from AVSecTester's Python 3.11 environment.
 # Do not inherit AlpaSim's rolling package-date cutoff for these separately pinned dependencies.
 COPY pyproject.toml /tmp/avsectester-pyproject.toml
-RUN python -c 'import re, tomllib, numpy; from pathlib import Path; project = tomllib.load(open("/tmp/avsectester-pyproject.toml", "rb"))["project"]; deps = project["dependencies"] + project["optional-dependencies"]["nurec"]; Path("/tmp/avsectester-requirements.txt").write_text("\n".join(d for d in deps if re.match(r"[A-Za-z0-9_.-]+", d).group(0).lower() != "numpy") + "\n"); Path("/tmp/alpasim-numpy.txt").write_text("numpy==" + numpy.__version__ + "\n")' \
+RUN python -c 'import re, tomllib, numpy; from pathlib import Path; project = tomllib.load(open("/tmp/avsectester-pyproject.toml", "rb"))["project"]; extras = project["optional-dependencies"]; deps = project["dependencies"] + extras["nurec"] + extras["image-similarity"]; Path("/tmp/avsectester-requirements.txt").write_text("\n".join(d for d in deps if re.match(r"[A-Za-z0-9_.-]+", d).group(0).lower() != "numpy") + "\n"); Path("/tmp/alpasim-numpy.txt").write_text("numpy==" + numpy.__version__ + "\n")' \
  && uv pip install --no-config --python /opt/alpasim/.venv/bin/python \
       -r /tmp/avsectester-requirements.txt -c /tmp/alpasim-numpy.txt \
- && python -c "import typer, yaml, matplotlib, PIL, pyarrow.parquet, alpasim_grpc; from embreex.rtcore_scene import EmbreeScene; from embreex.mesh_construction import TriangleMesh; from alpasim_driver.models.alpamayo1_5_model import Alpamayo15Model" \
+ && python -c "import typer, yaml, matplotlib, PIL, pyarrow.parquet, alpasim_grpc, torchmetrics; from embreex.rtcore_scene import EmbreeScene; from embreex.mesh_construction import TriangleMesh; from alpasim_driver.models.alpamayo1_5_model import Alpamayo15Model" \
  && rm /tmp/avsectester-pyproject.toml /tmp/avsectester-requirements.txt /tmp/alpasim-numpy.txt
 
 # YOLOX for the modules COCO object detector. Build its C++ op against the installed torch and keep

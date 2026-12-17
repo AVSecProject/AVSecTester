@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
-from hashlib import sha256
+from hashlib import file_digest, sha256
 import json
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
@@ -148,6 +148,33 @@ def check_segment_source(configuration: ExperimentConfiguration, saved: Any,
         raise ConfigurationMismatchError("Saved segments source SHA256 differs from the supplied segments")
 
 
+def _directory_digest(directory: Path) -> str:
+    """Hash the relative path and content of every file below a directory."""
+    digest = sha256()
+    for path in sorted(path for path in directory.rglob("*") if path.is_file()):
+        with path.open("rb") as stream:
+            content = file_digest(stream, "sha256").digest()
+        digest.update(path.relative_to(directory).as_posix().encode() + b"\0" + content)
+    return digest.hexdigest()
+
+
+def artifact_sources(configuration: ExperimentConfiguration) -> dict[str, dict[str, str]]:
+    """Return the path and content digest of each directory in ``artifacts``."""
+    return {name: {"path": str(directory), "sha256": _directory_digest(directory)}
+            for name, directory in configuration.artifacts.items()}
+
+
+def _check_artifact_sources(configuration: ExperimentConfiguration, saved: Mapping[str, Mapping[str, str]],
+                            *, verify_files: bool) -> None:
+    """Require the same imported attacks and unchanged content in source directories that still exist."""
+    if saved.keys() != configuration.artifacts.keys():
+        raise ConfigurationMismatchError("Saved preparation imported artifacts for other attacks: "
+                                         f"old={sorted(saved)}, new={sorted(configuration.artifacts)}")
+    for name, directory in configuration.artifacts.items():
+        if verify_files and directory.is_dir() and _directory_digest(directory) != saved[name]["sha256"]:
+            raise ConfigurationMismatchError(f"artifacts.{name} changed since preparation: {directory}")
+
+
 def _preparation_manifest(prepared: PreparedExperiment,
                           completed_attacks: Sequence[str] | None = None) -> dict[str, Any]:
     return {"attacks": list(prepared.configuration.attacks),
@@ -162,6 +189,7 @@ def _preparation_manifest(prepared: PreparedExperiment,
             "segments": [encode_segment(segment) for segment in prepared.segments],
             "deployment_ticks": None if prepared.deployment is None else prepared.deployment.ticks,
             "segments_source": prepared.segments_source,
+            **({"artifact_sources": prepared.artifact_sources} if prepared.artifact_sources else {}),
             **({"initializations": DEFAULT_REGISTRY.encode(prepared.initializations)}
                if prepared.initializations else {})}
 
@@ -302,6 +330,7 @@ def _load_prepared_inputs(configuration: ExperimentConfiguration, directory: str
     preparation = validated_preparation(manifest["preparation"], configuration.attacks)
     _check_preparation(configuration, preparation, resume=resume)
     check_segment_source(configuration, manifest["segments_source"], verify_file=resume)
+    _check_artifact_sources(configuration, manifest.get("artifact_sources", {}), verify_files=resume)
     saved = manifest["configuration"]
     expected = configuration.describe_configuration()
     _require_parameters(saved)
@@ -347,6 +376,7 @@ def _restore_prepared(configuration: ExperimentConfiguration, root: Path, saved:
         configuration, saved.segments, _load_artifacts(configuration, manifest, root, names),
         selections=saved.selections, preparation=manifest["preparation"], deployment=saved.deployment,
         offline_reports=_load_offline_reports(names, root), segments_source=manifest["segments_source"],
+        artifact_sources=manifest.get("artifact_sources", {}),
         initializations=DEFAULT_REGISTRY.decode(manifest.get("initializations", {})),
     )
 

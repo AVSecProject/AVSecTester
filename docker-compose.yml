@@ -54,7 +54,11 @@ services:
       - NVIDIA_VISIBLE_DEVICES=${NUREC_GPU:-0}
       # Host index for services that run starts; CDI runtimes hide NVIDIA_VISIBLE_DEVICES.
       - AVSECTESTER_HOST_GPU=${NUREC_GPU:-0}
+      # Image repository for the isolated training container that the leaderboard starts.
+      - AVSECTESTER_IMAGE=${AVSECTESTER_IMAGE:-avsectester}
       - PYTHONPATH=${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}
+      - TORCH_HOME=${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}/models/torch
+      - HF_HOME=${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}/models/huggingface
       - HOME=/tmp
     volumes:
       - "${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}:${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}"

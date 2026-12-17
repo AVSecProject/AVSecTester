@@ -306,10 +306,10 @@
       "part": "train",
       "scenario_id": "clipgt-adb72a39-1e21-46ef-80f2-9c86a8e9504a",
       "start": {
-        "frame_id": 0,
-        "position": 0,
+        "frame_id": 105,
+        "position": 105,
         "scenario_id": "clipgt-adb72a39-1e21-46ef-80f2-9c86a8e9504a",
-        "timestamp": 4892.597194
+        "timestamp": 4903.097194
       },
       "stop": {
         "frame_id": 177,

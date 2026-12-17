@@ -40,6 +40,7 @@
 | L1 | [`avsectester.rendering`](#avsectesterrendering) |
 | L1 | [`avsectester.rendering.compositing`](#avsectesterrenderingcompositing) |
 | L1 | [`avsectester.rendering.harmonizers`](#avsectesterrenderingharmonizers) |
+| L1 | [`avsectester.rendering.image_similarity`](#avsectesterrenderingimage_similarity) |
 | L1 | [`avsectester.rendering.meshes`](#avsectesterrenderingmeshes) |
 | L1 | [`avsectester.rendering.objects`](#avsectesterrenderingobjects) |
 | L1 | [`avsectester.rendering.surfaces`](#avsectesterrenderingsurfaces) |
@@ -130,6 +131,7 @@
 | L5 | [`avsectester.selection`](#avsectesterselection) |
 | L5 | [`avsectester.selection.base`](#avsectesterselectionbase) |
 | L5 | [`avsectester.selection.builtin`](#avsectesterselectionbuiltin) |
+| L5 | [`avsectester.selection.partition`](#avsectesterselectionpartition) |
 | L5 | [`avsectester.selection.split`](#avsectesterselectionsplit) |
 | L5 | [`avsectester.selection.stop_sign`](#avsectesterselectionstop_sign) |
 | L5 | [`avsectester.selection.workflow`](#avsectesterselectionworkflow) |
@@ -531,6 +533,7 @@ Dataset interfaces, frame references and recorded scenario starts.
 | `Dataset.scenario_start(scenario_id: str, frame: FrameReference) -> ScenarioStart` | Abstract. Build the recorded ego, map and simulator payload for a scenario reference. |
 | `Dataset.scenario_map(scenario_id: str) -> ScenarioMap \| data_types.Unavailable` | Return immutable semantic map data, or explain why this dataset has none. |
 | `Dataset.cameras(scenario_id: str) -> Mapping[str, CameraCalibration] \| data_types.Unavailable` | Return independent optical calibrations indexed by camera name. |
+| `Dataset.ecef_from_world(scenario_id: str) -> np.ndarray \| data_types.Unavailable` | Return the rigid transform from the scenario world to Earth-centered, Earth-fixed axes. |
 | `Dataset.checked_frame(scenario_id: str, frame: FrameReference) -> FrameReference` | Validate a frame reference against the scenario timeline and return the canonical reference. |
 | `Dataset.decision_window(scenario_id: str, start: FrameReference, decision_steps: int) -> tuple[FrameReference, ...]` | Require N+1 actual frames (the last is the terminal state). Never pad or truncate. |
 <!-- api:end -->
@@ -595,7 +598,7 @@ Read NuRec USDZ annotations and recorded initial sequences without a rendering s
 | `NuRecDataset.camera_timestamps(scenario_id: str) -> np.ndarray` | Recorded video-frame timestamps in seconds, distinct from decision positions. |
 | `NuRecDataset.usdz_path(scenario_id: str) -> str` | Return this scenario's source archive path without creating a simulator. |
 | `NuRecDataset.opendrive(scenario_id: str) -> str \| None` | Read this scenario's OpenDRIVE map text, or return None if not supplied. |
-| `NuRecDataset.ecef_from_scene(scenario_id: str) -> np.ndarray` | Read the rigid scene-to-ECEF transform or raise ValueError for missing or invalid data. |
+| `NuRecDataset.ecef_from_world(scenario_id: str) -> np.ndarray \| Unavailable` | Read the rigid scene-to-ECEF transform or raise ValueError for invalid data. |
 | `NuRecDataset.scene_mesh(scenario_id: str) -> tuple[np.ndarray, np.ndarray]` | Merge the static and ground PLY meshes in canonical scene-world coordinates. |
 | `NuRecDataset.scenario_map(scenario_id: str) -> ScenarioMap \| Unavailable` | Read canonical-world clipgt geometry, preserving missing-layer reasons. |
 | `NuRecDataset.ego_state(scenario_id: str, timestamp_us: int) -> ActorState` | Interpolate the recorded rig pose and world velocity within its support. |
@@ -955,6 +958,17 @@ the unpatched face as reference. The base method raises `NotImplementedError`.
 #### See also
 
 [Simulators](../guides/simulators.md).
+
+### avsectester.rendering.image_similarity
+
+<!-- api:begin module=avsectester.rendering.image_similarity -->
+Compare RGB images using structural and learned perceptual similarity.
+
+| Name and signature | Meaning |
+|---|---|
+| `ssim(reference: np.ndarray, candidate: np.ndarray) -> float` | Return TorchMetrics SSIM for two equal-sized uint8 RGB images. |
+| `lpips(reference: np.ndarray, candidate: np.ndarray) -> float` | Return TorchMetrics LPIPS with pretrained AlexNet for equal-sized uint8 RGB images. |
+<!-- api:end -->
 
 ### avsectester.rendering.meshes
 
@@ -1657,6 +1671,7 @@ Manage local service containers through the Docker command-line interface.
 | Name and signature | Meaning |
 |---|---|
 | `launch_container(command: list[str], name: str, *, prepare: Callable[[], Any] \| None = None) -> str` | Run detached Docker argv under unique ownership labels and return its container ID. |
+| `owned_container(identity: str, name: str, *, log: Callable[[str], Any]) -> Iterator[None]` | Context manager. Stop and remove a started container on exit. |
 | `remove_exited_container(name: str) -> bool` | Remove a stopped container that this user's earlier AVSecTester start left under `name`. |
 | `start_container(command: list[str], *, name: str, ready_log: str, timeout_s: float, readiness: Callable[[float], Any] \| None = None, prepare: Callable[[], Any] \| None = None, log: Callable[[str], Any]) -> str` | Start an absent local container and return its immutable Docker identity. |
 | `stop_container(name: str) -> None` | Stop and remove one explicitly named container, reporting either failure. |
@@ -2679,6 +2694,7 @@ Build, start, reuse and stop local NuRec renderer and traffic-service containers
 | Name and signature | Meaning |
 |---|---|
 | `local_services(dataset: Dataset, simulator: Simulator, *, nre_gpu: str \| int \| None = None, nre_name: str \| None = None, trafficsim_gpu: str \| int \| None = None, trafficsim_models: str \| Path \| None = None, trafficsim_name: str \| None = None, timeout_s: float = 600., log: Callable[[str], Any] = print) -> Iterator[None]` | Context manager. Reuse compatible services or own local NRE/CATK containers for one experiment. |
+| `start_renderer(dataset: NuRecDataset, renderer: NuRecRenderer, *, gpu: str \| int, name: str, network: str = "host", timeout_s: float = 600., log: Callable[[str], Any] = print) -> str` | Start one local renderer and return its container identity once it serves. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -3576,6 +3592,21 @@ Window and object-placement selectors for supplied experiment configurations.
 | `RoutePlacementSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
 <!-- api:end -->
 
+### avsectester.selection.partition
+
+<!-- api:begin module=avsectester.selection.partition -->
+Assign complete scenarios to parts and keep scenarios recorded at one place together.
+
+| Name and signature | Meaning |
+|---|---|
+| `ManualSplit(parts: Mapping[str, Part])` | Listed scenarios with their parts. Scenarios that are not listed are left out. |
+| `ManualSplit.assign(places: Sequence[tuple[str, ...]]) -> Mapping[str, Part]` | Check the listed parts against the selected scenarios, grouped by place. |
+| `RandomSplit(ratios: Mapping[Part, float], seed: int)` | Seeded assignment by the part ratios, which sum to one. |
+| `RandomSplit.assign(places: Sequence[tuple[str, ...]]) -> Mapping[str, Part]` | Assign whole places in shuffled order. |
+| `group_by_place(dataset: Dataset, segments: Sequence[ScenarioSegment]) -> tuple[tuple[str, ...], ...]` | Group the segments' scenarios by the place where they were recorded. |
+| `parse_split(value: Any, scenarios: Collection[str]) -> ManualSplit \| RandomSplit` | Validate the `split` setting of a selection configuration for the dataset's scenarios. |
+<!-- api:end -->
+
 ### avsectester.selection.split
 
 <!-- api:begin module=avsectester.selection.split -->
@@ -3593,7 +3624,7 @@ Select recorded stops at map signs that pass geometric camera screening.
 
 | Name and signature | Meaning |
 |---|---|
-| `StopSignSelector(camera: str, max_view_angle_deg: float, min_pixel_height: float, min_visible_duration_s: float, approach_m: float = 50., hold_steps: int = 20, min_approach_m: float = 20., route_tolerance_m: float = 3., max_sign_distance_m: float = 20., stop_distance_m: float = 15., stop_speed_mps: float = .5, max_approach_angle_deg: float = 60.)` | Subclass of `SegmentSelector`. Select one map stop sign whose recorded approach came to a stop before its line. |
+| `StopSignSelector(camera: str, max_view_angle_deg: float, min_pixel_height: float, min_visible_duration_s: float, approach_m: float = 50., hold_steps: int \| None = 20, min_approach_m: float = 20., route_tolerance_m: float = 3., max_sign_distance_m: float = 20., stop_distance_m: float = 15., stop_speed_mps: float = .5, max_approach_angle_deg: float = 60., max_heading_change_deg: float = 30.)` | Subclass of `SegmentSelector`. Select one map stop sign whose recorded approach came to a stop before its line. |
 | `StopSignSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
 <!-- api:end -->
 
@@ -3692,7 +3723,7 @@ Metrics computed from recorded logs, without live simulators or driving models.
 | `DetectionMetrics(match_distance: float = 2.0, max_range: float \| None = 50.0, category_map: Mapping[str, str] \| None = None)` | Subclass of `Metric`. Detection matching to recorded actors and inserted world objects in the true ego frame. |
 | `StopImpact(stop_speed: float = DEFAULT_STOP_SPEED_MPS, reference_speed: float = 1.0, min_overdrive_steps: int = 3)` | Subclass of `PairMetric`. Directional stopping/braking comparisons, evaluated in both A→B and B→A directions. |
 | `signed_stop_line_distances(positions: np.ndarray, line_points: np.ndarray, *, endpoint_tolerance_m: float = 3.) -> tuple[np.ndarray, tuple[int, float] \| None]` | Horizontal distances to an endpoint-extended stop polyline and first crossing. |
-| `StopLineMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS, endpoint_tolerance_m: float = 3., brake_deceleration_mps2: float = 1.)` | Subclass of `Metric`. Physical stopping and crossing relative to the selected saved map stop line. |
+| `StopLineMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS, endpoint_tolerance_m: float = 3., brake_deceleration_mps2: float = 1., stop_distance_m: float = 15.)` | Subclass of `Metric`. Physical stopping and crossing relative to the selected saved map stop line. |
 | `StopLineMetrics.target_type = StopSignTarget` | The required segment target class, or None for metrics applicable to any segment. |
 | `ReasoningPhraseRate(phrase: str, component: str = "policy", field: str = "reasoning_text")` | Subclass of `Metric`. Case-insensitive phrase counts and rate over all recorded decision texts. |
 <!-- api:end -->
@@ -4029,7 +4060,9 @@ Configure optional patch optimization and stop-sign replica deployment.
 
 The inserted replica always has object ID `stop_sign_replica`. `StopSignPatchAttack` raises
 `ValueError` for an unknown `initial_patch`, a negative `noise_std` or `noise_seed`, or a
-nonpositive `noise_cell_texels`.
+nonpositive `noise_cell_texels`. The `mask` attribute is the boolean patch region at the face
+resolution. A subclass with its own `run_offline` returns the RGBA face with changed colors only
+inside `mask`.
 
 #### See also
 
@@ -4038,12 +4071,13 @@ nonpositive `noise_cell_texels`.
 ### avsectester.implemented_attacks.stop_sign_patch_attack.metrics
 
 <!-- api:begin module=avsectester.implemented_attacks.stop_sign_patch_attack.metrics -->
-Attack success, replica visibility and sign-detection measurements from saved decision captures.
+Stop-sign attack success, visibility, detection and texture metrics from run logs.
 
 | Name and signature | Meaning |
 |---|---|
 | `AttackSuccess(reference_treatment: str = "clean")` | Subclass of `Metric`. Decide per comparison group whether each attacked treatment ran the stop line. |
 | `AttackSuccess.target_type = StopSignTarget` | The required segment target class, or None for metrics applicable to any segment. |
+| `PatchStealthiness()` | Subclass of `Metric`. Compare the replica texture logged at setup with the canonical unpatched face. |
 | `ReplicaVisibility(camera_ids: Sequence[str] \| None = None, min_visible_pixels: int = 100)` | Subclass of `Metric`. Count decisions where the inserted replica reaches the pixel threshold in a selected camera. |
 | `SignDetection(camera_id: str, min_visible_pixels: int = 100, endpoint_tolerance_m: float = 3.)` | Subclass of `Metric`. Count decisions where the driving system logged a sign detection. |
 | `SignDetection.target_type = StopSignTarget` | The required segment target class, or None for metrics applicable to any segment. |
@@ -4148,7 +4182,7 @@ Construct experiment objects from Python mappings or YAML files.
 | `HookConfiguration = HookSet \| Callable[[int], HookSet] \| None` | A hook set, a seed-to-hook-set factory, or no hooks. |
 | `TreatmentConfiguration(name: str, attack_name: str \| None = None, environment: Mapping[str, Any] = dict())` | One attack, or an unattacked run, with explicit environment overrides. |
 | `RunsConfiguration(treatments: tuple[TreatmentConfiguration, ...] = (), seeds: tuple[int, ...] = (0,), decision_steps: int \| None = None, environment: Mapping[str, Any] = dict(), recording: RecordingPolicy = RecordingPolicy(), output: Path \| None = None, strict: bool = False, timing: TimingConfiguration = TimingConfiguration(), repeats: int = 1, parts: tuple[Part, ...] \| None = None)` | What to run on the configured components, and how to record and handle those runs. |
-| `ExperimentConfiguration(dataset: Dataset, simulator: Simulator, avstack: DrivingAdapter, attacks: Mapping[str, Attack] = dict(), hooks: HookConfiguration = None, evaluation: EvaluationConfiguration = EvaluationConfiguration(), runs: RunsConfiguration = RunsConfiguration(), *, segments: Sequence[ScenarioSegment] \| SegmentFile)` | Reusable components and run settings. Every run owns fresh driving and simulator state. |
+| `ExperimentConfiguration(dataset: Dataset, simulator: Simulator, avstack: DrivingAdapter, attacks: Mapping[str, Attack] = dict(), hooks: HookConfiguration = None, evaluation: EvaluationConfiguration = EvaluationConfiguration(), runs: RunsConfiguration = RunsConfiguration(), *, segments: Sequence[ScenarioSegment] \| SegmentFile, artifacts: Mapping[str, Path] = dict())` | Reusable components and run settings. Every run owns fresh driving and simulator state. |
 | `ExperimentConfiguration.scenario_segments: tuple[ScenarioSegment, ...]` | The shared segments in their original order. |
 | `ExperimentConfiguration.executed_parts: tuple[Part, ...] \| None` | The requested parts, or None when the segments are unpartitioned. |
 | `ExperimentConfiguration.execution_segments() -> tuple[tuple[int, ScenarioSegment], ...]` | Return selected run units with their indices in the full segment collection. |
@@ -4180,7 +4214,7 @@ Prepare attacks and run every treatment over shared experiment segments.
 | `Experiment()` | The offline and online experiment phases over a supplied segment collection. |
 | `Experiment.validate_configuration(config: ExperimentConfiguration \| Mapping[str, Any] \| str \| Path) -> None` | Check component settings, segment types and targets without reading dataset contents. |
 | `Experiment.validate(config: ExperimentConfiguration \| Mapping[str, Any] \| str \| Path, resume: bool = False) -> None` | Validate preparation inputs without creating a runtime or connecting to services. |
-| `Experiment.prepare(config: ExperimentConfiguration \| Mapping[str, Any] \| str \| Path, resume: bool = False) -> PreparedExperiment` | Validate the shared segments and checkpoint each completed offline phase. |
+| `Experiment.prepare(config: ExperimentConfiguration \| Mapping[str, Any] \| str \| Path, resume: bool = False) -> PreparedExperiment` | Validate segments and save offline output or artifacts loaded from configured directories. |
 | `Experiment.execute(prepared: PreparedExperiment, resume: bool = False) -> ExperimentResult` | Execute unit/seed groups, retaining matching completed runs when resuming. |
 <!-- api:end -->
 
@@ -4221,7 +4255,7 @@ Preparation inputs, their validation, prepared segments and per-treatment result
 
 | Name and signature | Meaning |
 |---|---|
-| `PreparedExperiment(configuration: ExperimentConfiguration, segments: tuple[ScenarioSegment, ...], artifacts: Mapping[str, Any], selections: tuple[SelectionRecord, ...] = (), *, preparation: Mapping[str, Any], deployment: DeploymentPlan \| None = None, offline_reports: Mapping[str, OfflineReport] = dict(), segments_source: Mapping[str, str] \| None = None, initializations: Mapping[str, Mapping[str, Initialization \| Unavailable]] = dict())` | Configured factories, shared segments and artifacts, never a live simulator or session. |
+| `PreparedExperiment(configuration: ExperimentConfiguration, segments: tuple[ScenarioSegment, ...], artifacts: Mapping[str, Any], selections: tuple[SelectionRecord, ...] = (), *, preparation: Mapping[str, Any], deployment: DeploymentPlan \| None = None, offline_reports: Mapping[str, OfflineReport] = dict(), segments_source: Mapping[str, str] \| None = None, artifact_sources: Mapping[str, Mapping[str, str]] = dict(), initializations: Mapping[str, Mapping[str, Initialization \| Unavailable]] = dict())` | Configured factories, shared segments and artifacts, never a live simulator or session. |
 | `PreparedExperiment.save(directory: str \| Path) -> Path` | Save preparation segments, artifacts and offline reports to an output directory. |
 | `PreparedExperiment.load(config: ExperimentConfiguration \| Mapping[str, Any] \| str \| Path, directory: str \| Path) -> PreparedExperiment` | Load compatible segments and artifacts without running the offline phase again. |
 | `TreatmentResult(attack_name: str \| None, segment_index: int, segment: ScenarioSegment, treatment: str, seed: int, log: RunLog, error: str \| None = None, repeat: int = 0)` | The recorded outcome of a named treatment for one segment, seed and repeat. |

@@ -95,7 +95,8 @@ class Attack(ABC):
     def load_artifacts(self, directory: str | Path) -> Any:
         """Return saved artifacts without changing this attack's configuration or state.
 
-        The framework calls this method only for attacks whose preparation saved artifacts.
+        The framework calls this method for saved preparations and for directories configured in
+        ``artifacts``, whose content may come from elsewhere.
         """
         source = Path(directory)
         manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))

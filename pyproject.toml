@@ -40,6 +40,7 @@ nurec = [
     "embreex==4.4.0.post1",
     "protobuf>=4.22",
 ]
+image-similarity = ["torchmetrics==1.9.0", "torchvision>=0.15"]
 # Scenic needs trimesh<5, which conflicts with rendering and nurec. Install in the scenic image.
 scenic = ["scenic==3.1.1"]
 # Native avstack libraries. Installed as editable path deps from the git submodules.

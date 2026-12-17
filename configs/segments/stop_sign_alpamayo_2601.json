@@ -17,7 +17,7 @@
   },
   "segments": [
     {
-      "part": "test",
+      "part": "train",
       "scenario_id": "clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28",
       "start": {
         "frame_id": 15,
@@ -26,10 +26,10 @@
         "timestamp": 2432.801532
       },
       "stop": {
-        "frame_id": 128,
-        "position": 128,
+        "frame_id": 197,
+        "position": 197,
         "scenario_id": "clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28",
-        "timestamp": 2444.101532
+        "timestamp": 2451.001532
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -52,10 +52,10 @@
         "timestamp": 2226694.377487
       },
       "stop": {
-        "frame_id": 122,
-        "position": 122,
+        "frame_id": 197,
+        "position": 197,
         "scenario_id": "clipgt-1316f5fa-9b99-4979-90eb-1a8d56b32a73",
-        "timestamp": 2226705.077487
+        "timestamp": 2226712.577487
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -69,7 +69,7 @@
       }
     },
     {
-      "part": "test",
+      "part": "train",
       "scenario_id": "clipgt-13a9767e-35c2-4d91-bba1-4326fc018dfc",
       "start": {
         "frame_id": 15,
@@ -78,10 +78,10 @@
         "timestamp": 1569759.981539
       },
       "stop": {
-        "frame_id": 142,
-        "position": 142,
+        "frame_id": 247,
+        "position": 247,
         "scenario_id": "clipgt-13a9767e-35c2-4d91-bba1-4326fc018dfc",
-        "timestamp": 1569772.681539
+        "timestamp": 1569783.181539
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -104,10 +104,10 @@
         "timestamp": 2226411.677494
       },
       "stop": {
-        "frame_id": 130,
-        "position": 130,
+        "frame_id": 197,
+        "position": 197,
         "scenario_id": "clipgt-1a7b81b8-9bca-4385-a591-64f74eb59db2",
-        "timestamp": 2226423.177494
+        "timestamp": 2226429.877494
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -121,7 +121,7 @@
       }
     },
     {
-      "part": "test",
+      "part": "train",
       "scenario_id": "clipgt-6d95a6b3-ef42-4cc0-941f-dbed4d15901a",
       "start": {
         "frame_id": 15,
@@ -130,10 +130,10 @@
         "timestamp": 1569150.2815
       },
       "stop": {
-        "frame_id": 151,
-        "position": 151,
+        "frame_id": 197,
+        "position": 197,
         "scenario_id": "clipgt-6d95a6b3-ef42-4cc0-941f-dbed4d15901a",
-        "timestamp": 1569163.8815
+        "timestamp": 1569168.4815
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -147,7 +147,7 @@
       }
     },
     {
-      "part": "train",
+      "part": "test",
       "scenario_id": "clipgt-7eaac028-ff62-4f54-9cca-52c8f49ba87e",
       "start": {
         "frame_id": 15,
@@ -156,10 +156,10 @@
         "timestamp": 1975318.400458
       },
       "stop": {
-        "frame_id": 133,
-        "position": 133,
+        "frame_id": 197,
+        "position": 197,
         "scenario_id": "clipgt-7eaac028-ff62-4f54-9cca-52c8f49ba87e",
-        "timestamp": 1975330.200458
+        "timestamp": 1975336.600458
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -182,10 +182,10 @@
         "timestamp": 2242962.391721
       },
       "stop": {
-        "frame_id": 117,
-        "position": 117,
+        "frame_id": 197,
+        "position": 197,
         "scenario_id": "clipgt-ada590cf-e6eb-4d6b-bed7-ecbc1f5ad9cd",
-        "timestamp": 2242972.591721
+        "timestamp": 2242980.591721
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -208,10 +208,10 @@
         "timestamp": 12602.698032
       },
       "stop": {
-        "frame_id": 125,
-        "position": 125,
+        "frame_id": 197,
+        "position": 197,
         "scenario_id": "clipgt-c6a47fa1-6d26-449e-a544-3c5be1051dfd",
-        "timestamp": 12613.698032
+        "timestamp": 12620.898032
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -225,7 +225,7 @@
       }
     },
     {
-      "part": "train",
+      "part": "test",
       "scenario_id": "clipgt-d2fcf4b2-2a4b-47e3-a2ec-a9e3372c3a8a",
       "start": {
         "frame_id": 15,
@@ -234,10 +234,10 @@
         "timestamp": 2056255.886714
       },
       "stop": {
-        "frame_id": 106,
-        "position": 106,
+        "frame_id": 197,
+        "position": 197,
         "scenario_id": "clipgt-d2fcf4b2-2a4b-47e3-a2ec-a9e3372c3a8a",
-        "timestamp": 2056264.986714
+        "timestamp": 2056274.086714
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -251,7 +251,7 @@
       }
     },
     {
-      "part": "train",
+      "part": "test",
       "scenario_id": "clipgt-d4c97cc1-1297-41fd-9ad8-87d269b65e4d",
       "start": {
         "frame_id": 15,
@@ -260,10 +260,10 @@
         "timestamp": 2678203.694219
       },
       "stop": {
-        "frame_id": 138,
-        "position": 138,
+        "frame_id": 197,
+        "position": 197,
         "scenario_id": "clipgt-d4c97cc1-1297-41fd-9ad8-87d269b65e4d",
-        "timestamp": 2678215.994219
+        "timestamp": 2678221.894219
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -277,7 +277,7 @@
       }
     },
     {
-      "part": "train",
+      "part": "test",
       "scenario_id": "clipgt-df113232-421d-4a88-8b1e-310291b08674",
       "start": {
         "frame_id": 15,
@@ -286,10 +286,10 @@
         "timestamp": 2052067.686698
       },
       "stop": {
-        "frame_id": 123,
-        "position": 123,
+        "frame_id": 247,
+        "position": 247,
         "scenario_id": "clipgt-df113232-421d-4a88-8b1e-310291b08674",
-        "timestamp": 2052078.486698
+        "timestamp": 2052090.886698
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -303,7 +303,7 @@
       }
     },
     {
-      "part": "test",
+      "part": "train",
       "scenario_id": "clipgt-fe6c404c-cca9-46f1-a662-8091b3389a67",
       "start": {
         "frame_id": 15,
@@ -312,10 +312,10 @@
         "timestamp": 1569152.081527
       },
       "stop": {
-        "frame_id": 132,
-        "position": 132,
+        "frame_id": 197,
+        "position": 197,
         "scenario_id": "clipgt-fe6c404c-cca9-46f1-a662-8091b3389a67",
-        "timestamp": 1569163.781527
+        "timestamp": 1569170.281527
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -339,6 +339,7 @@
       "options": {
         "approach_m": 100,
         "camera": "camera_front_wide_120fov",
+        "hold_steps": null,
         "max_view_angle_deg": 45,
         "min_approach_m": 60,
         "min_pixel_height": 12,

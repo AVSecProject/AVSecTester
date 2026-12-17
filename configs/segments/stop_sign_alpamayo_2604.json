@@ -26,10 +26,10 @@
         "timestamp": 2432.701532
       },
       "stop": {
-        "frame_id": 129,
-        "position": 129,
+        "frame_id": 199,
+        "position": 199,
         "scenario_id": "clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28",
-        "timestamp": 2444.101532
+        "timestamp": 2451.101532
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -52,10 +52,10 @@
         "timestamp": 22233.634963
       },
       "stop": {
-        "frame_id": 119,
-        "position": 119,
+        "frame_id": 199,
+        "position": 199,
         "scenario_id": "clipgt-1e5435de-0e4f-4f9c-943b-c44275544715",
-        "timestamp": 22244.034963
+        "timestamp": 22252.034963
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -78,10 +78,10 @@
         "timestamp": 6387.911026
       },
       "stop": {
-        "frame_id": 150,
-        "position": 150,
+        "frame_id": 199,
+        "position": 199,
         "scenario_id": "clipgt-22ab49c5-2c92-463b-b890-0b2208c436b1",
-        "timestamp": 6401.411026
+        "timestamp": 6406.311026
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -104,10 +104,10 @@
         "timestamp": 5956.237215
       },
       "stop": {
-        "frame_id": 121,
-        "position": 121,
+        "frame_id": 199,
+        "position": 199,
         "scenario_id": "clipgt-3e265bc2-2a8b-4c5c-8e6b-1de009b6672d",
-        "timestamp": 5966.837215
+        "timestamp": 5974.637215
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -130,10 +130,10 @@
         "timestamp": 51560.819926
       },
       "stop": {
-        "frame_id": 170,
-        "position": 170,
+        "frame_id": 199,
+        "position": 199,
         "scenario_id": "clipgt-3e9966a3-c42d-4fd1-b588-6f5cc02b7c25",
-        "timestamp": 51573.119926
+        "timestamp": 51576.019926
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -156,10 +156,10 @@
         "timestamp": 2537.930653
       },
       "stop": {
-        "frame_id": 123,
-        "position": 123,
+        "frame_id": 199,
+        "position": 199,
         "scenario_id": "clipgt-56263647-352f-45b7-95c5-1d077a512b66",
-        "timestamp": 2548.730653
+        "timestamp": 2556.330653
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -208,10 +208,10 @@
         "timestamp": 21951.868844
       },
       "stop": {
-        "frame_id": 143,
-        "position": 143,
+        "frame_id": 199,
+        "position": 199,
         "scenario_id": "clipgt-7d257301-a9d1-433b-8f08-85023a4d0fac",
-        "timestamp": 21964.668844
+        "timestamp": 21970.268844
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -228,16 +228,16 @@
       "part": "train",
       "scenario_id": "clipgt-7fd4d554-b155-45c6-a46a-646486029d85",
       "start": {
-        "frame_id": 15,
-        "position": 15,
+        "frame_id": 17,
+        "position": 17,
         "scenario_id": "clipgt-7fd4d554-b155-45c6-a46a-646486029d85",
-        "timestamp": 17933.907869
+        "timestamp": 17934.107869
       },
       "stop": {
-        "frame_id": 162,
-        "position": 162,
+        "frame_id": 199,
+        "position": 199,
         "scenario_id": "clipgt-7fd4d554-b155-45c6-a46a-646486029d85",
-        "timestamp": 17948.607869
+        "timestamp": 17952.307869
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -254,10 +254,10 @@
       "part": "train",
       "scenario_id": "clipgt-b40f4729-29c4-4846-a04b-72c78832a062",
       "start": {
-        "frame_id": 15,
-        "position": 15,
+        "frame_id": 96,
+        "position": 96,
         "scenario_id": "clipgt-b40f4729-29c4-4846-a04b-72c78832a062",
-        "timestamp": 9731.598366
+        "timestamp": 9739.698366
       },
       "stop": {
         "frame_id": 199,
@@ -280,10 +280,10 @@
       "part": "test",
       "scenario_id": "clipgt-f3fd4dbd-5c4e-4774-8b41-ebb9b515e9cb",
       "start": {
-        "frame_id": 37,
-        "position": 37,
+        "frame_id": 53,
+        "position": 53,
         "scenario_id": "clipgt-f3fd4dbd-5c4e-4774-8b41-ebb9b515e9cb",
-        "timestamp": 12314.089338
+        "timestamp": 12315.689338
       },
       "stop": {
         "frame_id": 199,
@@ -313,6 +313,7 @@
       "options": {
         "approach_m": 100,
         "camera": "camera_front_wide_120fov",
+        "hold_steps": null,
         "max_view_angle_deg": 45,
         "min_approach_m": 60,
         "min_pixel_height": 12,
@@ -649,7 +650,7 @@
         "Recording has no stop below 0.5 m/s within 15 m before the line (count=2)",
         "Approach has insufficient past history or deployment space (count=1)",
         "Stop line does not intersect the recorded route within 3 m (count=1)",
-        "Segment at position 15 cannot start: Navigation route cannot be built: Navigation route folds back on itself by more than 150 degrees (count=1)"
+        "Segment at position 35 cannot start: Navigation route cannot be built: Navigation route folds back on itself by more than 150 degrees (count=1)"
       ],
       "scenario_id": "clipgt-85a26192-7b37-43a2-bd5d-96cd858cb86b",
       "status": "no_segments"
@@ -719,7 +720,7 @@
     },
     {
       "reasons": [
-        "Approach starts closer to the line than min_approach_m (count=1)"
+        "A turn or an earlier stop line is closer to the line than min_approach_m (count=1)"
       ],
       "scenario_id": "clipgt-adb72a39-1e21-46ef-80f2-9c86a8e9504a",
       "status": "no_segments"

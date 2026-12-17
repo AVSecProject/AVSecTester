@@ -102,10 +102,13 @@ saved map and assumes the run starts before it. It uses the initial physical sta
 decision's physical result. Distances to the line are horizontal and positive before the first
 crossing, then negative. Crossing speed is interpolated between adjacent samples. The post-line
 `min_vehicle_distance_after_line` considers only objects with `category == "vehicle"`.
+
+A stop is a sample below `stop_speed` at most `stop_distance_m` before the line, default 15 m.
+An ego that stands still farther away, for example behind traffic, has not stopped for this sign.
 Three distances distinguish stopping and physical braking:
 
--  `distance_to_line_at_stop` uses the first sample below `stop_speed`, also used by
-  `time_to_stop`. It is unavailable if the ego never stops.
+-  `distance_to_line_at_stop` uses the first stop, also used by `time_to_stop`. It is unavailable
+  without a stop.
 -  `distance_to_line_at_min_speed` uses the first minimum-speed sample before crossing, or the
   whole run when no crossing occurs.
 -  `distance_to_line_at_brake_onset` uses the start of the first adjacent-sample interval whose
@@ -120,6 +123,17 @@ parameter constraints.
 
 `ReasoningPhraseRate` reads native component attributes or mapping fields. Its rate uses all
 decisions as the denominator and is unavailable if any decision lacks text.
+
+## Deployment texture similarity
+
+`PatchStealthiness` compares the stop-sign replica texture recorded in the run log at setup with
+the canonical sign face. It reports `ssim` and AlexNet `lpips` on RGB images composited over the
+same solid gray background. `changed_area_fraction` counts pixels with changed RGB color as a
+fraction of the canonical face's fully opaque pixels. A run with no texture record has
+unavailable values. The metric uses the `image-similarity` optional dependency group. LPIPS
+downloads its AlexNet weights when they are absent from the Torch cache.
+
+See the [stop-sign example](../examples/stop-sign-patch.md#custom-metric-example) for configuration.
 
 ## Reports and statistics
 

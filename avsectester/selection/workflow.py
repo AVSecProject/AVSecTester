@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import replace
-import math
 from pathlib import Path
-from random import Random
-from typing import Any, get_args
+from typing import Any
 
 from avsectester.closed_loop.environment import validate_environment
 from avsectester.closed_loop.simulators.base import DeploymentPlan, Simulator, UnsupportedStartError
@@ -15,76 +13,12 @@ from avsectester.closed_loop.timing import HistoryRequirement, TimingConfigurati
 from avsectester.datasets import Dataset
 from avsectester.execution.services import ClosedLoopServices
 from avsectester.segments import (
-    Part, ScenarioSegment, SegmentFile, SelectionRecord, load_segments, save_segments,
-    validate_segments,
+    ScenarioSegment, SegmentFile, SelectionRecord, load_segments, save_segments, validate_segments,
 )
-from avsectester.validation import require_nonnegative_integer, require_nonnegative_number
+from avsectester.validation import require_nonnegative_integer
 
 from .base import SegmentSelector, SelectionView
-
-_PARTS: tuple[Part, ...] = get_args(Part)
-
-
-def _options(value: Any, field: str, keys: set[str]) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping) or any(not isinstance(key, str) for key in value):
-        raise ValueError(f"{field} must be a mapping with string keys")
-    if extra := value.keys() - keys:
-        raise ValueError(f"Unknown {field} fields {sorted(extra)}")
-    return value
-
-
-def _manual(value: Any, scenarios: set[str]) -> dict[str, Part]:
-    options = _options(value, "split.manual", set(_PARTS))
-    result: dict[str, Part] = {}
-    for part in _PARTS:
-        names = options.get(part, ())
-        if not isinstance(names, (list, tuple)):
-            raise ValueError(f"split.manual.{part} must be a list of scenario IDs")
-        for name in names:
-            if not isinstance(name, str) or name not in scenarios:
-                raise ValueError(f"split.manual.{part} has unknown scenario {name!r}")
-            if name in result:
-                raise ValueError(f"Scenario {name!r} is listed more than once in split.manual")
-            result[name] = part
-    if not result:
-        raise ValueError("split.manual must list at least one scenario")
-    return result
-
-
-def _ratios(value: Any) -> tuple[dict[Part, float], int]:
-    options = _options(value, "split.random", {*_PARTS, "seed"})
-    ratios = {}
-    for part in _PARTS:
-        ratio = options.get(part, 0.)
-        require_nonnegative_number(ratio, f"split.random.{part}")
-        ratios[part] = float(ratio)
-    total = math.fsum(ratios.values())
-    if not math.isclose(total, 1., abs_tol=1e-12, rel_tol=0.):
-        raise ValueError("split.random ratios must sum to 1")
-    seed = options.get("seed", 0)
-    require_nonnegative_integer(seed, "split.random.seed")
-    return {part: ratio / total for part, ratio in ratios.items()}, seed
-
-
-def _random_parts(
-    selected: Sequence[str], ratios: Mapping[Part, float], seed: int,
-) -> dict[str, Part]:
-    targets = {part: ratios[part] * len(selected) for part in _PARTS}
-    counts = {part: math.floor(targets[part]) for part in _PARTS}
-    remainder_order = sorted(_PARTS, key=lambda part: -(targets[part] - counts[part]))
-    for part in remainder_order[:len(selected) - sum(counts.values())]:
-        counts[part] += 1
-    shuffled = list(selected)
-    Random(seed).shuffle(shuffled)
-    assignments: dict[str, Part] = {}
-    offset = 0
-    for part in _PARTS:
-        if ratios[part] > 0 and counts[part] == 0:
-            raise ValueError(f"split.random.{part} has a positive ratio but no selected scenarios")
-        end = offset + counts[part]
-        assignments.update((scenario_id, part) for scenario_id in shuffled[offset:end])
-        offset = end
-    return assignments
+from .partition import ManualSplit, group_by_place, parse_split
 
 
 def _select_scenario(
@@ -134,6 +68,7 @@ def select_segments(
 
     A selector returns exact dataset references and leaves part unset. The simulator checks
     each candidate start before partitioning. A manual split skips unlisted scenarios.
+    Scenarios recorded at the same place on Earth must share a part.
     The output must not exist.
     """
     destination = Path(output)
@@ -147,20 +82,17 @@ def select_segments(
     scenarios = tuple(scenario.id for scenario in dataset.scenarios())
     if len(scenarios) != len(set(scenarios)):
         raise ValueError("Dataset returned duplicate scenario IDs")
-    options = {} if split is None else _options(split, "split", {"random", "manual"})
-    if split is not None and len(options) != 1:
-        raise ValueError("split requires exactly one of random or manual")
+    partition = None
     if split is not None:
-        description["split"] = dict(options)
-    manual = _manual(options["manual"], set(scenarios)) if "manual" in options else None
-    random = _ratios(options["random"]) if "random" in options else None
+        partition = parse_split(split, set(scenarios))
+        description["split"] = dict(split)
 
     selected: list[ScenarioSegment] = []
     records: list[SelectionRecord] = []
     deployment = DeploymentPlan(deployment_ticks)
     with ClosedLoopServices(dataset, simulator, timing=timing) as services:
         for scenario_id in scenarios:
-            if manual is not None and scenario_id not in manual:
+            if isinstance(partition, ManualSplit) and scenario_id not in partition.parts:
                 records.append(SelectionRecord(scenario_id, "skipped", ("Not listed in the manual split",)))
                 continue
             segments, record = _select_scenario(
@@ -169,15 +101,7 @@ def select_segments(
             selected.extend(segments)
             records.append(record)
 
-    chosen = tuple(dict.fromkeys(segment.scenario_id for segment in selected))
-    if manual is not None:
-        recorded_parts = {manual[scenario_id] for scenario_id in chosen}
-        for part in dict.fromkeys(manual.values()):
-            if part not in recorded_parts:
-                raise ValueError(f"split.manual.{part} has listed scenarios but no selected segments")
-        assigned = manual
-    else:
-        assigned = _random_parts(chosen, *random) if random is not None else {}
+    assigned = {} if partition is None else partition.assign(group_by_place(dataset, selected))
     partitioned = [replace(segment, part=assigned.get(segment.scenario_id)) for segment in selected]
     dataset_type = f"{type(dataset).__module__}:{type(dataset).__qualname__}"
     save_segments(partitioned, destination, dataset_type=dataset_type,

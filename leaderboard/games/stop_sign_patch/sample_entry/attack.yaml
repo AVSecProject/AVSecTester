@@ -1,0 +1,8 @@
+type: attack:RandomNoisePatch
+options:
+  seed: 0
+  # Same deployment as the game's attacks/entry.yaml, so training renders the patch like evaluation.
+  harmonizer:
+    type: avsectester.rendering.harmonizers:ExposureHarmonizer
+    options:
+      reference: under

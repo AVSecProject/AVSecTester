@@ -19,6 +19,7 @@ preparation, per-run state and recorded evidence in their owning components. The
 | `configs/` | Supplied experiment configurations |
 | `scenarios/` | Supplied scenario programs and recipe templates for offline generation |
 | `ros/` | ROS 2 packages installed into the derived Autoware image |
+| `leaderboard/` | Leaderboard games, published results and submission tools, built on the framework's public API |
 | `scripts/` | Preparation, validation and visualization commands |
 | `scripts/website/` | Site build hooks, built-site checks and homepage media tools |
 | `tests/` | Core, native and opt-in external checks |
@@ -72,6 +73,7 @@ document. Elsewhere use one sentence and a link.
 | Hosted Autoware setup examples, ROS hooks and actor relocation workflow | [Hosted Autoware](../examples/hosted-autoware.md) |
 | Offline Scenic generation and generated CARLA recipe workflow | [Scenic scenarios](../examples/scenic-scenarios.md) |
 | Supplied attack workflows and treatment names | [Stop-sign patch attack](../examples/stop-sign-patch.md), [Physical patch](../examples/physical-patch.md), [Image object insertion](../examples/image-insertion.md), [Vehicle insertion](../examples/vehicle-insertion.md), [Phantom injection](../examples/phantom-injection.md), [Speed-feedback attack](../examples/speed-feedback-attack.md) |
+| Leaderboard games, submission format and evaluation of submissions | [Leaderboard](../../leaderboard/README.md) |
 | Implemented-attack directory rules | [Attack implementations](../../avsectester/implemented_attacks/README.md) |
 | Unfinished work and Not yet implemented targets | [TODO](TODO.md) |
 | Defense status | [Defenses](../guides/defenses.md) |

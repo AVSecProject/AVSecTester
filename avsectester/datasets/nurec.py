@@ -252,13 +252,13 @@ class NuRecDataset(Dataset):
             except KeyError:
                 return None
 
-    def ecef_from_scene(self, scenario_id: str) -> np.ndarray:
-        """Read the rigid scene-to-ECEF transform or raise ValueError for missing or invalid data."""
+    def ecef_from_world(self, scenario_id: str) -> np.ndarray | Unavailable:
+        """Read the rigid scene-to-ECEF transform or raise ValueError for invalid data."""
         rig = self._raw_metadata(self._path(scenario_id))["rig_trajectories.json"]
+        if "T_world_base" not in rig:
+            return Unavailable(f"NuRec scenario {scenario_id!r} has no T_world_base")
         try:
             return validated_transform(rig["T_world_base"])
-        except KeyError:
-            raise ValueError(f"NuRec scenario {scenario_id!r} has no T_world_base") from None
         except (TypeError, ValueError, OverflowError) as error:
             raise ValueError(f"NuRec scenario {scenario_id!r} has an invalid T_world_base") from error
 

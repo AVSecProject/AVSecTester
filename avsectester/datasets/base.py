@@ -9,6 +9,8 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, TYPE_CHECKING
 
+import numpy as np
+
 import avsectester.data_types as data_types
 from avsectester.validation import require_nonnegative_integer
 
@@ -128,6 +130,13 @@ class Dataset(ABC):
     def cameras(self, scenario_id: str) -> Mapping[str, CameraCalibration] | data_types.Unavailable:
         """Return independent optical calibrations indexed by camera name."""
         return data_types.Unavailable("This dataset provides no camera calibration")
+
+    def ecef_from_world(self, scenario_id: str) -> np.ndarray | data_types.Unavailable:
+        """Return the rigid transform from the scenario world to Earth-centered, Earth-fixed axes.
+
+        Scenarios with this transform can be compared by place.
+        """
+        return data_types.Unavailable("This dataset provides no position on Earth")
 
     def checked_frame(self, scenario_id: str, frame: FrameReference) -> FrameReference:
         """Validate a frame reference against the scenario timeline and return the canonical reference."""

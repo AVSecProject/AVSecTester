@@ -42,7 +42,7 @@ jobs:
         run: |
           python -m pip install 'pip>=25,<26'
           python -m pip install torch==2.1.0 torchvision==0.16.0 --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install -e '.[test,nurec]' -c constraints.txt
+          python -m pip install -e '.[test,nurec,image-similarity]' -c constraints.txt
       - name: Test core functionality
         run: >-
           python -m pytest tests/core -q

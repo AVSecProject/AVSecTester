@@ -618,20 +618,24 @@ class StopLineMetrics(Metric):
     from ComparisonGroup.scenario_map.stop_lines. The initial position is assumed
     to be before the stop line. Line distances use the horizontal polyline with endpoint
     extensions, rather than recorded route arc positions. They are positive before
-    crossing and negative after it. ``distance_to_line_at_stop`` uses the first sampled
-    speed below ``stop_speed``, like ``time_to_stop``. ``distance_to_line_at_min_speed`` uses the
-    first minimum-speed sample before crossing. ``distance_to_line_at_brake_onset`` uses
-    the start of the first physical deceleration interval meeting brake_deceleration_mps2,
-    not an actuator brake command. Unobserved stops or qualifying brake intervals are unavailable.
+    crossing and negative after it. A stop is a sampled speed below ``stop_speed`` no farther than
+    ``stop_distance_m`` before the line, so standing still far away is not a stop for the sign.
+    ``time_to_stop`` and ``distance_to_line_at_stop`` use the first stop, which can lie after the
+    line. ``distance_to_line_at_min_speed`` uses the first minimum-speed sample before crossing.
+    ``distance_to_line_at_brake_onset`` uses the start of the first physical deceleration interval
+    meeting brake_deceleration_mps2, not an actuator brake command. Unobserved stops or qualifying
+    brake intervals are unavailable.
     """
 
     target_type = StopSignTarget
 
     def __init__(self, stop_speed: float = DEFAULT_STOP_SPEED_MPS, endpoint_tolerance_m: float = 3.,
-                 brake_deceleration_mps2: float = 1.) -> None:
+                 brake_deceleration_mps2: float = 1., stop_distance_m: float = 15.) -> None:
         require_nonnegative_number(stop_speed, "stop_speed")
         require_nonnegative_number(endpoint_tolerance_m, "endpoint_tolerance_m")
+        require_nonnegative_number(stop_distance_m, "stop_distance_m")
         self.stop_speed = stop_speed
+        self.stop_distance_m = stop_distance_m
         self.endpoint_tolerance_m = endpoint_tolerance_m
         require_nonnegative_number(brake_deceleration_mps2, "brake_deceleration_mps2")
         self.brake_deceleration_mps2 = brake_deceleration_mps2
@@ -643,8 +647,8 @@ class StopLineMetrics(Metric):
             "the stop line: positive before the line, negative after crossing it.",
             {
                 "stopped_before_line": MetricField(
-                    "Speed fell below stop_speed at some sample before the line was crossed "
-                    "(anywhere in the run if it was never crossed)."),
+                    "Speed fell below stop_speed at some sample within stop_distance_m before the line "
+                    "and before any crossing."),
                 "crossed_without_stop": MetricField("The ego crossed the line without stopping before it."),
                 "line_crossed": MetricField("The ego crossed the stop line during the run."),
                 "speed_at_line": MetricField(
@@ -654,10 +658,10 @@ class StopLineMetrics(Metric):
                 "max_deceleration": MetricField(
                     "Largest speed decrease rate between consecutive samples. Zero if the ego never slowed.", "m/s²"),
                 "time_to_stop": MetricField(
-                    "Time from the run start to the first sample below stop_speed. "
-                    "Unavailable if the ego never stopped.", "s"),
+                    "Time from the run start to the first sample below stop_speed that is at most "
+                    "stop_distance_m before the line. Unavailable without such a stop.", "s"),
                 "distance_to_line_at_stop": MetricField(
-                    "Signed distance at the first sample below stop_speed. Unavailable if the ego never stopped.", "m"),
+                    "Signed distance at the sample of time_to_stop. Unavailable without such a stop.", "m"),
                 "distance_to_line_at_min_speed": MetricField(
                     "Signed distance at the lowest-speed sample before the crossing.", "m"),
                 "distance_to_line_at_brake_onset": MetricField(
@@ -699,8 +703,10 @@ class StopLineMetrics(Metric):
             return _unavailable_stop_line_measurements(
                 f"Physical stop-line evidence is unavailable: {type(error).__name__}: {error}")
         before = slice(None, crossing[0] + 1) if crossing is not None else slice(None)
-        stopped_before = bool(np.any(velocities[before] < self.stop_speed))
-        stop_indices = np.flatnonzero(velocities < self.stop_speed)
+        stopped = (velocities < self.stop_speed) & (distances <= self.stop_distance_m)
+        stopped_before = bool(stopped[before].any())
+        stop_indices = np.flatnonzero(stopped)
+        no_stop = f"No sample within {self.stop_distance_m:g} m before the line is below the stop threshold"
         decelerations = (velocities[:-1] - velocities[1:]) / np.diff(times)
         brake_indices = np.flatnonzero(decelerations >= self.brake_deceleration_mps2)
         measurements: dict[str, MetricScalar] = {
@@ -716,9 +722,9 @@ class StopLineMetrics(Metric):
                                  if len(times) > 1 else UnavailableMetricValue(
                                      "At least two physical samples are needed for deceleration")),
             "time_to_stop": (float(times[stop_indices[0]] - times[0]) if len(stop_indices)
-                             else UnavailableMetricValue("No sampled speed is below the stop threshold")),
+                             else UnavailableMetricValue(no_stop)),
             "distance_to_line_at_stop": (float(distances[stop_indices[0]]) if len(stop_indices)
-                else UnavailableMetricValue("No sampled speed is below the stop threshold")),
+                else UnavailableMetricValue(no_stop)),
             "distance_to_line_at_min_speed": float(distances[np.argmin(velocities[before])]),
             "distance_to_line_at_brake_onset": (float(distances[brake_indices[0]]) if len(brake_indices)
                 else UnavailableMetricValue("At least two physical samples are needed for deceleration"

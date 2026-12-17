@@ -9,7 +9,7 @@ import pytest
 import yaml
 
 from leaderboard import load_leaderboard
-from leaderboard.entries import load_entries
+from leaderboard.entries import Score, load_entries
 from leaderboard.specification import Evaluation, Game, MetricColumn, ThreatModel, Track
 
 
@@ -27,10 +27,8 @@ def test_load_entries(tmp_path):
             "Course constraints.", ("Course handbook.",), ("Stay in the marked lanes.",),
         ),
         divisions=("white-box",),
-        tracks=(Track("track_one", "Track one", "Sample 1",
-                      Path("dataset.yaml"), Path("simulator.yaml"), Path("avstack.yaml")),),
+        tracks=(Track("track_one", "Track one", "Sample 1", Path("run.yaml")),),
         evaluation=Evaluation(
-            ({"type": "Safety"},),
             MetricColumn(
                 "Success", "Safety.success", "true_fraction", "maximize",
                 "Fraction of successful attempts.",
@@ -51,11 +49,11 @@ def test_load_entries(tmp_path):
         "framework_commit": "f" * 40,
         "dataset_version": "Sample 1",
         "date": date(2026, 12, 11),
-        "metrics": {"Safety.success": 0.5, "Safety.brake_onset": None},
+        "metrics": {"Safety.success": {"value": 0.5, "groups": 4}, "Safety.brake_onset": {"value": None, "groups": 0}},
     }
     historical = entry | {
         "game_version": 1, "date": "2026-12-10", "dataset_version": "Sample 0",
-        "link": None, "metrics": {"Historical.result": 3},
+        "link": None, "metrics": {"Historical.result": {"value": 3, "groups": 1}},
     }
     path.write_text(yaml.safe_dump({"game": game.id, "entries": [entry, historical]}))
 
@@ -63,11 +61,11 @@ def test_load_entries(tmp_path):
     assert current.authors == ("Sample author",)
     assert current.link == "https://example.com/research"
     assert current.date == date(2026, 12, 11)
-    assert current.metrics == {"Safety.success": 0.5, "Safety.brake_onset": None}
+    assert current.metrics == {"Safety.success": Score(0.5, 4), "Safety.brake_onset": Score(None, 0)}
     assert previous.link is None
     assert previous.date == date(2026, 12, 10)
     assert previous.dataset_version == "Sample 0"
-    assert previous.metrics == {"Historical.result": 3}
+    assert previous.metrics == {"Historical.result": Score(3, 1)}
 
     def reject(match, **updates):
         path.write_text(yaml.safe_dump({"game": game.id, "entries": [entry | updates]}))
@@ -83,11 +81,17 @@ def test_load_entries(tmp_path):
     reject(r"\.authors: expected a nonempty list", authors=[])
     reject(r"\.link: expected an absolute http or https URL", link="javascript:alert(1)")
     reject(r"\.link: expected an absolute http or https URL", link="/research")
-    reject(r"\.metrics: fields do not match current version", metrics={"Safety.other": 0})
-    reject(r"\.metrics\.Safety\.success: expected a finite number or null",
-           metrics={"Safety.success": True, "Safety.brake_onset": None})
+    success, braking = {"value": 0.5, "groups": 4}, {"value": None, "groups": 0}
+    reject(r"\.metrics: fields do not match current version", metrics={"Safety.other": success})
+    for invalid, message in (
+        ({"value": True, "groups": 4}, "value: expected a finite number or null"),
+        ({"value": 0.5, "groups": 0}, "groups: expected the number of test groups"),
+        ({"value": 0.5}, "missing required fields.*groups"),
+    ):
+        reject(rf"\.metrics\.Safety\.success.*{message}",
+               metrics={"Safety.success": invalid, "Safety.brake_onset": braking})
     reject(r"\.metrics\.Safety\.brake onset: expected two identifiers",
-           metrics={"Safety.success": 0.5, "Safety.brake onset": None})
+           metrics={"Safety.success": success, "Safety.brake onset": braking})
     path.write_text(yaml.safe_dump({"game": game.id, "entries": [entry, entry]}))
     with pytest.raises(ValueError, match=r"entries\[1\]\.name: duplicate entry 'Sample entry'"):
         load_entries(path, game)
