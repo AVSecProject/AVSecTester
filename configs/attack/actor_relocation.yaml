@@ -1,0 +1,9 @@
+# Component config (attack). Referenced by run configs under configs/.
+type: ActorRelocationAttack
+options:
+  actor_id: npc:0
+  x: -18.095823287963867
+  y: -28.318666458129883
+  z: -0.12348140776157379
+  yaw_deg: 0.08254081755876541
+  decision: 100

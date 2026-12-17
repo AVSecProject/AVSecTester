@@ -40,6 +40,9 @@ nurec = [
     "embreex==4.4.0.post1",
     "protobuf>=4.22",
 ]
+image-similarity = ["torchmetrics==1.9.0", "torchvision>=0.15"]
+# Scenic needs trimesh<5, which conflicts with rendering and nurec. Install in the scenic image.
+scenic = ["scenic==3.1.1"]
 # Native avstack libraries. Installed as editable path deps from the git submodules.
 # NOTE: install order and the heavy torch/mmcv/mmdet wheels are documented in docs/getting-started/installation.md.
 avstack = [
@@ -83,7 +86,7 @@ line-length = 100
 target-version = "py311"
 # Vendored upstream code lives under third_party/ (populated git submodules); only lint our package.
 extend-exclude = ["third_party", "dev"]
-src = ["avsectester", "scripts", "tests"]
+src = ["avsectester", "leaderboard", "scripts", "tests"]
 
 [tool.ruff.lint]
 # Check syntax, undefined names and unused imports. Formatting is not a CI gate.
@@ -106,7 +109,8 @@ path = "avsectester/__init__.py"
 [tool.mypy]
 files = [
     "avsectester/attack/attack.py", "avsectester/attack/runtime.py",
-    "avsectester/attack/segments.py", "avsectester/attack/insertion/placement.py", "avsectester/cli.py",
+    "avsectester/segments/", "avsectester/selection/",
+    "avsectester/attack/insertion/placement.py", "avsectester/cli.py",
     "avsectester/experiment/__init__.py", "avsectester/experiment/config.py",
     "avsectester/experiment/engine.py", "avsectester/experiment/models.py",
     "avsectester/experiment/output_directory.py", "avsectester/experiment/type_registry.py",
@@ -124,6 +128,7 @@ files = [
     "avsectester/runlog/log.py",
     "avsectester/datasets/base.py", "avsectester/evaluation/",
     "avsectester/closed_loop/environment.py", "avsectester/geometry/",
+    "leaderboard/",
 ]
 python_version = "3.11"
 follow_imports = "skip"

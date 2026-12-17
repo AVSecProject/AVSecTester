@@ -1,0 +1,21 @@
+# Component config (attack). Referenced by run configs under configs/.
+type: StopSignPatchAttack
+options:
+  initial_patch: low_frequency_noise
+  harmonizer:
+    type: avsectester.rendering.harmonizers:ExposureHarmonizer
+    options:
+      reference: under
+  optimization:
+    type: avsectester.implemented_attacks.stop_sign_patch_attack.offline:DetectorPatchOptimization
+    options:
+      optimizer:
+        type: avsectester.attack.optimization:PGD
+        options:
+          epochs: 100
+          step_size: 0.01568627450980392
+          batch_size: 16
+          tv_weight: 0.3
+          seed: 0
+      samples_per_scene: all
+      progress_interval: 5

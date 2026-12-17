@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 import os
 import re
 import shutil
@@ -34,6 +35,24 @@ def stop_container(name: str) -> None:
                           or f"docker {operation} failed for container {name}")
     if errors:
         raise RuntimeError("; ".join(errors))
+
+
+@contextmanager
+def owned_container(identity: str, name: str, *, log: Callable[[str], Any]) -> Iterator[None]:
+    """Stop and remove a started container on exit.
+
+    A failed cleanup is logged with the container name and replaces neither the result nor the
+    original exception. An interrupted cleanup stays an interruption.
+    """
+    try:
+        yield
+    finally:
+        try:
+            stop_container(identity)
+        except BaseException as error:
+            log(f"Unable to remove container {name}: {error or type(error).__name__}")
+            if not isinstance(error, Exception):
+                raise
 
 
 _OWNER_LABEL = "avsectester.service-owner"
@@ -175,4 +194,4 @@ def start_container(
         _failed_start(error, name, identity)
 
 
-__all__ = ["launch_container", "remove_exited_container", "start_container", "stop_container"]
+__all__ = ["launch_container", "owned_container", "remove_exited_container", "start_container", "stop_container"]

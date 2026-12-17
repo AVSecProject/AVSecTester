@@ -6,15 +6,18 @@ import pytest
 
 from avsectester.evaluation import ComparisonGroup, UnavailableMetricValue
 from avsectester.implemented_attacks.stop_sign_patch_attack.metrics import AttackSuccess
-from avsectester.maps import ScenarioMap, StopLine
+from avsectester.maps import StopLine
+from avsectester.segments import StopSignTarget
+from tests.fakes import stop_approach_map
 
 
 def test_reference_and_failed_attacks(segment, make_log):
     line = StopLine("line", np.array([[5., -1., 0.], [5., 1., 0.]]), "stop", "stop_sign")
+    scenario_map = replace(stop_approach_map(), stop_lines={line.id: line})
 
     def group(runs):
-        return ComparisonGroup(replace(segment, user_data={"stop_line_id": line.id}), 0, runs,
-                               ScenarioMap(stop_lines={line.id: line}))
+        target = StopSignTarget("sign", line.id, segment.start.position, 5.)
+        return ComparisonGroup(replace(segment, target=target), 0, runs, scenario_map)
 
     stopping, running = make_log([4., 2., 0.]), make_log([4.] * 6)
     values = AttackSuccess().evaluate(group({"clean": stopping, "stopped": stopping, "ran": running}))

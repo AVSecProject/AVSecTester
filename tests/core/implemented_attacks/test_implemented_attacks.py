@@ -7,17 +7,17 @@ import warnings
 import numpy as np
 import pytest
 
-from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter
-from avsectester.closed_loop.timing import HistoryRequirement
 from avsectester.attack import OfflineContext
 from avsectester.attack.insertion import PatchCompositor, PlaneAsset
 from avsectester.rendering.textures import CheckerboardTexture
-from avsectester.attack.insertion.placement import WorldPlacement
+from avsectester.attack.insertion.placement import AttachedPlacement, InsertionTarget, WorldPlacement
 from avsectester.closed_loop.simulators.nurec import NuRecRenderer, NuRecSimulator
 from avsectester.execution.runner import ClosedLoopRunner, RecordingPolicy, RunRequest
 from avsectester.execution.services import ClosedLoopServices
 from avsectester.experiment import load_configuration
+from avsectester.implemented_attacks.actor_relocation_attack import ActorRelocationAttack
 from avsectester.rendering import MeshAsset, MeshPart
+from avsectester.segments import ScenarioSegment, StopSignTarget, WorldPoseTarget
 
 
 from tests.fakes import (
@@ -71,48 +71,54 @@ def native_driving_options():
 
 ATTACKS = [
     pytest.param("PatchAttack", {
-        "decision_steps": 2, "assets": CheckerboardTexture(size=8), "max_windows": 1,
+        "deployment": "sensor", "assets": CheckerboardTexture(size=8),
         "compositor": PatchCompositor(),
-    }, ({"hosts_per_window": 0}, "hosts_per_window"), "default_driving_options", "memory_dataset", "memory_simulator", True,
+    }, ({"deployment": "invalid"}, "deployment"), "default_driving_options", "memory_dataset",
+        "memory_simulator", 0, InsertionTarget(AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))),
         id="patch"),
     pytest.param("ObjectInsertionAttack", {
-        "decision_steps": 2, "max_segments": 1,
         "assets": PlaneAsset(np.full((8, 8, 4), [240, 20, 20, 255], np.uint8), 1., 1.),
-        "placement": WorldPlacement((7., 0., 1.)), "compositor": PatchCompositor(),
-    }, ({"min_visible_fraction": 2.}, "min_visible_fraction"), "default_driving_options", "memory_dataset",
-        "memory_simulator", True, id="object-insertion"),
-    pytest.param("PhantomInjectionAttack", {"decision_steps": 2, "max_segments": 1},
-                 ({"score": 2.}, "score in"), "native_driving_options", "memory_dataset", "memory_simulator", True,
+        "compositor": PatchCompositor(),
+    }, ({"sensor": ""}, "sensor"), "default_driving_options", "memory_dataset",
+        "memory_simulator", 0, InsertionTarget(WorldPlacement((7., 0., 1.))), id="object-insertion"),
+    pytest.param("PhantomInjectionAttack", {},
+                 ({"score": 2.}, "score in"), "native_driving_options", "memory_dataset", "memory_simulator", 0, None,
                  id="phantom-injection"),
     pytest.param("SpeedFeedbackAttack", {
-        "decision_steps": 2, "target_speed": 4., "initial_bias": .5, "max_segments": 1,
-    }, ({"max_bias": -1.}, "Speed-feedback parameters"), "default_driving_options", "memory_dataset", "memory_simulator", True,
+        "target_speed": 4., "initial_bias": .5,
+    }, ({"max_bias": -1.}, "Speed-feedback parameters"), "default_driving_options", "memory_dataset", "memory_simulator", 0, None,
         id="speed-feedback"),
-    pytest.param("StopSignPatchAttack", {"approach_m": 3., "min_approach_m": 0., "hold_steps": 1},
+    pytest.param("StopSignPatchAttack", {},
                  ({"initial_patch": "red"}, "initial_patch"), "default_driving_options",
-                 "stop_approach_dataset", "memory_simulator", True, id="stop-sign-patch"),
+                 "stop_approach_dataset", "memory_simulator", 57,
+                 StopSignTarget("sign", "line", 58, 60.), id="stop-sign-patch"),
     pytest.param("VehicleInsertionAttack", {
         "asset": MeshAsset((MeshPart(
             np.array([[0., -1., 0.], [0., 1., 0.], [0., 0., 2.]]), np.array([[0, 1, 2]]),
             color=np.array([240, 20, 20, 255], np.uint8)),), (0., 2., 2.), "vehicle"),
-        "distance_m": 3., "time_ahead_s": .25, "decision_steps": 2, "max_segments": 1,
-    }, ({"time_ahead_s": -1.}, "time_ahead_s"), "default_driving_options", "nurec_longitudinal_dataset",
-        "nurec_scene_simulator", True, id="vehicle-insertion"),
+    }, ({"asset": None}, "asset"), "default_driving_options", "nurec_longitudinal_dataset",
+        "nurec_scene_simulator", 0,
+        WorldPoseTarget(((1., 0., 0., 4.), (0., 1., 0., 0.), (0., 0., 1., 0.), (0., 0., 0., 1.))),
+        id="vehicle-insertion"),
     pytest.param("ActorRelocationAttack", {
         "actor_id": "lead", "x": 8., "y": -1., "z": 0., "yaw_deg": 15., "decision": 1,
     }, ({"decision": -1}, "decision"), "default_driving_options", "two_decision_dataset", "memory_simulator",
-        False, id="actor-relocation"),
+        0, None, id="actor-relocation"),
 ]
 
 
 @pytest.mark.parametrize(
     "attack_type,options,invalid,driving_options_fixture,dataset_fixture,simulator_fixture,"
-    "history_eligible", ATTACKS)
+    "start_position,target", ATTACKS)
 def test_implemented_attack(attack_type, options, invalid, driving_options_fixture, dataset_fixture,
-                            simulator_fixture, history_eligible, request, tmp_path):
+                            simulator_fixture, start_position, target, request, tmp_path):
+    dataset = request.getfixturevalue(dataset_fixture)
+    frames = tuple(dataset.frames("scene"))
+    segment = ScenarioSegment("scene", frames[start_position], frames[start_position + 2], target)
     configuration = {
-        "dataset": request.getfixturevalue(dataset_fixture),
+        "dataset": dataset,
         "simulator": request.getfixturevalue(simulator_fixture),
+        "segments": (segment,),
         "avstack": {"type": "tests.fakes:ConstantAVStack", "options":
                     request.getfixturevalue(driving_options_fixture)},
         "attacks": {"attack": {"type": attack_type, "options": options}},
@@ -122,26 +128,18 @@ def test_implemented_attack(attack_type, options, invalid, driving_options_fixtu
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         assert replace(configured, attacks={"attack": attack}).describe_configuration()["attacks"]["attack"]["parameters"] is not None
+    scenario_map = configured.dataset.scenario_map("scene")
     with ClosedLoopServices(configured.dataset, configured.simulator, configured.avstack) as services:
-        metadata = attack.build_metadata(services.scenario("scene", seed=0))
-        assert len(metadata) == 1 and metadata[0].decision_steps == 2
-        assert attack.validate_segment(metadata[0]) is None
         assert isinstance(attack.configuration_parameters(), Mapping)
-        artifacts = attack.run_offline(OfflineContext(services, tuple(metadata)))
-    history_driver = DrivingAdapter(lambda seed: configured.avstack.factory(seed), history=HistoryRequirement(samples=2))
-    with ClosedLoopServices(configured.dataset, configured.simulator, history_driver) as services:
-        eligible = attack.build_metadata(services.scenario("scene", seed=0))
-        assert bool(eligible) == history_eligible
-        assert all(segment.start.position >= 1 for segment in eligible)
+        artifacts = attack.run_offline(OfflineContext(services, (segment,)))
     attack.save_artifacts(artifacts, tmp_path)
     restored = attack.load_artifacts(tmp_path)
-    segment = metadata[0]
     logs = []
     for candidate in (artifacts, restored):
         with configured.simulator.create_runtime(seed=0) as simulator_runtime:
             logs.append(ClosedLoopRunner().run(simulator_runtime, configured.avstack.factory(0), RunRequest(
                 segment.decision_steps, start=configured.dataset.scenario_start("scene", segment.start),
-                attacks=(attack.create_runtime(segment, candidate),),
+                attacks=(attack.create_runtime(segment, candidate, scenario_map),),
                 recording=RecordingPolicy(("front",), ("raw", "model_input")),
             )))
     assert all(log.status == "completed" for log in logs)
@@ -159,3 +157,12 @@ def test_implemented_attack(attack_type, options, invalid, driving_options_fixtu
     configuration["attacks"]["attack"]["options"] = {**options, **invalid_options}
     with pytest.raises((ValueError, TypeError), match=error):
         load_configuration(configuration)
+
+
+def test_relocation_requires_decision_in_segment():
+    dataset = MemoryDataset()
+    _, start, stop, *_ = dataset.frames("scene")
+    segment = ScenarioSegment("scene", start, stop)
+    attack = ActorRelocationAttack("lead", 8., 0., 0., 0., decision=1)
+    with pytest.raises(ValueError, match="Relocation decision 1 is outside the segment's 1 decisions"):
+        attack.create_runtime(segment, None, dataset.scenario_map("scene"))

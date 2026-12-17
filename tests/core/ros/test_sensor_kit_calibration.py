@@ -15,7 +15,7 @@ _KIT_CONFIG = _ROOT / "ros/avsectester_sensor_kit_description/config"
 
 @pytest.fixture(scope="module")
 def radar_rig():
-    configuration = load_configuration(_ROOT / "configs/carla_autoware_radar.yaml")
+    configuration = load_configuration(_ROOT / "configs/runs/carla_autoware_radar.yaml")
     recipe = configuration.dataset.native("town10hd_autoware")
     return {entry["name"]: entry for entry in recipe.scenario["ego"]["ros_rig"]}
 

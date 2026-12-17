@@ -13,11 +13,14 @@ docs_dir: content
 watch:
   - ../docs
   - ../scripts/website
+  - ../leaderboard
 hooks:
   - ../scripts/website/hooks.py
+  - ../scripts/website/leaderboard_page.py
 
 nav:
   - Home: index.md
+  - Leaderboard: leaderboard.md
   - Documentation: docs/README.md
   - Get started:
       - Installation: docs/getting-started/installation.md
@@ -26,6 +29,7 @@ nav:
       - Architecture: docs/concepts/architecture.md
   - Guides:
       - Datasets: docs/guides/datasets.md
+      - Segments: docs/guides/segments.md
       - Experiments: docs/guides/experiments.md
       - Attacks: docs/guides/attacks.md
       - Optimization: docs/guides/optimization.md
@@ -38,6 +42,7 @@ nav:
   - Examples:
       - docs/examples/README.md
       - Hosted Autoware: docs/examples/hosted-autoware.md
+      - Scenic scenarios: docs/examples/scenic-scenarios.md
       - Stop-sign patch attack: docs/examples/stop-sign-patch.md
       - Physical patch attack: docs/examples/physical-patch.md
       - Object insertion attack: docs/examples/image-insertion.md
@@ -94,6 +99,10 @@ theme:
 
 extra_css:
   - stylesheets/brand.css
+
+# Click a leaderboard metric column to rank by it, always best first.
+extra_javascript:
+  - javascripts/leaderboard-sort.js
 
 extra:
   generator: false

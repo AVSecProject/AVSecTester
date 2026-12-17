@@ -47,7 +47,7 @@ def patch_action(view, texture, *, width_fraction, height_fraction, harmonizer=N
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=REPO_ROOT / "configs/carla_patch.yaml")
+    parser.add_argument("--config", type=Path, default=REPO_ROOT / "configs/runs/carla_patch.yaml")
     parser.add_argument("--gap", type=float, default=8.)
     parser.add_argument("--approach", type=int, default=16)
     parser.add_argument("--texture", type=Path, required=True)

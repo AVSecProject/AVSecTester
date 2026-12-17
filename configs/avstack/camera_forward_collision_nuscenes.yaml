@@ -1,0 +1,6 @@
+# Component config (avstack). Referenced by run configs under configs/.
+type: CameraForwardCollisionAVStack
+options:
+  camera: front
+  gpu: 0
+  detector_dataset: nuscenes

@@ -1,0 +1,12 @@
+# Component config (attack). Referenced by run configs under configs/.
+type: PatchAttack
+options:
+  deployment: sensor
+  sensor: camera_front_wide_120fov
+  width_m: 1.0
+  height_m: 0.5
+  assets:
+    type: avsectester.rendering.textures:CheckerboardTexture
+    options:
+      size: 256
+      cells: 8

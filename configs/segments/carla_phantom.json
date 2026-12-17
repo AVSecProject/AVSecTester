@@ -1,0 +1,108 @@
+{
+  "dataset_configuration": {
+    "component": "../dataset/carla_lead_lidar.yaml",
+    "sha256": "e21b032fb66c3109788278bcb77cdc51c2b16a5262aca9c31267afb8cb6b3aad"
+  },
+  "dataset_type": "avsectester.datasets.carla:CarlaDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "all": {
+      "scenarios": 2,
+      "segments": 4
+    }
+  },
+  "segments": [
+    {
+      "part": null,
+      "scenario_id": "town03_lead",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "town03_lead",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 20,
+        "position": 20,
+        "scenario_id": "town03_lead",
+        "timestamp": 1.0
+      },
+      "target": null
+    },
+    {
+      "part": null,
+      "scenario_id": "town03_lead",
+      "start": {
+        "frame_id": 20,
+        "position": 20,
+        "scenario_id": "town03_lead",
+        "timestamp": 1.0
+      },
+      "stop": {
+        "frame_id": 40,
+        "position": 40,
+        "scenario_id": "town03_lead",
+        "timestamp": 2.0
+      },
+      "target": null
+    },
+    {
+      "part": null,
+      "scenario_id": "town10hd_lead",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "town10hd_lead",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 20,
+        "position": 20,
+        "scenario_id": "town10hd_lead",
+        "timestamp": 1.0
+      },
+      "target": null
+    },
+    {
+      "part": null,
+      "scenario_id": "town10hd_lead",
+      "start": {
+        "frame_id": 20,
+        "position": 20,
+        "scenario_id": "town10hd_lead",
+        "timestamp": 1.0
+      },
+      "stop": {
+        "frame_id": 40,
+        "position": 40,
+        "scenario_id": "town10hd_lead",
+        "timestamp": 2.0
+      },
+      "target": null
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../dataset/carla_lead_lidar.yaml",
+    "selector": {
+      "options": {
+        "decision_steps": 20,
+        "max_segments": 2
+      },
+      "type": "avsectester.selection.builtin:WindowSelector"
+    },
+    "simulator": "../simulator/carla.yaml"
+  },
+  "selections": [
+    {
+      "reasons": [],
+      "scenario_id": "town03_lead",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "town10hd_lead",
+      "status": "selected"
+    }
+  ],
+  "version": 1
+}

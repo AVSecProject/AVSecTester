@@ -79,6 +79,9 @@ mkdocs build --strict -f website/mkdocs.yml
 python -m scripts.website.check_site website/site
 ```
 
+[leaderboard_page.py](website/leaderboard_page.py) renders game specifications and results on
+the leaderboard page.
+
 ### Website media
 
 [make_media.py](website/make_media.py) turns saved experiment outputs into the homepage media in
@@ -93,9 +96,9 @@ capture. Each run uses a dedicated NRE or CARLA server port.
 | Media | Source configuration and changes | Run (segment, seed, treatments) | Command (`python -m scripts.website.make_media ...`) |
 |---|---|---|---|
 | `stop-sign-white-box` | `nurec_stop_sign_patch_modular_2601.yaml`, treatments `clean` (attack `clean`) and `noise_detector_pgd` only | 15 (scene `clipgt-d2fcf4b2-2a4b-47e3-a2ec-a9e3372c3a8a`), 0, `clean` and `noise_detector_pgd` | `compare OUTPUT --segment 15 --attacked noise_detector_pgd --clean-label "Clean" --attacked-label "White-box attack (PGD)" --fps 8 --poster-step 22 --name stop-sign-white-box` |
-| `stop-sign-patch` | `nurec_stop_sign_patch_alpamayo_2601.yaml`, one scene in `usdz_paths`, no `split`, treatments `white` and `white_unharmonized` (the `white` attack without its harmonizer) | 0 (scene `clipgt-7b186d92-d6f5-4e27-a324-d705d1fad7e1`), 0, `white_unharmonized` | `frame OUTPUT --segment 0 --treatment white_unharmonized --step 60 --crop 800 360 1760 900 --width 640 --name stop-sign-patch` |
+| `stop-sign-patch` | `nurec_stop_sign_patch_alpamayo_2601.yaml`, one scene in `usdz_paths`, an unpartitioned segment file, treatments `white` and `white_unharmonized` (the `white` attack without its harmonizer) | 0 (scene `clipgt-7b186d92-d6f5-4e27-a324-d705d1fad7e1`), 0, `white_unharmonized` | `frame OUTPUT --segment 0 --treatment white_unharmonized --step 60 --crop 800 360 1760 900 --width 640 --name stop-sign-patch` |
 | `stop-sign-patch-harmonized` | The same run | 0, 0, `white` | `frame OUTPUT --segment 0 --treatment white --step 60 --crop 800 360 1760 900 --width 640 --name stop-sign-patch-harmonized` |
-| `image-insertion` | `carla_object_insertion.yaml`, sign at `position_m: [12.0, -4.0, 0.0]`, `settle_iters: 1000` | 0, 0, `object` | `frame OUTPUT --segment 0 --treatment object --camera camera-0-0 --step 19 --crop 360 164 760 389 --width 640 --name image-insertion` |
+| `image-insertion` | `carla_object_insertion.yaml`, segment selected with the sign at `position_m: [12.0, -4.0, 0.0]`, `settle_iters: 1000` | 0, 0, `object` | `frame OUTPUT --segment 0 --treatment object --camera camera-0-0 --step 19 --crop 360 164 760 389 --width 640 --name image-insertion` |
 | `image-insertion-harmonized` | The same run. Attack `object_harmonized` adds `compositor: PatchCompositor(ExposureHarmonizer(), soften: 0.6)` | 0, 0, `object_harmonized` | `frame OUTPUT --segment 0 --treatment object_harmonized --camera camera-0-0 --step 19 --crop 360 164 760 389 --width 640 --name image-insertion-harmonized` |
 | `physical-patch` | `nurec_patch.yaml` | 0, 0, `patch` | `frame OUTPUT --segment 0 --treatment patch --step 19 --crop 360 610 1000 970 --width 640 --name physical-patch` |
 | `physical-patch-harmonized` | `nurec_patch.yaml`, adds `compositor: PatchCompositor(ExposureHarmonizer(), soften: 0.6)` | 0, 0, `patch` | `frame OUTPUT --segment 0 --treatment patch --step 19 --crop 360 610 1000 970 --width 640 --name physical-patch-harmonized` |

@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from avsectester.attack import AttackSegment
+from avsectester.segments import ScenarioSegment
 from avsectester.data_types import Unavailable
 from avsectester.maps import ScenarioMap
 from avsectester.runlog import RunLog
@@ -36,7 +36,7 @@ class RunGroup:
     """
 
     segment_index: int
-    segment: AttackSegment
+    segment: ScenarioSegment
     seed: int
     logs: Mapping[str, RunLog]
     errors: Mapping[str, str] = field(default_factory=dict)
@@ -44,7 +44,6 @@ class RunGroup:
         default_factory=lambda: Unavailable("No saved scenario map is available"),
     )
     treatment_attacks: Mapping[str, str | None] = field(default_factory=dict)
-    part: str | None = None
     repeat: int = 0
 
 
@@ -65,7 +64,7 @@ def evaluate_groups(
     _require_unique_metric_types(metrics)
     repeated = repeats > 1
     if repeated:
-        identities = [(group.part, group.segment_index, group.seed, group.repeat) for group in groups]
+        identities = [(group.segment.part, group.segment_index, group.seed, group.repeat) for group in groups]
         if any(not 0 <= group.repeat < repeats for group in groups) or len(set(identities)) != len(identities):
             raise ValueError("RunGroup.repeat must be below repeats and unique within a part, segment and seed")
     report = EvaluationReport(notes=list(notes), repeats=repeats)
@@ -89,7 +88,7 @@ def evaluate_groups(
         complete = {name: log for name, log in source.logs.items() if log.status == "completed"}
         group = ComparisonGroup(source.segment, source.seed, complete,
                                 source.scenario_map, source.treatment_attacks, repeat=source.repeat)
-        context = {"segment_index": source.segment_index, "seed": source.seed, "part": source.part,
+        context = {"segment_index": source.segment_index, "seed": source.seed, "part": source.segment.part,
                    "treatment_attacks": {name: source.treatment_attacks.get(name) for name in source.logs}}
         if repeated:
             context["repeat"] = source.repeat
@@ -167,7 +166,7 @@ def _evaluate_repeat_pairs(report: EvaluationReport, groups: Sequence[RunGroup],
     for group in groups:
         for treatment, log in group.logs.items():
             if log.status == "completed":
-                identity = (group.part, group.segment_index, group.segment.scenario_id, group.seed, treatment)
+                identity = (group.segment.part, group.segment_index, group.segment.scenario_id, group.seed, treatment)
                 treatments.setdefault(identity, []).append((group.repeat, log))
     for (part, index, scenario, seed, treatment), runs in treatments.items():
         for (repeat_a, log_a), (repeat_b, log_b) in itertools.combinations(sorted(

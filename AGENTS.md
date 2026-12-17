@@ -12,7 +12,9 @@ that attacks and their treatments stay comparable. Start every task from the
 Unless the task explicitly asks you to change AVSecTester itself:
 
 - Do not modify tracked files in this repository.
-- Put your code in your own package and connect it through the documented extension points.
+- Put your code in your own package below the checkout root and connect it through the
+  documented extension points. See
+  [User packages](docs/getting-started/installation.md#user-packages).
 - Start an experiment from a supplied configuration. Copy it and edit the copy.
 - Keep the supplied settings unless the task requires a change. Report every change that can
   affect results or comparability.

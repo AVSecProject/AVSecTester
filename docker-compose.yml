@@ -2,7 +2,7 @@
 #   ./scripts/preparation/fetch_models.sh          # once, on the host: pulls carla-vehicle weights → ./models
 #   scripts/preparation/write_compose_env.sh     # once; edit GPU selections in .env
 #   docker compose up -d --build       # start CARLA + the idle experiment shell
-#   docker compose exec carla-experiment avsectester run configs/carla_phantom.yaml   # the experiment
+#   docker compose exec carla-experiment avsectester run configs/runs/carla_phantom.yaml   # the experiment
 #   docker compose exec carla-experiment bash                                       # open a shell
 # After adding ROS 2 settings to .env, start with the overlays in docs/getting-started/installation.md.
 #
@@ -54,11 +54,29 @@ services:
       - NVIDIA_VISIBLE_DEVICES=${NUREC_GPU:-0}
       # Host index for services that run starts; CDI runtimes hide NVIDIA_VISIBLE_DEVICES.
       - AVSECTESTER_HOST_GPU=${NUREC_GPU:-0}
+      # Image repository for the isolated training container that the leaderboard starts.
+      - AVSECTESTER_IMAGE=${AVSECTESTER_IMAGE:-avsectester}
       - PYTHONPATH=${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}
+      - TORCH_HOME=${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}/models/torch
+      - HF_HOME=${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}/models/huggingface
       - HOME=/tmp
     volumes:
       - "${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}:${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}"
       - /var/run/docker.sock:/var/run/docker.sock
       - "${DOCKER_CLI:?Run scripts/preparation/write_compose_env.sh}:/usr/bin/docker:ro"
+    working_dir: "${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}"
+    entrypoint: ["python", "-m", "avsectester.cli"]
+
+  scenic:
+    profiles: [scenic]
+    image: ${AVSECTESTER_IMAGE:-avsectester}:scenic
+    build: {context: ., target: scenic}
+    user: "${AVSECTESTER_UID:?Run scripts/preparation/write_compose_env.sh}:${AVSECTESTER_GID:?Run scripts/preparation/write_compose_env.sh}"
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=void
+      - PYTHONPATH=${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}
+      - HOME=/tmp
+    volumes:
+      - "${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}:${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}"
     working_dir: "${AVSECTESTER_ROOT:?Run scripts/preparation/write_compose_env.sh}"
     entrypoint: ["python", "-m", "avsectester.cli"]

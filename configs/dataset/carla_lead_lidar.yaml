@@ -1,0 +1,82 @@
+# Component config (dataset). Referenced by run configs under configs/.
+type: CarlaDataset
+options:
+  recipes:
+    town03_lead:
+      type: avsectester.datasets.carla:CarlaRecipe
+      options:
+        time_step: 0.05
+        decision_steps: 60
+        scenario:
+          client:
+            map_name: Town03_Opt
+          ego:
+            type: CarlaMobileActor
+            spawn: 20
+            vehicle: vehicle.tesla.model3
+            autopilot: false
+            destination: null
+            sensors:
+            - type: CarlaLidar
+              name: lidar-0
+              rotation_frequency: 20
+              sensor_tick: 0.0
+              range: 70.0
+          lead:
+            gap: 25.0
+            vehicle: vehicle.tesla.model3
+          npcs: []
+        motion:
+          ego:
+            type: avsectester.datasets.carla:PrescribedMotion
+            options:
+              constant_control:
+                type: avsectester.data_types:Control
+                options:
+                  throttle: 0.35
+          lead:
+            type: avsectester.datasets.carla:PrescribedMotion
+            options:
+              constant_control:
+                type: avsectester.data_types:Control
+                options:
+                  brake: 1.0
+    town10hd_lead:
+      type: avsectester.datasets.carla:CarlaRecipe
+      options:
+        time_step: 0.05
+        decision_steps: 60
+        scenario:
+          client:
+            map_name: Town10HD_Opt
+          ego:
+            type: CarlaMobileActor
+            spawn: 22
+            vehicle: vehicle.tesla.model3
+            autopilot: false
+            destination: null
+            sensors:
+            - type: CarlaLidar
+              name: lidar-0
+              rotation_frequency: 20
+              sensor_tick: 0.0
+              range: 70.0
+          lead:
+            gap: 25.0
+            vehicle: vehicle.tesla.model3
+          npcs: []
+        motion:
+          ego:
+            type: avsectester.datasets.carla:PrescribedMotion
+            options:
+              constant_control:
+                type: avsectester.data_types:Control
+                options:
+                  throttle: 0.35
+          lead:
+            type: avsectester.datasets.carla:PrescribedMotion
+            options:
+              constant_control:
+                type: avsectester.data_types:Control
+                options:
+                  brake: 1.0

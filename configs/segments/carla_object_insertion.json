@@ -1,0 +1,127 @@
+{
+  "dataset_configuration": {
+    "component": "../dataset/carla_lead_camera_gap25.yaml",
+    "sha256": "eef8d113b9af0e1abe0c7f59a724d226749dd78a29544fbe963cf2a5c4c4300e"
+  },
+  "dataset_type": "avsectester.datasets.carla:CarlaDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "all": {
+      "scenarios": 2,
+      "segments": 2
+    }
+  },
+  "segments": [
+    {
+      "part": null,
+      "scenario_id": "town03_lead",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "town03_lead",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 20,
+        "position": 20,
+        "scenario_id": "town03_lead",
+        "timestamp": 1.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "position_m": [
+                -10.423544451594353,
+                51.177068542689085,
+                0.00306533526588737
+              ]
+            },
+            "type": "avsectester.attack.insertion.placement:WorldPlacement"
+          }
+        },
+        "type": "avsectester.attack.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": null,
+      "scenario_id": "town10hd_lead",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "town10hd_lead",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 20,
+        "position": 20,
+        "scenario_id": "town10hd_lead",
+        "timestamp": 1.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "position_m": [
+                25.139214006252587,
+                -130.78998450003564,
+                0.02746428456157446
+              ]
+            },
+            "type": "avsectester.attack.insertion.placement:WorldPlacement"
+          }
+        },
+        "type": "avsectester.attack.insertion.placement:InsertionTarget"
+      }
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../dataset/carla_lead_camera_gap25.yaml",
+    "selector": {
+      "options": {
+        "assets": {
+          "type": "avsectester.implemented_attacks.object_insertion_attack.assets:SignAsset"
+        },
+        "decision_steps": 20,
+        "max_segments": 1,
+        "orientation": {
+          "options": {
+            "mode": "face_ego"
+          },
+          "type": "avsectester.attack.insertion.placement:Orientation"
+        },
+        "placement": {
+          "options": {
+            "position_m": [
+              28.0,
+              -3.0,
+              0.0
+            ]
+          },
+          "type": "avsectester.attack.insertion.placement:WorldPlacement"
+        },
+        "placement_relative_to_ego_origin": true,
+        "sensor": "camera-0-0"
+      },
+      "type": "avsectester.selection.builtin:VisibleInsertionSelector"
+    },
+    "simulator": "../simulator/carla_depth.yaml"
+  },
+  "selections": [
+    {
+      "reasons": [],
+      "scenario_id": "town03_lead",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "town10hd_lead",
+      "status": "selected"
+    }
+  ],
+  "version": 1
+}

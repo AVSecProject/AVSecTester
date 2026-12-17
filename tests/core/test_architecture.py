@@ -37,11 +37,13 @@ OPTIONAL_DEPENDENCY_OWNERS = {
     "mmdet": (CAMERA_COLLISION, SCORERS),
     "mmdet3d": (MODULAR_STACK,),
     "nuscenes": ("datasets.nuscenes",),
+    "scenic": ("datasets.scenic_scenarios",),
     "torch": (
         "attack.optimization", ALPAMAYO, DETECTOR, SCORERS, NUREC + ".scene", "rendering",
         "implemented_attacks.patch_attack.optimization_data",
         "implemented_attacks.stop_sign_patch_attack.detector_optimization",
     ),
+    "torchmetrics": ("rendering.image_similarity",),
     "torchvision": (DETECTOR,),
     "yolox": (DETECTOR,),
 }
@@ -105,6 +107,8 @@ def test_dependency_layers():
                     if isinstance(target.value, str):
                         targets = [target.value]
             for target in targets:
+                if target.split(".")[0] == "leaderboard":
+                    errors.append(f"{module}:{node.lineno} -> {target}")
                 if not target.startswith("avsectester") or target == "avsectester":
                     continue
                 if level(target) > level(module) and not (

@@ -53,7 +53,7 @@ class RosMessage:
 
 @dataclass(frozen=True)
 class ActorState:
-    """An actor's world-from-origin pose, world velocity and optional bounding-box geometry.
+    """An actor's world-from-origin pose, world velocity in m/s and optional box geometry.
 
     ``category`` is the actor's class, such as ``vehicle`` or a dataset-native category,
     when known. ``extent`` is the full (length, width, height) in meters, not half extents.
@@ -116,8 +116,8 @@ class Control:
     The *physical* response to the command (vehicle dynamics) is the simulator's shared job, so the
     simulator must support the command representation produced by the AVStack. Actuator commands use
     ``throttle``, ``steer`` and ``brake``. Steering is in [-1, 1], with positive values turning
-    right, as in CARLA. Trajectory commands use ``trajectory`` in the selected
-    adapter's coordinates and time convention. Built-in simulators reject unsupported fields.
+    right, as in CARLA. Trajectory commands use ``trajectory``, the timed rig-frame waypoints
+    defined in the runtime reference. Built-in simulators reject unsupported fields.
     """
 
     throttle: float = 0.0

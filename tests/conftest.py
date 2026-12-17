@@ -11,7 +11,7 @@ def pytest_addoption(parser):
     )
     parser.addoption(
         "--carla-config",
-        default=str(Path(__file__).resolve().parents[1] / "configs/carla_phantom.yaml"),
+        default=str(Path(__file__).resolve().parents[1] / "configs/runs/carla_phantom.yaml"),
         help="Scenario YAML for the live CARLA test",
     )
 

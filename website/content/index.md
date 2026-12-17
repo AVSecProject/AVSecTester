@@ -96,7 +96,7 @@ Defense evaluation is planned. See [Defenses](docs/guides/defenses.md).
 
 1. **Choose where to drive.** Use real-world drives reconstructed with NuRec or CARLA scenarios,
    and a supplied driving system or your own.
-2. **Choose or write an attack.** It selects the segments it applies to, prepares its artifacts in
+2. **Choose or write an attack.** It prepares its artifacts for the selected segments in
    an offline phase and acts on the world, the sensors or the driving system in the online phase.
 3. **Run and compare.** One command prepares the attack, runs clean and attacked treatments of
    every test segment in closed loop and writes metrics and an HTML report.
@@ -104,7 +104,7 @@ Defense evaluation is planned. See [Defenses](docs/guides/defenses.md).
 </div>
 
 ```yaml
-# configs/nurec_stop_sign_patch_modular_2601.yaml, abridged
+# configs/runs/nurec_stop_sign_patch_modular_2601.yaml, abridged
 dataset:
   type: NuRecDataset            # reconstructed real-world drives
 simulator:
@@ -124,13 +124,13 @@ runs:
 ```
 
 ```bash
-docker compose run --rm nurec-experiment run configs/nurec_stop_sign_patch_modular_2601.yaml
+docker compose run --rm nurec-experiment run configs/runs/nurec_stop_sign_patch_modular_2601.yaml
 ```
 
 ## Architecture
 
 <figure class="avs-figure" markdown>
-[![Framework diagram. User configuration feeds a dataset, an attack and the closed loop. Inside the attack, the metabuilder produces metadata, the offline phase produces artifacts and the online phase acts on the closed loop, where a simulator sends observations to an AV stack and receives commands. Run logs go to evaluation.](docs/assets/architecture.png)](docs/assets/architecture.png)
+[![Framework diagram. Segment selection uses the dataset and clean simulator evidence, then supplies segments to the attack's offline and online phases. The offline phase prepares artifacts, the online phase acts on the closed loop, and run logs go to evaluation.](docs/assets/architecture.png)](docs/assets/architecture.png)
 </figure>
 
 ## Supported components
@@ -243,7 +243,7 @@ driving system sees the same car with both sensors.
 
 ## Evaluation
 
-An experiment output contains the selected metadata, the offline reports, a `RunLog` for every
+An experiment output contains the selected segments, the offline reports, a `RunLog` for every
 run and an evaluation report in HTML and structured form. Metrics are computed from the saved logs
 without a simulator.
 

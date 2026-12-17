@@ -1,0 +1,7 @@
+# Official deployment of the submitted texture for the stop sign patch game.
+type: StopSignPatchAttack
+options:
+  harmonizer:
+    type: avsectester.rendering.harmonizers:ExposureHarmonizer
+    options:
+      reference: under

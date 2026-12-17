@@ -2,7 +2,7 @@
 
 > **Audience:** Attack authors.
 >
-> **Outcome:** Select segments, prepare artifacts and deploy actions through public interfaces.
+> **Outcome:** Prepare artifacts and deploy actions on selected segments through public interfaces.
 >
 > **Prerequisites:** [Architecture](../concepts/architecture.md).
 
@@ -13,11 +13,10 @@ reusable parameters on `Attack` and mutable per-run state on a fresh `AttackRunt
 
 | Entry point | Responsibility |
 |---|---|
-| `build_metadata(scenario)` | The metabuilder selects `AttackSegment` records (optional with `metadata.load`) |
-| `validate_segment(segment)` | Reject metadata that lacks the data or geometry the attack requires |
+| `target_type` | Declare the segment target type required by the attack |
 | `deployment_ticks(segment)` | Declare the deployment tick budget needed before the first capture |
 | `run_offline(context)` | Prepare and return artifacts. The default returns `None` |
-| `create_runtime(segment, artifacts)` | Create a fresh runtime for the online phase |
+| `create_runtime(segment, artifacts, scenario_map)` | Create a fresh runtime for the online phase |
 
 Use [Experiment workflows](experiments.md) for preparation, execution and resume semantics.
 Constructor signatures, constraints and errors are in the
@@ -25,14 +24,15 @@ Constructor signatures, constraints and errors are in the
 
 ## Write your first attack
 
-Put user implementations in your own importable package. Reference them by a full type path:
+Put user implementations in your own package, placed as described in
+[User packages](../getting-started/installation.md#user-packages). Reference them by a full type
+path:
 
 ```yaml
 attacks:
   speed_spoof:
     type: my_project.attacks:SpeedSpoofAttack
     options:
-      decision_steps: 20
       reported_speed: 0.0
 ```
 
@@ -42,24 +42,18 @@ constructor parameters as attributes with the same names, or override
 `configuration_parameters()` to describe the configured inputs. Filesystem options follow
 [Path resolution](../reference/configuration.md#constructor-filesystem-parameters).
 
-This example defines a selection rule and an online phase that changes model-visible speed:
+This example defines an online phase that changes model-visible speed:
 
 <!-- runnable -->
 ```python
 from dataclasses import replace
 from avsectester.attack import Attack, AttackRuntime, AVStackAttackAction
-from avsectester.attack.segments import split_segments
 
 class SpeedSpoofAttack(Attack):
-    def __init__(self, decision_steps, reported_speed=0.0):
-        self.decision_steps = decision_steps
+    def __init__(self, reported_speed=0.0):
         self.reported_speed = reported_speed
 
-    def build_metadata(self, scenario):
-        return split_segments(scenario.frames, lambda frame: True,
-                              decision_steps=self.decision_steps)
-
-    def create_runtime(self, segment, artifacts):
+    def create_runtime(self, segment, artifacts, scenario_map):
         return SpeedSpoofAttackRuntime(self.reported_speed)
 
 class SpeedSpoofAttackRuntime(AttackRuntime):
@@ -78,37 +72,12 @@ The modified observation reaches the driving system while physical states remain
 [Runtime reference](../reference/runtime.md) defines the recorded inputs, commands and
 action receipts.
 
-## Select segments
+## Use segment targets
 
-`ScenarioView` provides the decision timeline, frame data, semantic map and preparation
-services. Use `record_reason()` to explain rejected candidates, and
-a session from `scenario.services.session(scenario.seed)` to check
-`session.can_start_at(position)` before returning a segment.
-Placement and visibility criteria belong to the attack. The framework does not infer them
-from `user_data`.
-
-`AttackSegment` contains `scenario_id`, `start`, `stop` and `user_data`. The decision interval
-is `[start, stop)`, with `stop` as its terminal state. Store custom actor IDs, positions, ranks
-and other attack data in `user_data`, using JSON-like values and NumPy arrays for persisted
-metadata. Check these values in `validate_segment()` so user-supplied metadata follows the same
-attack rules. The [metadata configuration](../reference/configuration.md#metadata) controls
-saving and loading segments.
-
-`split_segments` groups adjacent eligible decisions. The following self-contained example
-includes an eligible tail:
-
-<!-- runnable -->
-```python
-from avsectester.datasets import FrameReference
-from avsectester.attack.segments import split_segments
-
-frames = tuple(FrameReference("road", i, i, i * 0.1) for i in range(80))
-segments = split_segments(frames, lambda frame: frame.position >= 5,
-                          decision_steps=20, keep_tail=True)
-assert [(s.start.position, s.stop.position) for s in segments] == [
-    (5, 25), (25, 45), (45, 65), (65, 79)]
-assert [s.decision_steps for s in segments] == [20, 20, 20, 14]
-```
+An experiment supplies a common set of [segments](segments.md) to every attack. Set `target_type`
+if your attack needs a specific target such as `StopSignTarget`. The default `None` accepts any
+target and windows with no target. A runtime receives the target on its `ScenarioSegment` and
+can use the scene map passed to `create_runtime` to resolve referenced IDs.
 
 ## Offline phase
 
@@ -130,9 +99,8 @@ with context.services.session(context.seed) as session:
 Set `terminate_when` to a predicate on each recorded `StepRecord` to finish a candidate early
 while retaining its recorded steps and normal attack cleanup.
 
-The metabuilder is not run again after the offline phase. Use
-[data split settings](../reference/configuration.md#data-split) to control training, validation
-and execution membership.
+Use `context.segments` for training and `context.validation_segments` for validation. See
+[Segments](segments.md) for assigning parts and configuring execution membership.
 
 Use [Optimization tools](optimization.md) to sample inputs, score candidates and collect
 offline reports.
@@ -151,12 +119,12 @@ dataset = MemoryDataset()
 environment = {"sensors": [{"type": "GaussianNoise", "camera": "front",
                              "options": {"severity": 0.2}}]}
 with ClosedLoopServices(dataset, MemorySimulator()) as services:
-    scenario = services.scenario("scene", seed=7)
-    with services.session(scenario.seed) as session:
+    frames = dataset.frames("scene")
+    with services.session(7) as session:
         samples = [session.read_sensors(SensorRequest(
-            scenario.scenario_id, frame, ("front",), environment, views=True))
-            for frame in scenario.frames[1:4]]
-        plain = session.read_sensors(SensorRequest("scene", scenario.frames[3], ("front",)))
+            "scene", frame, ("front",), environment, views=True))
+            for frame in frames[1:4]]
+        plain = session.read_sensors(SensorRequest("scene", frames[3], ("front",)))
 
 optimization_samples = [
     {"image": sample.views["front"].data, "camera": sample.views["front"].camera,
@@ -379,6 +347,11 @@ assert log.status == "completed"
 World insertion, visibility, depth, occlusion and non-camera limitations are defined by the
 [Simulator guide](simulators.md). Pass a harmonizer through the placed object or insertion
 action. [Optimization tools](optimization.md) explains the differentiable composition path.
+
+An inserted object changes the scene even without an adversarial pattern. Compare an attack that
+inserts an object with a treatment that inserts the same object with its unmodified texture, as
+the stop-sign example's `clean` treatment does. An unattacked treatment measures the object's own
+effect.
 
 ## Persist artifacts
 

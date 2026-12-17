@@ -33,8 +33,8 @@ Only world settings reach reset. Sensor corruptions apply after capture. See
 
 ### Scenario start inputs
 
-The dataset supplies [ScenarioStart](datasets.md#dataset-interface). Attack selection metadata
-is not a simulator input.
+The dataset supplies [ScenarioStart](datasets.md#dataset-interface). Segment targets
+are not simulator inputs.
 
 ### Read prescribed motion
 
@@ -122,12 +122,33 @@ See [TODO](../development/TODO.md#simulators).
 
 ## CARLA
 
-A `CarlaDataset` supplies recipes describing map, spawns, sensors and prescribed motion.
+A `CarlaDataset` supplies recipes describing map, spawns, sensors and actor motion.
 `CarlaSimulator` supplies the connection and synchronous timing settings. Each reset requires a
 recipe-bearing `ScenarioStart` and uses a dedicated server.
 
 Traffic-light states are recorded under OpenDRIVE control IDs.
 Framework actor-motion and physics changes are synchronized before each native tick.
+
+### Scripted driving and navigation
+
+An NPC with `ScriptedDriving` starts at the configured speed after settling. It follows its
+explicit route, slows for vehicles ahead to keep a configured time headway and minimum bumper gap,
+and brakes to a stop at the route end. Its maneuvers are evaluated in order from the previous
+completed physics tick. Each tick can trigger at most one maneuver, whose actions run in order.
+Actor-state overrides or actuator commands take over that actor. The termination event records
+each trigger's scenario time or a missing value when it never fired.
+
+The recipe can set traffic-light states by OpenDRIVE ID. CARLA then freezes every traffic light
+in the world, so undeclared lights keep their current state until the world closes.
+Initialization records the lights applied and the IDs without a corresponding actor. Recorded
+world states contain every light.
+
+`route_generator` can expose navigation in `Observation.route` from the recipe's nominal ego
+trajectory. The `map` mode uses driving lanes from the exported map, while `recorded` follows
+the trajectory points. The default, `none`, leaves the route unset. See
+[CARLA settings](../reference/configuration.md#carla-settings) for configuration.
+
+### Native timing and sensors
 
 CARLA's post-process profile determines RGB exposure, tone mapping and sensor noise. The default
 profile adds noise to each frame, so detections near a threshold can produce different commands
@@ -183,9 +204,9 @@ releases it for decision zero. External subscribers receive native tick-rate sen
 independently of the framework's recording clocks. See
 [Runtime](../reference/runtime.md#one-decision) for command records and telemetry.
 
-Native ROS 2 runs start at the scene origin. Selection skips later starts and records the
-reason. When a run has a prepared initialization, its actual ego pose and velocity must
-match the prepared values.
+Native ROS 2 runs start at the scene origin. Preparation rejects a segment that starts later.
+When a run has a prepared initialization, its actual ego pose and velocity must match the
+prepared values.
 
 **Not yet implemented.** Starting after the origin. See
 [TODO](../development/TODO.md#driving-systems).
@@ -208,7 +229,7 @@ World actions and simulator world hooks can affect the external system. Hosted A
 [observe or modify ROS topics](#hosted-ros-topics). The runner rejects sensor environments and hooks
 on other non-world stages because changes to a framework observation do not reach native
 subscribers. Framework-composited `InsertObject` assets are unavailable during a native run.
-`PatchAttack` can place physical panels as native actors. Offline selection and rendering can use
+`PatchAttack` can place physical panels as native actors. Offline rendering can use
 sensor environments, sensor actions and framework-composited objects on their returned observations.
 Recipes can include prescribed NPCs. The framework is the only tick initiator. Other clients must
 not tick the world. See [ROS 2 server setup](../getting-started/installation.md#native-ros-2).
@@ -225,7 +246,7 @@ CARLA requests autonomous mode when it releases ego at decision zero. It checks 
 after each subsequent tick and stops it before destroying the sensor rig. See
 [runtime records](../reference/runtime.md#one-decision) for telemetry and event data.
 
-The [Town10HD example](../../configs/carla_autoware.yaml) hosts Autoware with native ROS 2.
+The [Town10HD example](../../configs/runs/carla_autoware.yaml) hosts Autoware with native ROS 2.
 The hosted system selects whether CARLA publishes TF. Autoware publishes TF itself and
 disables CARLA's TF. ROS 2 control without a hosted system uses CARLA's default publication.
 The example uses the official sensor rig, camera profile, launch and CARLA overrides.
@@ -426,8 +447,8 @@ without changing the live world, clock or capture, and reject insufficient sourc
 See the [acquisition contract](../reference/python-api.md#avsectesterclosed_loopsimulatorsbase)
 for returned fields.
 
-The [recorded-input requirement](driving-systems.md#recorded-input-history) controls selection
-and reads, including simulator observation lead time.
+The [recorded-input requirement](driving-systems.md#recorded-input-history) controls recorded
+reads and the segment starts that preparation accepts, including simulator observation lead time.
 
 Past captures use recorded ego poses and actors, with the same short-track filtering as current
 captures. Objects installed during reset or setup use recorded poses and the configured
@@ -442,8 +463,9 @@ and provides forward points in ego coordinates. Navigation expresses intent. It 
 the produced or executed command.
 
 `route_generator: recorded` uses the recording without extension. `none` supplies no route.
-A map route needs driving lanes. Folded or inconsistent routes are rejected by `validate_start`
-so selection can record the reason. With loaded metadata, an invalid segment fails preparation.
+A map route needs driving lanes. Selection calls `validate_start_timing` and `validate_startup`
+for each candidate segment. It records the reason and skips starts with an unsupported route.
+Preparation rejects an unsupported start in a supplied segment file.
 Algorithm parameters and constraints are in the [navigation API](../reference/python-api.md).
 
 ### Ground contact

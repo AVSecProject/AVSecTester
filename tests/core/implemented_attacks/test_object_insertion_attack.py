@@ -11,11 +11,12 @@ from avsectester.implemented_attacks.object_insertion_attack.assets import (
     PersonAsset, SignAsset, TrafficLightAsset,
 )
 from avsectester.attack.insertion import PatchCompositor, PlaneAsset
-from avsectester.attack.insertion.placement import WorldPlacement
+from avsectester.attack.insertion.placement import InsertionTarget, WorldPlacement
 from avsectester.execution.runner import ClosedLoopRunner, RecordingPolicy, RunRequest
 from avsectester.execution.services import ClosedLoopServices
 from avsectester.closed_loop.simulators.recorded import RecordedReplaySimulator
-from tests.fakes import ConstantAVStack, MemoryDataset, MemorySimulator
+from avsectester.segments import ScenarioSegment
+from tests.fakes import ConstantAVStack
 
 
 @pytest.mark.parametrize("make_asset,plane_count,width_m", [
@@ -36,18 +37,21 @@ def test_assets(make_asset, plane_count, width_m):
 
 def test_nuscenes_replay(nuscenes_dataset):
     dataset, simulator = nuscenes_dataset, RecordedReplaySimulator(camera_aliases={"CAM_FRONT": "front"})
-    attack = ObjectInsertionAttack(decision_steps=2, max_segments=1,
+    attack = ObjectInsertionAttack(
         assets=PlaneAsset(np.full((8, 8, 4), [240, 20, 20, 255], np.uint8), 1., 1.),
-        placement=WorldPlacement((5., 0., 1.)), compositor=PatchCompositor())
+        compositor=PatchCompositor())
+    frames = tuple(dataset.frames("scene"))
+    target = InsertionTarget(WorldPlacement((5., 0., 1.)))
+    segment = ScenarioSegment("scene", frames[0], frames[2], target)
+    scenario_map = dataset.scenario_map("scene")
     with ClosedLoopServices(dataset, simulator) as services:
-        segment, = attack.build_metadata(services.scenario("scene", seed=0))
         artifacts = attack.run_offline(OfflineContext(services, (segment,)))
-    with pytest.raises(ValueError, match="missing keys: placement. Required keys: placement"):
-        attack.create_runtime(replace(segment, user_data={}), artifacts)
+    with pytest.raises(ValueError, match="requires an InsertionTarget"):
+        attack.create_runtime(replace(segment, target=None), artifacts, scenario_map)
     with simulator.create_runtime() as simulator_runtime:
         log = ClosedLoopRunner().run(simulator_runtime, ConstantAVStack(), RunRequest(
             2, start=dataset.scenario_start("scene", segment.start),
-            attacks=(attack.create_runtime(segment, artifacts),),
+            attacks=(attack.create_runtime(segment, artifacts, scenario_map),),
             recording=RecordingPolicy(("front",), ("raw", "model_input")),
         ))
     first, second = log.steps
@@ -66,16 +70,3 @@ def test_sign_asset():
     assert len(face_only.planes()) == 1
     with pytest.raises(ValueError, match="post_count must be a nonnegative integer"):
         SignAsset(face=face_only.face, post_count=-1)
-
-
-def test_placement_relative_to_ego_origin():
-    dataset = MemoryDataset(ego_position=(10., 2., 1.))
-    asset = PlaneAsset(np.full((8, 8, 4), [240, 20, 20, 255], np.uint8), 1., 1.)
-    attack = ObjectInsertionAttack(decision_steps=2, max_segments=1, assets=asset,
-                                  placement=WorldPlacement((5., 0., 1.)),
-                                  placement_relative_to_ego_origin=True,
-                                  compositor=PatchCompositor())
-    with ClosedLoopServices(dataset, MemorySimulator()) as services:
-        segment, = attack.build_metadata(services.scenario("scene", seed=0))
-    np.testing.assert_allclose(attack.selected_placement(segment).position_m, [15., 2., 2.])
-    assert attack.placement.position_m == (5., 0., 1.)

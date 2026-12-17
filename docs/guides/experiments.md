@@ -8,11 +8,10 @@
 
 ## Prepare and execute attacks
 
-`Experiment` accepts a typed configuration, mapping or YAML path. `prepare` selects or loads
-segments and runs each configured attack's offline phase. `execute` runs the selected treatment
-groups. The module-level `evaluate` function measures the recorded evidence.
-`PreparedExperiment` contains metadata, units, artifacts, offline reports, the deployment
-plan and prepared initializations.
+`Experiment` accepts a typed configuration, mapping or YAML path. `prepare` checks the supplied
+segments and obtains the configured attacks' artifacts. `execute` runs the treatment groups.
+The module-level `evaluate` function measures the recorded evidence. `PreparedExperiment` contains
+the segments, artifacts, offline reports, deployment plan and prepared initializations.
 
 This complete example uses the repository's memory components and a temporary output directory.
 It needs no simulator service, model weights or GPU.
@@ -23,13 +22,18 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from avsectester.experiment import Experiment, evaluate, load_configuration
+from avsectester.segments import ScenarioSegment
+from tests.fakes import MemoryDataset
 
 with TemporaryDirectory() as directory:
+    dataset = MemoryDataset()
+    frames = dataset.frames("scene")
     configuration = load_configuration({
-        "dataset": {"type": "tests.fakes:MemoryDataset"},
+        "dataset": dataset,
         "simulator": {"type": "tests.fakes:MemorySimulator"},
         "avstack": {"type": "tests.fakes:ConstantAVStack"},
         "attacks": {"probe": {"type": "tests.fakes:MinimalAttack"}},
+        "segments": (ScenarioSegment("scene", frames[0], frames[-1]),),
         "runs": {"output": str(Path(directory) / "run")},
     })
     Experiment.validate(configuration)
@@ -45,44 +49,35 @@ See [automatic local services](../reference/cli.md#automatic-local-services) for
 
 ## Preparation
 
-Preparation selects every attack before running any offline phase. It checks selected
-boundaries, applies the common deployment tick budget and builds shared segment units. A
-supplied metadata file replaces selection. `Attack.validate_segment` checks selected and
-loaded segments.
+Preparation checks scenario IDs, frame boundaries and each attack's and metric's target type.
+It checks each start against the configured driving system, shared deployment budget, simulator
+timing and startup requirements. An invalid segment fails preparation with its index, scenario,
+frame positions and reason. See [deployment tick budgets](attacks.md#online-phase).
 
-After `build_metadata` returns, preparation drops segments that fail `can_start_at` or whose
-`validate_start_timing` or `validate_startup` raises `UnsupportedStartError`. The
-experiment-wide budget recheck drops
-segments that then fail `can_start_at`. Each drop records its reason. See
-[deployment tick budgets](attacks.md#online-phase).
+All attacks use the same segments. With partitioned segments, their offline phases receive the
+`train` and `validation` parts separately, and execution defaults to `test`. Without a split,
+offline phases and execution use all segments. See [Segments](segments.md) and
+[`runs.parts`](../reference/configuration.md#run-settings).
 
-Preparation uses the first configured run seed and reuses its metadata for all execution seeds.
-Its environment rules are defined in [Environments](environments.md): an offline phase receives
-the merged experiment and attack environment, while selection requests an
-environment explicitly.
+For each attack in [`artifacts`](../reference/configuration.md#existing-artifacts), preparation
+loads the supplied files through the attack's `load_artifacts` and records their source in the
+offline report. The remaining attacks run their offline phases.
 
 For [native ROS 2 runs](simulators.md#native-ros-2-control), preparation also saves a clean
 origin reference for each selected scenario and execution seed. Execution reads these
 references without replaying the recipe. Resume preparation with the external controller stopped
 to refresh references after changing a recipe or adding execution seeds.
 
-`PreparedExperiment` retains all units, including those excluded from execution. Unit identity,
-the split schema and deterministic allocation are defined in
-[Data split](../reference/configuration.md#data-split).
+`PreparedExperiment` retains every segment, including those outside the execution parts.
 
 ## Input validation
 
-`validate` and `prepare` reject existing preparation output without `resume=True`. Environment
-checks run for fresh and resumed preparations. A fresh loaded metadata file is validated once
-per call before offline work.
-
-`Experiment.validate` checks inputs that can be checked without a `SimulatorRuntime` or service
-connection. Loaded metadata follows
-[Save and reuse selected metadata](#save-and-reuse-selected-metadata).
-
-For resume with saved preparation or progress, validation checks frames and compatibility,
-skipping start eligibility checks and `validate_start`. The CLI skips this preflight when it
-has already loaded preparation for `--prepared` or a completed preparation resume.
+`validate` and `prepare` reject existing preparation output without `resume=True`.
+`load_configuration` checks the segment file's format without accessing dataset contents.
+`Experiment.validate_configuration` checks component settings, segment types and target
+requirements with the dataset unopened. `Experiment.validate` also checks the dataset, deployment
+budget, simulator startup requirements and pending artifact directories without constructing a
+runtime or connecting to a service. Resume checks saved inputs, including the segment file's hash.
 [CLI exit codes](../reference/cli.md#exit-codes) distinguish input failures from
 execution failures.
 
@@ -112,7 +107,7 @@ metadata.
 ## Results and failures
 
 `ExperimentResult.runs` holds every treatment result. `failures` lists failed or incomplete
-runs. `selection_errors` lists selection errors. The `runs.strict` setting raises the first error.
+runs. The `runs.strict` setting raises the first execution error.
 See [Run settings](../reference/configuration.md#run-settings).
 
 `TreatmentResult.repeat` is the zero-based repeat number and defaults to zero.
@@ -123,49 +118,31 @@ With `runs.output` set, execution streams records to disk. After all treatments 
 `Experiment.execute` reads back the saved logs for the returned result without loading sensor
 payloads from observations.
 
-## Save and reuse selected metadata
-
-Loading validates dataset type, scenario and frame membership, decision windows, each attack's
-`validate_segment`, the shared deployment tick budget and simulator start requirements. An
-invalid segment fails with its index and reason.
-
-Metadata files contain segments, independently of offline artifacts or run results. Use
-`metadata.save` to export all units after selection and deployment checks, before the offline
-phases. Existing identical content is accepted. Different content is an error.
-
-Use `metadata.load` to reuse those segments with other attack settings or driving systems. Every
-attack receives the same supplied segments, selection is skipped and split still applies. The
-offline phases run for the configured attacks. Loading segments does not reuse their artifacts.
-
-Python callers can generate segments with their own criteria using `save_metadata` and
-`load_metadata`. The file schema, duplicate checks, path rules and content-hash compatibility
-are defined in [Metadata](../reference/configuration.md#metadata). Resuming preparation and
-reusing a prepared experiment do not perform selection or write `metadata.save` again.
-
 ## Save and reload preparation
 
-Preparation checkpoints selected metadata and units before the offline phases. Each completed
+Preparation checkpoints segments and selection records before the offline phases. Each completed
 phase saves its artifacts and report before its name is marked complete. The complete prepared
 manifest is written after every configured attack has finished.
 
-`PreparedExperiment.save` and load persist and restore artifacts together with metadata and
-reports. Loading requires an explicit compatible configuration, does not repeat selection and
-does not run the offline phases. Only load trusted preparation files. Artifact encoding is
-controlled by the attack. See
+`PreparedExperiment.save` and `PreparedExperiment.load` persist and restore artifacts, segments
+and reports. Checkpoints save their own copy of imported artifacts using the attack's format, so a
+saved preparation no longer needs the source directory. Loading requires an explicit compatible
+configuration and trusted preparation files. See
 [compatibility rules](../reference/configuration.md#saved-preparation-compatibility) and
 [the preparation API](../reference/python-api.md#avsectesterexperimentmodels).
 
+[`prepare CONFIG`](../reference/cli.md#prepare) runs the same phase from the command line.
+
 ## Resume interrupted work
 
-Prepare with `resume=True` to reuse saved selection and completed offline phases. Execute with
+Prepare with `resume=True` to reuse completed offline phases. Execute with
 `resume=True` to retain runs whose manifest reports completion and matches the expected
 metadata. Missing, failed or mismatched runs are retried individually. An already complete group
 needs no new initialization.
 
-Execution resume compares `attack_name`, `segment_index`, `part`, the complete `segment`,
-`treatment`, `seed`, `environment`, `decision_steps`, `selected_decision_steps`,
-`deployment_ticks` and, for repeated experiments, `repeat`. The repeat count does not change
-preparation compatibility.
+Execution resume compares `attack_name`, `segment_index`, the complete `segment`, `treatment`,
+`seed`, `environment`, `decision_steps`, `selected_decision_steps`, `deployment_ticks` and, for
+repeated experiments, `repeat`. The repeat count does not change preparation compatibility.
 
 An interrupted offline phase leaves progress and a partial failed report. Resuming archives that
 attack's report directory before restarting its offline phase. The
@@ -179,35 +156,30 @@ Execution reads each selected scene's semantic map once and retains it in
 save those maps with the run evidence. `ExperimentResult.load` restores them for
 `ComparisonGroup.scenario_map`. Evaluation does not call a dataset to fill in missing maps.
 
-A saved result can therefore be evaluated without its dataset or metadata file. Configuration
-compatibility still applies. See
+A saved result can be evaluated without opening its dataset. Loading the experiment configuration
+for CLI evaluation still requires its segment file. See
 [saved preparation compatibility](../reference/configuration.md#saved-preparation-compatibility).
 The [CLI output layout](../reference/cli.md#output-layout) defines saved file locations.
 
 ## Reproducibility
 
-Keep the configuration, selected metadata, artifacts and `RunLog` manifests together. Fresh
+Keep the configuration, segment file, artifacts and `RunLog` manifests together. Fresh
 runtime and hook state isolate treatments. A common seed does not guarantee bitwise-identical
 native simulator or model kernels. Sensor noise uses the
 [environment seed rules](environments.md#randomness).
 
 ## Environment-only robustness experiments
 
-Use a selection-only `Attack` and configure treatments with environment overrides. Its offline
-and online phases may both be empty operations:
+Choose time windows with `WindowSelector` and configure treatments with environment overrides.
+Use an `Attack` with empty offline and online phases to satisfy the attack configuration:
 
 <!-- runnable -->
 ```python
 from avsectester.attack import Attack
-from avsectester.attack.segments import split_segments
 
-class SelectionOnlyAttack(Attack):
-    def __init__(self, decision_steps):
-        self.decision_steps = decision_steps
 
-    def build_metadata(self, scenario):
-        return split_segments(scenario.frames, lambda frame: True,
-                              decision_steps=self.decision_steps)
+class EnvironmentOnlyAttack(Attack):
+    pass
 ```
 
 See [Environments](environments.md) for merge rules and supported conditions.

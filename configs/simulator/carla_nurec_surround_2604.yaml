@@ -1,0 +1,21 @@
+# Component config (simulator). Referenced by run configs under configs/.
+type: CarlaNuRecSimulator
+options:
+  depth: none
+  object_occlusion: rendered_probes
+  occlusion_tolerance_m: 0.15
+  client:
+    connect_ip: 127.0.0.1
+    connect_port: 2000
+    rate: 20
+  route_generator: map
+  renderer:
+    type: avsectester.closed_loop.simulators.nurec:NuRecRenderer
+    options:
+      endpoint: 127.0.0.1:50052
+      cameras:
+      - camera_front_wide_120fov
+      - camera_front_tele_30fov
+      - camera_cross_left_120fov
+      - camera_cross_right_120fov
+      asset_directory: ../../results/nre-assets

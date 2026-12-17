@@ -403,7 +403,9 @@ def lidar(arguments: argparse.Namespace) -> None:
 
 def stop_line(arguments: argparse.Namespace) -> None:
     """Speed against signed distance to the stop line for the clean and attacked runs of one segment."""
+    from avsectester.data_types import Unavailable
     from avsectester.evaluation import signed_stop_line_distances
+    from avsectester.segments.targets import resolve_stop_sign
     from avsectester.experiment import ExperimentResult, load_configuration
 
     configuration = load_configuration(arguments.configuration)
@@ -417,10 +419,13 @@ def stop_line(arguments: argparse.Namespace) -> None:
             raise FileNotFoundError(f"No saved run for segment {arguments.segment}, seed {arguments.seed}, "
                                     f"treatment {treatment!r}")
         run = runs[treatment]
-        scenario_map = result.scenario_maps.get(run.segment.scenario_id)
-        line = getattr(scenario_map, "stop_lines", {}).get(run.segment.user_data.get("stop_line_id"))
-        if line is None:
-            raise ValueError(f"No saved stop line for segment {arguments.segment}")
+        scenario_map = result.scenario_maps.get(
+            run.segment.scenario_id, Unavailable("No saved scenario map is available"),
+        )
+        mapped = resolve_stop_sign(run.segment.target, scenario_map)
+        if isinstance(mapped, Unavailable):
+            raise ValueError(f"No saved stop line for segment {arguments.segment}: {mapped.reason}")
+        _, line = mapped
         states = [run.log.steps[0].physical_pre] + [step.physical_post for step in run.log.steps]
         distances, _ = signed_stop_line_distances(np.stack([state.ego.pose[:3, 3] for state in states]),
                                                   line.points)

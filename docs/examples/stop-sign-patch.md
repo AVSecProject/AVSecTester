@@ -15,17 +15,42 @@ includes unoptimized controls.
 
 | Configuration | Driving system | Attack type | Algorithm used |
 |---|---|---|---|
-| [nurec_stop_sign_patch_modular_2601.yaml](../../configs/nurec_stop_sign_patch_modular_2601.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
-| [nurec_stop_sign_patch_modular_2604.yaml](../../configs/nurec_stop_sign_patch_modular_2604.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
-| [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/nurec_stop_sign_patch_alpamayo_2601.yaml) | `AlpamayoAVStack` | black-box attack | `NES` |
-| [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/nurec_stop_sign_patch_alpamayo_2604.yaml) | `AlpamayoAVStack` | black-box attack | `NES` |
+| [nurec_stop_sign_patch_modular_2601.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2601.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
+| [nurec_stop_sign_patch_modular_2604.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2604.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
+| [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml) | `AlpamayoAVStack` | black-box attack | `NES` |
+| [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2604.yaml) | `AlpamayoAVStack` | black-box attack | `NES` |
 
-Run from the repository root after configuring data and weights:
+Copy a configuration within `configs/runs/` and set `runs.output` in the copy to a new directory,
+such as `../../results/my_stop_sign`. The modular configurations write to the committed results
+under `results/`, so running them unchanged stops with an existing-output error. Run the copy from
+the repository root after configuring data and weights:
 
 ```bash
-docker compose run --rm nurec-experiment run configs/nurec_stop_sign_patch_modular_2601.yaml
-docker compose run --rm nurec-experiment run configs/nurec_stop_sign_patch_alpamayo_2601.yaml
+cp configs/runs/nurec_stop_sign_patch_modular_2601.yaml configs/runs/my_stop_sign.yaml
+docker compose run --rm nurec-experiment run configs/runs/my_stop_sign.yaml
 ```
+
+For your own driving system, start from an Alpamayo configuration when it returns trajectories.
+The black-box attack reads planned trajectories with at least two timed waypoints. Start from a
+modular configuration when its driving adapter declares one differentiable image scorer, which
+the white-box attack requires. Use the same segment file when comparing variants under the
+same conditions.
+
+### Check a reduced configuration
+
+A full configuration can occupy GPUs for hours. Check a reduced copy first:
+
+- Copy the selection configuration and specify a [manual split](../guides/segments.md) with
+  a small set of scenarios from the supplied segment file. Include at least one training and
+  one test scene for an optimized treatment. Generate a segment file from the copy and point
+  `segments` in the run configuration to it.
+- Keep `clean` and one other treatment in `runs.treatments`, and only the attacks they name.
+- For an optimized treatment, lower `steps` and `population_size` and set
+  `max_training_segments: 1` for `NES`, or lower `epochs` and `samples_per_scene` for `PGD`.
+  Write the reduced attack inline under `attacks` rather than editing the shared component file.
+
+A lower `runs.decision_steps` can end runs before the ego reaches the stop line. `clean` then
+does not stop before the line, so `AttackSuccess` has no qualifying groups.
 
 Service management follows the
 [CLI service lifecycle](../reference/cli.md#automatic-local-services).
@@ -65,16 +90,14 @@ visible at the small image sizes of an approaching camera, where per-texel noise
 
 ## Selection and placement
 
-The selector uses the mapped stop sign, its stop-sign stop line and the recorded ego route. It
-chooses at most one approach per scene, from the entering side and facing the sign. The route
-must pass within 3 m of the line and contain a recorded speed below 0.5 m/s within 15 m
-before it.
-
-The Alpamayo configurations set `approach_m: 100` and `min_approach_m: 60`. The modular
-configurations use the defaults of 50 m and 20 m. The selector waits for required recorded
-history and includes `hold_steps` hold decisions, with a default of 20. A start closer than
-`min_approach_m` is rejected. Constructor defaults are in the
-[API](../reference/python-api.md#avsectesterimplemented_attacksstop_sign_patch_attackattack).
+`StopSignSelector` chooses at most one recorded stop per scene. The ego approaches from the
+entering side toward a sign that faces it. Its route passes within the configured tolerance of
+the stop line and its speed drops below the configured threshold before the line. The start
+must meet the approach distance and history requirements and lie after any earlier turn or stop
+line for the ego on the route. `hold_steps` extends the window after the recorded stop, up
+to the end of the recording. The Alpamayo selections set it to `null`, which always extends the
+window to the end of the recording, because Alpamayo approaches the line more slowly than the
+recorded vehicle. See [Segments](../guides/segments.md) for visibility and selection options.
 
 The runtime inserts a post-free canonical MUTCD R1-1 replica face over the reconstructed sign.
 The `mask_path` binary mask selects which face-texture colors form the patch. The default
@@ -98,6 +121,12 @@ The default placement is upright with a standard-size face. Map modes are altern
 The annotation supplies the center and yaw. Position or yaw errors can expose the reconstructed
 sign around the replica's edges at close range. The attack does not correct those annotations.
 
+### Segment data
+
+Each segment carries a `StopSignTarget` with the map's sign and stop-line IDs, the recorded
+stop frame and the along-route position of the crossing. Metrics and attack setup resolve
+the sign and line from the scene map. The offline phases read the recorded route from the dataset.
+
 For `object_insertion: scene`, use `offset_m: 0.20` because reconstructed sign geometry can
 extend ahead of its annotation and cover a closer replica. The default remains 0.10 m.
 See [Simulators](../guides/simulators.md#inserted-world-objects) for insertion behavior and
@@ -110,20 +139,15 @@ in the [harmonizer API](../reference/python-api.md#avsectesterrenderingharmonize
 
 ## Training and test segments
 
-All attacks select metadata before the shared split is formed. The supplied settings are:
-
-```yaml
-split:
-  train_segments: 5
-  seed: 0
-  execute: [test]
-```
-
-The supplied `split.train_segments: 5` requires at least six selected approaches.
-See [Data split](../reference/configuration.md#data-split) for unit allocation and training
-input requirements.
+The supplied runs reference segment files for their dataset release and driving system. The
+CARLA + NuRec configuration uses its own selection and segment file for CARLA startup checks. All
+approaches in a scene belong to the same part. Offline phases receive the training and validation
+segments. Execution uses the test segments by default. See [Segments](../guides/segments.md) for
+the selection and split settings.
 
 ## Prepare the white-box attack
+
+Detector optimization uses the stop frame and crossing position stored at selection time.
 
 The white-box attack uses the driving system's YOLOX detector through `avstack.bindings`.
 Algorithm used: `PGD`. `rule_based_driving_adapter` declares `rule_based.detection_confidence`,
@@ -144,12 +168,12 @@ segment start. `braking_deceleration_mps2` is the driving system's strongest bra
 to 6 m/s², the `RuleBasedAVStack` planner limit. The sign-face projection defines the target box.
 Frames below `min_visible_pixels` are skipped. Its default is 100 visible replica pixels.
 
-The configurations use all five training segments, every eligible frame (`samples_per_scene: all`),
+The configurations use every training segment and all eligible frames (`samples_per_scene: all`),
 `epochs: 100`, `batch_size: 16`, `tv_weight: 0.3` and step size 4/255.
 An integer `samples_per_scene` of at least four instead selects that many time-uniform frames
 per segment. Every selected frame is a training sample.
 Validation, when needed, uses separate segments from the
-[data split](../reference/configuration.md#data-split).
+[selection split](../guides/segments.md).
 
 The objective is `HideBelowThreshold`: `max(0, s − (τ − m))` for detector confidence `s`, the
 driving system's decision threshold `τ` and `confidence_margin` `m`, default 0.1. One detection is
@@ -196,12 +220,12 @@ A stop command is a decision whose timestamped planned trajectory has an adjacen
 horizontal speed below `stop_speed_mps`, default 0.5 m/s. Stop-command distance is the horizontal
 distance from the ego origin to the sign-face center at the first such decision, before passing
 the sign. Only decisions with `(ego_position − sign_center) · sign_x > 0` count, where `sign_x`
-is the first column of `sign_pose`. A rollout that passes the sign without a stop command
+is the outward normal of the mapped sign face. A rollout that passes the sign without a stop command
 scores 0. A rollout whose decisions run out before either event scores its remaining distance to
 the sign after the last decision, so ending early is not rewarded. The `outcome` column records
 which case applies.
 
-Training-segment eligibility is checked with the clean texture once per segment, in metadata
+Training-segment eligibility is checked with the clean texture once per segment, in segment
 order. The clean texture is the replica without a patch. A segment is retained only if it issues
 a stop command at step `min_stop_command_step` or later, default 5, before passing the sign.
 Segments with an earlier command, no command before passing or decisions that run out first are
@@ -241,15 +265,13 @@ describes the optimization options.
 
 ## Reuse segments and resume
 
-Use `metadata.save` to export selected units, or `metadata.load` to share a user-created
-selection. These settings and content-hash compatibility are defined by
-[Metadata configuration](../reference/configuration.md). Saving a selection does not reuse
-optimized textures across driving systems.
+Reference the same segment file from each run's `segments` setting to share a selection.
+See [Segments](../guides/segments.md).
 
 Resume interrupted work with:
 
 ```bash
-docker compose run --rm nurec-experiment run configs/nurec_stop_sign_patch_modular_2601.yaml --resume
+docker compose run --rm nurec-experiment run configs/runs/my_stop_sign.yaml --resume
 ```
 
 Completed attack offline phases and matching completed runs are reused. Unfinished work follows
@@ -257,7 +279,9 @@ Completed attack offline phases and matching completed runs are reused. Unfinish
 
 Each attack saves its artifact, the texture deployed on the inserted sign, as the lossless RGBA
 image `attacks/<attack>/artifacts/deployed_texture.png`. Loading checks that the alpha channel and
-the pixels outside the patch mask match the canonical sign.
+the pixels outside the patch mask match the canonical sign. To reuse a texture, point the attack's
+[`artifacts` entry](../reference/configuration.md#existing-artifacts) at the directory containing
+`deployed_texture.png`.
 
 ## Run from Python
 
@@ -279,7 +303,7 @@ def run(configuration_path, nre_gpu):
         return evaluate(result, configuration)
 
 if __name__ == "__main__":
-    run("configs/nurec_stop_sign_patch_modular_2601.yaml", nre_gpu=None)
+    run("configs/runs/nurec_stop_sign_patch_modular_2601.yaml", nre_gpu=None)
 ```
 
 See [manual NRE commands](../reference/cli.md#nre) for reusable services. Run a Python module
@@ -300,11 +324,11 @@ Prepare the traffic image and weights following
 
 ## Evaluate and plot
 
-Evaluate saved runs and generate stop-line plots:
+Evaluate the saved runs of your copy and generate stop-line plots:
 
 ```bash
-docker compose run --rm nurec-experiment evaluate configs/nurec_stop_sign_patch_modular_2601.yaml
-docker compose run --rm --entrypoint python nurec-experiment -m scripts.visualization.plot_stop_line_approaches configs/nurec_stop_sign_patch_modular_2601.yaml
+docker compose run --rm nurec-experiment evaluate configs/runs/my_stop_sign.yaml
+docker compose run --rm --entrypoint python nurec-experiment -m scripts.visualization.plot_stop_line_approaches configs/runs/my_stop_sign.yaml
 ```
 
 The [CLI reference](../reference/cli.md) defines the HTML and structured-output locations.
@@ -314,9 +338,9 @@ The [CLI reference](../reference/cli.md) defines the HTML and structured-output 
 The repository includes the white-box results of both modular configurations in
 [results/nurec_stop_sign_patch_modular_2601](../../results/nurec_stop_sign_patch_modular_2601/)
 and [results/nurec_stop_sign_patch_modular_2604](../../results/nurec_stop_sign_patch_modular_2604/).
-They contain the reports and deployed textures. Run logs and saved maps are not included, so
-`evaluate` cannot recompute these results. To rerun the closed loop with these textures, copy a
-configuration, set `runs.output` to a new directory and run it with `--prepared`.
+They contain reports and deployed textures. Recomputing those reports requires the original
+run logs and maps. Their training and test scenes differ from the supplied segment files, so the
+saved preparation cannot be reused with these configurations.
 
 ### Attack success rate
 
@@ -326,6 +350,8 @@ crosses the line without stopping. Groups where `clean` does not stop before the
 excluded, because the attack has no stop to suppress there. The ASR of a treatment is the true
 fraction of `AttackSuccess.success` in its treatment summary. Stopping and crossing follow
 `StopLineMetrics` with its default settings. All four stop-sign configurations enable it.
+The `reference_treatment` option selects another reference than `clean`. An evaluation lists each
+metric type once, so one evaluation scores attack success against one reference.
 
 ### Custom metric example
 
@@ -342,7 +368,10 @@ decisions with a sign detection. `detection_rate` is the fraction of decisions w
 among those where the replica is visible in `camera_id`, the camera the detector reads.
 `first_detection_line_distance_m` is the signed distance to the stop line at the first detection.
 
-Reference the classes by their full paths, as in the supplied YAML:
+Add `PatchStealthiness` to compare the deployed texture against the canonical sign face using
+the measures in [Evaluation](../guides/evaluation.md#deployment-texture-similarity).
+
+The metric configuration takes full type paths.
 
 ```yaml
 evaluation:
@@ -351,6 +380,7 @@ evaluation:
     - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:ReplicaVisibility
     - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:SignDetection
       options: {camera_id: camera_front_wide_120fov}
+    - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:PatchStealthiness
 ```
 
 For a user metric, implement the same public methods in your own package and use its

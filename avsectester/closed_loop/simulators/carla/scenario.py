@@ -8,6 +8,7 @@ from typing import Any
 
 import numpy as np
 
+from avsectester.datasets.carla import sensor_source_id
 from avsectester.geometry.poses import mirror_y_transform
 
 from .sensors import _set_blueprint_attributes, _verify_blueprint_attributes
@@ -75,8 +76,7 @@ def prepare_scenario(scenario: dict) -> dict:
                 actor["destination"] = int(rng.randint(len(client.spawn_points)))
             for sensor in actor.get("sensors", []):
                 # Stable source IDs also prevent IDs from drifting across repeated runs.
-                if sensor.get("source_ID") is None:
-                    sensor["source_ID"] = 0
+                sensor["source_ID"] = sensor_source_id(sensor)
                 if sensor.get("type") == "CarlaLidar" and sensor.get("noise_seed") is None:
                     sensor["noise_seed"] = int(rng.randint(2**31))
         # Draw after all earlier choices so existing resolutions keep their values.

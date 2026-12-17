@@ -1,0 +1,9 @@
+# Select scenario segments for the supplied run configuration.
+dataset: ../dataset/carla_autoware_town10.yaml
+simulator: ../simulator/carla_autoware.yaml
+selector:
+  type: avsectester.selection.builtin:WindowSelector
+timing:
+  sensors:
+    camera-0-0:
+      frame_interval_us: 1000000

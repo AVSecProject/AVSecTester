@@ -41,7 +41,6 @@ tests/
       test_attack.py
       test_offline_report.py
       test_runtime.py
-      test_segments.py
     closed_loop/
       avstacks/
         implemented/
@@ -101,6 +100,8 @@ tests/
       test_timing.py
     datasets/
       test_datasets.py
+      test_scenic_scenarios.py
+      test_scripted_driving.py
     evaluation/
       test_evaluator.py
       test_metric.py
@@ -114,7 +115,6 @@ tests/
       test_configuration.py
       test_experiment.py
       test_html_report.py
-      test_metadata_file.py
       test_models.py
       test_output_directory.py
       test_result_evaluation.py
@@ -124,6 +124,7 @@ tests/
       test_geodesy.py
       test_cameras.py
       test_mesh.py
+      test_polylines.py
       test_poses.py
       test_projection.py
     implemented_attacks/
@@ -131,17 +132,26 @@ tests/
       test_implemented_attacks.py
       test_object_insertion_attack.py
       test_patch_attack.py
+      test_patch_stealthiness.py
       test_replica_visibility.py
       test_sign_detection.py
       test_speed_feedback_attack.py
       test_stop_sign_patch_attack.py
       test_vehicle_insertion_attack.py
+    leaderboard/
+      conftest.py
+      test_configure.py
+      test_games.py
+      test_results.py
+      test_scores.py
+      test_training.py
     maps/
       fixtures/
         curved_lanes.xodr
         discontinuous_lanes.xodr
         referenced_controls.xodr
         straight_stop.xodr
+        two_lane_road.xodr
       test_clipgt.py
       test_opendrive.py
       test_opendrive_validation.py
@@ -149,6 +159,7 @@ tests/
     rendering/
       test_compositing.py
       test_harmonizers.py
+      test_image_similarity.py
       test_meshes.py
       test_objects.py
       test_surfaces.py
@@ -162,6 +173,11 @@ tests/
       test_download_autoware_artifacts.py
       test_scripts.py
       test_write_compose_env.py
+    selection/
+      test_builtin.py
+      test_partition.py
+      test_segment_file.py
+      test_split.py
     conftest.py
     test_architecture.py
     test_cli.py
@@ -221,7 +237,7 @@ a virtual environment, run:
 python -m pip install 'pip>=25,<26'
 python -m pip install torch==2.1.0 torchvision==0.16.0 \
   --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -e '.[test,nurec]' -c constraints.txt
+python -m pip install -e '.[test,nurec,image-similarity]' -c constraints.txt
 ```
 
 For the native job, initialize the AVStack checkouts and replace the last install command with:
@@ -242,6 +258,14 @@ Offline tests do not start simulator services or require model weights or a GPU.
 CI uses the PyPI `carla==0.9.16` client. The CARLA experiment image uses the CARLA 1.0 wheel
 bundled with its pinned server image. Run the native test suite with both clients when changing
 CARLA compatibility.
+
+Scenic CLI tests require Scenic and the CARLA Python client, with no server. Use the
+[Scenic image](../docs/getting-started/installation.md#scenic-environment) or install in a
+separate Python 3.11 environment:
+
+```bash
+python -m pip install -e '.[scenic]' 'pytest>=8,<10' carla==0.9.16 -c constraints.txt
+```
 
 ## Offline checks
 
@@ -273,12 +297,20 @@ docker compose run --rm --no-deps --entrypoint bash \
   -lc 'ruff check . && mypy'
 ```
 
-The [CI workflow](../.github/workflows/ci.yml) separates four jobs:
+Run the Scenic CLI and route construction tests with the Scenic Compose service:
+
+```bash
+docker compose run --rm --no-deps --entrypoint python scenic \
+  -m pytest tests/core/test_cli.py tests/core/datasets/test_scenic_scenarios.py -q
+```
+
+The [CI workflow](../.github/workflows/ci.yml) separates five jobs:
 
 | Job | Scope |
 |---|---|
 | core-tests | Core tests with CPU dependencies and no native AVStack SDK |
 | avstack-tests | Native integration tests and core tests with the native SDK available |
+| scenic-tests | Scenic recipe generation and route construction with the offline CARLA map reader |
 | runlog-python312 | `RunLog` tests in a Python 3.12 environment with pytest, numpy, pyarrow and pytest's transitive dependencies |
 | lint | Ruff and the configured mypy file set |
 
@@ -394,12 +426,12 @@ mounts. This test does not download weights.
 
 The live integration test needs a running CARLA server, installed native models and a matching
 configuration. It is disabled unless `--run-carla` is supplied. `--carla-config` selects the
-configuration and defaults to `configs/carla_phantom.yaml`:
+configuration and defaults to `configs/runs/carla_phantom.yaml`:
 
 ```bash
 docker compose run --rm --no-deps --entrypoint python carla-experiment \
   -m pytest tests/live/test_carla_integration.py --run-carla \
-  --carla-config configs/carla_phantom.yaml -q
+  --carla-config configs/runs/carla_phantom.yaml -q
 ```
 
 Server setup is described in [Installation](../docs/getting-started/installation.md). The live test
@@ -421,9 +453,8 @@ from avsectester.experiment import Experiment, evaluate, load_configuration
 
 configuration = load_configuration("CONFIG.yaml")
 prepared = Experiment.prepare(configuration)
-assert any(prepared.metadata.values())
-assert all(segment.start.position == 0
-           for segments in prepared.metadata.values() for segment in segments)
+assert prepared.segments
+assert all(segment.start.position == 0 for segment in prepared.segments)
 ```
 
 Start a ROS 2 node on the same domain that subscribes to `/clock` and a LiDAR topic and publishes
@@ -442,14 +473,14 @@ that modifies perception must be rejected during execution.
 
 For the hosted Autoware smoke, follow
 [Hosted Autoware](../docs/getting-started/installation.md#hosted-autoware).
-Use a copy of `configs/carla_autoware.yaml` with `runs.repeats: 1`. During preparation, check
+Use a copy of `configs/runs/carla_autoware.yaml` with `runs.repeats: 1`. During preparation, check
 that no Autoware container starts. Execute clean and relocation once from the prepared origin.
 Check the readiness timeline, mode and route telemetry, actor pose and action receipt, and
 container teardown.
 
 The radar driver and calibration tests also run in the core suite without ROS.
 For a radar smoke, build the derived image and use a shortened copy of the
-[radar configuration](../docs/examples/hosted-autoware.md#add-radar).
+[radar run configuration](../configs/runs/carla_autoware_radar.yaml).
 Check LiDAR and radar readiness, the radar transform, both radar message types
 and RunLog records with radar forwarding enabled.
 

@@ -1,0 +1,8 @@
+# Component config (attack). Referenced by run configs under configs/.
+type: StopSignPatchAttack
+options:
+  initial_patch: white
+  harmonizer:
+    type: avsectester.rendering.harmonizers:ExposureHarmonizer
+    options:
+      reference: under

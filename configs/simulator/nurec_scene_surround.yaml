@@ -1,0 +1,17 @@
+# Component config (simulator). Referenced by run configs under configs/.
+type: NuRecSimulator
+options:
+  route_generator: map
+  physics_update_mode: ego_only
+  ground_mesh: mesh
+  renderer:
+    type: avsectester.closed_loop.simulators.nurec:NuRecRenderer
+    options:
+      endpoint: 127.0.0.1:50051
+      cameras:
+      - camera_front_wide_120fov
+      - camera_front_tele_30fov
+      - camera_cross_left_120fov
+      - camera_cross_right_120fov
+  dynamics:
+    type: avsectester.closed_loop.simulators.ego_dynamics:AlpaSimController

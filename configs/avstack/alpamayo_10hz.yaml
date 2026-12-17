@@ -1,0 +1,11 @@
+# Component config (avstack). Referenced by run configs under configs/.
+type: AlpamayoAVStack
+options:
+  checkpoint_path: ../../models/Alpamayo-1.5-10B
+  camera_ids:
+  - camera_front_wide_120fov
+  - camera_front_tele_30fov
+  - camera_cross_left_120fov
+  - camera_cross_right_120fov
+  output_frequency_hz: 10
+  frame_subsample: 1

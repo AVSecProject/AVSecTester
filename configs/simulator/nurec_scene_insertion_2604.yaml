@@ -1,0 +1,18 @@
+# Component config (simulator). Referenced by run configs under configs/.
+type: NuRecSimulator
+options:
+  depth: none
+  object_insertion: scene
+  ground_mesh: mesh_ground
+  physics_update_mode: ego_only
+  route_generator: map
+  renderer:
+    type: avsectester.closed_loop.simulators.nurec:NuRecRenderer
+    options:
+      endpoint: 127.0.0.1:50052
+      cameras:
+      - camera_front_wide_120fov
+      lidar: lidar_gt_top_p128
+      asset_directory: ../../results/nre-assets
+  dynamics:
+    type: avsectester.closed_loop.simulators.ego_dynamics:AlpaSimController

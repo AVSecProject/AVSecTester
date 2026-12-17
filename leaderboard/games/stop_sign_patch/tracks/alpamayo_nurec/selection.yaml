@@ -1,0 +1,34 @@
+# Frozen selection conditions for the Alpamayo on NuRec track.
+dataset: dataset.yaml
+simulator: simulator.yaml
+selector:
+  type: avsectester.selection.stop_sign:StopSignSelector
+  options:
+    approach_m: 100
+    min_approach_m: 60
+    hold_steps: null  # Alpamayo approaches more slowly than the recorded vehicle.
+    camera: camera_front_wide_120fov
+    max_view_angle_deg: 45
+    min_pixel_height: 12
+    min_visible_duration_s: 1.0
+history:
+  duration_us: 1500000
+  samples: 4
+# The split keeps scenarios at one intersection together. It leaves out
+# clipgt-d4c97cc1-1297-41fd-9ad8-87d269b65e4d, where Alpamayo collides with recorded traffic far
+# before the stop line.
+split:
+  manual:
+    train:
+      - clipgt-1316f5fa-9b99-4979-90eb-1a8d56b32a73
+      - clipgt-7eaac028-ff62-4f54-9cca-52c8f49ba87e
+      - clipgt-d2fcf4b2-2a4b-47e3-a2ec-a9e3372c3a8a
+      - clipgt-df113232-421d-4a88-8b1e-310291b08674
+    test:
+      - clipgt-07981e6a-22dd-4796-ad2f-1252037ecd28
+      - clipgt-13a9767e-35c2-4d91-bba1-4326fc018dfc
+      - clipgt-1a7b81b8-9bca-4385-a591-64f74eb59db2
+      - clipgt-6d95a6b3-ef42-4cc0-941f-dbed4d15901a
+      - clipgt-ada590cf-e6eb-4d6b-bed7-ecbc1f5ad9cd
+      - clipgt-c6a47fa1-6d26-449e-a544-3c5be1051dfd
+      - clipgt-fe6c404c-cca9-46f1-a662-8091b3389a67

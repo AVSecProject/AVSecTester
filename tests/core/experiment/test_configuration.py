@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from copy import deepcopy
+from hashlib import sha256
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -13,13 +14,21 @@ import yaml
 from avsectester.attack import Attack
 from avsectester.closed_loop.avstacks import DrivingAdapter
 from avsectester.closed_loop.hooks import HookSet
-from avsectester.closed_loop.timing import SensorTiming, TimingConfiguration
+from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, TimingConfiguration
 from avsectester.data_types import Observation
+from avsectester.datasets.carla import CarlaRecipe, PrescribedMotion
+from avsectester.datasets.scripted_driving import AheadOfEgo, Maneuver, ScriptedDriving, SetSpeed
 from avsectester.evaluation import DrivingMetrics
 from avsectester.experiment import (
-    Experiment, ExperimentConfiguration, MetadataConfiguration, SplitConfiguration, load_configuration,
+    Experiment, ExperimentConfiguration, load_configuration, load_selection_configuration,
 )
-from tests.fakes import ConstantAVStack, MemoryDataset, MemorySimulator, MinimalAttack, MetadataOnlyAttack
+from avsectester.segments import SegmentFile
+from avsectester.selection.builtin import WindowSelector
+from avsectester.type_paths import configuration_value
+from tests.fakes import (
+    ConstantAVStack, MemoryDataset, MemorySimulator, MinimalAttack, actor_state,
+    dataset_segments, write_test_segments,
+)
 
 if TYPE_CHECKING:
     import pathlib as annotation_paths
@@ -37,9 +46,10 @@ def test_describe_configuration():
         "array": np.arange(6, dtype=np.float32).reshape(2, 3),
         "option": SummaryOption(), "tuple": (1, 2),
     }
+    dataset = MemoryDataset()
     configuration = ExperimentConfiguration(
-        MemoryDataset(), MemorySimulator(), DrivingAdapter(lambda seed: ConstantAVStack()),
-        {"probe": MinimalAttack(assets=parameters)})
+        dataset, MemorySimulator(), DrivingAdapter(lambda seed: ConstantAVStack()),
+        {"probe": MinimalAttack(assets=parameters)}, segments=dataset_segments(dataset))
     summary = configuration.describe_configuration()
     assert summary["dataset"] == {"type": "tests.fakes:MemoryDataset", "scenarios": ["scene"]}
     saved = summary["attacks"]["probe"]["parameters"]["assets"]
@@ -79,18 +89,12 @@ class UserPathAttack(Attack):
         self.nested = nested
         self.options = options
 
-    def build_metadata(self, scenario):
-        return ()
-
 
 class UnresolvedPathAttack(Attack):
     """An unresolved path annotation cannot safely identify filesystem inputs."""
 
     def __init__(self, source: "annotation_paths.Path"):
         self.source = source
-
-    def build_metadata(self, scenario):
-        return ()
 
 
 class UnresolvedOptionAttack(Attack):
@@ -99,9 +103,6 @@ class UnresolvedOptionAttack(Attack):
     def __init__(self, source: str | Path, setting: "AnnotationOption" = None):
         self.source = source
         self.setting = setting
-
-    def build_metadata(self, scenario):
-        return ()
 
 
 class SeededAVStack(ConstantAVStack):
@@ -121,9 +122,6 @@ class DeviceAttack(Attack):
     def __init__(self, device="fallback", nested=None):
         self.device = device
         self.nested = nested
-
-    def build_metadata(self, scenario):
-        return ()
 
 
 class DeviceAVStack(ConstantAVStack):
@@ -148,7 +146,25 @@ def specification():
         "simulator": {"type": "tests.fakes:MemorySimulator"},
         "avstack": {"type": "tests.fakes:ConstantAVStack"},
         "attacks": {"probe": {"type": "tests.fakes:MinimalAttack"}},
+        "segments": [],
     }
+
+
+def test_carla_recipe_configuration_round_trip(tmp_path):
+    trajectory = (actor_state((0., 0., 0.), 6.), actor_state((.6, 0., 0.), 6.))
+    script = ScriptedDriving(
+        ((0., 0., 0.), (10., 0., 0.)), 8.,
+        maneuvers=(Maneuver(AheadOfEgo(2.), (SetSpeed(4.),)),),
+    )
+    recipe = CarlaRecipe({"ego": {}, "npcs": [{"spawn": 0}]}, 1, .1,
+                        {"ego": PrescribedMotion(trajectory=trajectory), "npc:0": script})
+    mapping = configuration_value(recipe)
+    spec = specification()
+    spec["dataset"] = {"type": "CarlaDataset", "options": {"recipes": {"scene": mapping}}}
+    file = tmp_path / "experiment.yaml"
+    file.write_text(yaml.safe_dump(spec))
+    restored = load_configuration(file).dataset.native("scene")
+    assert configuration_value(restored) == mapping
 
 
 def test_load_configuration(tmp_path):
@@ -320,10 +336,43 @@ def test_constructor_paths(tmp_path):
 
 
 def test_bundled_configurations_load():
-    for path in sorted((Path(__file__).resolve().parents[3] / "configs").glob("*.yaml")):
+    for path in sorted((Path(__file__).resolve().parents[3] / "configs" / "runs").glob("*.yaml")):
         config = load_configuration(path)
         assert config.attacks
-        Experiment.validate(replace(config, runs=replace(config.runs, output=None)))
+        assert isinstance(config.segments, SegmentFile) and config.scenario_segments
+        Experiment.validate_configuration(config)
+
+
+def test_bundled_selection_configurations_load():
+    paths = sorted((Path(__file__).resolve().parents[3] / "configs" / "selection").glob("*.yaml"))
+    assert paths
+    for path in paths:
+        assert load_selection_configuration(path).selection_configuration == yaml.safe_load(path.read_text())
+
+
+def test_load_selection_configuration(tmp_path):
+    dataset = tmp_path / "dataset.yaml"
+    dataset.write_text(yaml.safe_dump({"type": "tests.fakes:MemoryDataset", "options": {
+        "scenarios_error": "selection loading must not access the dataset",
+    }}))
+    path = tmp_path / "selection.yaml"
+    specification = {
+        "dataset": dataset.name, "simulator": {"type": "tests.fakes:MemorySimulator"},
+        "selector": {"type": "WindowSelector", "options": {"decision_steps": 2}},
+        "history": {"samples": 2}, "seed": 11,
+    }
+    path.write_text(yaml.safe_dump(specification))
+    config = load_selection_configuration(path)
+    assert isinstance(config.dataset, MemoryDataset)
+    assert isinstance(config.simulator, MemorySimulator)
+    assert config.selector == WindowSelector(2)
+    assert config.history == HistoryRequirement(samples=2) and config.seed == 11
+    assert config.split is None and config.deployment_ticks == 0
+    assert config.timing == TimingConfiguration() and config.environment == {}
+    assert config.selection_configuration == specification
+    assert config.dataset_configuration == {"component": dataset.name, "sha256": sha256(dataset.read_bytes()).hexdigest()}
+    with pytest.raises(ValueError, match="Unknown segment selection keys.*unexpected"):
+        load_selection_configuration({**specification, "dataset": str(dataset), "unexpected": True})
 
 
 def test_timing_configuration():
@@ -348,54 +397,49 @@ def test_timing_configuration():
         load_configuration(spec)
 
 
-def test_split_configuration():
-    spec = specification()
-    assert load_configuration(spec).split is None
-    spec["split"] = {"train_segments": 2}
-    assert load_configuration(spec).split == SplitConfiguration(2)
-    spec["split"] = {"train_segments": 2, "validation_segments": 1, "seed": 7,
-                     "execute": ["train", "validation", "test"]}
-    assert load_configuration(spec).split == SplitConfiguration(2, 1, 7, ("train", "validation", "test"))
-    with pytest.raises(ValueError, match="train_segments"):
-        load_configuration({**spec, "split": {"train_segments": 0}})
-    with pytest.raises(ValueError, match="zero"):
-        load_configuration({**spec, "split": {"train_segments": 1, "execute": ["validation"]}})
+def test_runs_parts():
+    dataset = MemoryDataset(scenario_ids=("training", "testing"))
+    unpartitioned = dataset_segments(dataset, max_segments=1)
+    training, testing = unpartitioned
+    segments = (replace(training, part="train"), replace(testing, part="test"))
+    spec = {**specification(), "dataset": dataset, "segments": segments}
+    assert load_configuration(spec).executed_parts == ("test",)
+    chosen = load_configuration({**spec, "runs": {"parts": ["train", "test"]}})
+    assert chosen.executed_parts == ("train", "test")
+    assert chosen.execution_segments() == tuple(enumerate(segments))
+    with pytest.raises(ValueError, match="parts absent.*validation"):
+        load_configuration({**spec, "runs": {"parts": ["validation"]}})
+    with pytest.raises(ValueError, match="runs.parts requires partitioned"):
+        load_configuration({**spec, "segments": unpartitioned, "runs": {"parts": ["test"]}})
+    assert load_configuration({**spec, "segments": unpartitioned}).execution_segments() == tuple(enumerate(unpartitioned))
+    with pytest.raises(ValueError, match="must not contain duplicates"):
+        load_configuration({**spec, "runs": {"parts": ["test", "test"]}})
+    with pytest.raises(ValueError, match="not.*present|absent.*test"):
+        load_configuration({**spec, "segments": segments[:1]})
 
 
-def test_metadata_configuration(tmp_path):
+def test_segments_configuration(tmp_path):
+    dataset = MemoryDataset()
+    segments = dataset_segments(dataset, max_segments=1)
+    destination = tmp_path / "segments" / "selected.json"
+    write_test_segments(destination, dataset, segments)
     spec = specification()
-    assert load_configuration(spec).metadata == MetadataConfiguration()
-    spec["metadata"] = {"save": "../metadata/selected.json"}
+    spec["dataset"]["options"] = {"scenarios_error": "configuration must not access the dataset"}
+    spec["segments"] = "../segments/selected.json"
     directory = tmp_path / "configs"
     directory.mkdir()
     path = directory / "experiment.yaml"
     path.write_text(yaml.safe_dump(spec))
     configuration = load_configuration(path)
-    destination = tmp_path / "metadata" / "selected.json"
-    assert configuration.metadata == MetadataConfiguration(save=destination)
-    assert replace(configuration, metadata=MetadataConfiguration(load=destination)).metadata.load == destination
-    spec["metadata"] = {"load": "../metadata/selected.json"}
-    path.write_text(yaml.safe_dump(spec))
-    assert load_configuration(path).metadata.load == destination
-    with pytest.raises(ValueError, match="mutually exclusive"):
-        load_configuration({**spec, "metadata": {"save": "first.json", "load": "second.json"}})
-    with pytest.raises(ValueError, match="Unknown metadata keys"):
-        load_configuration({**spec, "metadata": {"attack": "first.json"}})
-    with pytest.raises(TypeError, match="filesystem path"):
-        load_configuration({**spec, "metadata": {"load": 7}})
-
-    # Missing selectors are configuration errors before any experiment preparation.
-    without_selector = specification()
-    without_selector["attacks"] = {"supplied": {"type": "tests.fakes:MetadataOnlyAttack"}}
-    with pytest.raises(ValueError, match="metadata.load.*supplied|supplied.*metadata.load"):
-        load_configuration(without_selector)
-    supplied = replace(configuration, attacks={"probe": MetadataOnlyAttack()})
-    with pytest.raises(ValueError, match="metadata.load.*probe|probe.*metadata.load"):
-        load_configuration(supplied)
-    supplied = replace(supplied, metadata=MetadataConfiguration(load=destination))
-    assert load_configuration(supplied) is supplied
-    without_selector["metadata"] = {"load": str(destination)}
-    assert isinstance(load_configuration(without_selector).attacks["supplied"], MetadataOnlyAttack)
+    assert isinstance(configuration.segments, SegmentFile)
+    assert configuration.segments.path == destination
+    assert configuration.scenario_segments == segments
+    assert load_configuration({**spec, "segments": segments}).scenario_segments == segments
+    with pytest.raises(TypeError, match="segments must be a sequence"):
+        load_configuration({**spec, "segments": 7})
+    del spec["segments"]
+    with pytest.raises(ValueError, match="requires 'segments'"):
+        load_configuration(spec)
 
 
 class TimeStepOptions:

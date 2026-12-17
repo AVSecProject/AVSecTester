@@ -1,4 +1,4 @@
-"""The metabuilder and the offline phase share one isolated closed-loop service boundary.
+"""Isolated closed-loop services for recorded inputs, rendering, scoring and rollouts.
 
 Rendering and rollouts construct independent resources. Forward sensor scans without attack
 actions share one runtime within a session. This module implements no separate simulator clock,
@@ -14,7 +14,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Any, TYPE_CHECKING
 
-from avsectester.attack import AttackSegment
+from avsectester.segments import ScenarioSegment, encode_segment
 from avsectester.attack.runtime import AttackAction, AttackRuntime, OnlineContext, SensorAttackAction, WorldAttackAction
 from avsectester.execution.attack_dispatch import chain_sensor_actions
 from avsectester.closed_loop.avstacks.base import AVStack
@@ -33,7 +33,6 @@ from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, Tim
 from avsectester.closed_loop.simulators.base import DeploymentPlan, SensorView, Simulator, SimulatorRuntime
 
 if TYPE_CHECKING:
-    from avsectester.maps import ScenarioMap
     from avsectester.rendering.compositing import ObjectVisibility
 
 
@@ -44,7 +43,7 @@ class CandidateRequest:
     ``terminate_when`` receives each recorded decision and may end the rollout successfully.
     """
 
-    segment: AttackSegment
+    segment: ScenarioSegment
     seed: int
     decision_steps: int
     environment: Mapping[str, Any]
@@ -62,7 +61,7 @@ class CandidateRequest:
         if self.attack is None and self.artifacts is not None:
             raise ValueError("Candidate artifacts require an attack")
         if self.attack is not None and not callable(getattr(self.attack, "create_runtime", None)):
-            raise TypeError("Candidate attack must provide create_runtime(segment, artifacts)")
+            raise TypeError("Candidate attack must provide create_runtime(segment, artifacts, scenario_map)")
         object.__setattr__(self, "environment", normalize_environment(self.environment))
 
 
@@ -247,7 +246,7 @@ class ClosedLoopServices:
         self.close()
 
     def close(self) -> None:
-        """Close all sessions, including sessions a metabuilder left open on error."""
+        """Close all sessions, including any left open after an error."""
         resources = ExitStack()
         for session in tuple(self._sessions):
             resources.callback(session.close)
@@ -276,12 +275,6 @@ class ClosedLoopServices:
         scope = ClosedLoopSession(self, seed)
         self._sessions.add(scope)
         return scope
-
-    def scenario(self, scenario_id: str, *, seed: int) -> ScenarioView:
-        """Create a selection view for the requested scenario and seed."""
-        self.dataset.frames(scenario_id)  # validate without generating anything
-        require_nonnegative_integer(seed, "seed")
-        return ScenarioView(scenario_id, self, seed)
 
 
 class ClosedLoopSession:
@@ -402,12 +395,13 @@ class ClosedLoopSession:
 
         return self.services.frame_data_cache.get_or_generate(key, generate)
 
-    def can_start_at(self, position: int) -> bool:
+    def can_start_at(self, position: int, *, history: HistoryRequirement | None = None) -> bool:
         """Check deployment and recorded-history requirements without starting a runtime.
 
         Required history is the larger of the simulator's own history and the driving
         system's history plus the simulator's observation lead steps.
-        Before live sensors are known, selection also reserves the default sensor cadence.
+        Supply history to check a proposed requirement without a driving adapter.
+        Before live sensors are known, the check reserves the default sensor cadence.
         Recorded context requires a declared dataset time grid. Simulator-specific run-start
         rules are checked by ``Simulator.validate_startup``.
         """
@@ -418,12 +412,13 @@ class ClosedLoopSession:
                                             self.services.simulator.capture_ticks)
         simulator = self.services.simulator
         adapter = self.services.driving_adapter
-        requirement = adapter.history if adapter is not None else HistoryRequirement()
+        requirement = history if history is not None else (
+            adapter.history if adapter is not None else HistoryRequirement())
         # The live sensor set is not available during selection. Reserve the default clock
         # as well as explicit clocks, including delivery history without a driving adapter.
         timings = (SensorTiming(), *self.services.timing.sensors.values())
         period = getattr(self.services.dataset, "time_step", None) or simulator.decision_time_step
-        history = 0
+        history_steps = 0
         if period is None:
             if (requirement.duration_us or requirement.samples > 1
                     or any(clock.shutter_duration_us for clock in timings)):
@@ -434,10 +429,10 @@ class ClosedLoopSession:
                                                    requirement, period_us,
                                                    pose_reporting_interval_us=self.services.timing.pose_reporting_interval_us)
             history_us = -initial_history.source_start_us
-            history = (history_us + period_us - 1) // period_us
+            history_steps = (history_us + period_us - 1) // period_us
         lead_steps = simulator.observation_lead_steps_for(self.services.timing)
         require_nonnegative_integer(lead_steps, "observation_lead_steps")
-        required_history = max(simulator.past_steps, history + lead_steps)
+        required_history = max(simulator.past_steps, history_steps + lead_steps)
         return deployment_allowed and position >= required_history
 
     def frame_data(self, scenario_id: str, frame: FrameReference,
@@ -620,7 +615,8 @@ class ClosedLoopSession:
         start = self._scenario_start(segment.scenario_id, segment.start, request.environment)
         attacks: tuple[Any, ...] = ()
         if request.attack is not None:
-            runtime = ensure_fresh(request.attack.create_runtime(segment, request.artifacts))
+            runtime = ensure_fresh(request.attack.create_runtime(
+                segment, request.artifacts, start.scenario_map))
             attacks = (runtime,)
         deployment = self.services.deployment
         try:
@@ -634,7 +630,7 @@ class ClosedLoopSession:
             recorder = None
             try:
                 recorder = Recorder(path=request.output_path, metadata={
-                    **self._provenance(start, request.environment), "candidate": asdict(segment),
+                    **self._provenance(start, request.environment), "candidate": encode_segment(segment),
                     "decision_steps": request.decision_steps,
                 })
                 recorder.record_event("failure", phase="frame_data_generation",
@@ -664,7 +660,7 @@ class ClosedLoopSession:
                     environment=request.environment, deployment=deployment,
                     terminate_when=request.terminate_when,
                     timing=self.services.timing,
-                    metadata={**self._provenance(start, request.environment, simulator_runtime), "candidate": asdict(segment)},
+                    metadata={**self._provenance(start, request.environment, simulator_runtime), "candidate": encode_segment(segment)},
                 )
                 runner_owns_attacks = True
                 return ClosedLoopRunner().run(simulator_runtime, avstack, run_request,
@@ -673,46 +669,6 @@ class ClosedLoopSession:
             if not runner_owns_attacks:
                 stop_unstarted_attacks(attacks, start.frame, error)
             raise
-
-
-MAX_SELECTION_REASONS = 100
-OTHER_SELECTION_REASONS = "Other selection reasons"
-
-
-@dataclass(frozen=True)
-class ScenarioView:
-    """Recorded scenario and selection services, with candidate-rejection reasons."""
-    scenario_id: str
-    services: ClosedLoopServices
-    seed: int
-    _reasons: dict[str, int] = field(default_factory=dict, repr=False, compare=False)
-
-    def record_reason(self, text: str) -> None:
-        """Attach a user-supplied selection explanation to this scenario's preparation record."""
-        if not isinstance(text, str) or not text.strip():
-            raise ValueError("A selection reason must be nonempty text")
-        if text not in self._reasons and len(self._reasons) >= MAX_SELECTION_REASONS:
-            text = OTHER_SELECTION_REASONS
-        self._reasons[text] = self._reasons.get(text, 0) + 1
-
-    @property
-    def reasons(self) -> tuple[str, ...]:
-        """Bounded, insertion-ordered reason counts. Repeated candidates add no entries."""
-        return tuple(f"{reason} (count={count})" for reason, count in self._reasons.items())
-
-    @property
-    def frames(self) -> Sequence[FrameReference]:
-        """Ordered decision-frame references available to this selection view."""
-        return self.services.dataset.frames(self.scenario_id)
-
-    def frame_data(self, frame: FrameReference) -> FrameData:
-        """Resolve recorded data or a preparation-owned cache, without mutating Dataset."""
-        with self.services.session(self.seed) as scope:
-            return scope.frame_data(self.scenario_id, frame)
-
-    def scenario_map(self) -> ScenarioMap | Unavailable:
-        """Read this scenario's semantic map without starting a simulator."""
-        return self.services.dataset.scenario_map(self.scenario_id)
 
 
 __all__ = [
@@ -726,5 +682,4 @@ __all__ = [
     'ClosedLoopCapabilities',
     'ClosedLoopServices',
     'ClosedLoopSession',
-    'ScenarioView',
 ]
