@@ -95,8 +95,8 @@ configurations, and [Supplied examples](../examples/README.md) for the full conf
 
 ## Read the reports
 
-Open `offline_report.html` and `evaluation_report.html` under `runs.output` (in your checkout on
-the host). Structured JSON/CSV and per-run evidence are described in the
+Open `offline_report.html` and `evaluation_report.html` under `runs.output`, in your checkout on
+the host. Structured JSON/CSV and per-run evidence are described in the
 [Output layout](../reference/cli.md#output-layout).
 
 To turn the saved runs into side-by-side videos — the ego driving with and without the attack —

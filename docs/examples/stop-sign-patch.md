@@ -272,7 +272,7 @@ The Alpamayo white-box attack differentiates through the driving policy itself, 
 separate detector. It is the true white-box counterpart to the black-box NES attack — both target
 `AlpamayoAVStack`, but this one has gradient access to the planner. Algorithm used: `PGD`. The
 supplied configuration is
-[nurec_stop_sign_patch_alpamayo_white_pgd_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_white_pgd_2601.yaml),
+[the white-box run config](../../configs/runs/nurec_stop_sign_patch_alpamayo_white_pgd_2601.yaml),
 with `clean` and `white_pgd` treatments.
 
 Alpamayo's public inference path is not differentiable (it samples the plan autoregressively under
@@ -369,7 +369,8 @@ docker compose run --rm --entrypoint python nurec-experiment -m my_module
 Add `simulator.options.traffic` with type
 `avsectester.closed_loop.simulators.nurec:AlpaSimTraffic` and pass
 `--trafficsim-models models/alpasim-trafficsim` to `avsec run`. It manages the local traffic
-service alongside the renderer. The [Simulator guide](../guides/simulators.md) defines behavior and restrictions.
+service alongside the renderer. The [Simulator guide](../guides/simulators.md) defines behavior
+and restrictions.
 Prepare the traffic image and weights following
 [Installation](../getting-started/installation.md#reactive-traffic-weights-and-image).
 

@@ -5,8 +5,6 @@
 # users type one short command instead of a long compose invocation. All real logic stays in
 # the CLI and the scripts; this only orchestrates, and starts/stops only this checkout's own
 # Compose services.
-#
-# See docs/development/interfacing.md for the design.
 set -euo pipefail
 
 # Resolve symlinks so ROOT is the real checkout even when avsec is linked onto PATH
