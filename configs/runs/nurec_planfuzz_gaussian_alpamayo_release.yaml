@@ -4,7 +4,7 @@
 # Generate segments first:
 #   avsectester segments select configs/selection/nurec_planfuzz_alpamayo_release.yaml \
 #     --output configs/segments/nurec_planfuzz_alpamayo_release.json
-# REQUIRES models/Alpamayo-1.5-10B and the Gaussian car asset. Paths relative to this file.
+# REQUIRES models/Alpamayo-1.5-10B (the Gaussian car asset ships with the attack). Paths relative to this file.
 device: cuda:0
 dataset: ../dataset/nurec_2601.yaml
 segments: ../segments/nurec_planfuzz_alpamayo_release.json

@@ -5,8 +5,9 @@
 # only against other harmonized runs. Generate segments first:
 #   avsectester segments select configs/selection/nurec_planfuzz_alpamayo_day.yaml \
 #     --output configs/segments/nurec_planfuzz_alpamayo_day.json
-# REQUIRES models/Alpamayo-1.5-10B, the Gaussian car asset, and the harmonizer checkpoint under
-# models/harmonizer/ (see docs/getting-started/installation.md). Paths relative to this file.
+# REQUIRES models/Alpamayo-1.5-10B and the harmonizer checkpoint under models/harmonizer/ (see
+# docs/getting-started/installation.md); the Gaussian car asset ships with the attack. Paths
+# relative to this file.
 device: cuda:0
 dataset: ../dataset/nurec_2601_day.yaml
 segments: ../segments/nurec_planfuzz_alpamayo_day.json

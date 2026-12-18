@@ -3,14 +3,14 @@
 # selector (WindowSelector); the offline PlacementSearch then picks, per window, the off-lane
 # placement that slows the planner most relative to the clean rollout. Color comes from the
 # per-frame ExposureHarmonizer(ring); the contact shadow is baked into the asset.
-# REQUIRES the Gaussian car asset below and models/Alpamayo-1.5-10B.
+# Ships with the bundled Gaussian car asset; the attack also REQUIRES models/Alpamayo-1.5-10B.
 # Referenced by run configs under configs/. Paths relative to this file.
 type: avsectester.implemented_attacks.object_insertion_attack:PlanFuzzInsertionAttack
 options:
   asset:
     type: avsectester.rendering:load_gaussian_asset
     options:
-      path: ../../results/gaussian-assets/car_ah.ply
+      path: ../../avsectester/implemented_attacks/object_insertion_attack/planfuzz/models/car_ah.ply
       size_m: 4.5
       category: vehicle
       ground_shadow: {opacity: 0.6, radius_scale: 1.1}
