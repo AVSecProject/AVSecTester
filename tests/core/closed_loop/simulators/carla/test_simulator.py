@@ -289,6 +289,42 @@ def test_synchronous_actor_updates(monkeypatch, carla_dataset):
         assert native["world"].get_snapshot().frame == frame
 
 
+
+def test_stationary_origin_and_physics_release(monkeypatch, carla_dataset):
+    def contact_impulse():
+        # Model a ground/contact impulse only while native physics is active.
+        actor = runtime.native["actors"]["ego"]
+        if actor.simulate_physics:
+            actor.velocity.z = .3
+
+    CarlaNativeBoundary(tick_callback=contact_impulse).install(monkeypatch)
+    recipe = carla_dataset.native("scene")
+    scenario = deepcopy(recipe.scenario)
+    scenario["npcs"] = [{"type": "CarlaMobileActor", "spawn": 1, "vehicle": "vehicle.b"}]
+    pose = np.eye(4)
+    stationary = ActorState(pose, (0., 0., 0.))
+    motion = {"ego": PrescribedMotion(trajectory=(stationary,) * (recipe.decision_steps + 1)),
+              "npc:0": PrescribedMotion(constant_control=Control(throttle=1.))}
+    dataset = CarlaDataset({"scene": replace(recipe, scenario=scenario, motion=motion)})
+    first = dataset.frames("scene")[0]
+    start = dataset.scenario_start("scene", first)
+    simulator = CarlaSimulator({"rate": 10}, settle_iters=0, camera_warmup_s=.2,
+                               ground_settle_s=0.)
+    with simulator.create_runtime() as runtime:
+        source = runtime.generate_frame_data(start, (first,))
+        expected = source.at(first).ego
+        np.testing.assert_array_equal(expected.pose, pose)
+        np.testing.assert_array_equal(expected.velocity, (0., 0., 0.))
+        initialization = Initialization(source.at(first), source.resolved_scenario, source.provenance)
+        runtime.reset(start, initialization)
+        npc_x = runtime.state().actors["npc:0"].pose[0, 3]
+        runtime.step(Control(throttle=.5))
+        assert runtime.state().ego.pose[0, 3] > pose[0, 3]
+        assert runtime.state().actors["npc:0"].pose[0, 3] > npc_x
+        assert runtime.native["actors"]["ego"].simulate_physics
+        assert runtime.native["actors"]["npc:0"].simulate_physics
+
+
 def test_ground_settling(monkeypatch, carla_dataset):
     start = carla_dataset.scenario_start("scene", carla_dataset.frames("scene")[0])
     CarlaNativeBoundary(ground_height=-.3, ground_offset=(.4, -.3, 7.)).install(monkeypatch)

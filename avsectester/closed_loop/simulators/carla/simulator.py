@@ -267,7 +267,8 @@ class CarlaSimulator(Simulator):
                     "depth_camera": self.depth_camera, "start_sensor_setup_ticks": 1,
                     "camera_warmup_s": self.camera_warmup_s, "ground_settle_s": self.ground_settle_s,
                     "ego_control": self.ego_control, "realtime_factor": self.realtime_factor,
-                    "external_startup_s": self.external_startup_s}
+                    "external_startup_s": self.external_startup_s,
+                    "stationary_hold": "kinematic"}
         if self.ego_control == "ros2":
             # Prepared references must include the phase after the origin reset.
             identity["reset_traffic_lights"] = True

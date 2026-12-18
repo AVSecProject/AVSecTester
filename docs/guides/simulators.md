@@ -134,7 +134,11 @@ profile adds noise to each frame, so detections near a threshold can produce dif
 in repeated runs. See [CARLA sensor noise](../reference/configuration.md#carla-sensor-noise).
 Before holding actors, `ground_settle_s` lets vehicles without prescribed trajectories settle
 with physics and gravity enabled and the handbrake applied. Their initial states retain the
-complete settled pose with zero velocity. Holding preserves that pose with gravity enabled.
+complete settled pose with zero velocity. Stationary states are held with physics disabled,
+so contact forces and early external commands do not change their pose or velocity. Physics
+is restored when an actor is released or resumes moving. Moving prescribed states retain
+native physics and measured velocity. The stationary-hold mode is part of the simulator
+identity, so prepared references must use the same hold behavior as execution.
 Before the scenario time origin, `camera_warmup_s` adds synchronous hold ticks with actors at
 their initial poses. These ticks do not consume the deployment tick budget and are skipped
 when the recipe has no RGB camera. Pre-origin settling and hold ticks advance traffic-light
