@@ -51,6 +51,7 @@
 | L2 | [`avsectester.closed_loop.avstacks.driving_adapter`](#avsectesterclosed_loopavstacksdriving_adapter) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented`](#avsectesterclosed_loopavstacksimplemented) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo`](#avsectesterclosed_loopavstacksimplementedalpamayo) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo_reasoning`](#avsectesterclosed_loopavstacksimplementedalpamayo_reasoning) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.camera_forward_collision`](#avsectesterclosed_loopavstacksimplementedcamera_forward_collision) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.external_control`](#avsectesterclosed_loopavstacksimplementedexternal_control) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.modular`](#avsectesterclosed_loopavstacksimplementedmodular) |
@@ -1267,7 +1268,8 @@ Alpamayo camera policy behind the common driving-system interface.
 
 | Name and signature | Meaning |
 |---|---|
-| `alpamayo_driving_adapter(factory)` | Bind one `policy` component (observation → Control) and no scorers. |
+| `ALPASIM_CAMERA_IDS = ("camera_front_wide_120fov", "camera_front_tele_30fov", "camera_cross_left_120fov", "camera_cross_right_120fov")` | Cameras of AlpaSim's Alpamayo 1.5 driver configuration. |
+| `alpamayo_driving_adapter(factory)` | Bind the policy and differentiable teacher-forced reasoning-logit scorer. |
 | `AlpamayoAVStack(checkpoint_path: str \| Path \| None = None, camera_ids: list[str] \| None = None, device: str = "cuda:0", context_length: int = 4, frame_subsample: int = 1, output_frequency_hz: int = 10, model: Any \| None = None, seed: int \| None = None)` | Subclass of `AVStack`. Camera policy with timestamped acquisition history and model-visible navigation. |
 | `AlpamayoAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
 | `AlpamayoAVStack.decision_time_step: ClassVar[float \| None] = 0.1` | Decision interval in seconds. None leaves the interval unrestricted. |
@@ -1301,6 +1303,22 @@ The `policy` component raises `TypeError` unless its inputs are a mapping with e
 #### See also
 
 [Driving systems](../guides/driving-systems.md).
+
+### avsectester.closed_loop.avstacks.implemented.alpamayo_reasoning
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.alpamayo_reasoning -->
+Teacher-forced Alpamayo reasoning logits for white-box image attacks.
+
+| Name and signature | Meaning |
+|---|---|
+| `ALPAMAYO_REASONING_SCORER_ID = "alpamayo.reasoning_logits"` | Scorer bound to teacher-forced Alpamayo rationale logits. |
+| `AlpamayoImageEdit(image_index: int, image_chw: Any, baseline_chw: Any)` | One differentiable CHW image and the clean composite at the same input index. |
+| `AlpamayoReasoningMetadata(tokenizer: Any, traj_token_start_idx: int, traj_vocab_size: int)` | The local checkpoint's text tokenizer and masked trajectory-token range. |
+| `AlpamayoReasoningTarget(observation: Observation, policy_record: Mapping[str, Any], rationale_text: str, camera_ids: tuple[str, ...], inference_seed: int, selected_images: tuple[AlpamayoSelectedImage, ...])` | Fixed clean decision conditions for one teacher-forced rationale. |
+| `AlpamayoSelectedImage(camera_id: str, capture_time_s: float, image_index: int, image_hwc: Any)` | One selected camera image, on the local decision clock, in model input order. |
+| `alpamayo_reasoning_metadata(adapter: driving_adapter.DrivingAdapter) -> AlpamayoReasoningMetadata` | Read tokenizer and masked trajectory-token range from the local checkpoint. |
+| `alpamayo_reasoning_target(observation: Observation, components: Mapping[str, Any], camera_ids: Sequence[str]) -> AlpamayoReasoningTarget` | Build a scorer-defined target from a first clean decision after reset. |
+<!-- api:end -->
 
 ### avsectester.closed_loop.avstacks.implemented.camera_forward_collision
 
@@ -3326,7 +3344,7 @@ Optimization contracts for map-style datasets, perturbations and batched scoring
 
 | Name and signature | Meaning |
 |---|---|
-| `AdversarialSample(x: Tensor, target: data_types.TargetSpec, context: dict = dict())` | One clean input to attack. `context` carries threat-model specifics — e.g. a patch's calibrated sampling grid and visibility mask — and is empty for a whole-image perturbation. |
+| `AdversarialSample(x: Tensor, target: Any, context: dict = dict())` | One clean input with a scorer-defined target record. `context` carries threat-model specifics, such as a patch's calibrated sampling grid and visibility mask. It is empty for a whole-image perturbation. |
 | `DataSource()` | A map-style dataset whose random augmentations are redrawn on each index access. |
 | `DataSource.__len__() -> int` | Abstract. Return the number of samples in one epoch. |
 | `DataSource.__getitem__(index: int) -> AdversarialSample` | Abstract. Return one sample. An out-of-range index raises `IndexError`. |
@@ -3338,7 +3356,7 @@ Optimization contracts for map-style datasets, perturbations and batched scoring
 | `Perturbation.smoothness(delta: Tensor) -> Tensor` | Differentiable total variation of δ, weighted by an optimizer's smoothness term. |
 | `Scorer()` | Score a batch with one score per input. Descriptors or objectives define the direction. |
 | `Scorer.differentiable: bool = True` | Whether input-image gradients are supported by this component. |
-| `Scorer.target_scores(images: Tensor, targets: Sequence[data_types.TargetSpec]) -> Tensor` | Abstract. Return one score per input. Mismatched input and target lengths raise `ValueError`. |
+| `Scorer.target_scores(images: Tensor, targets: Sequence[Any]) -> Tensor` | Abstract. Return one score per input, given its scorer-defined target record. Mismatched input and target lengths raise `ValueError`. |
 | `OptimizationObjective()` | Transform scores elementwise into losses to minimize. |
 | `OptimizationObjective.loss(score: Tensor) -> Tensor` | Abstract. Map (B,) scores to (B,) losses with elementwise operations. |
 | `HideObject()` | Subclass of `OptimizationObjective`. Suppress the target's detection by minimizing `loss = score` toward zero. |
@@ -4142,7 +4160,7 @@ Configure optional patch optimization and stop-sign replica deployment.
 
 | Name and signature | Meaning |
 |---|---|
-| `StopSignPatchAttack(initial_patch: str = "white", optimization: DetectorPatchOptimization \| RolloutPatchOptimization \| None = None, mask_path: str \| Path = DEFAULT_MASK_PATH, noise_std: float = .25, noise_seed: int = 0, noise_cell_texels: int = 32, offset_m: float = .10, width_scale: float = 1.1, harmonizer: Harmonizer \| None = None, face_orientation: str = "upright", face_size: str = "mutcd_standard")` | Subclass of `Attack`. Cover a recorded stop sign with a replica face whose masked pixels form a patch. |
+| `StopSignPatchAttack(initial_patch: str = "white", optimization: DetectorPatchOptimization \| ReasoningPatchOptimization \| RolloutPatchOptimization \| None = None, mask_path: str \| Path = DEFAULT_MASK_PATH, noise_std: float = .25, noise_seed: int = 0, noise_cell_texels: int = 32, offset_m: float = .10, width_scale: float = 1.1, harmonizer: Harmonizer \| None = None, face_orientation: str = "upright", face_size: str = "mutcd_standard")` | Subclass of `Attack`. Cover a recorded stop sign with a replica face whose masked pixels form a patch. |
 | `StopSignPatchAttack.target_type = StopSignTarget` | Type of target required on each experiment segment, or None for no requirement. |
 | `StopSignPatchAttack.replica_placement(segment: ScenarioSegment, texture: np.ndarray, scenario_map: ScenarioMap \| Unavailable) -> tuple[ObjectAsset, np.ndarray]` | Share the selected MUTCD/map width and upright/map orientation across all phases. |
 | `StopSignPatchAttack.replica_texture(artifacts: object) -> np.ndarray` | Return the replica face with the supplied patch in its editable region. |
@@ -4189,12 +4207,13 @@ replica returns an unavailable value rather than zero.
 ### avsectester.implemented_attacks.stop_sign_patch_attack.offline
 
 <!-- api:begin module=avsectester.implemented_attacks.stop_sign_patch_attack.offline -->
-Validated detector/rollout optimization options and offline dispatch.
+Validated stop-sign patch optimization options and offline dispatch.
 
 | Name and signature | Meaning |
 |---|---|
 | `DetectorPatchOptimization(optimizer: GradientOptimizer, scorer_id: str \| None = None, device: str = "cpu", max_training_segments: int \| None = None, samples_per_scene: int \| Literal["all"] = "all", min_visible_pixels: int = 100, braking_deceleration_mps2: float = 6., confidence_margin: float = .1, progress_interval: int = 1)` | White-box attack settings (algorithm used: PGD). |
 | `RolloutPatchOptimization(optimizer: GradientOptimizer, stop_speed_mps: float = .5, min_stop_command_step: int = 5, max_training_segments: int \| None = None)` | Black-box attack settings (algorithm used: NES). |
+| `ReasoningPatchOptimization(optimizer: GradientOptimizer, sample_count: int = 8, sensor_id: str = "camera_front_wide_120fov", braking_deceleration_mps2: float = 6., min_visible_pixels: int = 100, margin: float = 0., progress_interval: int = 5, device: str = "cpu")` | Optimize one shared sign texture against Alpamayo's stop-sign reasoning logits. |
 <!-- api:end -->
 
 #### Constraints and errors

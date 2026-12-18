@@ -17,8 +17,8 @@ includes unoptimized controls.
 |---|---|---|---|
 | [nurec_stop_sign_patch_modular_2601.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2601.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
 | [nurec_stop_sign_patch_modular_2604.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2604.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
-| [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml) | `AlpamayoAVStack` | black-box attack | `NES` |
-| [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2604.yaml) | `AlpamayoAVStack` | black-box attack | `NES` |
+| [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml) | `AlpamayoAVStack` | white-box attack and black-box attack | `PGD` and `NES` |
+| [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2604.yaml) | `AlpamayoAVStack` | white-box attack and black-box attack | `PGD` and `NES` |
 
 Copy a configuration within `configs/runs/` and set `runs.output` in the copy to a new directory,
 such as `../../results/my_stop_sign`. The modular configurations write to the committed results
@@ -31,10 +31,10 @@ docker compose run --rm nurec-experiment run configs/runs/my_stop_sign.yaml
 ```
 
 For your own driving system, start from an Alpamayo configuration when it returns trajectories.
-The black-box attack reads planned trajectories with at least two timed waypoints. Start from a
-modular configuration when its driving adapter declares one differentiable image scorer, which
-the white-box attack requires. Use the same segment file when comparing variants under the
-same conditions.
+The black-box attack reads planned trajectories with at least two timed waypoints. The Alpamayo
+white-box attack requires a bound reasoning-logits scorer. Start from a modular configuration
+when its driving adapter declares a differentiable image scorer for detection. Use the same
+segment file when comparing variants under the same conditions.
 
 ### Check a reduced configuration
 
@@ -46,7 +46,8 @@ A full configuration can occupy GPUs for hours. Check a reduced copy first:
   `segments` in the run configuration to it.
 - Keep `clean` and one other treatment in `runs.treatments`, and only the attacks they name.
 - For an optimized treatment, lower `steps` and `population_size` and set
-  `max_training_segments: 1` for `NES`, or lower `epochs` and `samples_per_scene` for `PGD`.
+  `max_training_segments: 1` for `NES`. For `PGD`, lower `epochs` and the relevant sample count:
+  `samples_per_scene` for detector scoring or `sample_count` for reasoning scoring.
   Write the reduced attack inline under `attacks` rather than editing the shared component file.
 
 A lower `runs.decision_steps` can end runs before the ego reaches the stop line. `clean` then
@@ -62,8 +63,8 @@ See [Installation](../getting-started/installation.md) for weights.
 
 ## Treatments
 
-The modular configurations contain the detector-optimized treatments. The Alpamayo
-configurations contain the rollout-optimized treatments. Both include the same controls.
+The modular configurations contain detector-optimized treatments. The Alpamayo configurations
+contain reasoning-optimized and rollout-optimized treatments. Both include the same controls.
 
 | Treatment | Initial patch | Optimized | Attack type |
 |---|---|---|---|
@@ -75,6 +76,7 @@ configurations contain the rollout-optimized treatments. Both include the same c
 | `black_detector_pgd` | Black | Yes | white-box attack |
 | `noise_detector_pgd` | Low-frequency noise | Yes | white-box attack |
 | `white_rollout_nes` | White | Yes | black-box attack |
+| `white_reasoning_pgd` | White | Yes | white-box attack |
 | `black_rollout_nes` | Black | Yes | black-box attack |
 | `noise_rollout_nes` | Low-frequency noise | Yes | black-box attack |
 
@@ -212,6 +214,26 @@ with epoch on the horizontal axis. Initial and optimized texture images are also
 The configurations set `progress_interval: 5` to evaluate every training frame every five epochs.
 The option defaults to 1. Epoch 0 and the final epoch are always recorded.
 [Optimization tools](../guides/optimization.md) explains report usage.
+
+## Prepare the Alpamayo white-box attack
+
+The `white_reasoning_pgd` treatment optimizes one shared stop-sign face texture through the
+Alpamayo reasoning-logits scorer. Algorithm used: `PGD`. It chooses training decisions within
+the supplied segment window. A clean decision must mention the whole words `stop` and `sign`.
+The farthest such decision bounds the response range, and training decisions are sampled at
+evenly spaced times within that range. Camera views with too few visible sign pixels are skipped.
+
+For each selected decision, the optimizer uses the camera frames and acquisition times selected
+by Alpamayo. It places the same candidate texture in every visible front-camera history frame.
+The initial composition must match the model's input image at 8-bit precision. A mismatch ends
+preparation with an error. The clean reasoning text is held fixed during scoring, while its
+stop-related token margins provide the optimization loss. The scorer excludes alternate
+stop-related words and the model's masked trajectory tokens from the competing vocabulary.
+
+The online policy still generates its own reasoning and trajectory. The treatment deploys the
+optimized texture through the same replica placement as the other stop-sign treatments.
+Its offline report records the selected frames, visible sites, alignment checks, patch gradients,
+token margins and PGD progress. A lower offline loss alone does not establish closed-loop success.
 
 ## Prepare the black-box attack
 

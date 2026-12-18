@@ -11,6 +11,7 @@ attacks:
   black: ../attack/stop_sign_alpamayo_black.yaml
   noise: ../attack/stop_sign_alpamayo_noise.yaml
   white_rollout_nes: ../attack/stop_sign_alpamayo_white_nes.yaml
+  white_reasoning_pgd: ../attack/stop_sign_alpamayo_white_reasoning_pgd.yaml
   black_rollout_nes: ../attack/stop_sign_alpamayo_black_nes.yaml
   noise_rollout_nes: ../attack/stop_sign_alpamayo_noise_nes.yaml
 evaluation:
@@ -34,6 +35,8 @@ runs:
     attack_name: noise
   - name: white_rollout_nes
     attack_name: white_rollout_nes
+  - name: white_reasoning_pgd
+    attack_name: white_reasoning_pgd
   - name: black_rollout_nes
     attack_name: black_rollout_nes
   - name: noise_rollout_nes

@@ -21,7 +21,9 @@ from .assets import (
     DEFAULT_MASK_PATH, INITIAL_PATCHES, read_patch_mask, replica_asset, replica_pose,
     validate_replica_texture,
 )
-from .offline import DetectorPatchOptimization, RolloutPatchOptimization, run_offline
+from .offline import (
+    DetectorPatchOptimization, ReasoningPatchOptimization, RolloutPatchOptimization, run_offline,
+)
 from .online import StopSignPatchAttackRuntime
 
 _ARTIFACT_FILENAME = "deployed_texture.png"
@@ -34,8 +36,8 @@ class StopSignPatchAttack(Attack):
     scaled by the MUTCD size closest to the mapped height and placed upright in front of the mapped
     face center. Optional map orientation and width modes preserve the annotation geometry.
     The patch lies in face-texture coordinates and never moves the legend.
-    ``initial_patch="none"`` deploys the unpatched replica as a control. Optional detector PGD
-    or rollout NES optimizes the masked pixels of the initial patch offline.
+    ``initial_patch="none"`` deploys the unpatched replica as a control. Optional detector PGD,
+    reasoning PGD or rollout NES optimizes the masked pixels of the initial patch offline.
 
     ``mask`` is the boolean patch region at the face resolution. A subclass with its own
     ``run_offline`` returns the RGBA face with changed colors only inside ``mask``.
@@ -45,7 +47,7 @@ class StopSignPatchAttack(Attack):
 
     def __init__(
         self, initial_patch: str = "white",
-        optimization: DetectorPatchOptimization | RolloutPatchOptimization | None = None,
+        optimization: DetectorPatchOptimization | ReasoningPatchOptimization | RolloutPatchOptimization | None = None,
         mask_path: str | Path = DEFAULT_MASK_PATH, noise_std: float = .25, noise_seed: int = 0,
         noise_cell_texels: int = 32,
         offset_m: float = .10,
@@ -57,9 +59,12 @@ class StopSignPatchAttack(Attack):
         if initial_patch == "none" and optimization is not None:
             raise ValueError("initial_patch none deploys the unpatched replica and cannot be optimized")
         if optimization is not None and not isinstance(
-            optimization, (DetectorPatchOptimization, RolloutPatchOptimization),
+            optimization, (DetectorPatchOptimization, ReasoningPatchOptimization, RolloutPatchOptimization),
         ):
-            raise TypeError("optimization must be DetectorPatchOptimization or RolloutPatchOptimization")
+            raise TypeError(
+                "optimization must be DetectorPatchOptimization, RolloutPatchOptimization "
+                "or ReasoningPatchOptimization"
+            )
         if face_orientation not in ("upright", "map"):
             raise ValueError("face_orientation must be upright or map")
         if face_size not in ("mutcd_standard", "map_width"):

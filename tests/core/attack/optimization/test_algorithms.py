@@ -1,5 +1,8 @@
 """Epoch-wise PGD batches and batched NES queries preserve their public optimization contracts."""
 
+from collections.abc import Sequence
+from dataclasses import dataclass
+
 import numpy as np
 import pytest
 import torch
@@ -96,6 +99,33 @@ def test_optimize(optimizer, perturbation, make_scorer, last_index, objective):
     assert result.export.shape == (4, 4, 3) and result.export.dtype == np.uint8
     final_score, = scorer.target_scores(result.delta[None], [TargetSpec((0, 0, 1, 1))])
     assert result.final_score == pytest.approx(float(final_score))
+
+
+def test_pgd_passes_scorer_defined_target_unchanged():
+    @dataclass(frozen=True)
+    class BrightnessTarget:
+        reference: float
+
+    target = BrightnessTarget(reference=.25)
+
+    class BrightnessSource(DataSource):
+        def __len__(self):
+            return 1
+
+        def __getitem__(self, index):
+            if index != 0:
+                raise IndexError(index)
+            return AdversarialSample(None, target)
+
+    class BrightnessScorer(Scorer):
+        def target_scores(self, images: torch.Tensor, targets: Sequence[BrightnessTarget]):
+            received, = targets
+            assert received is target
+            return images.mean(dim=(1, 2, 3)) - received.reference
+
+    result = PGD(epochs=1, step_size=0.).run(
+        BrightnessSource(), TensorImage(), BrightnessScorer(), HideObject())
+    assert result.final_score == pytest.approx(.25)
 
 
 class IdentifiedImage(TensorImage):

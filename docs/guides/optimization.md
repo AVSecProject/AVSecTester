@@ -19,6 +19,9 @@ scenes, hosts or placement rules.
 | `OptimizationObjective` | Convert scores into losses |
 | `GradientOptimizer` | Run the algorithm and return `OptimizationResult` |
 
+Each scorer defines which target records it accepts. Optimizers forward each sample's `target`
+unchanged. Detector scorers use `TargetSpec`.
+
 `HideObject` minimizes a score. `SpoofObject` maximizes it. `HideBelowThreshold` minimizes only
 the part of a score above a decision threshold minus a margin, for targets where one detection
 decides the outcome. Objectives operate elementwise on score batches. Scores can be detector

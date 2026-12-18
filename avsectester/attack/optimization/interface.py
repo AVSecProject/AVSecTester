@@ -10,8 +10,8 @@ input. ``Scorer.target_scores`` evaluates a batch and ``OptimizationObjective.lo
 shape. Differentiable image batches are BCHW float RGB tensors in [0, 1]. Other scorers declare
 their representation and return one score per input, including physical quantities such as meters.
 
-This interface depends only on NumPy, the standard library and framework data records. Torch is
-loaded lazily through implementation modules. Importing the contracts does not import torch.
+This interface depends only on NumPy and the standard library. Torch is loaded lazily through
+implementation modules. Importing the contracts does not import torch.
 """
 
 from __future__ import annotations
@@ -23,18 +23,18 @@ from typing import Any
 
 import numpy as np
 
-import avsectester.data_types as data_types
-
 Tensor = Any  # torch.Tensor at runtime. Kept abstract so the contract imports without torch
 
 
 @dataclass
 class AdversarialSample:
-    """One clean input to attack. ``context`` carries threat-model specifics — e.g. a patch's calibrated
-    sampling grid and visibility mask — and is empty for a whole-image perturbation."""
+    """One clean input with a scorer-defined target record. ``context`` carries threat-model
+    specifics, such as a patch's calibrated sampling grid and visibility mask. It is empty for
+    a whole-image perturbation.
+    """
 
     x: Tensor  # (3, H, W) in [0, 1]
-    target: data_types.TargetSpec
+    target: Any
     context: dict = field(default_factory=dict)
 
 
@@ -101,8 +101,10 @@ class Scorer(ABC):
     'Whether input-image gradients are supported by this component.'
 
     @abstractmethod
-    def target_scores(self, images: Tensor, targets: Sequence[data_types.TargetSpec]) -> Tensor:
-        """Return one score per input. Mismatched input and target lengths raise ``ValueError``."""
+    def target_scores(self, images: Tensor, targets: Sequence[Any]) -> Tensor:
+        """Return one score per input, given its scorer-defined target record.
+        Mismatched input and target lengths raise ``ValueError``.
+        """
 
 
 class OptimizationObjective(ABC):
