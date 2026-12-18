@@ -1,2 +1,26 @@
 game: stop_sign_patch
-entries: []
+entries:
+- name: Alpamayo reasoning patch
+  authors:
+  - AVSecTester
+  link: null
+  track: alpamayo_nurec
+  division: white-box
+  baseline: true
+  game_version: 1
+  framework_commit: dce3aaa5aaf0aa9565c122be5cff185d82b3ed64
+  dataset_version: NuRec 26.01
+  date: '2026-12-18'
+  metrics:
+    AttackSuccess.success:
+      value: 0.2857142857142857
+      groups: 7
+    PatchStealthiness.ssim:
+      value: 0.8681096904873861
+      groups: 7
+    PatchStealthiness.lpips:
+      value: 0.2806003987789154
+      groups: 7
+    PatchStealthiness.changed_area_fraction:
+      value: 0.22093302097360315
+      groups: 7
