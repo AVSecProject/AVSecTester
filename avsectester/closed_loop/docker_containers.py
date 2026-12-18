@@ -15,6 +15,21 @@ import uuid
 from avsectester.validation import require_positive_number
 
 
+def local_port(endpoint: str, service: str) -> int:
+    """Return the TCP port of a local service endpoint."""
+    try:
+        host, port_text = endpoint.rsplit(":", 1)
+        host = host.removeprefix("[").removesuffix("]")
+        port = int(port_text)
+        if host not in {"127.0.0.1", "localhost", "0.0.0.0", "::1"}:
+            raise ValueError(f"{service} can only be started for a local endpoint")
+        if not 1 <= port <= 65535:
+            raise ValueError("endpoint port must be between 1 and 65535")
+    except (TypeError, AttributeError, ValueError) as error:
+        raise ValueError(f"Invalid local {service} endpoint {endpoint!r}: {error}") from error
+    return port
+
+
 def _docker(arguments: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["docker", *arguments], capture_output=True, text=True, check=False)
 
@@ -194,4 +209,7 @@ def start_container(
         _failed_start(error, name, identity)
 
 
-__all__ = ["launch_container", "owned_container", "remove_exited_container", "start_container", "stop_container"]
+__all__ = [
+    "launch_container", "local_port", "owned_container", "remove_exited_container",
+    "start_container", "stop_container",
+]

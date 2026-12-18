@@ -69,10 +69,14 @@ Set `PatchAttack.prop_mesh_path` to select another mesh. Other prop blueprints r
 `prop_mesh_path=None`. The installation orientation is calibrated for the default mesh and is
 not guaranteed for other meshes or props. The default mesh's native UV mapping crops the right
 edge of the texture.
+
 The NuRec configuration uses `deployment: sensor` to composite into the selected camera capture.
 See [Simulators](../guides/simulators.md) for geometry and occlusion behavior.
 The CARLA mesh requires the mounted AdditionalMaps pack on both maps, including `Town10HD_Opt`.
 See [CARLA map packs](../getting-started/installation.md#carla-map-packs).
+
+The CARLA world deployment is unavailable with frame harmonization. See
+[Image harmonization](../guides/simulators.md#image-harmonization) for compatible insertion.
 
 Scaling a CARLA prop mesh to arbitrary requested panel dimensions is **Not yet implemented.**
 See [CARLA physical patches](../development/TODO.md#attacks).

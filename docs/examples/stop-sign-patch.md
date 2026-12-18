@@ -158,7 +158,9 @@ An inserted-replica render supplies camera geometry and visible pixels through
 `SensorView.object_masks`. A separate render without insertion supplies the clean background.
 The attack builds its own `plan_composite` from the camera geometry, asset, placement and mask,
 then applies candidate textures to that background. This differentiable surrogate is built the
-same way for composite and scene insertion.
+same way for composite and scene insertion. With a
+[frame harmonizer](../guides/simulators.md#image-harmonization), training instead uses each
+capture's `SensorView.composition`, which places the patch texels on the harmonized frame.
 
 The driving system stops once the detector fires, so the patch must suppress every detection
 until the vehicle can no longer stop before the line. Training therefore covers recorded frames by
@@ -290,7 +292,7 @@ start NRE with `nre serve` first. Save this module as `my_module.py` in the repo
 which is the container's working directory:
 
 ```python
-from avsectester.closed_loop.simulators.nurec.server import local_services
+from avsectester.closed_loop.local_services import local_services
 from avsectester.experiment import Experiment, evaluate, load_configuration
 
 def run(configuration_path, nre_gpu):

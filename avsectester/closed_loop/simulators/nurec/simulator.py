@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     import numpy as np
 
     from avsectester.datasets.base import ScenarioStart
+    from avsectester.rendering import Harmonizer
 
 
 class NuRecSimulator(NuRecSceneSimulator):
@@ -56,12 +57,13 @@ class NuRecSimulator(NuRecSceneSimulator):
         occlusion_tolerance_m: float = 0.15,
         traffic: AlpaSimTraffic | None = None,
         min_track_duration_s: float = 3.,
+        harmonizer: Harmonizer | None = None,
     ) -> None:
         super().__init__(
             renderer, time_step=time_step, camera_aliases=camera_aliases, depth=depth,
             route_generator=route_generator, object_occlusion=object_occlusion,
             object_insertion=object_insertion, occlusion_tolerance_m=occlusion_tolerance_m,
-            min_track_duration_s=min_track_duration_s)
+            min_track_duration_s=min_track_duration_s, harmonizer=harmonizer)
         if physics_update_mode not in {"ego_only", "none"}:
             raise ValueError("physics_update_mode must be 'ego_only' or 'none'")
         if ground_mesh not in {"mesh", "mesh_ground"}:

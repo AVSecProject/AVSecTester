@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from contextlib import ExitStack
 from dataclasses import replace
 import os
 from pathlib import Path
@@ -12,9 +13,11 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from avsectester.closed_loop.docker_containers import launch_container, owned_container
+from avsectester.closed_loop.harmonizer_service import DEFAULT_HARMONIZER_CHECKPOINT, start_harmonizer
 from avsectester.closed_loop.simulators.nurec.server import start_renderer
 from avsectester.datasets.nurec import NuRecDataset
 from avsectester.experiment import ExperimentConfiguration, load_configuration
+from avsectester.rendering.harmonizers import DiffusionHarmonizer
 from avsectester.validation import require_nonnegative_integer
 
 from .runs import CHECKOUT, Workspace, load_workspace, training_inputs, validate_artifacts
@@ -123,7 +126,16 @@ def train(directory: str | Path, *, gpu: int, nre_gpu: int, image: str | None = 
     renderer_name, training_name = (f"avsectester-leaderboard-{role}-{suffix}" for role in ("nre", "train"))
     renderer_id = start_renderer(NuRecDataset(list(archives.values())), served, gpu=nre_gpu,
                                  name=renderer_name, network="none", log=_log)
-    with owned_container(renderer_id, renderer_name, log=_log):
+    with ExitStack() as services:
+        services.enter_context(owned_container(renderer_id, renderer_name, log=_log))
+        harmonizer = frozen.simulator.harmonizer
+        if isinstance(harmonizer, DiffusionHarmonizer):
+            harmonizer_name = f"avsectester-leaderboard-harmonizer-{suffix}"
+            harmonizer_id = start_harmonizer(
+                harmonizer, checkpoint=CHECKOUT / DEFAULT_HARMONIZER_CHECKPOINT,
+                gpu=nre_gpu, name=harmonizer_name, network=f"container:{renderer_id}", log=_log,
+            )
+            services.enter_context(owned_container(harmonizer_id, harmonizer_name, log=_log))
         training_id = launch_container(_training_command(
             workspace, (*archives.values(), *models), renderer_id=renderer_id, name=training_name,
             image=image, gpu=gpu, memory=memory,

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -10,10 +10,10 @@ import numpy as np
 from avsectester.geometry.cameras import Camera, camera_ray_mask
 from avsectester.data_types import ActorState
 from avsectester.geometry.boxes import box_ray_distances
-from .harmonizers import Harmonizer
+from .harmonizers import Harmonizer, validated_harmonizer
 from .meshes import MeshAsset
 from .objects import PlacedObject
-from .surfaces import PlaneSampling, _render_region, prepare_surface, sample_texture
+from .surfaces import PlaneSampling, _render_region, premultiplied_texture, prepare_surface, sample_texture
 
 if TYPE_CHECKING:
     import torch
@@ -68,8 +68,7 @@ def blend_rgba(
         raise ValueError("RGBA samples and visibility must match the image dimensions")
     if not np.isfinite(soften) or soften < 0:
         raise ValueError("soften must be finite and nonnegative")
-    if harmonizer is not None and not callable(harmonizer):
-        raise TypeError("harmonizer must be callable or None")
+    harmonizer = validated_harmonizer(harmonizer, "object")
     active = np.asarray(visible_mask, dtype=bool)
     if soften > 0:
         import cv2
@@ -98,6 +97,15 @@ class _Footprint:
     alpha: np.ndarray
     premultiplied: np.ndarray
     owned: np.ndarray
+
+
+@dataclass(frozen=True)
+class _EditableOverlay:
+    """Edit-only surface samples and the fixed image used to estimate adjustments."""
+
+    footprints: tuple[_Footprint, ...]
+    mask: np.ndarray
+    nominal: np.ndarray
 
 
 def _object_mask(
@@ -135,9 +143,58 @@ class CompositePlan:
     ignored_occluders: tuple[str, ...]
     object_visibility: Mapping[str, ObjectVisibility]
     _footprints: tuple[_Footprint, ...] = field(default=(), repr=False)
+    _overlay: _EditableOverlay | None = field(default=None, repr=False, kw_only=True)
 
     def __post_init__(self) -> None:
         _reject_meshes(self.objects)
+
+    @property
+    def editable_mask(self) -> np.ndarray:
+        """Projected editable texels in an overlay, or an empty mask on an ordinary plan."""
+        if self._overlay is None:
+            return np.zeros(self.depth.shape, dtype=bool)
+        return self._overlay.mask
+
+    def editable_overlay(self, nominal: np.ndarray) -> CompositePlan:
+        """Reuse geometry to place only editable texels over a processed frame.
+
+        The calibrated uint8 RGB nominal frame supplies fixed appearance guidance for
+        differentiable object harmonizers. Set opacity to zero outside each surface's editable
+        texels before filtering, so partial coverage and gradients use the same texture samples.
+        Full object visibility and depth are retained.
+        """
+        import torch
+
+        nominal = np.array(nominal, copy=True)
+        self._validate_rgb(nominal)
+        nominal.setflags(write=False)
+        active = np.zeros(self.depth.shape, dtype=bool)
+        footprints = []
+        with torch.no_grad():
+            for footprint in self._footprints:
+                placed = self.objects[footprint.object_index]
+                surface = placed.asset.surfaces[footprint.surface_index]
+                editable = surface.editable_texels
+                if not editable.any():
+                    continue
+                if not editable.all():
+                    mask = torch.as_tensor(editable.copy())
+                    sampled = sample_texture(
+                        premultiplied_texture(surface.texture) * mask, footprint.sampling).numpy()
+                    owned = footprint.owned & (sampled[3] > 0)
+                    if not owned.any():
+                        continue
+                    footprint = replace(
+                        footprint, alpha=footprint.alpha * editable, premultiplied=sampled,
+                        owned=owned)
+                x0, y0, x1, y1 = footprint.sampling.bounds
+                active[y0:y1, x0:x1] |= footprint.owned
+                footprints.append(footprint)
+        active.setflags(write=False)
+        return replace(self, _overlay=_EditableOverlay(tuple(footprints), active, nominal))
+
+    def _blend_footprints(self) -> tuple[_Footprint, ...]:
+        return self._footprints if self._overlay is None else self._overlay.footprints
 
     def composite(self, image: torch.Tensor,
                   textures: Mapping[tuple[str, int], torch.Tensor] | None = None) -> torch.Tensor:
@@ -150,7 +207,12 @@ class CompositePlan:
         background and the nominal blend. The result is clamped to [0, 1], as ``apply`` clips
         before rounding. Non-differentiable harmonizers make this operation unavailable.
         """
-        for placed in self.objects:
+        participating = None
+        if self._overlay is not None:
+            participating = {item.object_index for item in self._overlay.footprints}
+        for index, placed in enumerate(self.objects):
+            if participating is not None and index not in participating:
+                continue
             harmonizer = placed.harmonizer
             if harmonizer is not None and not getattr(harmonizer, "differentiable", False):
                 raise ValueError(
@@ -164,26 +226,55 @@ class CompositePlan:
         """Apply differentiable harmonizers to independent copies of one unadjusted blend."""
         import torch
 
-        harmonized = [(index, placed, placed.harmonizer) for index, placed in enumerate(self.objects)
+        harmonized = [(index, placed.harmonizer) for index, placed in enumerate(self.objects)
                       if placed.harmonizer is not None and getattr(placed.harmonizer, "differentiable", False)]
-        nominal_textures = {
-            (placed.object_id, surface_index): torch.as_tensor(
-                surface.nominal_texture[..., :3].copy(), dtype=background.dtype, device=background.device,
-            ).permute(2, 0, 1) / 255
-            for _, placed, _ in harmonized
-            for surface_index, surface in enumerate(placed.asset.surfaces)
-            if surface.nominal_texture is not None
-        }
-        nominal = (self._blend(background, {**textures, **nominal_textures}) if nominal_textures
-                   else blended)
+        if not harmonized or (self._overlay is not None and not self._overlay.footprints):
+            return blended
+        if self._overlay is not None:
+            nominal = (torch.tensor(self._overlay.nominal, dtype=background.dtype, device=background.device)
+                       .permute(2, 0, 1) / 255)
+        else:
+            nominal_textures = self._nominal_textures(background)
+            nominal = (self._blend(background, {**textures, **nominal_textures}) if nominal_textures
+                       else blended)
         output = blended
-        for index, _, harmonizer in harmonized:
+        for index, harmonizer in harmonized:
             active = torch.as_tensor(
-                _object_mask(self._footprints, index, self.depth.shape), device=blended.device)
+                _object_mask(self._blend_footprints(), index, self.depth.shape), device=blended.device)
             if active.any():
                 adjusted = harmonizer.harmonize_tensor(
                     blended.clone(), active, background.clone(), nominal.clone())
                 output = torch.where(active[None], adjusted, output)
+        return output
+
+    def _nominal_textures(self, image: torch.Tensor) -> dict[tuple[str, int], torch.Tensor]:
+        import torch
+
+        return {
+            (placed.object_id, surface_index): torch.as_tensor(
+                surface.nominal_texture[..., :3].copy(), dtype=image.dtype, device=image.device,
+            ).permute(2, 0, 1) / 255
+            for placed in self.objects
+            for surface_index, surface in enumerate(placed.asset.surfaces)
+            if surface.nominal_texture is not None
+        }
+
+    def nominal_composite(self, image: np.ndarray) -> np.ndarray:
+        """Blend available nominal textures over uint8 RGB without applying harmonizers.
+
+        Surfaces without a nominal texture keep their original colors. Round only the completed
+        composite to uint8.
+        """
+        import torch
+
+        image = np.asarray(image)
+        with torch.no_grad():
+            values = self._rgb_tensor(image)
+            blended = self._blend(values, self._nominal_textures(values),
+                                  footprints=self._footprints).permute(1, 2, 0).numpy()
+        output = image.copy()
+        visible = self.visible_mask
+        output[visible] = np.rint(np.clip(blended[visible], 0, 1) * 255).astype(np.uint8)
         return output
 
     def apply(self, image: np.ndarray) -> CompositeResult:
@@ -196,15 +287,13 @@ class CompositePlan:
         import torch
 
         image = np.asarray(image)
-        if image.shape != (*self.depth.shape, 3) or image.dtype != np.uint8:
-            raise ValueError("image must be calibrated uint8 RGB with shape (H, W, 3)")
         with torch.no_grad():
-            values = torch.as_tensor(image, dtype=torch.float32).permute(2, 0, 1) / 255
+            values = self._rgb_tensor(image)
             blended = self._blend(values, {})
             harmonized = self._harmonize_tensor(blended, values, {}).permute(1, 2, 0).numpy()
             unadjusted = blended.permute(1, 2, 0).numpy()
         output = image.copy()
-        visible = self.visible_mask
+        visible = self.visible_mask if self._overlay is None else self._overlay.mask
         output[visible] = np.rint(np.clip(harmonized[visible], 0, 1) * 255).astype(np.uint8)
         numpy_harmonized = [
             (index, placed) for index, placed in enumerate(self.objects)
@@ -213,14 +302,25 @@ class CompositePlan:
             unharmonized = image.copy()
             unharmonized[visible] = np.rint(np.clip(unadjusted[visible], 0, 1) * 255).astype(np.uint8)
             for index, placed in numpy_harmonized:
-                active = _object_mask(self._footprints, index, self.depth.shape)
+                active = _object_mask(self._blend_footprints(), index, self.depth.shape)
                 _harmonize_visible(output, active, image, placed.harmonizer, unharmonized)
         masks = {placed.object_id: _object_mask(self._footprints, index, self.depth.shape)
                  for index, placed in enumerate(self.objects)}
-        return CompositeResult(output, self.depth, visible, self.occlusion_source,
+        return CompositeResult(output, self.depth, self.visible_mask, self.occlusion_source,
                                self.ignored_occluders, self.object_visibility, masks)
 
-    def _blend(self, image: torch.Tensor, textures: dict[tuple[str, int], torch.Tensor]) -> torch.Tensor:
+    def _validate_rgb(self, image: np.ndarray) -> None:
+        if image.shape != (*self.depth.shape, 3) or image.dtype != np.uint8:
+            raise ValueError("image must be calibrated uint8 RGB with shape (H, W, 3)")
+
+    def _rgb_tensor(self, image: np.ndarray) -> torch.Tensor:
+        import torch
+
+        self._validate_rgb(image)
+        return torch.as_tensor(image, dtype=torch.float32).permute(2, 0, 1) / 255
+
+    def _blend(self, image: torch.Tensor, textures: dict[tuple[str, int], torch.Tensor], *,
+               footprints: tuple[_Footprint, ...] | None = None) -> torch.Tensor:
         import torch
 
         if image.ndim != 3 or tuple(image.shape) != (3, *self.depth.shape):
@@ -234,7 +334,7 @@ class CompositePlan:
             if not isinstance(colors, torch.Tensor) or tuple(colors.shape) != (3, *texture.shape[:2]):
                 raise ValueError(f"Colours for {key!r} must be a (3, {texture.shape[0]}, {texture.shape[1]}) tensor")
         layer = image.new_zeros((4, *image.shape[1:]))
-        for footprint in self._footprints:
+        for footprint in self._blend_footprints() if footprints is None else footprints:
             colors = textures.get((self.objects[footprint.object_index].object_id, footprint.surface_index))
             if colors is None:
                 sampled = torch.as_tensor(footprint.premultiplied, dtype=image.dtype, device=image.device)
@@ -253,8 +353,8 @@ class ObjectComposition:
     """How placed objects were composed into one capture: the image beneath them and the plan.
 
     ``plan.apply(background).image`` is the composed capture, and ``plan.composite`` over
-    ``background`` reproduces it differentiably in surface colors.
-    This record exists only for composite insertion, not scene-rendered objects.
+    ``background`` reproduces it differentiably in surface colors. With frame harmonization,
+    the background is the processed frame and the plan overlays only editable texels.
     """
 
     background: np.ndarray
@@ -264,14 +364,16 @@ class ObjectComposition:
 def plan_composite(
     camera: Camera, cam_from_world: np.ndarray, objects: Sequence[PlacedObject], *,
     scene_depth: np.ndarray | None = None, occluders: Mapping[str, ActorState] | None = None,
-    occlusion_tolerance_m: float = 0.1, scene_visibility: np.ndarray | None = None,
+    occlusion_tolerance_m: float = 0.1,
+    scene_visibility: np.ndarray | Mapping[str, np.ndarray] | None = None,
 ) -> CompositePlan:
     """Plan the nearest object surfaces and their unoccluded pixels in one camera.
 
     ``scene_visibility``, when supplied, is the sole occlusion evidence: a boolean image that is
     true where the scene does not hide these objects, measured for example by rendering them
-    inside the scene. It excludes ``scene_depth`` and ``occluders``, and the plan's depth then
-    holds only the visible object surfaces. Otherwise aligned scene z-depth, when supplied, is
+    inside the scene. A mapping supplies a separate boolean image per object ID, applied before
+    selecting the nearest surface. It excludes ``scene_depth`` and ``occluders``. Depth then holds
+    only the visible object surfaces. Otherwise aligned scene z-depth, when supplied, is
     the sole occlusion evidence. Without it, actor cuboids with known extents approximate the
     scene inside the candidate projection regions. Actor IDs without known extents are returned
     as ``ignored_occluders``. Surface order breaks exact depth ties, so the result does not
@@ -280,11 +382,14 @@ def plan_composite(
     shape = (camera.height, camera.width)
     if not np.isfinite(occlusion_tolerance_m) or occlusion_tolerance_m < 0:
         raise ValueError("occlusion_tolerance_m must be finite and nonnegative")
+    scene_masks = None
     if scene_visibility is not None:
         if scene_depth is not None or occluders:
             raise ValueError("scene_visibility excludes scene_depth and occluders")
-        scene_visibility = np.asarray(scene_visibility)
-        if scene_visibility.shape != shape or scene_visibility.dtype != bool:
+        scene_masks = ({identity: np.asarray(mask) for identity, mask in scene_visibility.items()}
+                       if isinstance(scene_visibility, Mapping) else np.asarray(scene_visibility))
+        masks = scene_masks.values() if isinstance(scene_masks, dict) else (scene_masks,)
+        if any(mask.shape != shape or mask.dtype != bool for mask in masks):
             raise ValueError("scene_visibility must be a boolean image at the calibrated dimensions")
     objects = tuple(objects)
     if any(not isinstance(item, PlacedObject) for item in objects):
@@ -292,6 +397,8 @@ def plan_composite(
     _reject_meshes(objects)
     if len({item.object_id for item in objects}) != len(objects):
         raise ValueError("Placed object IDs must be unique")
+    if isinstance(scene_masks, dict) and scene_masks.keys() != {item.object_id for item in objects}:
+        raise ValueError("scene_visibility must have a boolean image for every planned object ID")
     nearest = np.full(shape, np.inf)
     owners = np.full(shape, -1, dtype=np.int64)
     candidate_pixels = np.zeros(shape, dtype=bool)
@@ -305,6 +412,8 @@ def plan_composite(
                 continue
             x0, y0, x1, y1 = bounds
             sampling, premultiplied, depth = _render_region(sampler, camera, bounds)
+            if isinstance(scene_masks, dict):
+                depth = np.where(scene_masks[placed.object_id][y0:y1, x0:x1], depth, np.inf)
             covered_rows, covered_columns = np.nonzero(np.isfinite(depth))
             rows.append(covered_rows + y0)
             columns.append(covered_columns + x0)
@@ -320,7 +429,8 @@ def plan_composite(
     ignored_occluders = []
     if scene_visibility is not None:
         # Hidden pixels get a scene depth of zero, which no surface can be in front of.
-        background_depth = np.where(scene_visibility, np.inf, 0.0)
+        background_depth = (np.where(scene_masks, np.inf, 0.) if isinstance(scene_masks, np.ndarray)
+                            else np.full(shape, np.inf))
         occlusion_source = "scene_visibility"
     elif scene_depth is not None:
         background_depth = np.asarray(scene_depth, dtype=float)

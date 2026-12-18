@@ -1463,13 +1463,15 @@ def test_moving_scene_insertion(nurec_longitudinal_dataset, monkeypatch, make_nu
             assert probes
             for probe in probes:
                 check(probe, [0., .2, 0.], [0., .4, 0.])
-            # Nominal rendering substitutes a different texture and follows the same pose pair.
+            # Both nominal textures follow the original objects' pose pairs.
             nominal = [item for request in requests for item in request.dynamic_objects
                        if item.track_id.startswith("avsectester_scene_")
                        and item.track_id not in {moving_track, static_track}]
-            assert nominal
-            for item in nominal:
-                check(item, [0., .2, 0.], [0., .4, 0.])
+            moving_nominal, static_nominal = sorted(
+                nominal, key=lambda item: proto_world_pose(item.pose_pair.end_pose)[1, 3])
+            check(moving_nominal, [0., .2, 0.], [0., .4, 0.])
+            for item in (static_nominal.pose_pair.start_pose, static_nominal.pose_pair.end_pose):
+                np.testing.assert_allclose(proto_world_pose(item), static_track_pose, atol=1e-12)
 
 
 @pytest.fixture

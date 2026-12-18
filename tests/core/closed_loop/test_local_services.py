@@ -2,14 +2,19 @@
 import json
 import os
 import zipfile
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from socket import socket
+from threading import Thread
 
 import pytest
 
+from avsectester.closed_loop.local_services import local_services
+from avsectester.closed_loop.simulators.carla import CarlaSimulator
 from avsectester.closed_loop.simulators.nurec import AlpaSimTraffic, NuRecRenderer, NuRecSimulator
-from avsectester.closed_loop.simulators.nurec.server import local_services
 from avsectester.datasets.nurec import NuRecDataset
-from tests.fakes import NuRecRpcBoundary, TrafficServiceBoundary, docker_process_boundary
+from avsectester.rendering import DiffusionHarmonizer
+from tests.fakes import MemoryDataset, NuRecRpcBoundary, TrafficServiceBoundary, docker_process_boundary
 
 
 def scene_copy(archive, destination, scene_id):
@@ -198,3 +203,59 @@ def test_local_services_with_traffic(nurec_usdz_path, docker_boundary, tmp_path,
             pass
         assert all(text.startswith("Reusing") for text in messages)
         assert (state / "nre").exists() and (state / "traffic").exists()
+
+
+def test_local_services_starts_harmonizer(docker_boundary, tmp_path):
+    state, _ = docker_boundary
+    with socket() as port_reservation:
+        port_reservation.bind(("127.0.0.1", 0))
+        port = port_reservation.getsockname()[1]
+        simulator = CarlaSimulator({}, harmonizer=DiffusionHarmonizer(f"127.0.0.1:{port}"))
+        dataset = MemoryDataset()
+        with pytest.raises(ValueError, match="requires --harmonizer-checkpoint"):
+            with local_services(dataset, simulator, harmonizer_gpu=1):
+                pytest.fail("Started without a checkpoint")
+        checkpoint = tmp_path / "harmonizer.pt"
+        name = f"avsectester-harmonizer-{port}"
+        messages = []
+        with pytest.raises(RuntimeError, match="experiment failed"):
+            with local_services(dataset, simulator, harmonizer_checkpoint=checkpoint,
+                                harmonizer_gpu=1, log=messages.append):
+                assert (state / name).exists()
+                raise RuntimeError("experiment failed")
+    assert not (state / name).exists()
+    assert messages == [
+        f"Starting harmonizer: endpoint=127.0.0.1:{port}, GPU=1, container={name}",
+        f"Stopped and removed harmonizer container: {name}",
+    ]
+
+
+def test_local_services_reuses_harmonizer(docker_boundary):
+    served = "0" * 64
+
+    class ReadyService(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = json.dumps({"checkpoint_sha256": served}).encode()
+            self.send_response(200 if self.path == "/status" else 404)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    _, calls = docker_boundary
+    with HTTPServer(("127.0.0.1", 0), ReadyService) as server:
+        endpoint = f"127.0.0.1:{server.server_port}"
+        messages = []
+        worker = Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            matching = CarlaSimulator({}, harmonizer=DiffusionHarmonizer(endpoint, checkpoint_sha256=served))
+            with local_services(MemoryDataset(), matching, log=messages.append):
+                assert messages == [f"Reusing harmonizer: endpoint={endpoint}"]
+            other = CarlaSimulator({}, harmonizer=DiffusionHarmonizer(endpoint))
+            with pytest.raises(ValueError, match=f"serves checkpoint {served}"):
+                with local_services(MemoryDataset(), other, log=messages.append):
+                    pytest.fail("Reused a service with other weights")
+        finally:
+            server.shutdown()
+            worker.join()
+    assert not calls.exists()

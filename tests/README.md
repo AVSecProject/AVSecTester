@@ -82,7 +82,6 @@ tests/
           test_mesh_assets.py
           test_mesh_insertion.py
           test_renderer.py
-          test_server.py
           test_simulator.py
           test_traffic.py
         __init__.py
@@ -95,7 +94,9 @@ tests/
         test_simulators.py
       test_docker_containers.py
       test_environment.py
+      test_harmonizer_service.py
       test_hooks.py
+      test_local_services.py
       test_sensor_corruptions.py
       test_timing.py
     datasets/

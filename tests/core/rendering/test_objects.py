@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from avsectester.rendering import MeshAsset, MeshPart, ObjectAsset, PlacedObject, PlaneSurface
+from avsectester.rendering import DiffusionHarmonizer, MeshAsset, MeshPart, ObjectAsset, PlacedObject, PlaneSurface
 
 
 def test_plane_surface():
@@ -42,6 +42,32 @@ def test_object_asset():
         ObjectAsset((surface,), (0., 1., 3.), "sign")
 
 
+def test_plane_surface_editable_mask():
+    corners = np.array([[0., -1., 3.], [0., 1., 3.], [0., 1., 1.], [0., -1., 1.]])
+    nominal = np.full((2, 3, 4), 255, np.uint8)
+    texture = nominal.copy()
+    texture[0, 0, :3] = 0
+    editable = np.zeros(texture.shape[:2], dtype=bool)
+    editable[0, 0] = True
+
+    surface = PlaneSurface(corners, texture, nominal, editable)
+    editable[0, 0] = False
+    np.testing.assert_array_equal(
+        surface.editable_mask, [[True, False, False], [False, False, False]],
+    )
+    np.testing.assert_array_equal(surface.editable_texels, surface.editable_mask)
+    assert PlaneSurface(corners, texture, nominal).editable_texels.all()
+    assert not PlaneSurface(corners, texture).editable_texels.any()
+    with pytest.raises(ValueError, match="outside editable_mask"):
+        PlaneSurface(corners, texture, nominal, editable)
+    with pytest.raises(ValueError, match="height and width"):
+        PlaneSurface(corners, texture, nominal, np.ones((2, 2), dtype=bool))
+    with pytest.raises(ValueError, match="must be bool"):
+        PlaneSurface(corners, texture, nominal, np.ones(texture.shape[:2], dtype=np.uint8))
+    with pytest.raises(ValueError, match="requires a nominal_texture"):
+        PlaneSurface(corners, texture, editable_mask=editable)
+
+
 def test_placed_object():
     surface = PlaneSurface(np.array([[0., -1., 2.], [0., 1., 2.],
                                     [0., 1., 0.], [0., -1., 0.]]), np.full((2, 2, 4), 255, np.uint8))
@@ -62,6 +88,8 @@ def test_placed_object():
         PlacedObject("sign", asset, invalid)
     with pytest.raises(TypeError, match="harmonizer must be callable"):
         PlacedObject("sign", asset, np.eye(4), harmonizer="classic")
+    with pytest.raises(ValueError, match="Configure it on the simulator"):
+        PlacedObject("sign", asset, np.eye(4), harmonizer=DiffusionHarmonizer())
     part = MeshPart(surface.corners[:3], np.array([[0, 1, 2]]), color=np.full(4, 255, np.uint8))
     with pytest.raises(TypeError, match="Only ObjectAsset has planar world_surfaces"):
         PlacedObject("mesh", MeshAsset((part,), (0., 2., 2.), "vehicle"), pose).world_surfaces()
@@ -87,11 +115,16 @@ def test_from_panel():
                                [-.7, 0., .7])
     face_only = ObjectAsset.from_panel(face, category="poster", width_m=1.2)
     assert len(face_only.surfaces) == 1
-    nominal = np.full_like(face, 255)
+    nominal = face.copy()
+    nominal[0, 0, :3] = 255
+    editable = np.zeros(face.shape[:2], dtype=bool)
+    editable[0, 0] = True
     patched = ObjectAsset.from_panel(face, category="sign", width_m=.9, post_count=1,
-                                     nominal_texture=nominal)
+                                     nominal_texture=nominal, editable_mask=editable)
     assert patched.surfaces[0].nominal_texture is None
+    assert patched.surfaces[0].editable_mask is None
     np.testing.assert_array_equal(patched.surfaces[1].nominal_texture, nominal)
+    np.testing.assert_array_equal(patched.surfaces[1].editable_mask, editable)
     np.testing.assert_allclose(face_only.extent, [0., 1.2, 2.4])
     with pytest.raises(ValueError, match="nonnegative integer"):
         ObjectAsset.from_panel(face, category="poster", width_m=1., post_count=-1)

@@ -264,6 +264,13 @@ def step(self, context):
 
 `ObjectAsset` uses a bottom-center local origin. Convert a map feature's reference point before
 placing the asset. `InsertObject` also accepts a `MeshAsset` for NuRec scene insertion.
+
+For an attack that changes a surface texture, provide the unmodified `nominal_texture` and
+declare the texels the attack may change with `editable_mask`. If the mask is omitted, a
+surface with a nominal texture is fully editable. A surface without a nominal texture is
+fixed. [Image harmonization](simulators.md#image-harmonization) uses this declaration to
+composite the editable texels after the frame harmonizer runs.
+
 See [inserted world objects](simulators.md#inserted-world-objects) for supported insertion modes.
 Geometry records and asset constraints are in the
 [Python API](../reference/python-api.md). This example derives a sign placement from a

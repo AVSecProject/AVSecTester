@@ -160,6 +160,11 @@ class PatchWorldAttackAction(WorldAttackAction):
     setup_ticks: int = 1
 
     def apply(self, simulator_runtime, resources):
+        if simulator_runtime.simulator.harmonizer is not None:
+            raise ValueError(
+                "A CARLA world patch cannot supply a nominal render to the frame harmonizer. "
+                "Use deployment: sensor or composite insertion."
+            )
         native = simulator_runtime.native
         actors, world = native.get("actors", {}), native.get("world")
         placement = self.insertion.placement

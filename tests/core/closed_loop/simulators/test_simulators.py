@@ -1,6 +1,7 @@
 """Simulator components share one calibrated capture and world-object contract."""
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from functools import partial
 from types import SimpleNamespace
 from zipfile import ZipFile
 
@@ -13,17 +14,19 @@ from avsectester.closed_loop.simulators.carla.trajectory_tracking import Traject
 from avsectester.closed_loop.simulators.carla_nurec import CarlaNuRecSimulator
 from avsectester.closed_loop.simulators.nurec import NuRecRenderer, NuRecSimulator
 from avsectester.closed_loop.simulators.recorded import RecordedReplaySimulator
-from avsectester.closed_loop.timing import SensorTiming, TimingConfiguration
+from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, TimingConfiguration
+from avsectester.data_types import Control, read_camera_rgb
 from avsectester.execution.services import ClosedLoopServices, RenderRequest, SensorRequest
 from avsectester.geometry.cameras import BODY_FROM_OPTICAL
-from avsectester.data_types import Control
+from avsectester.rendering import ExposureHarmonizer, Harmonizer
 from tests.fakes import CarlaNativeBoundary, CarlaVector, NuRecRpcBoundary
 
 
 @pytest.fixture
 def carla_case(carla_dataset, monkeypatch):
     CarlaNativeBoundary().install(monkeypatch)
-    simulator = CarlaSimulator({"rate": 10}, settle_iters=0)
+    make_simulator = partial(CarlaSimulator, {"rate": 10}, settle_iters=0)
+    simulator = make_simulator()
     frames = carla_dataset.frames("scene")
     with simulator.create_runtime(seed=3) as runtime:
         sequence = runtime.generate_frame_data(carla_dataset.scenario_start("scene", frames[0]), frames)
@@ -32,7 +35,7 @@ def carla_case(carla_dataset, monkeypatch):
     initial = carla_dataset.scenario_start("scene", frames[0])
     initial_state = Initialization(sequence.at(frames[0]), sequence.resolved_scenario, sequence.provenance)
     return SimpleNamespace(dataset=carla_dataset, simulator=simulator, start=start,
-                           initialization=initialization, shape=(12, 16, 3),
+                           make_simulator=make_simulator, initialization=initialization, shape=(12, 16, 3),
                            initial=initial, initial_state=initial_state)
 
 
@@ -40,11 +43,14 @@ def carla_case(carla_dataset, monkeypatch):
 def nurec_case(nurec_dataset, monkeypatch):
     NuRecRpcBoundary().install(monkeypatch)
     # Shared simulator contracts compare inserted objects with geometric composites.
-    simulator = NuRecSimulator(NuRecRenderer(cameras=["front"]), object_occlusion="geometry", time_step=.1)
+    make_simulator = partial(
+        NuRecSimulator, NuRecRenderer(cameras=["front"]), object_occlusion="geometry", time_step=.1)
+    simulator = make_simulator()
     start = nurec_dataset.scenario_start("scene", nurec_dataset.frames("scene")[1])
     initial = nurec_dataset.scenario_start("scene", nurec_dataset.frames("scene")[0])
     return SimpleNamespace(dataset=nurec_dataset, simulator=simulator, start=start,
-                           initialization=None, shape=(12, 16, 3), initial=initial, initial_state=None)
+                           make_simulator=make_simulator, initialization=None, shape=(12, 16, 3),
+                           initial=initial, initial_state=None)
 
 
 @pytest.fixture
@@ -52,14 +58,16 @@ def carla_nurec_case(nurec_dataset, monkeypatch):
     boundary = CarlaNativeBoundary().install(monkeypatch)
     boundary.install_opendrive_parser(monkeypatch)
     NuRecRpcBoundary().install(monkeypatch)
-    simulator = CarlaNuRecSimulator(NuRecRenderer(cameras=["front"]), client={"rate": 20},
-                                    object_occlusion="geometry", time_step=.1,
-                                    min_track_duration_s=0., settle_s=.1)
+    make_simulator = partial(
+        CarlaNuRecSimulator, NuRecRenderer(cameras=["front"]), client={"rate": 20},
+        object_occlusion="geometry", time_step=.1, min_track_duration_s=0., settle_s=.1)
+    simulator = make_simulator()
     frames = nurec_dataset.frames("scene")
     start = nurec_dataset.scenario_start("scene", frames[1])
     initial = nurec_dataset.scenario_start("scene", frames[0])
     return SimpleNamespace(dataset=nurec_dataset, simulator=simulator, start=start, boundary=boundary,
-                           initialization=None, shape=(12, 16, 3), initial=initial, initial_state=None)
+                           make_simulator=make_simulator, initialization=None, shape=(12, 16, 3),
+                           initial=initial, initial_state=None)
 
 
 @pytest.fixture
@@ -355,6 +363,89 @@ def test_carla_nurec_reuses_validated_archive_map_for_reset(carla_nurec_case, mo
     with case.simulator.create_runtime() as runtime:
         runtime.reset(case.start)
     assert reads == [str(case.start.payload["usdz_path"])]
+
+
+@dataclass(frozen=True)
+class InvertingHarmonizer(Harmonizer):
+    scope = "frame"
+    white_level: int = 255
+
+    def __call__(self, composite_rgb, mask, background_rgb):
+        assert not np.shares_memory(composite_rgb, background_rgb)
+        assert mask.dtype == np.uint8 and mask.shape == composite_rgb.shape[:2]
+        assert np.isin(mask, [0, 255]).all()
+        if mask.any():
+            assert np.any(np.all(composite_rgb[mask > 0] == [10, 200, 55], axis=1))
+        return self.white_level - composite_rgb
+
+
+@pytest.mark.parametrize("simulator_case", ["carla_case", "nurec_case", "carla_nurec_case"], indirect=True)
+def test_simulator_harmonizer(simulator_case, make_object_in_front):
+    case = simulator_case
+    with pytest.raises(ValueError, match="Configure it on an inserted object"):
+        case.make_simulator(harmonizer=ExposureHarmonizer())
+
+    def capture(runtime, patch_color=None):
+        runtime.configure_timing(TimingConfiguration(), history=HistoryRequirement(100_000, 2))
+        runtime.reset(case.start, case.initialization)
+        history = runtime.observe_recorded_at(-100_000, ("front",))
+        past = read_camera_rgb(history.observation, "front")[1]
+        origin = runtime.sensor_view("front")
+        np.testing.assert_array_equal(read_camera_rgb(runtime.observe(), "front")[1], origin.data)
+        if patch_color is not None:
+            asset, pose = make_object_in_front(origin)
+            surface = asset.surfaces[0]
+            nominal_texture = np.empty_like(surface.texture)
+            nominal_texture[...] = [10, 200, 55, 255]
+            editable_mask = np.zeros(surface.texture.shape[:2], dtype=bool)
+            editable_mask[2:-2, 2:-2] = True
+            texture = nominal_texture.copy()
+            texture[editable_mask, :3] = patch_color
+            asset = replace(asset, surfaces=(replace(
+                surface, texture=texture, nominal_texture=nominal_texture, editable_mask=editable_mask,
+            ),))
+            runtime.insert_object("sign", asset, pose)
+        runtime.step(Control())
+        following = runtime.sensor_view("front")
+        np.testing.assert_array_equal(read_camera_rgb(runtime.observe(), "front")[1], following.data)
+        return past, origin.data, following
+
+    with case.simulator.create_runtime(seed=3) as runtime:
+        past, origin, following = capture(runtime)
+    simulator = case.make_simulator(harmonizer=InvertingHarmonizer())
+    assert simulator.identity == {
+        **case.simulator.identity,
+        "harmonizer": {
+            "type": f"{__name__}:InvertingHarmonizer",
+            "options": {"white_level": 255},
+        },
+    }
+    with simulator.create_runtime(seed=3) as runtime:
+        adjusted_past, adjusted_origin, composed = capture(runtime, (230, 10, 90))
+        _, _, alternative = capture(runtime, (10, 230, 90))
+    np.testing.assert_array_equal(adjusted_past, 255 - past)
+    np.testing.assert_array_equal(adjusted_origin, 255 - origin)
+    plan = composed.composition.plan
+    nominal = plan.nominal_composite(following.data)
+    background = 255 - nominal
+    np.testing.assert_array_equal(composed.composition.background, background)
+    np.testing.assert_array_equal(alternative.composition.background, background)
+    np.testing.assert_array_equal(composed.data, plan.apply(background).image)
+    np.testing.assert_array_equal(alternative.data, alternative.composition.plan.apply(background).image)
+    assert (composed.object_masks["sign"] & ~plan.editable_mask).any()
+    np.testing.assert_array_equal(composed.data[~plan.editable_mask], background[~plan.editable_mask])
+    np.testing.assert_array_equal(alternative.data[~plan.editable_mask], background[~plan.editable_mask])
+    center = tuple(size // 2 for size in background.shape[:2])
+    assert plan.editable_mask[center]
+    np.testing.assert_array_equal(nominal[center], [10, 200, 55])
+    np.testing.assert_array_equal(composed.data[center], [230, 10, 90])
+    np.testing.assert_array_equal(alternative.data[center], [10, 230, 90])
+
+    with simulator.create_runtime(seed=3) as runtime:
+        runtime.reset(case.start, case.initialization)
+        fixed, pose = make_object_in_front(runtime.sensor_view("front"))
+        with pytest.raises(ValueError, match="has no editable texels"):
+            runtime.insert_object("fixed", fixed, pose, harmonizer=ExposureHarmonizer())
 
 
 @pytest.mark.parametrize("simulator_case", ["carla_case", "recorded_case"], indirect=True)

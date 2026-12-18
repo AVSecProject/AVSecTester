@@ -10,7 +10,7 @@ import numpy as np
 
 from avsectester.validation import require_nonnegative_integer
 from avsectester.geometry.poses import validated_transform
-from .harmonizers import Harmonizer
+from .harmonizers import Harmonizer, validated_harmonizer
 from .gaussians import GaussianAsset
 from .meshes import MeshAsset
 from .textures import Texture, load_rgba_image
@@ -32,13 +32,16 @@ class PlaneSurface:
 
     Asset surfaces use local coordinates. Resolved surfaces use world coordinates.
     ``nominal_texture`` is the optional unmodified appearance of an edited texture, with the
-    same shape and alpha. Harmonizers estimate scene adjustments from it, so an edit such as an
-    adversarial patch does not change how the scene adjusts the rest of the surface.
+    same shape and alpha. ``editable_mask`` is a boolean array at the texture resolution.
+    RGB differences are allowed only at its true texels. With a nominal texture, an omitted
+    mask makes the entire surface editable. A surface without a nominal texture has no
+    editable texels.
     """
 
     corners: np.ndarray
     texture: np.ndarray
     nominal_texture: np.ndarray | None = None
+    editable_mask: np.ndarray | None = None
 
     def __post_init__(self):
         corners = np.array(self.corners, dtype=float, copy=True)
@@ -59,13 +62,32 @@ class PlaneSurface:
         texture.setflags(write=False)
         object.__setattr__(self, "corners", corners)
         object.__setattr__(self, "texture", texture)
+        if self.nominal_texture is None and self.editable_mask is not None:
+            raise ValueError("editable_mask requires a nominal_texture")
         if self.nominal_texture is not None:
             nominal = np.array(self.nominal_texture, copy=True)
             if (nominal.dtype != np.uint8 or nominal.shape != texture.shape
                     or not np.array_equal(nominal[..., 3], texture[..., 3])):
                 raise ValueError("nominal_texture must be uint8 RGBA with the texture's shape and alpha")
+            if self.editable_mask is not None:
+                mask = np.array(self.editable_mask, copy=True)
+                if mask.dtype != bool or mask.shape != texture.shape[:2]:
+                    raise ValueError("editable_mask must be bool at the texture's height and width")
+                if not np.array_equal(texture[~mask, :3], nominal[~mask, :3]):
+                    raise ValueError("texture RGB must match nominal_texture outside editable_mask")
+                mask.setflags(write=False)
+                object.__setattr__(self, "editable_mask", mask)
             nominal.setflags(write=False)
             object.__setattr__(self, "nominal_texture", nominal)
+
+    @property
+    def editable_texels(self) -> np.ndarray:
+        """Boolean texels at the texture resolution whose colors may differ from the nominal texture."""
+        if self.nominal_texture is None:
+            return np.zeros(self.texture.shape[:2], dtype=bool)
+        if self.editable_mask is None:
+            return np.ones(self.texture.shape[:2], dtype=bool)
+        return self.editable_mask
 
 
 @dataclass(frozen=True)
@@ -113,14 +135,16 @@ class ObjectAsset:
         cls, texture: np.ndarray | str | Path | Texture, *, category: str, width_m: float,
         mount_height_m: float = 0.0, post_count: int = 0, post_width_m: float = 0.07,
         nominal_texture: np.ndarray | str | Path | Texture | None = None,
+        editable_mask: np.ndarray | None = None,
     ) -> ObjectAsset:
         """Build a +X-facing panel and optional support posts above a ground-level origin.
 
         The image's aspect ratio determines the face height. Posts stand 3 cm behind
         the face and reach its center. Several posts are spaced across +/-35% of its
         width. Surfaces list the posts first and the panel last. ``nominal_texture`` is
-        the panel's unmodified appearance. The panel has no rear face, so it shows its front
-        colors from behind. See PlaneSurface.
+        the panel's unmodified appearance. ``editable_mask`` limits edits to selected texels on
+        the panel. The panel has no rear face, so it shows its front colors from behind.
+        See PlaneSurface.
         """
         face = load_rgba_image(texture)
         nominal = None if nominal_texture is None else load_rgba_image(nominal_texture)
@@ -131,11 +155,11 @@ class ObjectAsset:
         require_nonnegative_integer(post_count, "post_count")
         height = width_m * face.shape[0] / face.shape[1]
 
-        def rectangle(x, y, width, bottom, top, image, nominal=None):
+        def rectangle(x, y, width, bottom, top, image, nominal=None, editable=None):
             return PlaneSurface(np.array([
                 [x, y - width / 2, top], [x, y + width / 2, top],
                 [x, y + width / 2, bottom], [x, y - width / 2, bottom],
-            ]), image, nominal)
+            ]), image, nominal, editable)
 
         surfaces = []
         if post_count:
@@ -144,7 +168,7 @@ class ObjectAsset:
                 surfaces.append(rectangle(-0.03, offset, post_width_m, 0,
                                           mount_height_m + height / 2, _post_texture()))
         surfaces.append(rectangle(0, 0, width_m, mount_height_m,
-                                  mount_height_m + height, face, nominal))
+                                  mount_height_m + height, face, nominal, editable_mask))
         return cls.from_surfaces(surfaces, category)
 
 
@@ -162,8 +186,7 @@ class PlacedObject:
             raise ValueError("PlacedObject.object_id must be a nonempty string")
         if not isinstance(self.asset, (ObjectAsset, MeshAsset, GaussianAsset)):
             raise TypeError("PlacedObject.asset must be ObjectAsset, MeshAsset or GaussianAsset")
-        if self.harmonizer is not None and not callable(self.harmonizer):
-            raise TypeError("PlacedObject.harmonizer must be callable or None")
+        validated_harmonizer(self.harmonizer, "object")
         object.__setattr__(self, "world_from_object", validated_transform(self.world_from_object))
 
     def world_surfaces(self) -> tuple[PlaneSurface, ...]:
