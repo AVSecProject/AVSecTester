@@ -1,5 +1,8 @@
 """Epoch-wise PGD batches and batched NES queries preserve their public optimization contracts."""
 
+from collections.abc import Sequence
+from dataclasses import dataclass
+
 import numpy as np
 import pytest
 import torch
@@ -98,6 +101,33 @@ def test_optimize(optimizer, perturbation, make_scorer, last_index, objective):
     assert result.final_score == pytest.approx(float(final_score))
 
 
+def test_pgd_passes_scorer_defined_target_unchanged():
+    @dataclass(frozen=True)
+    class BrightnessTarget:
+        reference: float
+
+    target = BrightnessTarget(reference=.25)
+
+    class BrightnessSource(DataSource):
+        def __len__(self):
+            return 1
+
+        def __getitem__(self, index):
+            if index != 0:
+                raise IndexError(index)
+            return AdversarialSample(None, target)
+
+    class BrightnessScorer(Scorer):
+        def target_scores(self, images: torch.Tensor, targets: Sequence[BrightnessTarget]):
+            received, = targets
+            assert received is target
+            return images.mean(dim=(1, 2, 3)) - received.reference
+
+    result = PGD(epochs=1, step_size=0.).run(
+        BrightnessSource(), TensorImage(), BrightnessScorer(), HideObject())
+    assert result.final_score == pytest.approx(.25)
+
+
 class IdentifiedImage(TensorImage):
     def apply(self, sample, delta):
         image = delta.clone()
@@ -192,6 +222,27 @@ class CheckerImage(TensorImage):
 class ConstantScore(Scorer):
     def target_scores(self, images, targets):
         return images.sum(dim=(1, 2, 3)) * 0 + .5
+
+
+def test_pgd_requires_target_gradient():
+    class DetachedScore(TensorBrightnessScore):
+        def target_scores(self, images, targets):
+            return super().target_scores(images, targets).detach()
+
+    class UnrelatedScore(Scorer):
+        def target_scores(self, images, targets):
+            return torch.full((len(targets),), .5, requires_grad=True)
+
+    for scorer in (DetachedScore(), UnrelatedScore()):
+        for tv_weight in (0., 1.):
+            with pytest.raises(ValueError, match="target loss has no gradient to the perturbation"):
+                PGD(epochs=1, tv_weight=tv_weight).run(
+                    ImageSource(), TensorImage(), scorer, HideObject())
+
+    for objective in (HideObject(), SpoofObject(), HideBelowThreshold(.8)):
+        result = PGD(epochs=1, step_size=.1).run(
+            ImageSource(), TensorImage(), ConstantScore(), objective)
+        torch.testing.assert_close(result.delta, torch.full((3, 4, 4), .5))
 
 
 def test_pgd_smoothness():

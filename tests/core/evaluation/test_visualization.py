@@ -11,12 +11,13 @@ import numpy as np
 import pytest
 
 from avsectester.data_types import (
-    DeliveredAcquisition, Detection, Observation, PointCloud, TimedStateEstimate,
+    Control, DeliveredAcquisition, Detection, Observation, PointCloud, TimedStateEstimate,
 )
 from avsectester.closed_loop.simulators.base import SensorGeometry
 from avsectester.evaluation.visualization import (
     annotate, as_rgb, box3d_corners, camera_view, detections_view, draw_boxes3d, filmstrip,
-    labels_view, lidar_bev, plot_group, record_run, save_gif, save_image, save_sequence, sensor_view,
+    labels_view, lidar_bev, model_output_view, plot_group, record_run, save_gif, save_image,
+    save_sequence, sensor_view,
 )
 from avsectester.runlog import CaptureRecord, RunLog
 from tests.fakes import CAMERA
@@ -131,6 +132,15 @@ def test_save_sequence(tmp_path, image_log):
     assert Path(strip_path).read_bytes().startswith(b"\x89PNG")
     assert Path(gif_path).read_bytes().startswith((b"GIF87a", b"GIF89a"))
     assert save_sequence(RunLog(), tmp_path / "empty") is None
+
+
+def test_model_output_view(camera_log):
+    step = camera_log.steps[0]
+    step.produced_command = Control(trajectory=[((10., -1., 0.), .1), ((20., 1., 0.), .2)])
+    step.components["lane_lines"] = [((10., 2., 0.), (20., 2., 0.))]
+    rendered = model_output_view(step, "front", log=camera_log)
+    assert rendered is not None
+    assert np.any(rendered != step.model_observation.sensor_data["front"])
 
 
 def test_filmstrip(image_log):

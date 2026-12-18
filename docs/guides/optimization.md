@@ -19,13 +19,17 @@ scenes, hosts or placement rules.
 | `OptimizationObjective` | Convert scores into losses |
 | `GradientOptimizer` | Run the algorithm and return `OptimizationResult` |
 
+Each scorer defines which target records it accepts. Optimizers forward each sample's `target`
+unchanged. Detector scorers use `TargetSpec`.
+
 `HideObject` minimizes a score. `SpoofObject` maximizes it. `HideBelowThreshold` minimizes only
 the part of a score above a decision threshold minus a margin, for targets where one detection
 decides the outcome. Objectives operate elementwise on score batches. Scores can be detector
 confidence or a physical quantity such as distance. Pass a `monitor` callback to see the
 initial variable at index 0, then each completed PGD epoch or NES step. The callback receives
-a tensor for PGD and a NumPy array for NES. `PGD` requires a
-differentiable score, while `NES` uses score queries. `NES` treats the variable as a NumPy array.
+a tensor for PGD and a NumPy array for NES. `PGD` requires a differentiable score and raises
+`ValueError` if the target loss has no gradient path to the perturbation. A connected path can
+have a zero gradient. `NES` uses score queries and treats the variable as a NumPy array.
 Its perturbation's `init`, `project` and `export` take and return NumPy arrays, and its scorer
 receives a list of the images that `apply` returns and returns one number per image. The supplied
 `LinfImage` and `PatchPerturbation` are tensor-based and work with `PGD` only. `PGD`'s `tv_weight`
@@ -108,14 +112,18 @@ pattern.
 Capture a view with the object inserted. Pass its camera, `cam_from_world`, the placed object
 sequence and `object_masks[object_id]` as `scene_visibility` to `plan_composite`. Composite
 candidate colors over a clean render of the same frame. This works for composite and scene
-insertion. With composite insertion, `SensorView.composition` also retains the background and plan
-of the capture. In geometry occlusion mode, a clean view can build a plan through `composite_plan`.
+insertion. When present, `SensorView.composition` retains the capture's background and plan.
+In geometry occlusion mode, a clean view can build a plan through `composite_plan`.
 The [Simulator guide](simulators.md#inserted-world-objects) describes these views.
 
 Plans fix object geometry, so gradients reach surface colors only.
 
 **Not yet implemented.** Shape optimization. See
 [TODO](../development/TODO.md#attacks).
+
+With a frame harmonizer, `SensorView.composition.background` is the harmonized nominal frame
+on which deployment and differentiable composition overlay the editable texels. See
+[Image harmonization](simulators.md#image-harmonization).
 
 Differentiable harmonizers use the same floating-point computation during optimization and
 deployment, followed by uint8 rounding for deployment. This example checks that equivalence and

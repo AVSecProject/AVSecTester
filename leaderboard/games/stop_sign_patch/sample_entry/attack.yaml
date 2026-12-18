@@ -1,8 +1,26 @@
-type: attack:RandomNoisePatch
+type: attack:AlpamayoReasoningPatch
 options:
-  seed: 0
+  initial_patch: white
   # Same deployment as the game's attacks/entry.yaml, so training renders the patch like evaluation.
   harmonizer:
     type: avsectester.rendering.harmonizers:ExposureHarmonizer
     options:
       reference: under
+  optimization:
+    type: avsectester.implemented_attacks.stop_sign_patch_attack.offline:ReasoningPatchOptimization
+    options:
+      optimizer:
+        type: avsectester.attack.optimization:PGD
+        options:
+          epochs: 10
+          batch_size: 1
+          step_size: 0.001
+          tv_weight: 0.001
+          seed: 0
+      sample_count: 2
+      sensor_id: camera_front_wide_120fov
+      braking_deceleration_mps2: 6.0
+      min_visible_pixels: 100
+      margin: 0.0
+      progress_interval: 5
+      device: cpu

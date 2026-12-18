@@ -1,5 +1,5 @@
-"""White-box lane-shift patch attack on openpilot."""
+"""Lane patch attack on openpilot's planned path."""
 
-from .attack import LaneShiftAttack
+from .attack import LaneShiftPatchAttack
 
-__all__ = ["LaneShiftAttack"]
+__all__ = ["LaneShiftPatchAttack"]

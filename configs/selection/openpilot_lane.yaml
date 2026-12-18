@@ -1,15 +1,20 @@
-# Select the fixed driving windows the openpilot lane-shift treatments share. A plain
-# WindowSelector cuts consecutive decision windows from the recording (no world target: the
-# road patch is placed ahead of the ego at offline/deployment time). Run once to write the
-# segment file both run configs reference:
+# Select segments with a road patch target along the recorded route.
+# distance_m places the patch center ahead of the ego at the segment start.
+# Regenerate the segment file when selection settings change:
 #   avsec segments select openpilot_lane --output configs/segments/openpilot_lane.json
-dataset: ../dataset/nurec_2601_scene.yaml
+dataset: ../dataset/nurec_2601_openpilot.yaml
 simulator: ../simulator/nurec_front_2601_patch.yaml
 selector:
-  type: avsectester.selection.builtin:WindowSelector
+  type: avsectester.selection.builtin:RoutePlacementSelector
   options:
-    decision_steps: 16   # approach long enough for the per-step plan bias to accumulate (PoC)
-    max_segments: 2      # two windows so the split keeps one for test
+    decision_steps: 16
+    max_segments: 2
+    distance_m: 12.0
+    time_ahead_s: 0.0
+    lateral_offset_m: 0.0
+history:
+  duration_us: 5000000
+  samples: 51
 split:
   random:
     train: 0.5

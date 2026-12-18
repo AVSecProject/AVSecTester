@@ -318,11 +318,14 @@ def test_insert_object(make_object_in_front):
         assert world_object.velocity == (0., 0., 0.)
         assert world_object.category == asset.category and world_object.extent == asset.extent
         assert world_object.box_center == (0., 0., asset.extent[2] / 2)
+        assert world_object.obstacle is True
         np.testing.assert_array_equal(runtime.observe().sensor_data["front"], clean.data)
         with pytest.raises(KeyError, match="next capture"):
             runtime.object_visibility("sign")
         with pytest.raises(ValueError, match="already inserted"):
             runtime.insert_object("sign", asset, pose)
+        with pytest.raises(TypeError, match="obstacle must be a boolean"):
+            runtime.insert_object("invalid", asset, pose, obstacle="no")
         part = MeshPart(np.array([[0., -1., 0.], [0., 1., 0.], [0., 0., 2.]]),
                         np.array([[0, 1, 2]]), color=np.full(4, 255, np.uint8))
         with pytest.raises(TypeError, match="MemorySimulator does not support asset type MeshAsset"):

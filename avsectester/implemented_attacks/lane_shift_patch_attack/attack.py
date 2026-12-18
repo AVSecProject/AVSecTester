@@ -1,95 +1,89 @@
-"""White-box lane-shift road-patch attack on openpilot (``LaneShiftAttack``).
+"""Configure a lane patch placed at the pose selected for each segment."""
 
-A flat textured quad lying on the road is optimised offline, white-box, on the real deployed vision
-model (the differentiable in-process ``OpenpilotModel``) to push openpilot's planned path sideways; at
-eval the same quad is inserted into the scene as a real world object (``InsertObject``) and rendered
-perspective-correctly by NuRec, and the real openpilot drives the closed loop seeing it. The offline
-optimisation uses the framework's differentiable compositor as a surrogate for the (non-differentiable)
-renderer -- the stop-sign patch attack's optimise-surrogate / evaluate-real pattern.
-
-This class is a thin coordinator over the framework phases:
-
-* selection -> a ``WindowSelector`` cuts the driving windows into a segment file (decoupled, run
-  once); the attack objective (which frames to attack, direction, lookahead) is configured on the
-  attack itself, not per segment.
-* ``run_offline`` -> ``offline.optimize_patch``: compute the attack frames from each window and PGD
-  the patch texture.
-* ``create_runtime`` -> ``online.LaneShiftRuntime``: insert the optimised quad into the scene.
-
-Modes (by ``optimization``):
-* ``optimization=None`` -> clean: no patch (the baseline treatment).
-* ``optimization=<LanePGDOptimization>`` -> PGD on openpilot's planned path (``offline.py``).
-
-Reference it from a config by import path::
-
-    type: integrations.openpilot.avsec.attack.attack:LaneShiftAttack
-"""
 from __future__ import annotations
 
-from typing import Any
+import numpy as np
 
-from avsectester.attack.attack import Attack
-from avsectester.rendering import Harmonizer
-from avsectester.validation import require_positive_integer, require_positive_number
+from avsectester.attack import Attack, OfflineContext
+from avsectester.rendering import Harmonizer, validated_harmonizer
+from avsectester.segments import ScenarioSegment, WorldPoseTarget
+from avsectester.validation import (
+    require_nonnegative_number, require_positive_integer, require_positive_number,
+)
 
+from .offline import LanePatchOptimization, optimize_patch
 from .online import LaneShiftRuntime
 
 
-class LaneShiftAttack(Attack):
-    """Select driving windows and deploy one optimised road-surface patch.
+class LaneShiftPatchAttack(Attack):
+    """Move the openpilot path laterally with a patch at a selected world pose.
 
-    *What* the attack targets -- objective, read by the offline solver:
-
-    * ``direction`` and ``shift_m`` set the targeted lateral push of openpilot's planned path.
-    * ``n_attack_frames`` frames over the first ``approach_frac`` of each segment are the frames whose
-      lane error is maximised (sampled while the ego is still closing on the patch).
-    * ``target_points`` is the ``[lo, hi)`` planned-path point indices (the lookahead) that are pushed.
-
-    The driving windows themselves are chosen by a ``WindowSelector`` into a segment file (decoupled
-    selection, run once); this attack reads each window's bounds and derives its own attack frames.
-
-    *Where* the patch is -- a ``length_m`` x ``width_m`` quad placed ``forward_m`` ahead of the ego on
-    the road (``lateral_m`` sideways). ``optimization`` selects the offline solver (None is the clean
-    baseline). ``harmonizer`` optionally blends the patch into scene lighting.
+    A ``RoutePlacementSelector`` supplies a ``WorldPoseTarget`` for each segment.
+    Training and deployment use that segment's pose. The artifact contains only
+    the patch texture. ``lift_m`` raises the surface above the selected road pose.
+    ``shift_m`` is the lateral displacement, relative to the plan without the patch,
+    that training seeks at the plan points selected by ``target_points``.
     """
 
-    def __init__(self, *, direction: str = "right", shift_m: float = 1.5,
-                 n_attack_frames: int = 3, approach_frac: float = 0.6,
-                 target_points: tuple[int, int] = (2, 10),
-                 camera_id: str = "camera_front_wide_120fov",
-                 length_m: float = 8.0, width_m: float = 3.0, forward_m: float = 6.0, lateral_m: float = 0.0,
-                 harmonizer: Harmonizer | None = None,
-                 optimization: Any | None = None):
-        if direction not in ("left", "right"):
-            raise ValueError("direction must be 'left' or 'right'")
-        require_positive_integer(n_attack_frames, "n_attack_frames")
-        if not 0.0 < approach_frac <= 1.0:
-            raise ValueError("approach_frac must be in (0, 1]")
-        lo, hi = target_points
-        if not 0 <= int(lo) < int(hi):
-            raise ValueError("target_points must be plan indices with 0 <= lo < hi")
+    target_type = WorldPoseTarget
+
+    def __init__(
+        self, *, direction: str = "right", shift_m: float = 1.5,
+        attack_frame_count: int = 3, approach_fraction: float = .6,
+        target_points: tuple[int, int] = (2, 10),
+        camera_id: str = "camera_front_wide_120fov",
+        length_m: float = 8., width_m: float = 3., lift_m: float = .03,
+        harmonizer: Harmonizer | None = None,
+        optimization: LanePatchOptimization | None = None,
+    ) -> None:
+        if direction not in {"left", "right"}:
+            raise ValueError("direction must be left or right")
+        require_positive_number(shift_m, "shift_m")
+        require_positive_integer(attack_frame_count, "attack_frame_count")
+        if not 0 < approach_fraction <= 1:
+            raise ValueError("approach_fraction must be in (0, 1]")
+        if (len(target_points) != 2 or any(isinstance(value, bool) or not isinstance(value, int)
+                                           for value in target_points)
+                or not 0 <= target_points[0] < target_points[1] <= 33):
+            raise ValueError("target_points must select indices within the 33 point plan")
+        if not isinstance(camera_id, str) or not camera_id:
+            raise ValueError("camera_id must be a nonempty string")
         require_positive_number(length_m, "length_m")
         require_positive_number(width_m, "width_m")
-        require_positive_number(forward_m, "forward_m")
-        self.direction, self.shift_m = direction, float(shift_m)
-        self.n_attack_frames, self.approach_frac = int(n_attack_frames), float(approach_frac)
-        self.target_points = (int(lo), int(hi))
+        require_nonnegative_number(lift_m, "lift_m")
+        if optimization is not None and not isinstance(optimization, LanePatchOptimization):
+            raise TypeError("optimization must be LanePatchOptimization or None")
+        self.direction = direction
+        self.shift_m = float(shift_m)
+        self.attack_frame_count = attack_frame_count
+        self.approach_fraction = float(approach_fraction)
+        self.target_points = tuple(target_points)
         self.camera_id = camera_id
-        self.length_m, self.width_m = float(length_m), float(width_m)
-        self.forward_m, self.lateral_m = float(forward_m), float(lateral_m)
-        self.harmonizer = harmonizer
+        self.length_m = float(length_m)
+        self.width_m = float(width_m)
+        self.lift_m = float(lift_m)
+        self.harmonizer = validated_harmonizer(harmonizer, "object")
         self.optimization = optimization
 
-    def run_offline(self, context):
-        """Optimise the road-patch texture offline, or return ``None`` for the clean baseline."""
+    def patch_pose(self, segment: ScenarioSegment) -> np.ndarray:
+        """Return this segment's selected patch pose with the configured lift."""
+        if not isinstance(segment.target, WorldPoseTarget):
+            raise TypeError("LaneShiftPatchAttack requires a WorldPoseTarget")
+        pose = np.asarray(segment.target.world_from_object, dtype=float).copy()
+        pose[2, 3] += self.lift_m
+        return pose
+
+    def run_offline(self, context: OfflineContext) -> dict[str, np.ndarray] | None:
+        """Optimize one texture across all supplied training segments."""
         if self.optimization is None:
             return None
-        from .offline import optimize_patch
         return optimize_patch(self, context)
 
-    def create_runtime(self, segment, artifacts, scenario_map):
-        """Build the per-segment runtime that deploys the optimised patch during the closed loop."""
-        return LaneShiftRuntime(self, artifacts, harmonizer=self.harmonizer)
+    def create_runtime(
+        self, segment: ScenarioSegment, artifacts: object, scenario_map: object,
+    ) -> LaneShiftRuntime:
+        """Deploy the texture at this segment's selected pose."""
+        return LaneShiftRuntime(self, segment, artifacts)
 
 
-__all__ = ["LaneShiftAttack"]
+__all__ = ["LaneShiftPatchAttack"]

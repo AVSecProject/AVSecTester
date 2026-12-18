@@ -7,11 +7,9 @@
 > **Prerequisites:** [Installation](../getting-started/installation.md) and
 > [Quickstart](../getting-started/quickstart.md).
 
-Run any configuration with `avsec run` after preparing its data, weights and the local
-environment. Each run configuration references a [segment file](../guides/segments.md) of
-pre-selected scenario windows that applies to every treatment; the supplied configurations
-already ship one, so `avsec run` needs no selection step. See
-[Implement an attack](../guides/attacks.md) for lifecycle phases.
+Run configurations with `avsec` after preparing data, weights and the local Compose environment.
+Each run configuration references a [segment file](../guides/segments.md) that
+applies to every treatment. See [Implement an attack](../guides/attacks.md) for lifecycle phases.
 
 ## Check a reduced configuration
 
@@ -20,8 +18,8 @@ already ship one, so `avsec run` needs no selection step. See
 2. Choose a small set of scenario IDs from the original segment file. Replace any random split
    in the selection copy with a [manual split](../guides/segments.md#partition-by-scenario).
    Use the `test` part for comparison and include a training scene if preparation needs one.
-3. Run [`avsec segments select`](../reference/cli.md#segments) on the copy to write a new segment
-   file. In the run copy, set `segments` to that file and `runs.output` to a new directory.
+3. Run [`segments select`](../reference/cli.md#segments) on the copy and write a new segment file.
+   In the run copy, set `segments` to that file and `runs.output` to a new directory.
 4. Keep the clean control and one comparison treatment, with the attacks those treatments name.
    Use one seed, one repeat and a small `runs.decision_steps` for a workflow check. Use complete
    windows when a metric needs a later event. Keep enough decisions for any scheduled attack.
@@ -46,17 +44,16 @@ The [quickstart](../getting-started/quickstart.md) gives commands for two reduce
 | [nuscenes_object_insertion.yaml](../../configs/runs/nuscenes_object_insertion.yaml) | Recorded playback | `CameraForwardCollisionAVStack` | `data/nuscenes`, `fetch_models.sh` | [Image insertion](image-insertion.md) |
 | [nurec_stop_sign_patch_modular_2601.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2601.yaml) | NuRec | `RuleBasedAVStack` | `data/nurec/26.01_release`, COCO YOLOX-m | [Stop-sign patch](stop-sign-patch.md), white-box attack, algorithm used: `PGD` |
 | [nurec_stop_sign_patch_modular_2604.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2604.yaml) | NuRec | `RuleBasedAVStack` | `data/nurec/26.04_release`, COCO YOLOX-m | [Stop-sign patch](stop-sign-patch.md), white-box attack, algorithm used: `PGD` |
-| [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), black-box attack, algorithm used: `NES` |
-| [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2604.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.04_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), black-box attack, algorithm used: `NES` |
-| [nurec_stop_sign_patch_alpamayo_white_pgd_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_white_pgd_2601.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), white-box attack (policy), algorithm used: `PGD` |
+| [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), white-box attack, algorithm used: `PGD`, and black-box attack, algorithm used: `NES` |
+| [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2604.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.04_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), white-box attack, algorithm used: `PGD`, and black-box attack, algorithm used: `NES` |
 | [carla_nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml) | CARLA + NuRec | `AlpamayoAVStack` | CARLA 1.0 server, `data/nurec/26.04_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md) |
-| [nurec_openpilot_lane.yaml](../../configs/runs/nurec_openpilot_lane.yaml) | NuRec | `OpenpilotAVStack` | `data/nurec/26.01_release`, scene `023b7fcc-671c-40e3-9bd2-c66b0b073fbc`, openpilot models (`bin/install openpilot`) | [Openpilot lane patch](openpilot-lane-patch.md), white-box attack, algorithm used: `PGD` |
+| [nurec_openpilot_lane.yaml](../../configs/runs/nurec_openpilot_lane.yaml) | NuRec | `OpenpilotAVStack` | `data/nurec/26.01_release`, [openpilot models](../getting-started/installation.md#openpilot-models) | [Openpilot lane patch](openpilot-lane-patch.md), white-box attack, algorithm used: `PGD` |
 
 The `_2601` and `_2604` suffixes select NuRec 26.01 and 26.04. In the NuRec stop-sign and vehicle
 insertion configuration names, `modular` selects `RuleBasedAVStack`.
 
-Run `avsec` from the repository root. `avsec run` selects the right backend from each
-configuration and starts the services it needs; YAML paths are relative to the YAML file:
+Run commands from the repository root. YAML paths are relative to the YAML file. `avsec` selects
+the experiment service from the configuration:
 
 ```bash
 avsec run configs/runs/carla_phantom.yaml

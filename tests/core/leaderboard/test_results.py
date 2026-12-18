@@ -27,7 +27,8 @@ def test_load_entries(tmp_path):
             "Course constraints.", ("Course handbook.",), ("Stay in the marked lanes.",),
         ),
         divisions=("white-box",),
-        tracks=(Track("track_one", "Track one", "Sample 1", Path("run.yaml")),),
+        tracks=(Track("track_one", "Track one", "Sample 1", Path("run.yaml"),
+                      {"white-box": Path("avstack.yaml")}),),
         evaluation=Evaluation(
             MetricColumn(
                 "Success", "Safety.success", "true_fraction", "maximize",

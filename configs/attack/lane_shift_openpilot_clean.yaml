@@ -1,6 +1,4 @@
-# Component config (attack). Clean baseline: the lane-shift attack with no optimisation, so no
-# patch is deployed. The driving windows the treatments share come from the segment file
-# (configs/selection/openpilot_lane.yaml).
-type: avsectester.implemented_attacks.lane_shift_patch_attack.attack:LaneShiftAttack
+# Component config (attack). The clean treatment does not deploy a patch.
+type: avsectester.implemented_attacks.lane_shift_patch_attack:LaneShiftPatchAttack
 options:
   optimization: null

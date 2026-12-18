@@ -1,6 +1,7 @@
 """Shipped Python command-line scripts expose help without services or model weights."""
 
 from pathlib import Path
+import os
 import subprocess
 import sys
 
@@ -23,3 +24,17 @@ def test_help(module):
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "usage" in result.stdout.casefold()
+
+
+def test_openpilot_preparation_help(tmp_path):
+    docker = tmp_path / "docker"
+    docker.write_text("#!/bin/sh\nexit 0\n")
+    docker.chmod(0o755)
+    result = subprocess.run(
+        ["bash", "bin/avsec", "prep", "openpilot", "--help"], cwd=ROOT,
+        env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
+        capture_output=True, text=True, timeout=60,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "--models-dir" in result.stdout
+    assert "--python" in result.stdout

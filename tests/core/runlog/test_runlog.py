@@ -134,7 +134,11 @@ def test_read_version_one(tmp_path):
     observation = DEFAULT_REGISTRY.encode(Observation(.1, 2))
     observation["fields"].pop("deliveries")
     observation["fields"].pop("state_estimates")
-    pq.write_table(pa.Table.from_pylist([{"step": 0, "raw_observation": observation}]),
+    physical = DEFAULT_REGISTRY.encode(WorldSnapshot(.1, 3, objects={"sign": ActorState(None)}))
+    physical["fields"]["objects"]["sign"]["fields"].pop("obstacle")
+    pq.write_table(pa.Table.from_pylist([{
+        "step": 0, "raw_observation": observation, "physical_post": physical,
+    }]),
                    root / "steps/part-00000.parquet")
     (root / "manifest.json").write_text(json.dumps({
         "metadata": {"seed": 7}, "status": "completed"}))
@@ -142,6 +146,7 @@ def test_read_version_one(tmp_path):
     assert log.format_version == 1 and log.status == "completed" and log.metadata == {"seed": 7}
     assert log.captures == [] and log.steps[0].raw_observation.t == .1
     assert log.steps[0].raw_observation.deliveries == {}
+    assert log.steps[0].physical_post.objects["sign"].obstacle is True
 
 
 def test_record_and_read(tmp_path):
@@ -152,7 +157,7 @@ def test_record_and_read(tmp_path):
     components = {"distance": 7.5}
     pose = np.eye(4)
     pose[:3, 3] = (4., 2., 1.)
-    obj = ActorState(pose, extent=(4., 2., 1.))
+    obj = ActorState(pose, extent=(4., 2., 1.), obstacle=False)
     world = WorldSnapshot(.1, 3, objects={"sign": obj})
     visibility = {"sign": {"front": ObjectVisibility("depth", (), 12)}}
     recorder = Recorder(tmp_path / "run", metadata={"seed": 4})
@@ -193,6 +198,7 @@ def test_record_and_read(tmp_path):
     stored = step.physical_post.objects["sign"]
     np.testing.assert_array_equal(stored.pose, obj.pose)
     assert stored.extent == obj.extent
+    assert stored.obstacle is False
     np.testing.assert_array_equal(step.raw_observation.sensor_data["front"], 40)
     assert step.produced_command.throttle == step.executed_command.throttle == .5
     assert step.detections == [detection] and step.outputs == outputs

@@ -6,6 +6,7 @@ recomputed from the actual ego pose and never constrains the simulated vehicle's
 from __future__ import annotations
 
 from collections.abc import Sequence
+from numbers import Real
 from typing import TYPE_CHECKING
 import math
 
@@ -15,6 +16,7 @@ from avsectester.data_types import Unavailable
 from avsectester.geometry.polylines import project_to_polyline
 from avsectester.geometry.poses import validated_transform
 from avsectester.maps import Lane, ScenarioMap
+from avsectester.validation import require_positive_number
 
 if TYPE_CHECKING:
     from avsectester.datasets.base import ScenarioStart
@@ -223,8 +225,61 @@ class RouteGenerator:
         return ego_points
 
 
+def pose_along_route(
+    kind: str, recorded_poses: Sequence[np.ndarray] | np.ndarray,
+    scenario_map: ScenarioMap | Unavailable | None, world_from_ego: np.ndarray,
+    distance_m: float, lateral_offset_m: float = 0.,
+) -> np.ndarray | None:
+    """Return the world pose ``distance_m`` along the navigation route ahead of ``world_from_ego``.
+
+    ``kind``, the recorded ego poses and ``scenario_map`` define the route as in
+    ``RouteGenerator``. Disabled navigation follows the heading of ``world_from_ego``. Distance
+    is measured along the horizontal route from its first point. The pose lies
+    ``lateral_offset_m`` to the left of the route and faces along it. Height, pitch and roll come
+    from the horizontally nearest recorded pose. Returns None when the route is shorter than
+    ``distance_m``. Raises ``ValueError`` when the route cannot be generated.
+    """
+    require_positive_number(distance_m, "distance_m")
+    if (isinstance(lateral_offset_m, bool) or not isinstance(lateral_offset_m, Real)
+            or not math.isfinite(lateral_offset_m)):
+        raise ValueError("lateral_offset_m must be a finite number")
+    if not len(recorded_poses):
+        raise ValueError("Route placement requires at least one recorded ego pose")
+    poses = np.stack([validated_transform(pose) for pose in recorded_poses])
+    origin = validated_transform(world_from_ego)
+    generated = RouteGenerator(kind, poses[:, :3, 3], scenario_map).route(origin)
+    if generated is None:
+        yaw = math.atan2(origin[1, 0], origin[0, 0])
+        route = np.array([origin[:2, 3],
+                          origin[:2, 3] + distance_m * np.array([math.cos(yaw), math.sin(yaw)])])
+    else:
+        route = (generated @ origin[:3, :3].T + origin[:3, 3])[:, :2]
+    vectors = np.diff(route, axis=0)
+    lengths = np.linalg.norm(vectors, axis=1)
+    nonzero = np.flatnonzero(lengths > 1e-9)
+    lengths, vectors = lengths[nonzero], vectors[nonzero]
+    cumulative = np.r_[0., np.cumsum(lengths)]
+    if not len(lengths) or distance_m > cumulative[-1] + 1e-9:
+        return None
+    index = min(int(np.searchsorted(cumulative, distance_m, side="right")) - 1, len(lengths) - 1)
+    tangent = vectors[index] / lengths[index]
+    position = route[nonzero[index]] + tangent * (min(distance_m, cumulative[-1]) - cumulative[index])
+    position += lateral_offset_m * np.array([-tangent[1], tangent[0]])
+    nearest = int(np.argmin(np.linalg.norm(poses[:, :2, 3] - position, axis=1)))
+    pose = poses[nearest].copy()
+    route_yaw = math.atan2(tangent[1], tangent[0])
+    recorded_yaw = math.atan2(pose[1, 0], pose[0, 0])
+    delta = route_yaw - recorded_yaw
+    cosine, sine = math.cos(delta), math.sin(delta)
+    correction = np.array([[cosine, -sine, 0.], [sine, cosine, 0.], [0., 0., 1.]])
+    pose[:3, :3] = correction @ pose[:3, :3]
+    pose[:2, 3] = position
+    return validated_transform(pose)
+
+
 __all__ = [
     'RouteGenerator',
     'RouteStartCheck',
     'route_for_start',
+    'pose_along_route',
 ]

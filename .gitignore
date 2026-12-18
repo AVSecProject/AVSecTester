@@ -229,8 +229,7 @@ third_party/lib-avstack-api
 # The ./models structure + README are tracked; the binaries are not.
 /models/alpasim-trafficsim/
 /models/**/*.pth
-/models/**/*.pt
-/models/**/*.pkl
+/models/harmonizer
 /models/**/*.onnx
 /models/**/*.engine
 /models/**/*.bin
@@ -260,6 +259,9 @@ third_party/lib-avstack-api
 
 # Downloaded model weights
 /models/**/*.safetensors
+/models/**/*.pt
+/models/**/*.pkl
+/models/openpilot/SHA256SUMS
 # Files that the NuRec service downloads at run time
 /models/huggingface/
 /models/torch/

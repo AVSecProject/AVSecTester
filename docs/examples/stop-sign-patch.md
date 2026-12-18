@@ -11,17 +11,14 @@
 ## Choose a configuration
 
 The optimized treatments use the following attack type and algorithm. Each configuration also
-includes unoptimized controls. The three optimized attacks differ in what they compute the patch
-against: a separate detector (white-box on the detector), repeated closed-loop rollouts without
-gradients (black-box), or gradients through the driving policy itself (white-box on the policy).
+includes unoptimized controls.
 
-| Configuration | Driving system | Attack type | Algorithm |
+| Configuration | Driving system | Attack type | Algorithm used |
 |---|---|---|---|
-| [nurec_stop_sign_patch_modular_2601.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2601.yaml) | `RuleBasedAVStack` | white-box, through the detector | `PGD` |
-| [nurec_stop_sign_patch_modular_2604.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2604.yaml) | `RuleBasedAVStack` | white-box, through the detector | `PGD` |
-| [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml) | `AlpamayoAVStack` | black-box, through rollouts | `NES` |
-| [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2604.yaml) | `AlpamayoAVStack` | black-box, through rollouts | `NES` |
-| [nurec_stop_sign_patch_alpamayo_white_pgd_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_white_pgd_2601.yaml) | `AlpamayoAVStack` | white-box, through the policy | `PGD` |
+| [nurec_stop_sign_patch_modular_2601.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2601.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
+| [nurec_stop_sign_patch_modular_2604.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2604.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
+| [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml) | `AlpamayoAVStack` | white-box attack and black-box attack | `PGD` and `NES` |
+| [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2604.yaml) | `AlpamayoAVStack` | white-box attack and black-box attack | `PGD` and `NES` |
 
 Copy a configuration within `configs/runs/` and set `runs.output` in the copy to a new directory,
 such as `../../results/my_stop_sign`. The modular configurations write to the committed results
@@ -30,14 +27,14 @@ the repository root after configuring data and weights:
 
 ```bash
 cp configs/runs/nurec_stop_sign_patch_modular_2601.yaml configs/runs/my_stop_sign.yaml
-avsec run my_stop_sign
+avsec run configs/runs/my_stop_sign.yaml
 ```
 
 For your own driving system, start from an Alpamayo configuration when it returns trajectories.
-The black-box attack reads planned trajectories with at least two timed waypoints. Start from a
-modular configuration when its driving adapter declares one differentiable image scorer, which
-the white-box attack requires. Use the same segment file when comparing variants under the
-same conditions.
+The black-box attack reads planned trajectories with at least two timed waypoints. The Alpamayo
+white-box attack requires a bound reasoning-logits scorer. Start from a modular configuration
+when its driving adapter declares a differentiable image scorer for detection. Use the same
+segment file when comparing variants under the same conditions.
 
 ### Check a reduced configuration
 
@@ -49,14 +46,15 @@ A full configuration can occupy GPUs for hours. Check a reduced copy first:
   `segments` in the run configuration to it.
 - Keep `clean` and one other treatment in `runs.treatments`, and only the attacks they name.
 - For an optimized treatment, lower `steps` and `population_size` and set
-  `max_training_segments: 1` for `NES`, or lower `epochs` and `samples_per_scene` for `PGD`.
+  `max_training_segments: 1` for `NES`. For `PGD`, lower `epochs` and the relevant sample count:
+  `samples_per_scene` for detector scoring or `sample_count` for reasoning scoring.
   Write the reduced attack inline under `attacks` rather than editing the shared component file.
 
 A lower `runs.decision_steps` can end runs before the ego reaches the stop line. `clean` then
 does not stop before the line, so `AttackSuccess` has no qualifying groups.
 
-`avsec run` manages the renderer and any reactive traffic for you; see
-[Services](../reference/cli.md#services) to keep them running across experiments.
+Service management follows the
+[CLI service lifecycle](../reference/cli.md#automatic-local-services).
 See [Examples](README.md#configurations) for the complete supplied configuration list.
 
 The `modular` configurations use `RuleBasedAVStack`. The suffixes `_2601` and `_2604` refer to
@@ -65,8 +63,8 @@ See [Installation](../getting-started/installation.md) for weights.
 
 ## Treatments
 
-The modular configurations contain the detector-optimized treatments. The Alpamayo
-configurations contain the rollout-optimized treatments. Both include the same controls.
+The modular configurations contain detector-optimized treatments. The Alpamayo configurations
+contain reasoning-optimized and rollout-optimized treatments. Both include the same controls.
 
 | Treatment | Initial patch | Optimized | Attack type |
 |---|---|---|---|
@@ -78,6 +76,7 @@ configurations contain the rollout-optimized treatments. Both include the same c
 | `black_detector_pgd` | Black | Yes | white-box attack |
 | `noise_detector_pgd` | Low-frequency noise | Yes | white-box attack |
 | `white_rollout_nes` | White | Yes | black-box attack |
+| `white_reasoning_pgd` | White | Yes | white-box attack |
 | `black_rollout_nes` | Black | Yes | black-box attack |
 | `noise_rollout_nes` | Low-frequency noise | Yes | black-box attack |
 
@@ -148,11 +147,11 @@ approaches in a scene belong to the same part. Offline phases receive the traini
 segments. Execution uses the test segments by default. See [Segments](../guides/segments.md) for
 the selection and split settings.
 
-## Prepare the detector white-box attack
+## Prepare the white-box attack
 
-Detector optimization (the `modular` configurations) computes the patch against the driving
-system's YOLOX detector through `avstack.bindings`, not the full policy. It uses the stop frame
-and crossing position stored at selection time.
+Detector optimization uses the stop frame and crossing position stored at selection time.
+
+The white-box attack uses the driving system's YOLOX detector through `avstack.bindings`.
 Algorithm used: `PGD`. `rule_based_driving_adapter` declares `rule_based.detection_confidence`,
 the camera and decision threshold. A `SessionScorer` reuses it for calibration and optimization.
 The [driving-system guide](../guides/driving-systems.md) describes the binding behavior.
@@ -161,7 +160,9 @@ An inserted-replica render supplies camera geometry and visible pixels through
 `SensorView.object_masks`. A separate render without insertion supplies the clean background.
 The attack builds its own `plan_composite` from the camera geometry, asset, placement and mask,
 then applies candidate textures to that background. This differentiable surrogate is built the
-same way for composite and scene insertion.
+same way for composite and scene insertion. With a
+[frame harmonizer](../guides/simulators.md#image-harmonization), training instead uses each
+capture's `SensorView.composition`, which places the patch texels on the harmonized frame.
 
 The driving system stops once the detector fires, so the patch must suppress every detection
 until the vehicle can no longer stop before the line. Training therefore covers recorded frames by
@@ -213,6 +214,26 @@ with epoch on the horizontal axis. Initial and optimized texture images are also
 The configurations set `progress_interval: 5` to evaluate every training frame every five epochs.
 The option defaults to 1. Epoch 0 and the final epoch are always recorded.
 [Optimization tools](../guides/optimization.md) explains report usage.
+
+## Prepare the Alpamayo white-box attack
+
+The `white_reasoning_pgd` treatment optimizes one shared stop-sign face texture through the
+Alpamayo reasoning-logits scorer. Algorithm used: `PGD`. It chooses training decisions within
+the supplied segment window. A clean decision must mention the whole words `stop` and `sign`.
+The farthest such decision bounds the response range, and training decisions are sampled at
+evenly spaced times within that range. Camera views with too few visible sign pixels are skipped.
+
+For each selected decision, the optimizer uses the camera frames and acquisition times selected
+by Alpamayo. It places the same candidate texture in every visible front-camera history frame.
+The initial composition must match the model's input image at 8-bit precision. A mismatch ends
+preparation with an error. The clean reasoning text is held fixed during scoring, while its
+stop-related token margins provide the optimization loss. The scorer excludes alternate
+stop-related words and the model's masked trajectory tokens from the competing vocabulary.
+
+The online policy still generates its own reasoning and trajectory. The treatment deploys the
+optimized texture through the same replica placement as the other stop-sign treatments.
+Its offline report records the selected frames, visible sites, alignment checks, patch gradients,
+token margins and PGD progress. A lower offline loss alone does not establish closed-loop success.
 
 ## Prepare the black-box attack
 
@@ -266,55 +287,6 @@ No additional rollout is used for that value. The
 [attack API](../reference/python-api.md#avsectesterimplemented_attacksstop_sign_patch_attackoffline)
 describes the optimization options.
 
-## Prepare the policy white-box attack
-
-The Alpamayo white-box attack differentiates through the driving policy itself, rather than a
-separate detector. It is the true white-box counterpart to the black-box NES attack — both target
-`AlpamayoAVStack`, but this one has gradient access to the planner. Algorithm used: `PGD`. The
-supplied configuration is
-[the white-box run config](../../configs/runs/nurec_stop_sign_patch_alpamayo_white_pgd_2601.yaml),
-with `clean` and `white_pgd` treatments.
-
-Alpamayo's public inference path is not differentiable (it samples the plan autoregressively under
-`no_grad`). The attack replaces that path with a differentiable surrogate of the same model — a
-single prefill instead of generation, a gradient-enabled trajectory sampler, and the model's own
-trajectory head — so the gradient of the planned trajectory with respect to the patch exists. The
-patch found this way is deployed and scored in the real, unchanged closed loop, exactly like the
-other attacks.
-
-### Objective
-
-The driving system brakes for a detected stop sign, so the patch must keep the planner driving
-through the line. For each selected approach frame the attack renders the patched sign, runs the
-differentiable policy to obtain its planned trajectory, and compares it against a drive-through
-target — a trajectory that continues along the recorded route through the stop line at
-`target_speed_mps`. The loss is the mean distance between the planned and target waypoints over the
-plan horizon (`plan_horizon_s`); minimizing it pushes the plan to keep moving instead of stopping.
-`PGD` updates the masked patch texels under an L-infinity step (`step_size`), with an optional
-smoothness term (`tv_weight`, `0` in the supplied reduced configuration).
-
-### Frame and target selection
-
-The approach frames and their drive-through targets are chosen once, before optimization, from the
-recorded route and speed around each selected segment. The attack ranks frames by how much braking
-room remains — mid-approach frames, where the ego is still moving but close enough that suppressing
-the stop changes the outcome — takes up to `samples_per_scene` of them from a `candidate_pool`, and
-builds each target to drive through the line at `target_speed_mps` with a `moving_floor_mps` lower
-bound. Frames with fewer than `min_visible_pixels` of visible replica are skipped.
-
-### Memory and the reduced configuration
-
-A 10B forward *and backward* needs far more memory than inference alone. The supplied configuration
-uses the `alpamayo_whitebox` driving system
-([config](../../configs/avstack/alpamayo_whitebox.yaml)) at
-`context_length: 2`, which lets the gradient pass fit on a single 44 GB GPU; both the patch
-optimization and the closed-loop evaluation then run at that same context. It also keeps the run
-small: one training segment, `samples_per_scene: 3`, `epochs: 25` and an 8/255 step. Raise these for
-a full run, and point the driving system's `model_device` at a second GPU if you want the gradient
-model off the renderer's card. The
-[attack API](../reference/python-api.md#avsectesterimplemented_attacksstop_sign_patch_attackoffline)
-lists the options.
-
 ## Reuse segments and resume
 
 Reference the same segment file from each run's `segments` setting to share a selection.
@@ -323,7 +295,7 @@ See [Segments](../guides/segments.md).
 Resume interrupted work with:
 
 ```bash
-avsec run my_stop_sign --resume
+avsec run configs/runs/my_stop_sign.yaml --resume
 ```
 
 Completed attack offline phases and matching completed runs are reused. Unfinished work follows
@@ -342,7 +314,7 @@ start NRE with `nre serve` first. Save this module as `my_module.py` in the repo
 which is the container's working directory:
 
 ```python
-from avsectester.closed_loop.simulators.nurec.server import local_services
+from avsectester.closed_loop.local_services import local_services
 from avsectester.experiment import Experiment, evaluate, load_configuration
 
 def run(configuration_path, nre_gpu):
@@ -369,25 +341,17 @@ docker compose run --rm --entrypoint python nurec-experiment -m my_module
 
 Add `simulator.options.traffic` with type
 `avsectester.closed_loop.simulators.nurec:AlpaSimTraffic` and pass
-`--trafficsim-models models/alpasim-trafficsim` to `avsec run`. It manages the local traffic
-service alongside the renderer. The [Simulator guide](../guides/simulators.md) defines behavior
-and restrictions.
+`--trafficsim-models models/alpasim-trafficsim` to `run`. It manages the local traffic service
+alongside NRE. The [Simulator guide](../guides/simulators.md) defines behavior and restrictions.
 Prepare the traffic image and weights following
 [Installation](../getting-started/installation.md#reactive-traffic-weights-and-image).
 
 ## Evaluate and plot
 
-Evaluate the saved runs of your copy, and turn them into videos of the ego driving with and
-without the patch:
+Evaluate the saved runs of your copy and generate stop-line plots:
 
 ```bash
-avsec evaluate my_stop_sign     # recompute metrics from the saved runs (no GPU, no simulator)
-avsec visualize my_stop_sign    # one GIF + filmstrip per run, into run_animations/ under runs.output
-```
-
-For the dedicated stop-line approach plots, run the plotting script in the experiment container:
-
-```bash
+avsec evaluate configs/runs/my_stop_sign.yaml
 docker compose run --rm --entrypoint python nurec-experiment -m scripts.visualization.plot_stop_line_approaches configs/runs/my_stop_sign.yaml
 ```
 

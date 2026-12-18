@@ -1,127 +1,71 @@
-# Openpilot lane-patch attack
+# Openpilot lane patch
 
-> **Audience:** Users studying lane-keeping attacks on openpilot in reconstructed NuRec scenes.
+> **Audience:** Users studying planned lane shifts in NuRec scenes.
 >
-> **Outcome:** Run a white-box road-surface patch against openpilot's real planned path, clean vs
-> attacked, and inspect the lane error it induces and the resulting ego-trajectory deviation.
+> **Outcome:** Run a white-box road patch attack and inspect the planned path and driven route.
 >
-> **Prerequisites:** [Installation](../getting-started/installation.md), a NuRec 26.01 scene
-> archive, and the one-time openpilot model setup below.
+> **Prerequisites:** [Installation](../getting-started/installation.md), NuRec scene archives,
+> and the [openpilot models](../getting-started/installation.md#openpilot-models).
 
-This example attacks comma.ai's [openpilot](https://github.com/commaai/openpilot), which the
-framework runs as a first-class driving system (`OpenpilotAVStack`) through the same `avsec run`
-flow as every other stack. The attack places a flat, textured patch on the road ahead of the car —
-a real world object that NuRec renders perspective-correctly as the ego drives toward it — and
-optimizes its texture to push openpilot's planned path sideways. The attack ships as a core attack,
-`avsectester/implemented_attacks/lane_shift_patch_attack/`.
+This example uses `OpenpilotAVStack` as the driving system. Its victim behavior is openpilot
+lateral planning with a fixed cruise speed.
+[Driving systems](../guides/driving-systems.md#openpilot) defines the camera mapping, the
+temporal input and the cruise speed. The `openpilot.plan_positions` scorer exposes the model's
+planned path to the attack through the driving adapter.
 
-## Set up the openpilot models (one time)
+## Prepare the models
 
-The attack is white-box on openpilot's real deployed models. Prepare them once with
-`bin/install openpilot`; see [Openpilot models](../getting-started/installation.md#openpilot-models)
-for the Docker and `onnx2torch` requirements.
+Prepare the shipped vision and policy models before running the example:
 
 ```bash
-bin/install openpilot
+avsec prep openpilot --python tmp/openpilot-convert-venv/bin/python
 ```
 
-## Choose a configuration
+See [Installation](../getting-started/installation.md#openpilot-models) for the conversion
+environment and the pinned source image.
 
-| Configuration | Driving system | Attack type | Algorithm |
-|---|---|---|---|
-| [nurec_openpilot_lane.yaml](../../configs/runs/nurec_openpilot_lane.yaml) | `OpenpilotAVStack` | white-box, through the policy plan | `PGD` |
+## Run
 
-Copy the configuration within `configs/runs/` and set `runs.output` in the copy to a new directory.
-The run references a segment file of driving windows; write it once from the shared selection
-config, then run it from the repository root after the setup above:
+The supplied segment file uses two scenes, one for training and one for testing. Each segment
+carries a `WorldPoseTarget` chosen along its recorded route. The attack uses that target for
+placement during training and deployment. Its artifact stores only the texture.
 
 ```bash
 cp configs/runs/nurec_openpilot_lane.yaml configs/runs/my_openpilot_lane.yaml
-avsec segments select openpilot_lane --output configs/segments/openpilot_lane.json
 avsec run my_openpilot_lane --gpu <N>
 ```
 
-`avsec run` manages the renderer for you; see [Services](../reference/cli.md#services) to keep it
-running across experiments. The `_2601` suffix in the dataset refers to NuRec 26.01, stored under
-`data/nurec/26.01_release`; see [Installation](../getting-started/installation.md).
-
-### Check a reduced configuration
-
-The supplied configuration is a small proof of concept. To check it even faster before a larger
-run, lower the optimizer `epochs` and the attack's `n_attack_frames` in your copy. A longer rollout
-needs a larger `decision_steps`.
-
-## Treatments
-
-| Treatment | Patch | Optimized | Role |
-|---|---|---|---|
-| `clean` | None | No | Baseline (no patch inserted) |
-| `white` | Road-surface quad | Yes | White-box lane attack |
-
-Both treatments drive the same selected window, so their trajectories are comparable. `clean` uses
-the attack with no optimizer, so no patch is inserted. `white` inserts the optimized patch through
-the same placement used during optimization.
-
-## What the attack optimizes
-
-The patch is a flat `length_m × width_m` quad lying on the road `forward_m` ahead of the ego. Its
-texture is constrained to grayscale within a road-dark brightness band, so it reads as road grime
-rather than a conspicuous pattern — the Dirty Road Patch appearance constraint (Sato et al., USENIX
-Security 2021). The optimizer (framework `PGD`) maximizes the lateral error of openpilot's planned
-path — the output the car actually steers along — at a fixed lookahead, averaged over a few frames
-as the ego approaches the patch. There is no whole trajectory to track: the objective is the lane
-error at the point that matters.
-
-Because the differentiable model is openpilot's deployed model and the compositor used offline is
-the one NuRec itself uses to render the inserted object, optimizing on the surrogate and evaluating
-on the real render coincide to the pixel.
-
-### Window and objective
-
-A [`WindowSelector`](../reference/cli.md#segments) cuts the driving windows into the shared segment
-file (`configs/selection/openpilot_lane.yaml`). The window carries no world target — the patch is
-placed ahead of the ego at optimization and deployment time. The attack objective is configured on
-the attack itself and read by the offline optimizer:
-
-| Option | Content |
-|---|---|
-| `direction` | Side the planned path is pushed (`left` or `right`) |
-| `shift_m` | Nominal lane-shift magnitude (the objective maximizes error, it does not track this) |
-| `n_attack_frames` / `approach_frac` | How many approach frames, over what fraction of the window, the lane error is evaluated at |
-| `target_points` | Planned-path point indices (the lookahead location) whose lateral is pushed |
-
-The offline optimizer derives the exact attack frames from the window and these options. The
-constructor defaults are in the attack class `LaneShiftAttack`
-([source](../../avsectester/implemented_attacks/lane_shift_patch_attack/attack.py)).
-
-## Evaluate and plot
+Set `runs.output` in your run configuration copy to a new directory. To use other selection
+settings, copy `configs/selection/openpilot_lane.yaml`, select segments from the copy into a new
+file and point `segments` in your run configuration copy at it:
 
 ```bash
-avsec evaluate my_openpilot_lane     # recompute metrics from the saved runs (no GPU, no simulator)
-avsec visualize my_openpilot_lane    # one GIF + filmstrip per run under runs.output
+cp configs/selection/openpilot_lane.yaml configs/selection/my_openpilot_lane.yaml
+avsec segments select my_openpilot_lane --output configs/segments/my_openpilot_lane.json
 ```
 
-The visualization overlays what openpilot perceived on each frame: green is its detected ego-lane
-boundaries and yellow is its planned path. The run reports the standard `DrivingMetrics` and
-`TrajectoryDeviation` (how far the attacked ego departs from its clean path, in meters). The
-attack's own success measure — the lane error it induces on the planned path — is written to the
-offline diagnostic under `results/`.
+| Treatment | Behavior |
+|---|---|
+| `clean` | Drive without a patch |
+| `white` | Insert the optimized road patch |
 
-## Metrics and interpretation
+The white treatment uses framework `PGD` to optimize one texture across the selected training
+segments. Its loss asks for a lateral plan shift of `shift_m` relative to the plan with the patch
+removed from the same model input images. The offline report records the training frames,
+visible patch positions, pixel checks, gradients and optimization progress. A pixel mismatch
+stops preparation.
 
-Read the closed-loop metrics with these behaviors in mind:
+## Inspect results
 
-- **Lane error is the attack metric.** A shift at the lookahead translates to little per-step
-  lateral motion before openpilot re-plans, so little accumulates over a short rollout. Report lane
-  error as the attack metric, as in the Dirty Road Patch work; a longer rollout or a nearer-field
-  objective translates more of it into trajectory departure.
-- **Flat-decal collision artifact.** `DrivingMetrics` counts the ego driving over the decal
-  footprint as a collision. This is a measurement artifact — the decal is an inserted world object,
-  not a real obstacle.
-- **Appearance vs. strength.** A color-unconstrained patch reaches a larger lane error but looks
-  conspicuous; the grayscale constraint trades some strength for a realistic road-grime appearance.
+```bash
+avsec evaluate my_openpilot_lane
+avsec visualize my_openpilot_lane
+```
 
-## Next steps
+The visualization overlays the planned path and detected lane lines on saved camera frames.
+The run evaluates `DrivingMetrics` and `TrajectoryDeviation`. The road patch is declared
+nonobstructing, so driving over its footprint does not count as a collision from the inserted
+object. Simulator reported collisions are still evaluated.
 
-Read [Experiment workflows](../guides/experiments.md), [Evaluation](../guides/evaluation.md) and the
-[attack-impact guidance](README.md#attack-impact).
+For a shorter check, copy the run and attack configurations, then reduce the decision window
+and `PGD` epochs in the copies. See [Evaluation](../guides/evaluation.md) for metric definitions.

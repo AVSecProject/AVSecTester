@@ -215,6 +215,18 @@ def test_driving_metrics(make_log, make_actor, make_group):
     assert values["apart"]["collision"] is True and values["apart"]["min_distance"] > 0.
     assert values["unknown"]["collision"] is True
     assert isinstance(values["unknown"]["min_distance"], UnavailableMetricValue)
+    surface = replace(make_actor(1.), obstacle=False)
+    far_actor = make_actor(10.)
+    non_obstacle = with_inserted_objects(
+        make_log([2., 0.], actors={"lead": far_actor}),
+        {"surface": surface, "unknown_surface": replace(surface, extent=None)})
+    measured = DrivingMetrics().evaluate(make_group({"non_obstacle": non_obstacle}))["non_obstacle"]
+    assert measured["collision"] is False
+    assert measured["min_distance"] == pytest.approx(4.)
+    non_obstacle.steps[-1].telemetry = {"collisions": ["surface"]}
+    reported_surface = DrivingMetrics().evaluate(make_group({"reported": non_obstacle}))["reported"]
+    assert reported_surface["collision"] is True
+    assert reported_surface["min_distance"] == pytest.approx(4.)
     external = make_log([2., 1.])
     for step in external.steps:
         step.produced_command = step.executed_command = None

@@ -1,24 +1,23 @@
-# Component config (attack). True white-box PGD lane-shift patch on openpilot's real vision model,
-# deployed as a real road-surface object rendered by NuRec. Same segment selection as the clean
-# baseline; adds the offline optimiser.
-type: avsectester.implemented_attacks.lane_shift_patch_attack.attack:LaneShiftAttack
+# Component config (attack). Optimize one road patch across the training segments.
+type: avsectester.implemented_attacks.lane_shift_patch_attack:LaneShiftPatchAttack
 options:
   direction: right
-  shift_m: 1.5             # nominal lane-shift magnitude (the objective maximises the error, not tracks this)
-  n_attack_frames: 3       # a few approach frames before arrival (not the whole trajectory)
-  approach_frac: 0.6       # sample those frames from the first part of the approach (before arrival)
-  target_points: [2, 10]   # planned-path points (~0.5-4 m lookahead) whose lateral is pushed
-  length_m: 16.0           # a long, close band: spans 4-20 m ahead so it stays in view across the approach
+  shift_m: 1.5
+  attack_frame_count: 3
+  approach_fraction: 0.6
+  target_points: [2, 10]
+  length_m: 16.0
   width_m: 3.5
-  forward_m: 4.0           # near edge 4 m ahead; large in-image for a strong gradient
-  lateral_m: 0.0
+  lift_m: 0.03
   optimization:
-    type: avsectester.implemented_attacks.lane_shift_patch_attack.offline:LanePGDOptimization
+    type: avsectester.implemented_attacks.lane_shift_patch_attack.offline:LanePatchOptimization
     options:
-      device: cpu            # the traced TorchScript models bake their device; the stack runs CPU too
-      tex_rows: 192          # PoC resolution -- keep the optimisation light
-      tex_cols: 120
+      device: cuda:0
+      texture_rows: 192
+      texture_columns: 120
       min_visible_pixels: 100
+      gradient_frames: 2
+      progress_interval: 1
       optimizer:
         type: avsectester.attack.optimization:PGD
         options:

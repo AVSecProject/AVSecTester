@@ -6,6 +6,7 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
 from copy import copy
 from dataclasses import dataclass, replace
+import json
 import logging
 from os.path import relpath
 from pathlib import Path
@@ -21,9 +22,9 @@ from avsectester.logging_config import configure_logging
 from avsectester.closed_loop.docker_containers import (
     remove_exited_container, start_container, stop_container,
 )
-from avsectester.closed_loop.simulators.nurec.server import (
-    DEFAULT_NRE_IMAGE, DEFAULT_TRAFFIC_IMAGE, local_services,
-)
+from avsectester.closed_loop.harmonizer_service import DEFAULT_HARMONIZER_CHECKPOINT
+from avsectester.closed_loop.local_services import local_services
+from avsectester.closed_loop.simulators.nurec.server import DEFAULT_NRE_IMAGE, DEFAULT_TRAFFIC_IMAGE
 from avsectester.experiment import (
     ConfigurationMismatchError, Experiment, ExperimentConfiguration, ExperimentResult,
     PreparedExperiment, SelectionConfiguration, load_configuration, load_selection_configuration,
@@ -58,6 +59,11 @@ _NREPort = Annotated[int | None, typer.Option(min=1, max=65535, help="Local NRE 
 _TrafficGPU = Annotated[str | None, typer.Option(help="Host GPU for automatically started traffic.")]
 _TrafficModels = Annotated[Path | None, typer.Option(file_okay=False, help="Local CATK weights directory.")]
 _TrafficName = Annotated[str | None, typer.Option(help="Name of an automatically started traffic container.")]
+_HarmonizerGPU = Annotated[str | None, typer.Option(help="Host GPU for an automatically started harmonizer.")]
+_HarmonizerPort = Annotated[int | None, typer.Option(
+    min=1, max=65535, help="Local harmonizer port instead of the configured endpoint.",
+)]
+_HarmonizerCheckpoint = Annotated[Path, typer.Option(dir_okay=False, help="Host harmonizer checkpoint path.")]
 _ServiceTimeout = Annotated[float, typer.Option(min=.001, help="Service startup timeout in seconds.")]
 _DEFAULT_SERVICE_TIMEOUT = 600.
 _Configuration = TypeVar("_Configuration", ExperimentConfiguration, SelectionConfiguration)
@@ -73,25 +79,39 @@ class _ServiceOptions:
     trafficsim_gpu: str | None
     trafficsim_models: Path | None
     trafficsim_name: str | None
+    harmonizer_gpu: str | None
+    harmonizer_port: int | None
+    harmonizer_checkpoint: Path
     timeout: float
 
     def apply(self, configuration: _Configuration) -> _Configuration:
-        """Return the configuration with its renderer moved to the requested local port."""
-        from avsectester.closed_loop.simulators.nurec import NuRecRenderer
-
-        if self.nre_port is None:
+        """Return the configuration with local endpoint overrides applied."""
+        if self.nre_port is None and self.harmonizer_port is None:
             return configuration
         simulator = copy(configuration.simulator)
-        renderer = getattr(simulator, "renderer", None)
-        if not isinstance(renderer, NuRecRenderer):
-            raise ValueError("--nre-port requires a simulator with NuRecRenderer")
-        setattr(simulator, "renderer", replace(renderer, endpoint=f"127.0.0.1:{self.nre_port}"))
+        if self.nre_port is not None:
+            from avsectester.closed_loop.simulators.nurec import NuRecRenderer
+
+            renderer = getattr(simulator, "renderer", None)
+            if not isinstance(renderer, NuRecRenderer):
+                raise ValueError("--nre-port requires a simulator with NuRecRenderer")
+            setattr(simulator, "renderer", replace(renderer, endpoint=f"127.0.0.1:{self.nre_port}"))
+        if self.harmonizer_port is not None:
+            from avsectester.rendering.harmonizers import DiffusionHarmonizer
+
+            harmonizer = simulator.harmonizer
+            if not isinstance(harmonizer, DiffusionHarmonizer):
+                raise ValueError("--harmonizer-port requires a simulator with DiffusionHarmonizer")
+            simulator.harmonizer = replace(harmonizer, endpoint=f"127.0.0.1:{self.harmonizer_port}")
         return replace(configuration, simulator=simulator)
 
     def scope(self, dataset: Dataset, simulator: Simulator) -> AbstractContextManager[None]:
         return local_services(dataset, simulator, nre_gpu=self.nre_gpu, nre_name=self.nre_name,
                               trafficsim_gpu=self.trafficsim_gpu, trafficsim_models=self.trafficsim_models,
-                              trafficsim_name=self.trafficsim_name, timeout_s=self.timeout, log=typer.echo)
+                              trafficsim_name=self.trafficsim_name, harmonizer_gpu=self.harmonizer_gpu,
+                              harmonizer_checkpoint=self.harmonizer_checkpoint,
+                              timeout_s=self.timeout, log=typer.echo)
+
 
 def _configuration(path: Path) -> ExperimentConfiguration:
     try:
@@ -164,6 +184,21 @@ def version() -> None:
     typer.echo(f"avsectester {__version__}")
 
 
+@app.command("services")
+def services_command(
+    config: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True)],
+    selection: bool = typer.Option(False, help="Read a segment selection configuration."),
+) -> None:
+    """Describe the services needed by a configuration as JSON."""
+    from avsectester.experiment.service_plan import describe_services
+
+    try:
+        configuration = load_selection_configuration(config) if selection else load_configuration(config)
+        typer.echo(json.dumps(describe_services(configuration), sort_keys=True))
+    except _CONFIGURATION_ERRORS as error:
+        _configuration_error(error)
+
+
 @app.command()
 def run(
     config: _ExperimentFile,
@@ -178,6 +213,9 @@ def run(
     trafficsim_gpu: _TrafficGPU = None,
     trafficsim_models: _TrafficModels = None,
     trafficsim_name: _TrafficName = None,
+    harmonizer_gpu: _HarmonizerGPU = None,
+    harmonizer_port: _HarmonizerPort = None,
+    harmonizer_checkpoint: _HarmonizerCheckpoint = DEFAULT_HARMONIZER_CHECKPOINT,
     service_timeout: _ServiceTimeout = _DEFAULT_SERVICE_TIMEOUT,
 ) -> None:
     """Prepare attacks, execute treatments and write the configured evaluation report."""
@@ -185,7 +223,8 @@ def run(
     if resume and prepared is not None:
         _configuration_error(ValueError("--resume and --prepared cannot be used together"))
     services = _ServiceOptions(
-        nre_gpu, nre_name, nre_port, trafficsim_gpu, trafficsim_models, trafficsim_name, service_timeout,
+        nre_gpu, nre_name, nre_port, trafficsim_gpu, trafficsim_models, trafficsim_name,
+        harmonizer_gpu, harmonizer_port, harmonizer_checkpoint, service_timeout,
     )
     _prepare_or_run(config, services, resume=resume, prepared=prepared, execute=True)
 
@@ -200,11 +239,16 @@ def prepare(
     trafficsim_gpu: _TrafficGPU = None,
     trafficsim_models: _TrafficModels = None,
     trafficsim_name: _TrafficName = None,
+    harmonizer_gpu: _HarmonizerGPU = None,
+    harmonizer_port: _HarmonizerPort = None,
+    harmonizer_checkpoint: _HarmonizerCheckpoint = DEFAULT_HARMONIZER_CHECKPOINT,
     service_timeout: _ServiceTimeout = _DEFAULT_SERVICE_TIMEOUT,
 ) -> None:
     """Save preparation and offline output for a later run."""
+    configure_logging()
     services = _ServiceOptions(
-        nre_gpu, nre_name, nre_port, trafficsim_gpu, trafficsim_models, trafficsim_name, service_timeout,
+        nre_gpu, nre_name, nre_port, trafficsim_gpu, trafficsim_models, trafficsim_name,
+        harmonizer_gpu, harmonizer_port, harmonizer_checkpoint, service_timeout,
     )
     _prepare_or_run(config, services, resume=resume, prepared=None, execute=False)
 
@@ -476,12 +520,17 @@ def select_command(
     trafficsim_gpu: _TrafficGPU = None,
     trafficsim_models: _TrafficModels = None,
     trafficsim_name: _TrafficName = None,
+    harmonizer_gpu: _HarmonizerGPU = None,
+    harmonizer_port: _HarmonizerPort = None,
+    harmonizer_checkpoint: _HarmonizerCheckpoint = DEFAULT_HARMONIZER_CHECKPOINT,
     service_timeout: _ServiceTimeout = _DEFAULT_SERVICE_TIMEOUT,
 ) -> None:
     """Select recorded scenario windows and write their partitioned segment file."""
+    configure_logging()
     try:
         services = _ServiceOptions(
-            nre_gpu, nre_name, nre_port, trafficsim_gpu, trafficsim_models, trafficsim_name, service_timeout,
+            nre_gpu, nre_name, nre_port, trafficsim_gpu, trafficsim_models, trafficsim_name,
+            harmonizer_gpu, harmonizer_port, harmonizer_checkpoint, service_timeout,
         )
         selection = services.apply(load_selection_configuration(config))
         if output.exists():

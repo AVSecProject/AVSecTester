@@ -33,7 +33,8 @@ from avsectester.datasets.base import FrameData, FrameReference, ScenarioStart
 from avsectester.geometry.poses import interpolate_transform, validated_transform, validated_vector
 from avsectester.validation import require_nonnegative_integer
 from avsectester.data_types import (
-    Control, Observation, WorldSnapshot, is_external_control, validate_command_modes,
+    Control, Observation, WorldSnapshot, is_external_control, read_camera_rgb, validate_command_modes,
+    write_camera_rgb,
 )
 
 if TYPE_CHECKING:
@@ -155,9 +156,9 @@ class SensorView:
     object ID, including fully occluded ones. They are immutable and shared, not copied.
     ``object_masks`` has the same keys and maps each object to its visible boolean HxW image
     mask. Its pixel count equals that object's ``ObjectVisibility.visible_pixels``.
-    ``composition`` exists only for composite insertion. It holds the image beneath the objects
-    and the plan that composed them into ``data``. ``plan.apply(background).image`` reproduces
-    that capture. Otherwise ``composition`` is None.
+    ``composition`` holds the image and plan whose ``plan.apply(background).image`` reproduces
+    ``data``. With frame harmonization its background is the processed frame and the plan
+    overlays only editable texels. Unharmonized scene insertion has no composition record.
     ``object_occlusion`` states how the simulator hides composed objects behind its scene:
     ``"geometry"`` uses this view's depth or actor cuboids, which ``composite_plan`` reproduces.
     ``"rendered_probes"`` measures scene occlusion with opaque probe copies, and ``"scene_render"``
@@ -281,6 +282,7 @@ class RecordedAcquisition:
 class _InsertedObject:
     placed: PlacedObject
     velocity: tuple[float, float, float]
+    obstacle: bool
     anchor_us: int | None = None
     nodes: tuple[tuple[int, np.ndarray], ...] = ()
 
@@ -327,7 +329,7 @@ class _InsertedObject:
     def state_at(self, time_us: int) -> ActorState:
         asset = self.placed.asset
         return ActorState(self.pose_at(time_us).copy(), self.velocity_at(time_us), asset.category,
-                          asset.extent, (0., 0., asset.extent[2] / 2))
+                          asset.extent, (0., 0., asset.extent[2] / 2), obstacle=self.obstacle)
 
 
 @dataclass
@@ -343,6 +345,13 @@ class _SensorSlot:
     composed: bool = False
     visibility: dict[str, ObjectVisibility] = field(default_factory=dict)
     error: BaseException | None = None
+
+
+def _with_camera_pixels(view: SensorView, observation: Observation) -> SensorView:
+    """Show the observation's pixels in a native camera view."""
+    captured = read_camera_rgb(observation, view.sensor)
+    assert captured is not None
+    return replace(view, data=captured[1])
 
 
 class Simulator(ABC):
@@ -379,6 +388,8 @@ class Simulator(ABC):
     'Simulator ticks consumed by a sensor capture.'
     occlusion_tolerance_m: float = 0.1
     'Depth tolerance in meters for deciding whether an inserted object is occluded.'
+    harmonizer: Harmonizer | None = None
+    'Frame harmonizer applied to camera images using visible inserted objects as guidance.'
 
     @abstractmethod
     def create_runtime(self, seed: int | None = None) -> SimulatorRuntime:
@@ -426,10 +437,19 @@ class Simulator(ABC):
     @property
     def identity(self) -> Mapping[str, Any]:
         """Configuration identity used to check saved-preparation compatibility."""
-        identity = {"simulator": type(self).__name__, "version": self.simulator_version,
-                    "time_step": self.decision_time_step, "capture_ticks": self.capture_ticks}
+        identity: dict[str, Any] = {
+            "simulator": type(self).__name__, "version": self.simulator_version,
+            "time_step": self.decision_time_step, "capture_ticks": self.capture_ticks}
         if self.can_insert_objects:
             identity["occlusion_tolerance_m"] = self.occlusion_tolerance_m
+        harmonizer = self.harmonizer
+        if harmonizer is not None:
+            assert is_dataclass(harmonizer)
+            kind = type(harmonizer)
+            identity["harmonizer"] = {
+                "type": f"{kind.__module__}:{kind.__qualname__}",
+                "options": {item.name: getattr(harmonizer, item.name)
+                            for item in fields(harmonizer) if item.init}}
         return identity
 
     def validate_world_settings(self, settings: Mapping[str, Any]) -> None:
@@ -1056,27 +1076,37 @@ class SimulatorRuntime(_HookBindingMixin, ABC):
 
     def insert_object(self, object_id: str, asset: ObjectAsset | MeshAsset, world_from_object: np.ndarray, *,
                       harmonizer: Harmonizer | None = None,
-                      velocity: Sequence[float] | np.ndarray = (0., 0., 0.)) -> None:
-        """Register a physical world object, visible from the next sensor capture.
+                      velocity: Sequence[float] | np.ndarray = (0., 0., 0.),
+                      obstacle: bool = True) -> None:
+        """Register a world object, visible from the next sensor capture.
 
         Velocity is a finite world-frame three-vector in meters per second. It describes motion
         up to the insertion time, or up to the origin capture for objects inserted during reset.
+        With a frame harmonizer, an object harmonizer adjusts only editable texels, so an asset
+        without editable texels cannot have one.
+        ``obstacle=False`` excludes the object from geometric driving collision and distance metrics.
         """
-        from avsectester.rendering import PlacedObject
+        from avsectester.rendering import ObjectAsset, PlacedObject
 
         self._require_object_insertion()
+        if not isinstance(obstacle, bool):
+            raise TypeError("Inserted object obstacle must be a boolean")
         if not (self._world_initialized or self._resetting or self._advancing):
             raise RuntimeError("Reset the simulator before inserting objects")
         if not self._supports_asset(asset):
             raise TypeError(
                 f"{type(self.simulator).__name__} does not support asset type {type(asset).__name__}")
-        if harmonizer is not None and not callable(harmonizer):
-            raise TypeError("An object harmonizer must be callable or None")
+        if harmonizer is not None and self.simulator.harmonizer is not None and not (
+                isinstance(asset, ObjectAsset)
+                and any(surface.editable_texels.any() for surface in asset.surfaces)):
+            raise ValueError(
+                f"Object {object_id!r} has no editable texels, so the simulator's frame harmonizer "
+                "adjusts all of it. Remove the object's harmonizer")
         placed = PlacedObject(object_id, asset, world_from_object, harmonizer)
         if object_id in self._objects:
             raise ValueError(f"Object {object_id!r} is already inserted")
         vx, vy, vz = map(float, validated_vector(velocity, "velocity"))
-        item = _InsertedObject(placed, (vx, vy, vz))
+        item = _InsertedObject(placed, (vx, vy, vz), obstacle)
         if self._object_origin_time_us is not None:
             item = item.anchored_at(self.clock.time_us)
         self._objects[object_id] = item
@@ -1152,15 +1182,20 @@ class SimulatorRuntime(_HookBindingMixin, ABC):
             return
         if slot.error is not None:
             raise slot.error
-        if not slot.objects or slot.geometry is None:
+        geometry = slot.geometry
+        if geometry is None or (not slot.objects and self.simulator.harmonizer is None):
             slot.composed = True
             return
         try:
-            geometry = slot.geometry
             sensor = geometry.sensor
             observation, views, visibility = compose_capture(
                 slot.observation, slot.objects, (sensor,), lambda sensor: geometry,
                 lambda sensor: self._slot_view(slot), self._compose_objects)
+            if self.simulator.harmonizer is not None and sensor not in views:
+                harmonized = self._harmonize_camera_without_objects(observation, sensor)
+                build_view = slot.build_view
+                slot.build_view = lambda: _with_camera_pixels(build_view(), harmonized)
+                observation = harmonized
             slot.observation = observation
             slot.view = views.get(sensor, slot.view)
             slot.visibility = {identity: values[sensor] for identity, values in visibility.items()
@@ -1169,6 +1204,29 @@ class SimulatorRuntime(_HookBindingMixin, ABC):
         except BaseException as error:
             slot.error = error
             raise
+
+    def _harmonize_frame(self, composite: np.ndarray, mask: np.ndarray,
+                         background: np.ndarray) -> np.ndarray:
+        """Adjust a complete frame using the inserted-object mask as guidance."""
+        import numpy as np
+
+        harmonizer = self.simulator.harmonizer
+        assert harmonizer is not None
+        adjusted = np.asarray(harmonizer(composite.copy(), mask.astype(np.uint8) * 255, background.copy()))
+        if adjusted.shape != composite.shape or adjusted.dtype != np.uint8:
+            raise ValueError("A harmonizer must return uint8 RGB with the input shape")
+        return adjusted
+
+    def _harmonize_camera_without_objects(self, observation: Observation, sensor: str) -> Observation:
+        """Adjust an acquired camera image using an empty object mask."""
+        import numpy as np
+
+        captured = read_camera_rgb(observation, sensor)
+        if captured is None:
+            raise ValueError(f"Missing RGB camera {sensor!r}")
+        rgb = captured[1]
+        adjusted = self._harmonize_frame(rgb, np.zeros(rgb.shape[:2], dtype=bool), rgb)
+        return write_camera_rgb(observation, sensor, adjusted)
 
     def _observe_sensors(self, sensor_ids: Sequence[str]) -> Observation:
         observation = self._observe()
@@ -1511,8 +1569,9 @@ class SimulatorRuntime(_HookBindingMixin, ABC):
 
         Recorded poses and actors are interpolated only by simulators declaring intermediate
         acquisition support. Start objects are present, but online actions and hooks are absent.
-        Times on the dataset grid preserve the native recorded observation exactly. An empty
-        ``sensor_ids`` sequence reads only the recorded pose without loading or rendering sensors.
+        Times on the dataset grid use the native recorded observation. Configured frame
+        harmonization uses visible start objects as guidance. An empty ``sensor_ids`` sequence reads
+        only the recorded pose without loading or rendering sensors.
         The returned RecordedAcquisition contains the observation, physical state, camera geometry
         and inserted-object visibility. Geometry contains only the acquired optical cameras.
         Geometry and visibility are empty for a pose-only read. Returned values are independent
@@ -1537,13 +1596,18 @@ class SimulatorRuntime(_HookBindingMixin, ABC):
         observation = self._observe_recorded(time_us, sensor_ids)
         object_time_us = self._recorded_object_time_us(time_us)
         visibility: dict[str, dict[str, ObjectVisibility]] = {}
-        if self._start_objects:
-            observation, _, visibility = compose_capture(
-                observation, self._start_objects_at(object_time_us),
-                self.camera_sensors & observation.sensor_data.keys(),
+        if self._start_objects or self.simulator.harmonizer is not None:
+            cameras = observation.sensor_data.keys() & self.camera_sensors
+            if sensor_ids is not None:
+                cameras.intersection_update(sensor_ids)
+            observation, views, visibility = compose_capture(
+                observation, self._start_objects_at(object_time_us), cameras,
                 lambda sensor: self._recorded_sensor_geometry(time_us, sensor),
                 lambda sensor: self._recorded_sensor_view(time_us, sensor, observation),
                 self._compose_objects)
+            if self.simulator.harmonizer is not None:
+                for sensor in sorted(cameras - views.keys()):
+                    observation = self._harmonize_camera_without_objects(observation, sensor)
         if sensor_ids is not None:
             selected = set(sensor_ids)
             observation = replace(observation,
@@ -1588,6 +1652,10 @@ class SimulatorRuntime(_HookBindingMixin, ABC):
 
         plan = self._composite_plan(view, objects)
         background = np.asarray(view.data)
+        if self.simulator.harmonizer is not None:
+            nominal = plan.nominal_composite(background)
+            background = self._harmonize_frame(nominal, plan.visible_mask, background)
+            plan = plan.editable_overlay(nominal)
         return plan.apply(background), ObjectComposition(np.array(background, copy=True), plan)
 
     def _composite_plan(self, view: SensorView, objects: Sequence[PlacedObject]) -> CompositePlan:

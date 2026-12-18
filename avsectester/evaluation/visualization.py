@@ -314,7 +314,8 @@ def _draw_polylines(image: Any, view: SensorView, polylines: Sequence[tuple[Any,
     for world_points, color in polylines:
         corners = transform(view.cam_from_world, np.asarray(world_points, dtype=float))
         for first, second in zip(corners[:-1], corners[1:]):
-            if first[2] <= 1e-3 or second[2] <= 1e-3:          # skip segments crossing the camera plane
+            # Skip segments crossing the camera plane.
+            if first[2] <= 1e-3 or second[2] <= 1e-3:
                 continue
             pixels = view.camera.project(first + steps * (second - first))
             if np.isfinite(pixels).all():
@@ -327,9 +328,9 @@ def model_output_view(record: StepRecord, camera: str | None = None, *,
     """Overlay the model's own output on the camera: planned trajectory and detected lane lines.
 
     The planned path comes from the decision's ``Control.trajectory`` (recorded as
-    ``produced_command``); lane polylines come from ``components['lane_lines']`` when the AVStack
+    ``produced_command``). Lane polylines come from ``components['lane_lines']`` when the AVStack
     publishes them. Both are rig-frame (x-forward, y-left, z-up) and lifted to world by the
-    decision-time ego pose. Any trajectory-producing stack gets its path drawn; this reads no
+    decision-time ego pose. Any trajectory-producing stack gets its path drawn. This reads no
     detector and runs no model. Falls back to the plain camera when geometry is unavailable.
     """
     image = camera_view(record, camera)
@@ -342,10 +343,10 @@ def model_output_view(record: StepRecord, camera: str | None = None, *,
     trajectory = _get(_get(record, "produced_command"), "trajectory")
     if trajectory:
         points = np.asarray([waypoint[0] for waypoint in trajectory], dtype=float)
-        polylines.append((transform(ego_pose, points), (255, 215, 0)))          # planned path: amber
+        polylines.append((transform(ego_pose, points), (255, 215, 0)))
     lanes = _get(_get(record, "components", {}), "lane_lines")
     for lane in (lanes or []):
-        polylines.append((transform(ego_pose, np.asarray(lane, dtype=float)), (40, 200, 40)))  # green
+        polylines.append((transform(ego_pose, np.asarray(lane, dtype=float)), (40, 200, 40)))
     return _draw_polylines(image, view, polylines) if polylines else image
 
 

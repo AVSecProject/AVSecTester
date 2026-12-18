@@ -117,18 +117,35 @@ def configure(entry: str | Path, output: str | Path, *, training_only: bool = Fa
         raise FileExistsError(f"Leaderboard workspace already exists: {destination}")
     if destination.is_relative_to(submission.path):
         raise ValueError("The leaderboard workspace must be outside the submission directory")
-    specification = load_track_run(submission.track, submission.game_file.parent)
+    framework_commit = _git("rev-parse", "HEAD")
+    submitted_commit = submission.identity.framework_commit
+    try:
+        _git("cat-file", "-e", f"{submitted_commit}^{{commit}}")
+    except subprocess.CalledProcessError as error:
+        raise ValueError(
+            "Submission framework_commit is not present in the local Git history. "
+            "Fetch the complete history or update the framework checkout"
+        ) from error
+    try:
+        _git("merge-base", "--is-ancestor", submitted_commit, framework_commit)
+    except subprocess.CalledProcessError as error:
+        raise ValueError(
+            "Submission framework_commit is not an ancestor of the current framework HEAD. "
+            "Update the framework checkout to include the submission's commit"
+        ) from error
+    specification = load_track_run(submission.track.run, submission.game_file.parent)
     frozen = load_configuration(submission.track.run)
     assert isinstance(frozen.segments, SegmentFile)  # A track run references its segment file.
     _, archives = training_inputs(frozen)
     dataset = _training_dataset(Path(specification["dataset"]), archives)
-    workspace = Workspace(destination, submission, _git("rev-parse", "HEAD"),
+    workspace = Workspace(destination, submission, framework_commit,
                           bool(_git("status", "--porcelain", "--untracked-files=no")))
 
     training = deepcopy(specification)
     training.update(
         dataset=dataset, segments=str(destination / "training_segments.json"),
         simulator=_training_simulator(Path(specification["simulator"]), destination / "training_assets"),
+        avstack=str(submission.track.training_avstacks[submission.identity.division]),
         attacks={"entry": str(submission.path / "attack.yaml")},
     )
     training["runs"].update(

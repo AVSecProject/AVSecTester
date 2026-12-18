@@ -1,166 +1,253 @@
-"""openpilot behind AVSecTester's driving-system interface (``avsec run``).
+"""Openpilot lateral planning with a fixed cruise speed in the AVSecTester loop."""
 
-``OpenpilotAVStack`` consumes the NuRec camera ``Observation`` and returns a rig-frame
-``Control.trajectory``, so openpilot drives the standard closed loop (``NuRecSimulator`` +
-``AlpaSimController``) like any other AVStack. It runs comma's real deployed vision + policy models
-in-process as differentiable torch (``OpenpilotModel``); the same model object serves the white-box
-lane attack. The scene ships one wide 120deg camera, which the model reprojects into openpilot's
-road (fcam) and wide (ecam) inputs.
-
-Reference it from a config by its import path::
-
-    type: integrations.openpilot.avsec.stack:OpenpilotAVStack
-
-This models the standard lane-keeping threat model (as in DRP, Sato et al. USENIX Sec 2021): the ego
-holds its cruise speed (driver/ACC) while openpilot steers, and the attack targets steering. openpilot
-has no speed input and infers motion from optical flow, so the stack (a) primes the model at reset
-with the scene's real recent frames and (b) advances forward at the scene's cruise speed, steering by
-openpilot's lateral plan resampled onto the cruise distances. This keeps strong flow cues (no cold
-stall) and isolates the lateral effect the attack produces.
-
-Coordinate frames: openpilot's device frame is x-forward, y-right, z-down; the framework's rig frame
-is x-forward, y-left, z-up, so planned positions are mapped (x, -y, -z).
-"""
 from __future__ import annotations
 
 import math
+import os
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, ClassVar
 
-from collections.abc import Mapping as _Mapping
+import numpy as np
 
 from avsectester.closed_loop.avstacks.base import AVStack
 from avsectester.closed_loop.timing import HistoryRequirement
-from avsectester.data_types import Control, Observation, read_camera_rgb
+from avsectester.data_types import Control, Observation
+from avsectester.geometry import CameraCalibration
 from avsectester.validation import timestamp_to_microseconds
 
-from .model import OpenpilotModel, T_IDXS, default_models_dir
+from .constants import CONTEXT_IMAGES, FEATURE_INTERVAL_US, HIDDEN_SLICE, T_IDXS
 
-_DEFAULT_MODELS = str(default_models_dir())
+
+def camera_rgb(payload: Any) -> np.ndarray:
+    """Return the HWC uint8 RGB pixels of one camera payload."""
+    image = getattr(payload, "rgb_image", None)
+    if image is None and isinstance(payload, np.ndarray):
+        image = payload
+    pixels = np.asarray(image) if image is not None else np.empty(0)
+    if pixels.ndim != 3 or pixels.shape[2] < 3 or pixels.dtype != np.uint8:
+        raise ValueError("openpilot requires HWC uint8 RGB camera acquisitions")
+    return pixels[:, :, :3]
+
+
+def context_times(time_us: int) -> tuple[int, ...]:
+    """Capture times of the 26 images one decision uses, oldest first, 0.2 seconds apart."""
+    return tuple(time_us - FEATURE_INTERVAL_US * index for index in range(CONTEXT_IMAGES - 1, -1, -1))
 
 
 class OpenpilotAVStack(AVStack):
-    """Real openpilot (vision + policy) as an end-to-end camera policy.
+    """Use openpilot's lateral path while maintaining a fixed cruise speed.
 
-    ``models_dir`` holds the traced ``driving_vision.pt`` / ``driving_policy.pt`` (see
-    ``trace_models.py``). ``camera_id`` is the scene camera reprojected into openpilot's cameras.
-    ``pitch_deg`` is the mounting pitch that frames the road for the narrow camera. ``seed`` is the
-    run seed (accepted for framework compatibility; openpilot inference is deterministic).
+    ``models_dir`` contains prepared TorchScript vision and policy models. The environment
+    variable ``AVSECTESTER_OPENPILOT_MODELS`` overrides ``models_dir``. The camera is selected
+    from ``Observation`` with its calibrated lens and rig transform.
+    The victim plans every 0.1 seconds. Like openpilot, each decision pairs the current image
+    with the image 0.2 seconds earlier and adds the features of the 24 earlier pairs at
+    0.2 second spacing. A feature depends only on its image pair, so each capture time
+    computes it once. ``cruise_speed_mps`` sets the speed. Without it the stack keeps the
+    speed at reset with a floor of 1 m/s, or 15 m/s when that speed is zero or unknown.
     """
 
     provides_detections = False
-    decision_time_step: ClassVar[float | None] = 0.1         # match the NuRec dataset cadence
-
-    _PRIME_FRAMES: ClassVar[int] = 10         # scene frames used to warm the temporal state at reset
+    decision_time_step: ClassVar[float | None] = 0.1
     _DEFAULT_CRUISE_MPS: ClassVar[float] = 15.0
+    _MINIMUM_CRUISE_MPS: ClassVar[float] = 1.0
 
     @classmethod
-    def required_history(cls, options: "_Mapping[str, Any]") -> HistoryRequirement:
-        """Recorded camera frames the model needs at reset (must match the instance history)."""
-        return HistoryRequirement(duration_us=cls._PRIME_FRAMES * 100_000, samples=cls._PRIME_FRAMES)
+    def required_history(cls, options: Mapping[str, Any]) -> HistoryRequirement:
+        """Require five seconds of recorded camera frames for the first decisions."""
+        return HistoryRequirement(duration_us=5_000_000, samples=51)
 
-    def __init__(self, models_dir: str | Path = _DEFAULT_MODELS,
-                 camera_id: str = "camera_front_wide_120fov", device: str = "cpu",
-                 hfov_deg: float = 120.0, pitch_deg: float = -26.0, is_rhd: bool = False,
-                 cruise_speed_mps: float | None = None, seed: int | None = None) -> None:
-        self.models_dir = str(models_dir)
+    def __init__(
+        self,
+        models_dir: Path | None = None,
+        camera_id: str = "camera_front_wide_120fov",
+        device: str = "cpu",
+        is_rhd: bool = False,
+        cruise_speed_mps: float | None = None,
+        seed: int | None = None,
+        model: Any = None,
+    ) -> None:
+        override = os.environ.get("AVSECTESTER_OPENPILOT_MODELS")
+        self.models_dir = Path(override) if override else models_dir
         self.camera_id = camera_id
         self.device = device
-        self.hfov_deg, self.pitch_deg, self.is_rhd = float(hfov_deg), float(pitch_deg), bool(is_rhd)
+        self.is_rhd = bool(is_rhd)
         self.cruise_speed_mps = None if cruise_speed_mps is None else float(cruise_speed_mps)
         self.seed = seed
-        # Deliver a short burst of recent recorded frames at reset to prime the flow-based model.
         self.history = self.required_history({})
-        self._model: OpenpilotModel | None = None
-        self._cruise: float = self._DEFAULT_CRUISE_MPS
+        self._model = model
+        self._frames: dict[int, np.ndarray] = {}
+        self._features: dict[int, Any] = {}
+        self._ready = False
+        self._selected_image_times: tuple[int, ...] = ()
+        self._last_feature_history: np.ndarray | None = None
+        self._last_lanes: np.ndarray | None = None
+        self._decision_count = 0
+        self._cruise = self._DEFAULT_CRUISE_MPS
         self._closed = False
 
     @property
     def command_modes(self) -> frozenset[str]:
-        """The control modes this stack emits (openpilot returns a planned trajectory)."""
+        """The control modes this stack emits."""
         return frozenset({"trajectory"})
 
     @property
     def models(self) -> Mapping[str, Any]:
-        """The loaded vision and policy models, empty until the first reset loads them."""
-        return {} if self._model is None else {"vision": self._model.vision, "policy": self._model.policy}
+        """The loaded model, available after reset for a bound scorer."""
+        if self._model is None:
+            return {}
+        return {"driver": self._model, "vision": self._model.vision, "policy": self._model.policy}
 
     def _load(self) -> None:
-        self._model = OpenpilotModel(self.models_dir, device=self.device, hfov_deg=self.hfov_deg,
-                                     pitch_deg=self.pitch_deg, is_rhd=self.is_rhd)
+        from .model import OpenpilotModel
+
+        if self.models_dir is None:
+            raise ValueError("OpenpilotAVStack requires models_dir")
+        self._model = OpenpilotModel(self.models_dir, device=self.device, is_rhd=self.is_rhd)
+
+    def _calibration(self, observation: Observation) -> CameraCalibration:
+        calibration = observation.calibration.get(self.camera_id)
+        if not isinstance(calibration, CameraCalibration):
+            raise ValueError("openpilot requires calibrated camera observations")
+        return calibration
+
+    def _tensor(self, time_us: int) -> Any:
+        import torch
+
+        if time_us not in self._frames:
+            raise ValueError(f"openpilot is missing recorded camera frame at {time_us} us")
+        return torch.as_tensor(self._frames[time_us], dtype=torch.float32, device=self.device)
+
+    def _new_frames(self, observation: Observation) -> None:
+        self._frames.update({
+            sample.time_us: camera_rgb(sample.data)
+            for sample in observation.delivered(self.camera_id)
+            if sample.data is not None
+        })
+
+    def _feature(self, time_us: int, calibration: CameraCalibration) -> Any:
+        """Return the hidden state of the image pair ending at ``time_us``."""
+        import torch
+
+        feature = self._features.get(time_us)
+        if feature is None:
+            assert self._model is not None
+            with torch.no_grad():
+                output = self._model.paired_vision(
+                    self._tensor(time_us - FEATURE_INTERVAL_US), self._tensor(time_us), calibration,
+                )
+            feature = output[HIDDEN_SLICE]
+            self._features[time_us] = feature
+        return feature
+
+    def _discard_before(self, time_us: int) -> None:
+        """Keep the frames and features that a decision at or after ``time_us`` can use."""
+        oldest = context_times(time_us)[0]
+        self._frames = {time: image for time, image in self._frames.items() if time >= oldest}
+        self._features = {time: value for time, value in self._features.items() if time > oldest}
 
     def reset(self, observation: Observation) -> None:
-        """Load (or reset) the model and prime its temporal state from the recorded recent frames."""
+        """Compute the first decision's feature history from recorded frames."""
         if self._closed:
             raise RuntimeError("OpenpilotAVStack is closed")
-        if observation.sensor_data.get(self.camera_id) is None:
-            raise ValueError(f"openpilot observation is missing camera {self.camera_id!r}")
-        import torch
-
+        calibration = self._calibration(observation)
         if self._model is None:
             self._load()
-        else:
-            self._model.reset()
+        assert self._model is not None
+        self._model.reset()
+        self._ready = False
+        self._frames.clear()
+        self._features.clear()
+        self._new_frames(observation)
+        if not self._frames:
+            raise ValueError("openpilot reset requires recorded camera frames")
+        times = context_times(max(self._frames))
+        missing = [time for time in times if time not in self._frames]
+        if missing:
+            raise ValueError(f"openpilot reset is missing {len(missing)} historical camera frames")
+        for time_us in times[1:-1]:
+            self._feature(time_us, calibration)
+        self._ready = True
+        self._selected_image_times = ()
+        self._last_feature_history = None
+        self._last_lanes = None
+        self._decision_count = 0
+        speed = observation.ego_speed
         self._cruise = (self.cruise_speed_mps if self.cruise_speed_mps is not None
-                        else max(float(observation.ego_speed or 0.0), 1.0)
-                        if observation.ego_speed else self._DEFAULT_CRUISE_MPS)
-        # Prime the flow-based model with the recorded recent frames (oldest -> newest).
-        primer = [torch.as_tensor(sample.data, dtype=torch.float32, device=self.device)
-                  for sample in observation.delivered(self.camera_id) if sample.data is not None]
-        if primer:
-            self._model.prime(primer[:-1])        # keep the newest frame for the first decision
+                        else max(float(speed), self._MINIMUM_CRUISE_MPS) if speed
+                        else self._DEFAULT_CRUISE_MPS)
 
-    def close(self) -> None:
-        """Release the loaded model; further decisions raise until the next reset."""
-        self._closed = True
-        self._model = None
+    def ingest(self, observation: Observation) -> None:
+        """Keep camera frames delivered while recorded motion bypasses policy decisions."""
+        if self._closed or not self._ready:
+            raise RuntimeError("Reset OpenpilotAVStack before ingesting observations")
+        self._new_frames(observation)
+        self._discard_before(max(self._frames))
 
     def __call__(self, observation: Observation) -> Control:
-        """Run one openpilot decision and return its planned path as a rig-frame trajectory."""
-        if self._closed or self._model is None:
-            raise RuntimeError("Reset OpenpilotAVStack before requesting a decision")
+        """Plan a lateral path from the current image pair and the earlier features."""
         import torch
 
-        _, rgb = read_camera_rgb(observation, self.camera_id)             # (H,W,3) uint8 RGB
-        position = self._model.step(torch.as_tensor(rgb, dtype=torch.float32, device=self.device))
-        self._last_lanes = self._model.last_lanes                          # (2,33,3) rig-frame ego lanes
+        from .model import ego_lane_polylines
+
+        if self._closed or self._model is None or not self._ready:
+            raise RuntimeError("Reset OpenpilotAVStack before requesting a decision")
+        calibration = self._calibration(observation)
+        self._new_frames(observation)
+        time_us = max(self._frames)
+        times = context_times(time_us)
+        with torch.no_grad():
+            history = [self._feature(time, calibration) for time in times[1:-1]]
+            output = self._model.paired_vision(
+                self._tensor(times[-2]), self._tensor(time_us), calibration,
+            )
+            hidden = output[HIDDEN_SLICE]
+            self._features[time_us] = hidden
+            position = self._model.plan_from_hidden(hidden, history).cpu().numpy()
+        self._selected_image_times = times
+        self._last_feature_history = torch.stack(history).cpu().numpy().copy()
+        self._last_lanes = ego_lane_polylines(output)
+        self._decision_count += 1
+        self._discard_before(time_us)
         return Control(trajectory=self._to_waypoints(position, observation))
 
-    def component_log(self):
-        """Publish openpilot's detected ego-lane boundaries for the recorder/visualizer.
+    def component_log(self) -> dict[str, Any] | None:
+        """Record selected image times, feature history and perceived lane boundaries."""
+        if self._decision_count == 0:
+            return None
+        record: dict[str, Any] = {
+            "selected_image_times_us": self._selected_image_times,
+            "feature_history": self._last_feature_history,
+            "decision_index": self._decision_count - 1,
+        }
+        if self._last_lanes is not None:
+            record["lane_lines"] = self._last_lanes.tolist()
+        return record
 
-        Returns rig-frame polylines (x-forward, y-left, z-up) for the two ego-lane boundaries of
-        the current decision, so ``avsec visualize`` can overlay what the model perceived. The
-        planned path is already recorded as the decision's ``Control.trajectory``.
-        """
-        lanes = getattr(self, "_last_lanes", None)
-        return None if lanes is None else {"lane_lines": lanes.tolist()}
+    def close(self) -> None:
+        """Release the loaded model and temporal state."""
+        self._closed = True
+        self._ready = False
+        self._model = None
+        self._frames.clear()
+        self._features.clear()
 
-    def _to_waypoints(self, position, observation: Observation) -> list:
-        """Build a rig-frame trajectory: forward at cruise speed, lateral from openpilot's plan.
-
-        openpilot's lateral offset ``y_op(x_op)`` (device frame, +y right) is resampled onto the
-        cruise forward distances ``x = cruise * T_IDXS``, then mapped to the rig frame (+y left,
-        z up). The rig t0 origin is prepended; heading comes from the path tangent. Times are the
-        openpilot T_IDXS on the simulator clock.
-        """
-        import numpy as np
-
+    def _to_waypoints(self, position: np.ndarray, observation: Observation) -> list:
+        """Map lateral planning onto a fixed cruise trajectory in rig coordinates."""
         pts = np.asarray(position, dtype=float)
         x_op, y_op = pts[:, 0], pts[:, 1]
-        order = np.argsort(x_op)                                         # interp needs increasing x
-        x_fwd = self._cruise * T_IDXS                                   # forced forward progression
+        order = np.argsort(x_op)
+        x_fwd = self._cruise * T_IDXS
         lateral_op = np.interp(x_fwd, x_op[order], y_op[order])
-        rig = np.stack([x_fwd, -lateral_op, np.zeros_like(x_fwd)], axis=1)   # (x fwd, y left, z up)
-
+        rig = np.stack([x_fwd, -lateral_op, np.zeros_like(x_fwd)], axis=1)
         origin = timestamp_to_microseconds(observation.t)
         waypoints = [((0.0, 0.0, 0.0), (1.0, 0.0, 0.0, 0.0), origin)]
-        for i in range(1, len(rig)):                                     # skip t0 (the origin)
-            x, y, z = rig[i]
-            px, py = rig[i - 1, 0], rig[i - 1, 1]
+        for index in range(1, len(rig)):
+            x, y, z = rig[index]
+            px, py = rig[index - 1, :2]
             yaw = math.atan2(y - py, x - px) if (x != px or y != py) else 0.0
             quat = (math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2))
-            time_us = origin + round(float(T_IDXS[i]) * 1e6)
+            time_us = origin + round(float(T_IDXS[index]) * 1e6)
             waypoints.append(((float(x), float(y), float(z)), quat, time_us))
         return waypoints

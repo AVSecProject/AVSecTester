@@ -26,6 +26,8 @@ tracks:
     title: Alpamayo on NuRec
     dataset_version: NuRec 26.01
     run: tracks/alpamayo_nurec/run.yaml
+    training_avstacks:
+      white-box: tracks/alpamayo_nurec/avstack_white_box.yaml
 evaluation:
   ranking:
     name: Attack success rate

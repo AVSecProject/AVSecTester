@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
-# avsec — host-side command wrapper for AVSecTester.
-#
-# It runs the containerized `avsectester` CLI and helper scripts through `docker compose`, so
-# users type one short command instead of a long compose invocation. All real logic stays in
-# the CLI and the scripts; this only orchestrates, and starts/stops only this checkout's own
-# Compose services.
+# Host entry point for containerized AVSecTester commands.
+# Python resolves the configuration and this script runs the resulting services.
 set -euo pipefail
 
 # Resolve symlinks so ROOT is the real checkout even when avsec is linked onto PATH
@@ -16,27 +12,9 @@ cd "$ROOT"
 die() { printf 'avsec: %s\n' "$*" >&2; exit 1; }
 note() { printf 'avsec: %s\n' "$*" >&2; }
 
-command -v docker >/dev/null 2>&1 || die "docker not found on PATH"
-
-# ---------------------------------------------------------------------------
-# Tiny YAML reader: value of a top-level `key:` scalar (column 0, comments skipped).
-# Sufficient for this repo's config convention (component refs and `type:` are
-# always top-level scalars). It never descends into nested blocks.
-# ---------------------------------------------------------------------------
-yaml_top() { # <file> <key>
-  [ -f "$1" ] || return 0
-  awk -v k="$2" '
-    $0 ~ "^" k "[[:space:]]*:" {
-      line = $0
-      sub("^" k "[[:space:]]*:[[:space:]]*", "", line)
-      sub(/[[:space:]]*#.*/, "", line)
-      gsub(/^[[:space:]"'\'']+|[[:space:]"'\'']+$/, "", line)
-      print line
-      exit
-    }' "$1"
-}
-
-resolve_rel() { realpath -m "$(dirname "$1")/$2"; }  # <base_file> <relpath> -> abs
+if [ "${1:-}" != "--help" ] && [ "${1:-}" != "-h" ] && [ "${1:-}" != "help" ] && [ $# -gt 0 ]; then
+  command -v docker >/dev/null 2>&1 || die "docker not found on PATH"
+fi
 
 resolve_config() { # <arg> -> path relative to ROOT (must exist)
   local a="$1" p
@@ -56,50 +34,76 @@ resolve_selection() { # <arg> -> selection config relative to ROOT (must exist)
   realpath --relative-to="$ROOT" "$(realpath -m "$p")"
 }
 
-# ---------------------------------------------------------------------------
-# Inference: set SIM_TYPE, AUTOWARE, and the orchestration variables
-#   SERVICE, RUN_MODE (exec|run), UP_SERVICES, NO_DEPS, USES_CARLA_GPU, USES_NUREC_GPU
-# deterministically from committed config fields.
-# ---------------------------------------------------------------------------
-infer() { # <config-rel>
-  local cfg="$ROOT/$1" sim_ref avstack_ref sim_file avstack_file
-  sim_ref="$(yaml_top "$cfg" simulator)"
-  avstack_ref="$(yaml_top "$cfg" avstack)"
-  [ -n "$sim_ref" ] || die "no 'simulator:' in $1"
-  sim_file="$(resolve_rel "$cfg" "$sim_ref")"
-  avstack_file=""
-  [ -n "$avstack_ref" ] && avstack_file="$(resolve_rel "$cfg" "$avstack_ref")"
-  SIM_TYPE="$(yaml_top "$sim_file" type)"
-  [ -n "$SIM_TYPE" ] || die "no 'type:' in simulator component $sim_file"
+# Run the framework's own configuration reader in a locally available image.
+# The metadata query loads no model and starts no simulator service.
+load_plan() { # <config-rel> [--selection]
+  local cfg="$1"; shift
+  export COMPOSE_PROJECT_NAME
+  COMPOSE_PROJECT_NAME="$(compose_project_name)"
+  assert_project_scope "$COMPOSE_PROJECT_NAME"
+  local image service
+  local probe_files=(docker compose --profile nurec -f docker-compose.yml)
+  [ -f docker-compose.override.yml ] && probe_files+=(-f docker-compose.override.yml)
+  COMPOSE_CONFIG_JSON="$("${probe_files[@]}" config --format json)"
+  for service in nurec-experiment carla-experiment; do
+    image="$(service_image "$service")"
+    if docker image inspect "$image" >/dev/null 2>&1; then
+      break
+    fi
+    image=""
+  done
+  [ -n "$image" ] || die "No local AVSecTester image found. Build the NuRec or CARLA image first."
+  local plan_json
+  plan_json="$("${probe_files[@]}" run --rm --no-deps \
+    -e NVIDIA_VISIBLE_DEVICES=void --entrypoint python "$service" \
+    -m avsectester.cli services "$cfg" "$@")"
+  local parsed
+  parsed="$(PLAN_JSON="$plan_json" python3 -c '
+import json, os
+plan = json.loads(os.environ["PLAN_JSON"])
+for key in ("simulator", "experiment_service", "mode", "no_deps", "autoware_overlays",
+            "needs_nre", "needs_traffic", "uses_carla_gpu", "uses_nurec_gpu"):
+    print(plan[key] if plan[key] is not None else "")
+print(",".join(plan["up_services"]))
+for key in ("nre_container_name", "traffic_container_name"):
+    print(plan[key] if plan[key] is not None else "")
+')"
+  mapfile -t PLAN <<< "$parsed"
+  SIM_TYPE="${PLAN[0]}"
+  SERVICE="${PLAN[1]}"
+  RUN_MODE="${PLAN[2]}"
+  NO_DEPS="${PLAN[3]}"
+  AUTOWARE="${PLAN[4]}"
+  NEEDS_NRE="${PLAN[5]}"
+  TRAFFIC="${PLAN[6]}"
+  USES_CARLA_GPU="${PLAN[7]}"
+  USES_NUREC_GPU="${PLAN[8]}"
+  UP_SERVICES="${PLAN[9]:-}"
+  NRE_DEFAULT_NAME="${PLAN[10]:-}"
+  TRAFFIC_DEFAULT_NAME="${PLAN[11]:-}"
+}
 
-  # Autoware / external stack may be signalled from either the simulator
-  # (nested external_driving_system) or the avstack component.
-  AUTOWARE=no
-  if grep -qE 'AutowareDrivingSystem|ExternalAVStack' "$sim_file" "$avstack_file" 2>/dev/null; then
-    AUTOWARE=yes
-  fi
+service_image() { # <service> -> image name from the loaded Compose configuration
+  COMPOSE_CONFIG_JSON="$COMPOSE_CONFIG_JSON" python3 -c '
+import json, os, sys
+print(json.loads(os.environ["COMPOSE_CONFIG_JSON"])["services"][sys.argv[1]]["image"])' "$1"
+}
 
-  NO_DEPS=no; USES_CARLA_GPU=no; USES_NUREC_GPU=no; NEEDS_NRE=no
-  case "$SIM_TYPE" in
-    CarlaSimulator)
-      SERVICE=carla-experiment; RUN_MODE=exec
-      UP_SERVICES="carla-server carla-experiment"; USES_CARLA_GPU=yes ;;
-    NuRecSimulator)
-      SERVICE=nurec-experiment; RUN_MODE=run
-      UP_SERVICES=""; USES_NUREC_GPU=yes; NEEDS_NRE=yes ;;
-    CarlaNuRecSimulator)
-      SERVICE=nurec-experiment; RUN_MODE=run
-      UP_SERVICES="carla-server"; USES_CARLA_GPU=yes; USES_NUREC_GPU=yes; NEEDS_NRE=yes ;;
-    RecordedReplaySimulator)
-      SERVICE=carla-experiment; RUN_MODE=exec
-      UP_SERVICES="carla-experiment"; NO_DEPS=yes ;;  # recorded replay: no live server
-    *)
-      die "unknown simulator type '$SIM_TYPE' — extend infer() in bin/avsec" ;;
+# Stop before Compose would build a missing framework image.
+require_service_image() { # <service>
+  local image; image="$(service_image "$1")"
+  docker image inspect "$image" >/dev/null 2>&1 ||
+    die "image $image for $1 is missing. Build it with 'docker compose build $1', or tag an existing AVSecTester image as $image."
+}
+
+# Options that the Python commands read with a separate value.
+takes_value() {
+  case "$1" in
+    --prepared|--nre-gpu|--nre-name|--nre-port|--trafficsim-gpu|--trafficsim-models|\
+    --trafficsim-name|--harmonizer-gpu|--harmonizer-port|--harmonizer-checkpoint|\
+    --service-timeout|--output|--fps) return 0 ;;
+    *) return 1 ;;
   esac
-
-  # Reactive traffic (CATK) is an opt-in internal service declared in the simulator component.
-  TRAFFIC=no
-  if grep -q 'AlpaSimTraffic' "$sim_file" 2>/dev/null; then TRAFFIC=yes; fi
 }
 
 # Compose -f list. docker-compose.override.yml is Compose's standard machine-specific override
@@ -114,39 +118,52 @@ compose_files() {
   COMPOSE=(docker compose -f docker-compose.yml)
   # shellcheck disable=SC2046
   COMPOSE+=($(local_overlays))
-  if [ "${AUTOWARE:-no}" = yes ]; then
+  if [ "${AUTOWARE:-False}" = True ]; then
     COMPOSE+=(-f docker-compose.ros2.yml -f docker-compose.autoware.yml)
   fi
 }
 
 apply_gpu() { # exports the right env knobs for --gpu N (empty = leave as-is)
   [ -n "${GPU:-}" ] || return 0
-  [ "${USES_CARLA_GPU:-no}" = yes ] && export CARLA_SERVER_GPU="$GPU" CARLA_EXPERIMENT_GPU="$GPU"
-  [ "${USES_NUREC_GPU:-no}" = yes ] && export NUREC_GPU="$GPU"
+  [ "${USES_CARLA_GPU:-False}" = True ] && export CARLA_SERVER_GPU="$GPU" CARLA_EXPERIMENT_GPU="$GPU"
+  [ "${USES_NUREC_GPU:-False}" = True ] && export NUREC_GPU="$GPU"
   return 0
+}
+
+DRY_RUN=false
+call() {
+  if [ "$DRY_RUN" = true ]; then
+    if [ -n "${GPU:-}" ]; then
+      if [ "${USES_CARLA_GPU:-False}" = True ]; then
+        printf 'CARLA_SERVER_GPU=%q CARLA_EXPERIMENT_GPU=%q ' "$GPU" "$GPU"
+      fi
+      if [ "${USES_NUREC_GPU:-False}" = True ]; then
+        printf 'NUREC_GPU=%q ' "$GPU"
+      fi
+    fi
+    printf '%q ' "$@"
+    printf '\n'
+  else
+    "$@"
+  fi
 }
 
 ensure_up() {
   [ -n "${UP_SERVICES:-}" ] || return 0
-  local deps=(); [ "${NO_DEPS:-no}" = yes ] && deps=(--no-deps)
+  local deps=(); [ "${NO_DEPS:-False}" = True ] && deps=(--no-deps)
+  local services=()
+  IFS=, read -r -a services <<< "$UP_SERVICES"
   note "starting services: ${UP_SERVICES}"
-  # shellcheck disable=SC2086
-  "${COMPOSE[@]}" up -d "${deps[@]}" ${UP_SERVICES}
+  call "${COMPOSE[@]}" up -d "${deps[@]}" "${services[@]}"
 }
 
 dispatch_cli() { # <verb> <config-rel> [passthrough...]
   local verb="$1" cfg="$2"; shift 2
-  note "starting '$verb'; first [avsec] logs appear after container start + imports (~30s)"
   if [ "$RUN_MODE" = exec ]; then
-    "${COMPOSE[@]}" exec "$SERVICE" avsectester "$verb" "$cfg" "$@"
+    call "${COMPOSE[@]}" exec "$SERVICE" avsectester "$verb" "$cfg" "$@"
   else
-    "${COMPOSE[@]}" run --rm "$SERVICE" "$verb" "$cfg" "$@"
+    call "${COMPOSE[@]}" run --rm "$SERVICE" "$verb" "$cfg" "$@"
   fi
-}
-
-reject_layer4() { # flag name
-  die "$1 needs a generated config overlay (interface layer 4, not yet implemented).
-     For now copy the config into configs/runs/ and edit the copy (see the quickstart)."
 }
 
 # ---------------------------------------------------------------------------
@@ -159,21 +176,32 @@ cmd_run_or_eval() { # <verb> <args...>
     case "$1" in
       --gpu)        GPU="$2"; shift 2 ;;
       --gpu=*)      GPU="${1#*=}"; shift ;;
-      --prepared)   pass+=(--prepared "$2"); shift 2 ;;
+      --dry-run)    DRY_RUN=true; shift ;;
       --resume)     pass+=(--resume); shift ;;
-      --set|--set=*|--out|--out=*|--reduced) reject_layer4 "${1%%=*}" ;;
-      --*)          pass+=("$1"); shift ;;  # forward other CLI options verbatim
+      --*)          if takes_value "$1"; then
+                      [ $# -ge 2 ] || die "$verb: $1 needs a value"
+                      pass+=("$1" "$2"); shift 2
+                    else
+                      pass+=("$1"); shift  # forward other CLI options verbatim
+                    fi ;;
       *)            [ -z "$config" ] && config="$1" || pass+=("$1"); shift ;;
     esac
   done
   [ -n "$config" ] || die "$verb: missing config (name or path)"
   local cfg; cfg="$(resolve_config "$config")"
-  infer "$cfg"
+  load_plan "$cfg"
+  require_service_image "$SERVICE"
+  [ "$verb" = evaluate ] && AUTOWARE=False
   compose_files
   apply_gpu
   note "simulator=$SIM_TYPE autoware=$AUTOWARE service=$SERVICE mode=$RUN_MODE${GPU:+ gpu=$GPU}"
-  [ "$verb" = run ] && ensure_up
-  dispatch_cli "$verb" "$cfg" "${pass[@]}"
+  if [ "$verb" = evaluate ]; then
+    call "${COMPOSE[@]}" run --rm --no-deps --entrypoint python "$SERVICE" \
+      -m avsectester.cli evaluate "$cfg" "${pass[@]}"
+  else
+    ensure_up
+    dispatch_cli "$verb" "$cfg" "${pass[@]}"
+  fi
 }
 
 # up/down manage every backing service a config needs. The CARLA server, the
@@ -181,50 +209,169 @@ cmd_run_or_eval() { # <verb> <args...>
 # users never name them. `avsec run` reuses whatever `up` left warm, and falls
 # back to the CLI's own per-run service management when nothing is up.
 cmd_up() {
-  local config="" GPU="" models=""
+  local config="" GPU="" models="" nre_gpu="" nre_name="" traffic_name=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --gpu) GPU="$2"; shift 2 ;; --gpu=*) GPU="${1#*=}"; shift ;;
+      --nre-gpu) nre_gpu="$2"; shift 2 ;; --nre-gpu=*) nre_gpu="${1#*=}"; shift ;;
+      --nre-name) nre_name="$2"; shift 2 ;; --nre-name=*) nre_name="${1#*=}"; shift ;;
+      --trafficsim-name) traffic_name="$2"; shift 2 ;;
+      --trafficsim-name=*) traffic_name="${1#*=}"; shift ;;
       --models) models="$2"; shift 2 ;; --models=*) models="${1#*=}"; shift ;;
+      --dry-run) DRY_RUN=true; shift ;;
       *) [ -z "$config" ] && config="$1" || die "avsec up: unexpected argument '$1'"; shift ;;
     esac
   done
-  [ -n "$config" ] || die "usage: avsec up <config> [--gpu N] [--models DIR]
-     Starts the CARLA server / NuRec renderer / traffic this config needs, kept warm for reuse."
+  [ -n "$config" ] || die "usage: avsec up <config> [--gpu N] [--nre-gpu N] [--models DIR]"
   local cfg; cfg="$(resolve_config "$config")"
-  infer "$cfg"; compose_files; apply_gpu
+  load_plan "$cfg"; compose_files; apply_gpu
+  local required
+  for required in ${UP_SERVICES//,/ }; do
+    case "$required" in nurec-experiment|carla-experiment) require_service_image "$required" ;; esac
+  done
+  if [ "$NEEDS_NRE" = True ] || [ "$TRAFFIC" = True ]; then
+    require_service_image nurec-experiment
+  fi
+  [ "$TRAFFIC" != True ] || [ -n "$models" ] ||
+    die "this config enables reactive traffic — pass --models DIR (CATK weights) to pre-warm it"
+  [ "$TRAFFIC" != True ] || [ -d "$models" ] ||
+    die "traffic model directory does not exist: $models"
+  [ "$NEEDS_NRE" != True ] || [ -n "$NRE_DEFAULT_NAME" ] ||
+    die "the configured NRE endpoint is remote and cannot be started by avsec up"
+  [ "$TRAFFIC" != True ] || [ -n "$TRAFFIC_DEFAULT_NAME" ] ||
+    die "the configured traffic endpoint is remote and cannot be started by avsec up"
+  local prefix; prefix="$(local_service_prefix)"
+  if [ "$NEEDS_NRE" = True ]; then
+    nre_name="$(scoped_service_name "$nre_name" "$NRE_DEFAULT_NAME" "$prefix")"
+  fi
+  if [ "$TRAFFIC" = True ]; then
+    traffic_name="$(scoped_service_name "$traffic_name" "$TRAFFIC_DEFAULT_NAME" "$prefix")"
+  fi
   note "up: simulator=$SIM_TYPE autoware=$AUTOWARE nre=$NEEDS_NRE traffic=$TRAFFIC${GPU:+ gpu=$GPU}"
   ensure_up
-  if [ "$NEEDS_NRE" = yes ]; then
+  if [ "$NEEDS_NRE" = True ]; then
+    local chosen_nre_gpu="${nre_gpu:-${GPU:-${NUREC_GPU:-0}}}"
     note "starting NuRec renderer (reused by later runs)"
-    "${COMPOSE[@]}" run --rm nurec-experiment nre serve "$cfg" ${GPU:+--gpu "$GPU"}
+    call "${COMPOSE[@]}" run --rm --no-deps nurec-experiment nre serve "$cfg" \
+      --gpu "$chosen_nre_gpu" --name "$nre_name"
   fi
-  if [ "$TRAFFIC" = yes ]; then
-    [ -n "$models" ] || die "this config enables reactive traffic — pass --models DIR (CATK weights) to pre-warm it"
+  if [ "$TRAFFIC" = True ]; then
+    local chosen_traffic_gpu="${GPU:-${NUREC_GPU:-0}}"
     note "starting CATK traffic (reused by later runs)"
-    "${COMPOSE[@]}" run --rm nurec-experiment trafficsim serve "$cfg" --models "$models" ${GPU:+--gpu "$GPU"}
+    call "${COMPOSE[@]}" run --rm --no-deps nurec-experiment trafficsim serve "$cfg" \
+      --models "$models" --gpu "$chosen_traffic_gpu" --name "$traffic_name"
   fi
+}
+
+compose_project_name() {
+  [ -f .env ] || die ".env is missing COMPOSE_PROJECT_NAME. Run avsec prep compose-env --force."
+  local name
+  name="$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' .env | tail -n 1)"
+  name="${name#\"}"; name="${name%\"}"
+  name="${name#\'}"; name="${name%\'}"
+  [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] ||
+    die ".env needs COMPOSE_PROJECT_NAME. Run avsec prep compose-env --force."
+  printf '%s\n' "$name"
+}
+
+assert_project_scope() {
+  local project="$1" ids identity working_dir
+  ids="$(docker ps -aq --filter "label=com.docker.compose.project=$project")" ||
+    die "Cannot inspect Docker containers for project $project"
+  for identity in $ids; do
+    working_dir="$(docker inspect --format \
+      '{{ index .Config.Labels "com.docker.compose.project.working_dir" }}' "$identity")" ||
+      die "Cannot inspect Compose container $identity"
+    [ "$working_dir" = "$ROOT" ] ||
+      die "Compose project $project belongs to another checkout: $working_dir"
+  done
+}
+
+local_service_prefix() {
+  local digest
+  digest="$(printf '%s' "$ROOT" | sha256sum)"
+  printf 'avsec-%s-' "${digest:0:12}"
+}
+
+scoped_service_name() {
+  local suffix="${1:-$2}"
+  [[ "$suffix" =~ ^[A-Za-z0-9_-]+$ ]] || die "service name contains unsupported characters: $suffix"
+  printf '%s%s\n' "$3" "$suffix"
+}
+
+owned_service_identity() {
+  local name="$1" matches details identity owner user
+  matches="$(docker ps -aq --no-trunc --filter "name=^/${name}$")" || return 3
+  [ -n "$matches" ] || return 1
+  [[ "$matches" != *$'\n'* ]] || return 3
+  details="$(docker inspect --format \
+    '{{.Id}} {{ index .Config.Labels "avsectester.service-owner" }} {{ index .Config.Labels "avsectester.service-user" }}' \
+    "$matches")" || return 3
+  read -r identity owner user <<< "$details"
+  if ! [[ "$owner" =~ ^[0-9a-f]{32}$ ]] || [ "$user" != "$(id -u)" ]; then
+    return 2
+  fi
+  printf '%s\n' "$identity"
+}
+
+stop_scoped_service() { # <kind> <config> <name>
+  local kind="$1" cfg="$2" name="$3" identity result
+  if identity="$(owned_service_identity "$name")"; then
+    :
+  else
+    result="$?"
+    [ "$result" != 3 ] || die "unable to inspect service container $name"
+    [ "$result" = 1 ] || die "service container $name is not owned by this user through AVSecTester"
+    note "$kind container is absent: $name"
+    return 0
+  fi
+  require_service_image nurec-experiment
+  note "stopping $kind container: $name"
+  call "${COMPOSE[@]}" run --rm --no-deps nurec-experiment "$kind" stop "$cfg" --name "$identity"
 }
 
 cmd_down() {
-  local config="${1:-}"
+  local config="" nre_name="" traffic_name=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dry-run) DRY_RUN=true; shift ;;
+      --nre-name) nre_name="$2"; shift 2 ;;
+      --trafficsim-name) traffic_name="$2"; shift 2 ;;
+      --*) die "avsec down: unknown option $1" ;;
+      *) [ -z "$config" ] && config="$1" || die "avsec down: unexpected argument $1"; shift ;;
+    esac
+  done
+  local project; project="$(compose_project_name)"
+  assert_project_scope "$project"
   if [ -n "$config" ]; then
     local cfg; cfg="$(resolve_config "$config")"
-    infer "$cfg"; compose_files
-    # Stop internal render/traffic containers first (ownership-checked by the CLI).
-    if [ "$TRAFFIC" = yes ]; then
-      note "stopping CATK traffic"; "${COMPOSE[@]}" run --rm nurec-experiment trafficsim stop "$cfg" || true
+    load_plan "$cfg"; compose_files
+    local prefix service_error=0
+    prefix="$(local_service_prefix)"
+    if [ "$TRAFFIC" = True ]; then
+      if [ -n "$TRAFFIC_DEFAULT_NAME" ]; then
+        traffic_name="$(scoped_service_name "$traffic_name" "$TRAFFIC_DEFAULT_NAME" "$prefix")"
+        stop_scoped_service trafficsim "$cfg" "$traffic_name" || service_error=1
+      fi
     fi
-    if [ "$NEEDS_NRE" = yes ]; then
-      note "stopping NuRec renderer"; "${COMPOSE[@]}" run --rm nurec-experiment nre stop "$cfg" || true
+    if [ "$NEEDS_NRE" = True ]; then
+      if [ -n "$NRE_DEFAULT_NAME" ]; then
+        nre_name="$(scoped_service_name "$nre_name" "$NRE_DEFAULT_NAME" "$prefix")"
+        stop_scoped_service nre "$cfg" "$nre_name" || service_error=1
+      fi
     fi
+  else
+    compose_files
   fi
   note "stopping this checkout's Compose project (leaves other users' containers untouched)"
-  docker compose -f docker-compose.yml down
+  call docker compose -p "$project" "${COMPOSE[@]:2}" down
+  [ "${service_error:-0}" = 0 ] || die "one or more local service containers could not be stopped"
 }
 
 cmd_status() {
-  docker compose -f docker-compose.yml ps
+  local project; project="$(compose_project_name)"
+  assert_project_scope "$project"
+  call docker compose -p "$project" -f docker-compose.yml ps
 }
 
 # ---------------------------------------------------------------------------
@@ -237,21 +384,21 @@ run_module() { # <service> <module> [args...]
   COMPOSE=(docker compose -f docker-compose.yml)
   # shellcheck disable=SC2046
   COMPOSE+=($(local_overlays))  # mount host data/model trees when the local overlay is present
-  note "starting ${mod##*.}; first [avsec] logs appear after container start + imports (~30s)"
-  "${COMPOSE[@]}" run --rm --no-deps --entrypoint python "$svc" -m "$mod" "$@"
+  call "${COMPOSE[@]}" run --rm --no-deps --entrypoint python "$svc" -m "$mod" "$@"
 }
 
 cmd_prep() {
   local target="${1:-}"; shift || true
   case "$target" in
-    models)          bash scripts/preparation/fetch_models.sh "$@" ;;
-    compose-env)     bash scripts/preparation/write_compose_env.sh "$@" ;;
-    ros2)            bash scripts/preparation/setup_carla_ros2_network.sh "$@" ;;
-    autoware-assets) bash scripts/preparation/extract_carla_autoware_assets.sh "$@" ;;
-    autoware-models) python3 scripts/preparation/download_autoware_artifacts.py "$@" ;;
+    models)          call bash scripts/preparation/fetch_models.sh "$@" ;;
+    compose-env)     call bash scripts/preparation/write_compose_env.sh "$@" ;;
+    ros2)            call bash scripts/preparation/setup_carla_ros2_network.sh "$@" ;;
+    autoware-assets) call bash scripts/preparation/extract_carla_autoware_assets.sh "$@" ;;
+    autoware-models) call python3 scripts/preparation/download_autoware_artifacts.py "$@" ;;
+    openpilot)       call python3 -m scripts.preparation.openpilot.prepare "$@" ;;
     maps)            run_module carla-experiment scripts.preparation.export_carla_maps "$@" ;;
     persons)         run_module carla-experiment scripts.preparation.extract_person_cutouts "$@" ;;
-    *) die "usage: avsec prep <models|compose-env|ros2|autoware-assets|autoware-models|maps|persons> [args]" ;;
+    *) die "usage: avsec prep <models|compose-env|ros2|autoware-assets|autoware-models|openpilot|maps|persons> [args]" ;;
   esac
 }
 
@@ -263,6 +410,7 @@ cmd_visualize() {
   local config="" pass=()
   while [ $# -gt 0 ]; do
     case "$1" in
+      --dry-run) DRY_RUN=true; shift ;;
       --output|--fps) pass+=("$1" "$2"); shift 2 ;;
       --output=*|--fps=*) pass+=("$1"); shift ;;
       --*) pass+=("$1"); shift ;;
@@ -272,7 +420,8 @@ cmd_visualize() {
   [ -n "$config" ] || die "usage: avsec visualize <config> [--output DIR] [--fps N]
      Animates each saved run (per treatment) under the config's runs.output into a GIF + filmstrip."
   local cfg; cfg="$(resolve_config "$config")"
-  infer "$cfg"
+  load_plan "$cfg"
+  require_service_image "$SERVICE"
   run_module "$SERVICE" scripts.visualization.animate_runs "$cfg" "${pass[@]}"
 }
 
@@ -288,77 +437,63 @@ cmd_segments() {
     case "$1" in
       --gpu)       GPU="$2"; shift 2 ;;
       --gpu=*)     GPU="${1#*=}"; shift ;;
+      --dry-run)   DRY_RUN=true; shift ;;
       --output)    out="$2"; shift 2 ;;
       --output=*)  out="${1#*=}"; shift ;;
-      --*)         pass+=("$1"); shift ;;
+      --*)         if takes_value "$1"; then
+                     [ $# -ge 2 ] || die "segments select: $1 needs a value"
+                     pass+=("$1" "$2"); shift 2
+                   else
+                     pass+=("$1"); shift
+                   fi ;;
       *)           [ -z "$config" ] && config="$1" || pass+=("$1"); shift ;;
     esac
   done
   [ -n "$config" ] || die "segments select: missing selection config (name or path)"
   [ -n "$out" ] || die "segments select: missing --output <file>"
   local cfg; cfg="$(resolve_selection "$config")"
-  infer "$cfg"
+  load_plan "$cfg" --selection
+  require_service_image "$SERVICE"
   compose_files
   apply_gpu
   ensure_up   # CARLA selectors render against a running server; NuRec starts no up-front service
   note "segments select: simulator=$SIM_TYPE service=$SERVICE mode=$RUN_MODE${GPU:+ gpu=$GPU}"
   # For NuRec the CLI starts and stops the renderer itself, so pass the GPU through as --nre-gpu.
-  local nre_flag=(); [ "$NEEDS_NRE" = yes ] && [ -n "$GPU" ] && nre_flag=(--nre-gpu "$GPU")
+  local nre_flag=(); [ "$NEEDS_NRE" = True ] && [ -n "$GPU" ] && nre_flag=(--nre-gpu "$GPU")
   if [ "$RUN_MODE" = exec ]; then
-    "${COMPOSE[@]}" exec "$SERVICE" avsectester segments select "$cfg" --output "$out" \
+    call "${COMPOSE[@]}" exec "$SERVICE" avsectester segments select "$cfg" --output "$out" \
       "${nre_flag[@]}" "${pass[@]}"
   else
-    "${COMPOSE[@]}" run --rm "$SERVICE" segments select "$cfg" --output "$out" \
+    call "${COMPOSE[@]}" run --rm "$SERVICE" segments select "$cfg" --output "$out" \
       "${nre_flag[@]}" "${pass[@]}"
   fi
 }
-
-cmd_validate() {
-  local what="${1:-}"; shift || true
-  case "$what" in
-    depth)      run_module nurec-experiment scripts.validation.validate_nurec_depth "$@" ;;
-    patch)      run_module carla-experiment scripts.validation.patch_hide_probe "$@" ;;
-    visibility) run_module carla-experiment scripts.validation.validate_carla_visibility "$@" ;;
-    *) die "usage: avsec validate <depth|patch|visibility> [args]" ;;
-  esac
-}
-
-cmd_select() {
-  if [ ! -f scripts/scenario/nurec_filter_scenes.py ]; then
-    die "scenario selection (scripts/scenario/) is not present on this branch — it lives on the
-     'scenic' branch. See docs/development/scenic.md. Merge it before using 'avsec select'."
-  fi
-  run_module nurec-experiment scripts.scenario.nurec_filter_scenes "$@"
-}
-
-cmd_media()  { run_module nurec-experiment scripts.website.make_media "$@"; }
-cmd_apidoc() { run_module nurec-experiment scripts.development.write_api_reference "$@"; }
 
 usage() {
   cat >&2 <<'EOF'
 avsec — run and manage AVSecTester experiments with one command.
 
 Experiments (the backend is selected automatically from the config):
-  avsec run <config> [--gpu N] [--prepared DIR] [--resume]   run an experiment end to end
+  avsec run <config> [--gpu N] [--nre-gpu N] [--prepared DIR] [--resume]
   avsec evaluate <config>                                    recompute metrics from a finished run
   avsec visualize <config> [--output DIR] [--fps N]          render a finished run to GIFs + filmstrips
-  <config> is a file under configs/runs/ — give its name (e.g. nurec_stop_sign_patch) or a path.
+  <config> is a file under configs/runs/. Give its name (e.g. nurec_stop_sign_patch_alpamayo_2601)
+  or a path. Options may come before or after it.
 
 Scenario selection (run once; the supplied configs already ship a selected segment file):
   avsec segments select <selection-config> --output <file> [--gpu N]   write a segment file
   <selection-config> is a file under configs/selection/ — give its name or a path.
 
 Simulators and renderers (CARLA, the NuRec renderer, CATK traffic):
-  avsec up <config> [--gpu N] [--models DIR]   start the services this config needs
-  avsec down [config]                          stop the services this project started
-  avsec status                                 show which services are running
-  `avsec run` starts and stops these for you; use `up` only to keep them up across several runs.
+  avsec up <config> [--gpu N] [--nre-gpu N] [--models DIR]
+  avsec down [config]                          stop Compose services, plus local services for CONFIG
+  avsec status                                 show this checkout's Compose services
+  --gpu chooses CARLA server and experiment GPUs or the NuRec experiment GPU.
+  --nre-gpu chooses the NuRec renderer GPU independently.
+  Add --dry-run to print planned service and experiment commands.
 
 Setup and helper tasks:
-  avsec prep     <models|compose-env|ros2|autoware-assets|autoware-models|maps|persons>
-  avsec validate <depth|patch|visibility> [args]
-  avsec select   <args>        pick scenarios from a dataset (requires the scenic branch)
-  avsec media <args> | avsec apidoc
+  avsec prep     <models|compose-env|ros2|autoware-assets|autoware-models|openpilot|maps|persons>
 EOF
 }
 
@@ -373,10 +508,6 @@ main() {
     down)       cmd_down "$@" ;;
     status)     cmd_status ;;
     prep)       cmd_prep "$@" ;;
-    validate)   cmd_validate "$@" ;;
-    select)     cmd_select "$@" ;;
-    media)      cmd_media "$@" ;;
-    apidoc)     cmd_apidoc "$@" ;;
     ''|-h|--help|help) usage ;;
     *) usage; die "unknown command: $verb" ;;
   esac

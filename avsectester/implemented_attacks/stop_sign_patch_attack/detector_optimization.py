@@ -218,7 +218,8 @@ def collect_samples(
     frames.
     Every selected rendered frame is a PGD training sample.
 
-    Renders use the framework-provided context.services directly. Native
+    Renders use the framework-provided context.services directly. With a frame harmonizer, each
+    sample uses its capture's composition, so training sees the harmonized frame of the run. Native
     geometry or service errors stop collection with a saved reproduction. They are never scores.
     """
     options = cast("DetectorPatchOptimization", attack.optimization)
@@ -227,6 +228,7 @@ def collect_samples(
     if context.environment.get("sensors"):
         raise ValueError("White-box composition samples require an environment without sensor corruptions")
     dataset = context.services.dataset
+    frame_harmonized = context.services.simulator.harmonizer is not None
     cohort = context.segments[:options.max_training_segments]
     clean_colors = _colors(replica_face())
     segment_ranges: list[dict[str, Any]] = []
@@ -312,17 +314,28 @@ def collect_samples(
                             occlusion_source=evidence.occlusion_source)
                 update_report()
                 return None
-            clean = session.render(RenderRequest(scene, frames[index], sensor_id,
-                                                environment=context.environment))
-            pixels = read_camera_rgb(clean.observation, sensor_id)
-            if pixels is None:
-                raise ValueError("Patch training requires a readable RGB background")
-            plan = plan_composite(
-                observation.view.camera, observation.view.cam_from_world,
-                [PlacedObject(REPLICA_OBJECT_ID, asset, pose, attack.harmonizer)],
-                scene_visibility=observation.view.object_masks[REPLICA_OBJECT_ID],
-            )
-            background = torch.as_tensor(pixels[1].copy(), dtype=torch.float32).permute(2, 0, 1) / 255
+            if frame_harmonized:
+                # The capture's composition overlays the patch texels on the harmonized frame.
+                composition = observation.view.composition
+                if composition is None:
+                    note.update(status="skipped", reason="no visible patch texels",
+                                occlusion_source=evidence.occlusion_source)
+                    update_report()
+                    return None
+                plan, rgb = composition.plan, composition.background
+            else:
+                clean = session.render(RenderRequest(scene, frames[index], sensor_id,
+                                                    environment=context.environment))
+                pixels = read_camera_rgb(clean.observation, sensor_id)
+                if pixels is None:
+                    raise ValueError("Patch training requires a readable RGB background")
+                plan = plan_composite(
+                    observation.view.camera, observation.view.cam_from_world,
+                    [PlacedObject(REPLICA_OBJECT_ID, asset, pose, attack.harmonizer)],
+                    scene_visibility=observation.view.object_masks[REPLICA_OBJECT_ID],
+                )
+                rgb = pixels[1]
+            background = torch.as_tensor(rgb.copy(), dtype=torch.float32).permute(2, 0, 1) / 255
             note.update(status="used", target_box=list(box), occlusion_source=evidence.occlusion_source)
             update_report()
             return AdversarialSample(background, TargetSpec(box, "stop sign"),

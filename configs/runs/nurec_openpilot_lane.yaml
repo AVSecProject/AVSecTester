@@ -1,10 +1,8 @@
-# Run config: white-box lane-shift attack on openpilot in the NuRec closed loop.
-# clean vs white are compared by the ego-trajectory deviation they produce. Paths are relative
-# to this file.
+# Run config: white-box lane patch attack against openpilot in the NuRec closed loop.
+# Clean and white treatments use the same selected segments.
 device: cuda:0
-dataset: ../dataset/nurec_2601_scene.yaml
-# Shared driving windows (configs/selection/openpilot_lane.yaml). Run once to write it:
-#   avsec segments select openpilot_lane --output configs/segments/openpilot_lane.json
+dataset: ../dataset/nurec_2601_openpilot.yaml
+# Selected segments come from configs/selection/openpilot_lane.yaml.
 segments: ../segments/openpilot_lane.json
 simulator: ../simulator/nurec_front_2601_patch.yaml
 avstack: ../avstack/openpilot.yaml

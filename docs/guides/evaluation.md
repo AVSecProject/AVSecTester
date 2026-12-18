@@ -57,7 +57,7 @@ Commands absent because driving was skipped are not stop commands.
 
 | `Metric` | Measurements |
 |---|---|
-| `DrivingMetrics` | Physical speed, executed actuator braking, stopping, bounding-box distance and geometric collision with actors and inserted objects, and simulator-reported collisions |
+| `DrivingMetrics` | Physical speed, executed actuator braking, stopping, bounding-box distance and geometric collision with obstacles, and simulator-reported collisions |
 | `TrajectoryDeviation` | Ego-position deviation at matched decision indices |
 | `DetectionMetrics` | Detection matching by distance, precision, recall and F1 |
 | `StopImpact` | Stopping and braking comparisons in both directions |
@@ -68,8 +68,9 @@ Commands absent because driving was skipped are not stop commands.
 `ScenarioRealization` reads maneuver trigger times from the termination event. A missed
 maneuver yields `realized: false`. Runs without scripted maneuvers have unavailable evidence.
 
-Built-in metrics treat recorded actors and inserted world objects alike. A treatment that
-inserts objects includes them in its measurements, so paired differences include their effect.
+`DrivingMetrics` treats recorded actors and inserted objects alike when `obstacle=True`.
+It excludes objects with `obstacle=False` from geometric distance and collision. A treatment
+that inserts obstacles includes them in its measurements. Paired differences include their effect.
 To distinguish the two kinds, write a custom `Metric` that reads `WorldSnapshot.actors` and
 `WorldSnapshot.objects` separately.
 
@@ -233,7 +234,8 @@ See [Built-in metrics](#built-in-metrics) for acquisition truth, model associati
 Retain the needed sensor payloads before execution using
 [recording configuration](../reference/configuration.md#recording). `camera_view` and
 `lidar_bev` read saved inputs. `labels_view` projects recorded true actors, while
-`detections_view` projects recorded detections. The visualization module's
+`detections_view` projects recorded detections. `model_output_view` projects the planned
+trajectory and recorded lane lines. The visualization module's
 `sensor_view(record)` reconstructs geometry from a saved record.
 
 The following example requires retained camera payloads in a saved run:

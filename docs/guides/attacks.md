@@ -99,6 +99,11 @@ with context.services.session(context.seed) as session:
 Set `terminate_when` to a predicate on each recorded `StepRecord` to finish a candidate early
 while retaining its recorded steps and normal attack cleanup.
 
+`session.first_decision(segment, frame, sensor_ids, environment=..., attack=..., artifacts=...)`
+rolls out from `frame` to the segment's stop and ends after the first decision. It returns the
+model-visible observation with the recorded camera history of `sensor_ids` and the driving
+system's component log. White-box attacks use it to build scorer targets from that decision.
+
 Use `context.segments` for training and `context.validation_segments` for validation. See
 [Segments](segments.md) for assigning parts and configuring execution membership.
 
@@ -219,7 +224,9 @@ actions = [
 ## Insert a world object
 
 Return `InsertObject` from setup to include an object in the first capture. The action registers
-removal with the run's resources. This example needs no simulator server or model weights:
+removal with the run's resources. Use `obstacle=False` for a drivable surface so
+`DrivingMetrics` excludes it from geometric collision and distance checks. This example needs
+no simulator server or model weights:
 
 <!-- runnable -->
 ```python
@@ -264,6 +271,13 @@ def step(self, context):
 
 `ObjectAsset` uses a bottom-center local origin. Convert a map feature's reference point before
 placing the asset. `InsertObject` also accepts a `MeshAsset` for NuRec scene insertion.
+
+For an attack that changes a surface texture, provide the unmodified `nominal_texture` and
+declare the texels the attack may change with `editable_mask`. If the mask is omitted, a
+surface with a nominal texture is fully editable. A surface without a nominal texture is
+fixed. [Image harmonization](simulators.md#image-harmonization) uses this declaration to
+composite the editable texels after the frame harmonizer runs.
+
 See [inserted world objects](simulators.md#inserted-world-objects) for supported insertion modes.
 Geometry records and asset constraints are in the
 [Python API](../reference/python-api.md). This example derives a sign placement from a

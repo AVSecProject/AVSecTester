@@ -1,11 +1,9 @@
-# Component config (simulator). Front-camera NuRec closed loop with mesh depth enabled, so the
-# lane road-patch attack can place its quad on the true road surface (depth unprojection) and the
-# offline differentiable composite can use scene depth. Otherwise identical to nurec_front_2601.
+# Component config (simulator). Mesh depth and geometry occlusion support the road patch.
 type: NuRecSimulator
 options:
   depth: mesh
-  object_occlusion: geometry   # a flat road decal sits on the surface; geometry occlusion (mesh
-  occlusion_tolerance_m: 0.15  # depth + tolerance) keeps it visible, and matches the offline surrogate
+  object_occlusion: geometry
+  occlusion_tolerance_m: 0.15
   ground_mesh: mesh_ground
   physics_update_mode: ego_only
   route_generator: map

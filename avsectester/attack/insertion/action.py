@@ -31,6 +31,7 @@ class InsertObject(WorldAttackAction):
     right-handed object frame (+X front, +Y left, +Z up) into the world.
     Setup insertion is visible in the first capture. Step insertion is visible in the next.
     ``velocity`` is a world-frame vector in m/s for times up to the insertion anchor.
+    ``obstacle=False`` excludes the object from geometric driving collision and distance metrics.
     """
 
     object_id: str
@@ -38,17 +39,21 @@ class InsertObject(WorldAttackAction):
     world_from_object: np.ndarray
     harmonizer: Harmonizer | None = None
     velocity: Sequence[float] | np.ndarray = (0., 0., 0.)
+    obstacle: bool = True
 
     def __post_init__(self) -> None:
         from avsectester.rendering import PlacedObject
 
+        if not isinstance(self.obstacle, bool):
+            raise TypeError("InsertObject obstacle must be a boolean")
         placed = PlacedObject(self.object_id, self.asset, self.world_from_object, self.harmonizer)
         self.world_from_object = placed.world_from_object
         self.velocity = tuple(float(component) for component in validated_vector(self.velocity, "velocity"))
 
     def apply(self, simulator_runtime: SimulatorRuntime, resources: ExitStack) -> None:
         simulator_runtime.insert_object(self.object_id, self.asset, self.world_from_object,
-                                        harmonizer=self.harmonizer, velocity=self.velocity)
+                                        harmonizer=self.harmonizer, velocity=self.velocity,
+                                        obstacle=self.obstacle)
 
         def remove_if_present() -> None:
             try:
@@ -63,6 +68,7 @@ class InsertObject(WorldAttackAction):
         return {
             "object_id": self.object_id, "asset_category": self.asset.category,
             "world_from_object": self.world_from_object.copy(), "velocity": self.velocity,
+            "obstacle": self.obstacle,
         }
 
 

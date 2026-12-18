@@ -180,6 +180,16 @@ The returned trajectory preserves the model's generation-time rig frame and nati
 timestamps. The controller handles reference-frame conversion. Native policy output, including
 optional reasoning, remains available through component logging.
 
+The `alpamayo_driving_adapter` also binds `alpamayo.reasoning_logits`, a differentiable scorer
+for offline work. It accepts image edits and a target record containing a clean decision and
+fixed reasoning text. `alpamayo_reasoning_target` builds that record from a recorded decision.
+It returns logits aligned with that text. The caller chooses which tokens to score and how to
+turn those logits into an objective. The scorer uses the same loaded policy. It keeps the
+complete camera and pose history selected for that decision and needs no extra binding
+configuration. The target must be the first decision after reset because later decisions also
+depend on the preceding plan.
+Missing selected frames are reported as errors.
+
 ### Loading and sharing the model
 
 Local checkpoint loading happens lazily. Injecting a model allows the caller to supply an
@@ -211,15 +221,18 @@ from the configured `camera_id` or the stack default, and `decision_threshold` c
 |---|---|
 | `modular_driving_adapter` | Modular perception components and the `mmdet.inference` and `mmdet.rpn_objectness` scorers |
 | `rule_based_driving_adapter` | Detection-confidence scoring for the rule-based system |
-| `alpamayo_driving_adapter` | Policy prediction from one observation containing delivered context |
+| `alpamayo_driving_adapter` | Policy prediction and `alpamayo.reasoning_logits` scoring from delivered context |
+| `openpilot_driving_adapter` | Planned path scoring through `openpilot.plan_positions` |
 
 The Alpamayo binding uses the stack's option-dependent acquisition-history declaration,
 including when the factory has no `AVStack` type metadata.
 
-Scorer callbacks have signature `(avstack, images, targets)` and return one score per input.
-Built-in descriptors name the input `images` and output `scores`. `output_shape=()` describes
-one input's scalar score. Differentiable scorers declare `"BCHW float tensor [0,1]"` and
-`differentiable_inputs=("images",)`. Inference scorers declare `"list of HWC RGB uint8"`.
+Scorer callbacks have signature `(avstack, images, targets)` and return one result per input.
+Most built-in descriptors name the input `images` and output `scores`. `output_shape=()` describes
+one input's scalar score. The Alpamayo scorer returns aligned reasoning logits instead.
+Differentiable detector scorers declare `"BCHW float tensor [0,1]"`. The Alpamayo scorer declares
+structured image edits. Both name their differentiable input in `differentiable_inputs`.
+Inference scorers declare `"list of HWC RGB uint8"`.
 Image and target batch lengths must agree.
 
 Scorers also declare objective direction, camera and decision threshold where applicable. A
@@ -228,16 +241,27 @@ See [Optimization](optimization.md).
 
 ## Openpilot
 
-`OpenpilotAVStack` runs comma.ai's [openpilot](https://github.com/commaai/openpilot) behind the
-`AVStack` interface, driving the NuRec closed loop. It runs openpilot's real deployed vision and
-policy models in-process as differentiable torch, traced from the shipped ONNX and verified to match
-the deployed model, so a white-box attack has gradient access to the real planner. openpilot infers
-motion from optical flow and steers by its planned path, so the stack primes the model with the
-scene's recent frames and cruises at the scene speed while openpilot steers — the standard
-lane-keeping threat model. The stack ships as a core driving system
-(`avsectester/closed_loop/avstacks/implemented/openpilot/`, referenced from configs by import path)
-and needs a one-time `bin/install openpilot` to build its models. See the
-[openpilot lane-patch example](../examples/openpilot-lane-patch.md).
+`OpenpilotAVStack` uses [openpilot](https://github.com/commaai/openpilot) vision and policy
+models in the NuRec closed loop. The victim follows openpilot's lateral plan at a fixed cruise
+speed. This is the victim definition for the supplied example. `cruise_speed_mps` sets the
+speed. Without it the stack keeps the ego speed at reset with a floor of 1 m/s, or 15 m/s when
+that speed is zero or unknown.
+
+The stack maps calibrated NuRec camera images into openpilot's road and wide camera views.
+The virtual cameras face forward and remain level. Their installation height and hardware can
+still differ from a comma device.
+
+The stack decides every 0.1 seconds. As in openpilot, each decision pairs the current image
+with the image from 0.2 seconds earlier. The policy also receives the features of the 24
+earlier image pairs, 0.2 seconds apart and counted back from the decision time. Recorded
+history fills this context before the first decision.
+
+Bind `openpilot_driving_adapter` to expose the differentiable `openpilot.plan_positions` scorer.
+It returns the planned path positions for a clean decision with edited context images.
+The attack defines its own loss from those positions. Model files are selected by `models_dir`
+or `AVSECTESTER_OPENPILOT_MODELS`. Prepare them with
+[`avsec prep openpilot`](../getting-started/installation.md#openpilot-models).
+See the [openpilot lane patch example](../examples/openpilot-lane-patch.md).
 
 ## Hosted Autoware
 

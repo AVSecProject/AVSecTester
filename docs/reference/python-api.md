@@ -21,6 +21,7 @@
 | L0 | [`avsectester.geometry.polylines`](#avsectestergeometrypolylines) |
 | L0 | [`avsectester.geometry.poses`](#avsectestergeometryposes) |
 | L0 | [`avsectester.geometry.projection`](#avsectestergeometryprojection) |
+| L0 | [`avsectester.logging_config`](#avsectesterlogging_config) |
 | L0 | [`avsectester.serialization`](#avsectesterserialization) |
 | L0 | [`avsectester.structured_arrays`](#avsectesterstructured_arrays) |
 | L0 | [`avsectester.type_paths`](#avsectestertype_paths) |
@@ -51,7 +52,7 @@
 | L2 | [`avsectester.closed_loop.avstacks.driving_adapter`](#avsectesterclosed_loopavstacksdriving_adapter) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented`](#avsectesterclosed_loopavstacksimplemented) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo`](#avsectesterclosed_loopavstacksimplementedalpamayo) |
-| L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo_differentiable`](#avsectesterclosed_loopavstacksimplementedalpamayo_differentiable) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo_reasoning`](#avsectesterclosed_loopavstacksimplementedalpamayo_reasoning) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.camera_forward_collision`](#avsectesterclosed_loopavstacksimplementedcamera_forward_collision) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.external_control`](#avsectesterclosed_loopavstacksimplementedexternal_control) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.modular`](#avsectesterclosed_loopavstacksimplementedmodular) |
@@ -62,10 +63,14 @@
 | L2 | [`avsectester.closed_loop.avstacks.implemented.modules.stack`](#avsectesterclosed_loopavstacksimplementedmodulesstack) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.modules.tracker`](#avsectesterclosed_loopavstacksimplementedmodulestracker) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot`](#avsectesterclosed_loopavstacksimplementedopenpilot) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot.camera`](#avsectesterclosed_loopavstacksimplementedopenpilotcamera) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot.scoring`](#avsectesterclosed_loopavstacksimplementedopenpilotscoring) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.scorers`](#avsectesterclosed_loopavstacksimplementedscorers) |
 | L2 | [`avsectester.closed_loop.docker_containers`](#avsectesterclosed_loopdocker_containers) |
 | L2 | [`avsectester.closed_loop.environment`](#avsectesterclosed_loopenvironment) |
+| L2 | [`avsectester.closed_loop.harmonizer_service`](#avsectesterclosed_loopharmonizer_service) |
 | L2 | [`avsectester.closed_loop.hooks`](#avsectesterclosed_loophooks) |
+| L2 | [`avsectester.closed_loop.local_services`](#avsectesterclosed_looplocal_services) |
 | L2 | [`avsectester.closed_loop.ros_interception.channel`](#avsectesterclosed_loopros_interceptionchannel) |
 | L2 | [`avsectester.closed_loop.ros_interception.declaration`](#avsectesterclosed_loopros_interceptiondeclaration) |
 | L2 | [`avsectester.closed_loop.ros_interception.projection`](#avsectesterclosed_loopros_interceptionprojection) |
@@ -147,9 +152,7 @@
 | L7 | [`avsectester.implemented_attacks.actor_relocation_attack.attack`](#avsectesterimplemented_attacksactor_relocation_attackattack) |
 | L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack`](#avsectesterimplemented_attackslane_shift_patch_attack) |
 | L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack.attack`](#avsectesterimplemented_attackslane_shift_patch_attackattack) |
-| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack.diagnostics`](#avsectesterimplemented_attackslane_shift_patch_attackdiagnostics) |
 | L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack.offline`](#avsectesterimplemented_attackslane_shift_patch_attackoffline) |
-| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack.online`](#avsectesterimplemented_attackslane_shift_patch_attackonline) |
 | L7 | [`avsectester.implemented_attacks.object_insertion_attack`](#avsectesterimplemented_attacksobject_insertion_attack) |
 | L7 | [`avsectester.implemented_attacks.object_insertion_attack.assets`](#avsectesterimplemented_attacksobject_insertion_attackassets) |
 | L7 | [`avsectester.implemented_attacks.object_insertion_attack.attack`](#avsectesterimplemented_attacksobject_insertion_attackattack) |
@@ -165,7 +168,6 @@
 | L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.attack`](#avsectesterimplemented_attacksstop_sign_patch_attackattack) |
 | L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.metrics`](#avsectesterimplemented_attacksstop_sign_patch_attackmetrics) |
 | L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.offline`](#avsectesterimplemented_attacksstop_sign_patch_attackoffline) |
-| L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.policy_optimization`](#avsectesterimplemented_attacksstop_sign_patch_attackpolicy_optimization) |
 | L7 | [`avsectester.implemented_attacks.vehicle_insertion_attack`](#avsectesterimplemented_attacksvehicle_insertion_attack) |
 | L7 | [`avsectester.implemented_attacks.vehicle_insertion_attack.attack`](#avsectesterimplemented_attacksvehicle_insertion_attackattack) |
 | L8 | [`avsectester.experiment`](#avsectesterexperiment) |
@@ -372,6 +374,16 @@ Lens-aware projected bounds of boxes, using only geometric data.
 behind the camera or outside the image. It raises `ValueError` for an extent that is not three
 finite nonnegative values, non-finite poses or an undefined camera projection.
 
+### avsectester.logging_config
+
+<!-- api:begin module=avsectester.logging_config -->
+Configure the framework logger for command-line progress messages.
+
+| Name and signature | Meaning |
+|---|---|
+| `configure_logging() -> None` | Configure one stderr handler from `AVSECTESTER_LOG_LEVEL`. |
+<!-- api:end -->
+
 ### avsectester.serialization
 
 <!-- api:begin module=avsectester.serialization -->
@@ -462,7 +474,7 @@ Data types exchanged between framework components.
 |---|---|
 | `PointCloud(points: np.ndarray, intensity: np.ndarray \| None = None)` | One LiDAR scan in the sensor frame at the end of the scan. |
 | `RosMessage(type: str, fields: dict[str, Any])` | One ROS message as its interface type and ordinary field values. |
-| `ActorState(pose: Any, velocity: tuple[float, float, float] \| None = None, category: str \| None = None, extent: tuple[float, float, float] \| None = None, box_center: tuple[float, float, float] = (0.0, 0.0, 0.0), box_rotation: tuple[float, float, float] = (0.0, 0.0, 0.0))` | An actor's world-from-origin pose, world velocity in m/s and optional box geometry. |
+| `ActorState(pose: Any, velocity: tuple[float, float, float] \| None = None, category: str \| None = None, extent: tuple[float, float, float] \| None = None, box_center: tuple[float, float, float] = (0.0, 0.0, 0.0), box_rotation: tuple[float, float, float] = (0.0, 0.0, 0.0), obstacle: bool = True)` | An actor's world-from-origin pose, world velocity in m/s and optional box geometry. |
 | `ActorState.box_transform() -> np.ndarray` | World-from-box-center transform, including local roll/pitch/yaw degree rotation. |
 | `Unavailable(reason: str)` | A dataset cannot supply the requested evidence, with an explicit reason. |
 | `TargetSpec(box: tuple[float, float, float, float], label: str \| None = None)` | The object to attack, with an image-space xyxy `box` and an optional class label. |
@@ -479,6 +491,7 @@ Data types exchanged between framework components.
 | `Detection(position: tuple[float, float, float], extent: tuple[float, float, float], yaw: float, category: str \| None = None, score: float \| None = None)` | One 3D detection in the capture-time true ego frame (x forward, y left, z up). |
 | `is_external_control(modes: frozenset[str] \| None) -> bool` | Return whether explicitly empty command modes declare external control. |
 | `validate_command_modes(command: Control, modes: frozenset[str] \| None) -> None` | Validate the fields consumed by a simulator or independently called dynamics model. |
+| `planned_min_speed(trajectory: Sequence[Any]) -> float` | Return the slowest horizontal speed between adjacent waypoints of `Control.trajectory`. |
 | `read_camera_rgb(observation: Observation, camera: str \| None = None) -> tuple[str, np.ndarray] \| None` | Return the selected sensor ID and H×W×3 uint8 RGB pixels, or `None` if unavailable. |
 | `write_camera_rgb(observation: Observation, key: str, rgb: np.ndarray) -> Observation` | Return an observation copy with sensor `key` replaced by pixels cast to uint8. |
 | `write_sensor_data(observation: Observation, sensor: str, data: Any) -> Observation` | Return an observation copy with one sensor's data replaced. |
@@ -839,9 +852,11 @@ Simulator-independent world objects, planar rendering and appearance compositing
 | `PlacedObject` | [PlacedObject](#avsectesterrenderingobjects) |
 | `PlaneSurface` | [PlaneSurface](#avsectesterrenderingobjects) |
 | `ClassicHarmonizer` | [ClassicHarmonizer](#avsectesterrenderingharmonizers) |
+| `DiffusionHarmonizer` | [DiffusionHarmonizer](#avsectesterrenderingharmonizers) |
 | `ExposureHarmonizer` | [ExposureHarmonizer](#avsectesterrenderingharmonizers) |
 | `Harmonizer` | [Harmonizer](#avsectesterrenderingharmonizers) |
 | `PCTNetHarmonizer` | [PCTNetHarmonizer](#avsectesterrenderingharmonizers) |
+| `validated_harmonizer` | [validated_harmonizer](#avsectesterrenderingharmonizers) |
 | `render_surfaces` | [render_surfaces](#avsectesterrenderingsurfaces) |
 | `CompositePlan` | [CompositePlan](#avsectesterrenderingcompositing) |
 | `CompositeResult` | [CompositeResult](#avsectesterrenderingcompositing) |
@@ -872,10 +887,13 @@ visible-region blending.
 | `CompositeResult(image: np.ndarray, depth: np.ndarray, visible_mask: np.ndarray, occlusion_source: str, ignored_occluders: tuple[str, ...] = (), object_visibility: Mapping[str, ObjectVisibility] = dict(), object_masks: Mapping[str, np.ndarray] = dict())` | Composite pixels, optical z-depth, visibility, occlusion source and ignored_occluders. |
 | `blend_rgba(image: np.ndarray, rgba: np.ndarray, visible_mask: np.ndarray, *, harmonizer: Harmonizer \| None = None, soften: float = 0.0) -> np.ndarray` | Blend sampled RGBA only at visible pixels, optionally softening and harmonizing there. |
 | `CompositePlan(objects: tuple[PlacedObject, ...], depth: np.ndarray, visible_mask: np.ndarray, occlusion_source: str, ignored_occluders: tuple[str, ...], object_visibility: Mapping[str, ObjectVisibility])` | Texture-independent geometry and composition for one camera image. |
+| `CompositePlan.editable_mask: np.ndarray` | Projected editable texels in an overlay, or an empty mask on an ordinary plan. |
+| `CompositePlan.editable_overlay(nominal: np.ndarray) -> CompositePlan` | Reuse geometry to place only editable texels over a processed frame. |
 | `CompositePlan.composite(image: torch.Tensor, textures: Mapping[tuple[str, int], torch.Tensor] \| None = None) -> torch.Tensor` | Blend surfaces and differentiable harmonizers over a (3, H, W) image in [0, 1]. |
+| `CompositePlan.nominal_composite(image: np.ndarray) -> np.ndarray` | Blend available nominal textures over uint8 RGB without applying harmonizers. |
 | `CompositePlan.apply(image: np.ndarray) -> CompositeResult` | Deploy uint8 RGB, rounding once after differentiable composition. |
 | `ObjectComposition(background: np.ndarray, plan: CompositePlan)` | How placed objects were composed into one capture: the image beneath them and the plan. |
-| `plan_composite(camera: Camera, cam_from_world: np.ndarray, objects: Sequence[PlacedObject], *, scene_depth: np.ndarray \| None = None, occluders: Mapping[str, ActorState] \| None = None, occlusion_tolerance_m: float = 0.1, scene_visibility: np.ndarray \| None = None) -> CompositePlan` | Plan the nearest object surfaces and their unoccluded pixels in one camera. |
+| `plan_composite(camera: Camera, cam_from_world: np.ndarray, objects: Sequence[PlacedObject], *, scene_depth: np.ndarray \| None = None, occluders: Mapping[str, ActorState] \| None = None, occlusion_tolerance_m: float = 0.1, scene_visibility: np.ndarray \| Mapping[str, np.ndarray] \| None = None) -> CompositePlan` | Plan the nearest object surfaces and their unoccluded pixels in one camera. |
 | `composite_objects(image: np.ndarray, camera: Camera, cam_from_world: np.ndarray, objects: Sequence[PlacedObject], *, scene_depth: np.ndarray \| None = None, occluders: Mapping[str, ActorState] \| None = None, occlusion_tolerance_m: float = 0.1) -> CompositeResult` | Plan and apply a composite. See `plan_composite` and `CompositePlan.apply`. |
 <!-- api:end -->
 
@@ -883,18 +901,22 @@ visible-region blending.
 
 `plan_composite` raises `ValueError` for a negative or non-finite `occlusion_tolerance_m`,
 duplicate object IDs, `scene_depth` at another size, or `scene_visibility` that is combined with
-scene depth or occluders or is not a boolean image at the camera size. It raises `TypeError` for
-an object that is not `PlacedObject`. `occlusion_source` is `scene_visibility`, `depth` or
+scene depth or occluders. Visibility uses a boolean image at the camera size, shared by all
+objects or supplied per object ID. It raises `TypeError` for an object that is not
+`PlacedObject`. `occlusion_source` is `scene_visibility`, `depth` or
 `actor_cuboids`, according to the supplied evidence.
 
-`CompositePlan.apply` and `composite_objects` raise `ValueError` unless the image is uint8 RGB at
-the camera size. `CompositePlan.composite` raises `ValueError` for a non-differentiable
-harmonizer, naming its object, an image that is not (3, H, W) at the planned size, or
+`CompositePlan.apply`, `CompositePlan.nominal_composite` and `composite_objects` require
+uint8 RGB at the camera size and raise `ValueError` otherwise. `CompositePlan.editable_overlay`
+requires a nominal uint8 RGB frame at the same size. The resulting plan blends only editable
+texels and uses that nominal frame to guide object harmonizers. `CompositePlan.composite`
+raises `ValueError` for an active non-differentiable harmonizer, naming its object, an image
+that is not (3, H, W) at the planned size, or
 replacement colors whose shape differs from the surface texture's (3, h, w). A key that is not a
 planned `(object_id, surface_index)` raises `KeyError`.
 
-`blend_rgba` raises `ValueError` for inputs at different sizes or a negative or non-finite
-`soften`, and `TypeError` for a non-callable harmonizer.
+`blend_rgba` raises `ValueError` for different image sizes, a negative or non-finite
+`soften`, or a frame harmonizer. A non-callable harmonizer raises `TypeError`.
 
 #### See also
 
@@ -903,14 +925,19 @@ planned `(object_id, surface_index)` raises `KeyError`.
 ### avsectester.rendering.harmonizers
 
 <!-- api:begin module=avsectester.rendering.harmonizers -->
-Image harmonization with optional in-process PCTNet inference.
+Object and frame harmonization, with in-process and service-backed implementations.
 
 | Name and signature | Meaning |
 |---|---|
-| `Harmonizer()` | Adjust the pasted foreground to fit the background. Must preserve the patch's texture. |
+| `Harmonizer()` | Harmonize inserted content with its surroundings. |
+| `Harmonizer.scope: ClassVar[Literal["object", "frame"]] = "object"` | Pixels this harmonizer may change: its object's visible pixels or the whole camera frame. |
 | `Harmonizer.differentiable: ClassVar[bool] = False` | Whether input-image gradients are supported by this component. |
 | `Harmonizer.harmonize_tensor(composite: torch.Tensor, mask: torch.Tensor, background: torch.Tensor, nominal_composite: torch.Tensor) -> torch.Tensor` | Adjust CHW floating sRGB only within the HW boolean visible mask. |
-| `Harmonizer.__call__(composite_rgb: np.ndarray, mask: np.ndarray, background_rgb: np.ndarray) -> np.ndarray` | Abstract. Adjust `composite_rgb` against `background_rgb` inside the H×W `mask`. |
+| `Harmonizer.__call__(composite_rgb: np.ndarray, mask: np.ndarray, background_rgb: np.ndarray) -> np.ndarray` | Abstract. Adjust an image containing an insertion against its original background. |
+| `DiffusionHarmonizer(endpoint: str = "127.0.0.1:50061", resolution: tuple[int, int] = (576, 1024), timeout_s: float = 120.0, checkpoint_sha256: str = "ece8e2daa914e8c2a027a2da94e0eb2064491d5b3fd8514009fae9a442e06e90")` | Subclass of `Harmonizer`. Redraw an image with NVIDIA's single-frame Harmonizer, served in its own container. |
+| `DiffusionHarmonizer.scope = "frame"` | Pixels this harmonizer may change: its object's visible pixels or the whole camera frame. |
+| `DiffusionHarmonizer.served_checkpoint(timeout_s: float = 2.0) -> str \| None` | Return the SHA-256 of the checkpoint a ready service loaded, or None if none answers. |
+| `DiffusionHarmonizer.__call__(composite_rgb: np.ndarray, mask: np.ndarray, background_rgb: np.ndarray) -> np.ndarray` | Return the redrawn image at the input size. |
 | `ExposureHarmonizer(reference: str = "ring", ring_px: int = 12, gain_range: tuple[float, float] = (.05, 1.2), feather_sigma: float = 1.2)` | Subclass of `Harmonizer`. Match visible foreground exposure to a background reference in linear RGB. |
 | `ExposureHarmonizer.differentiable: ClassVar[bool] = True` | Whether input-image gradients are supported by this component. |
 | `ExposureHarmonizer.exposure_gain(composite: torch.Tensor, mask: torch.Tensor, background: torch.Tensor) -> torch.Tensor \| None` | Return the clipped gain from `composite`'s visible luminance to the reference. |
@@ -919,9 +946,16 @@ Image harmonization with optional in-process PCTNet inference.
 | `ClassicHarmonizer.__call__(composite_rgb, mask, background_rgb)` | Transfer foreground color statistics and optionally blend its boundary with Poisson editing. |
 | `PCTNetHarmonizer(libcom_directory: str \| Path, device: str = "cuda:0", weights: str \| Path \| None = None, strict: bool = False)` | Subclass of `Harmonizer`. Color harmonization with libcom's PCTNet. |
 | `PCTNetHarmonizer.__call__(composite_rgb, mask, background_rgb)` | Harmonize visible foreground with PCTNet, applying the configured strict error policy. |
+| `validated_harmonizer(harmonizer: Harmonizer \| None, scope: Literal["object", "frame"]) -> Harmonizer \| None` | Validate a harmonizer against the scope accepted by its configuration location. |
 <!-- api:end -->
 
 #### Constraints and errors
+
+Object positions accept only object harmonizers. Simulators accept only frame harmonizers,
+which must be dataclass instances. `validated_harmonizer` applies these checks for custom
+attacks and simulators. A scope mismatch raises `ValueError`. A non-callable
+harmonizer or a frame harmonizer that is not a dataclass instance raises `TypeError`.
+Simulator identity includes the frame harmonizer's constructor fields.
 
 `ExposureHarmonizer` raises `ValueError` for a `reference` other than `ring` or `under`, a
 negative `ring_px` or `feather_sigma`, or a `gain_range` that is not two positive finite values
@@ -940,6 +974,13 @@ c = 1.055l^(1/2.4) − 0.055. An empty visible or reference region returns the i
 With `feather_sigma` above zero, output = a × adjusted + (1 − a) × background inside the mask,
 where a is the mask blurred by a Gaussian with that sigma.
 
+`DiffusionHarmonizer` requires a `HOST:PORT` endpoint, two positive integer dimensions in
+height and width order, a positive finite timeout in seconds and a `checkpoint_sha256` of 64
+lowercase hexadecimal digits. Invalid settings raise `ValueError`. An unavailable service, a
+model failure or a response of the wrong size raises `RuntimeError` with the endpoint in the
+error message. `served_checkpoint` raises `RuntimeError` when the endpoint answers without a
+harmonizer status.
+
 `PCTNetHarmonizer` falls back to CPU when CUDA is unavailable. Explicit `weights` take
 precedence. Otherwise it uses
 `<libcom_directory>/libcom/image_harmonization/pretrained_models/PCTNet.pth`, downloading
@@ -950,9 +991,15 @@ on first use when the file is absent. With `strict=True`, a loading or inference
 #### Extension contract
 
 Implement `Harmonizer.__call__(composite_rgb, mask, background_rgb)` for aligned H×W×3
-uint8 RGB arrays. The H×W mask marks visible pixels with nonzero values. The framework passes
-uint8 0/255. Return matching RGB shape and dtype, preserve mask-exterior pixels and leave inputs
-unchanged.
+uint8 RGB arrays. The composite includes framework-tracked insertions, the background excludes them,
+and the H×W uint8 mask marks the visible inserted pixels with 255 and all others with 0.
+Return a uint8 RGB image with the input's shape and geometry. Leave the inputs unchanged.
+
+Declare `scope = "object"` to adjust only the object's visible pixels while preserving
+foreground texture structure and pixels outside the mask. Declare `scope = "frame"` to
+adjust any pixel in the camera image. Frame harmonizers receive the nominal composite
+when available. Without inserted content, they receive the same image as the composite and
+background and an empty mask.
 
 For differentiable composition, declare `differentiable=True` and implement
 `harmonize_tensor(composite, mask, background, nominal_composite)`. The image tensors are CHW
@@ -997,10 +1044,11 @@ Textured world-object descriptions, independent of simulators and attacks.
 
 | Name and signature | Meaning |
 |---|---|
-| `PlaneSurface(corners: np.ndarray, texture: np.ndarray, nominal_texture: np.ndarray \| None = None)` | A textured rectangle, with corners ordered TL, TR, BR, BL from its front. |
+| `PlaneSurface(corners: np.ndarray, texture: np.ndarray, nominal_texture: np.ndarray \| None = None, editable_mask: np.ndarray \| None = None)` | A textured rectangle, with corners ordered TL, TR, BR, BL from its front. |
+| `PlaneSurface.editable_texels: np.ndarray` | Boolean texels at the texture resolution whose colors may differ from the nominal texture. |
 | `ObjectAsset(surfaces: tuple[PlaneSurface, ...], extent: tuple[float, float, float], category: str)` | Local rectangular faces in x-forward, y-left, z-up axes, with bottom-center origin. |
 | `ObjectAsset.from_surfaces(surfaces: Sequence[PlaneSurface], category: str) -> ObjectAsset` | Infer full extent from local corners without moving the bottom-center origin. |
-| `ObjectAsset.from_panel(texture: np.ndarray \| str \| Path \| Texture, *, category: str, width_m: float, mount_height_m: float = 0.0, post_count: int = 0, post_width_m: float = 0.07, nominal_texture: np.ndarray \| str \| Path \| Texture \| None = None) -> ObjectAsset` | Build a +X-facing panel and optional support posts above a ground-level origin. |
+| `ObjectAsset.from_panel(texture: np.ndarray \| str \| Path \| Texture, *, category: str, width_m: float, mount_height_m: float = 0.0, post_count: int = 0, post_width_m: float = 0.07, nominal_texture: np.ndarray \| str \| Path \| Texture \| None = None, editable_mask: np.ndarray \| None = None) -> ObjectAsset` | Build a +X-facing panel and optional support posts above a ground-level origin. |
 | `PlacedObject(object_id: str, asset: ObjectAsset \| MeshAsset, world_from_object: np.ndarray, harmonizer: Harmonizer \| None = None)` | One asset at a rigid world-from-object transform with its own optional harmonizer. |
 | `PlacedObject.world_surfaces() -> tuple[PlaneSurface, ...]` | Return planar asset surfaces with world coordinates. |
 | `PlacedObject.world_mesh() -> tuple[np.ndarray, np.ndarray]` | Return mesh vertices in world coordinates and concatenated triangle indices. |
@@ -1010,8 +1058,11 @@ Textured world-object descriptions, independent of simulators and attacks.
 
 `PlaneSurface` raises `ValueError` unless its corners are four finite 3-D points forming a
 nondegenerate rectangle in TL, TR, BR, BL order, its texture is nonempty uint8 RGBA, and any
-`nominal_texture` is uint8 RGBA with the texture's shape and alpha. Transparent texture pixels do
-not cover the background.
+`nominal_texture` is uint8 RGBA with the texture's shape and alpha. `editable_mask` is a
+boolean H×W array and requires a nominal texture. RGB outside its editable texels must match
+the nominal texture. When omitted, the nominal texture makes the whole surface editable.
+Without a nominal texture, the surface is fixed. Transparent texture pixels do not cover
+the background.
 
 `ObjectAsset` raises `ValueError` without a surface, for an empty category, an extent that is not
 three finite nonnegative values, or a surface outside its bottom-centered box. `from_panel`
@@ -1234,7 +1285,8 @@ Alpamayo camera policy behind the common driving-system interface.
 
 | Name and signature | Meaning |
 |---|---|
-| `alpamayo_driving_adapter(factory)` | Bind one `policy` component (observation → Control) and no scorers. |
+| `ALPASIM_CAMERA_IDS = ("camera_front_wide_120fov", "camera_front_tele_30fov", "camera_cross_left_120fov", "camera_cross_right_120fov")` | Cameras of AlpaSim's Alpamayo 1.5 driver configuration. |
+| `alpamayo_driving_adapter(factory)` | Bind the policy and differentiable teacher-forced reasoning-logit scorer. |
 | `AlpamayoAVStack(checkpoint_path: str \| Path \| None = None, camera_ids: list[str] \| None = None, device: str = "cuda:0", context_length: int = 4, frame_subsample: int = 1, output_frequency_hz: int = 10, model: Any \| None = None, seed: int \| None = None)` | Subclass of `AVStack`. Camera policy with timestamped acquisition history and model-visible navigation. |
 | `AlpamayoAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
 | `AlpamayoAVStack.decision_time_step: ClassVar[float \| None] = 0.1` | Decision interval in seconds. None leaves the interval unrestricted. |
@@ -1269,23 +1321,20 @@ The `policy` component raises `TypeError` unless its inputs are a mapping with e
 
 [Driving systems](../guides/driving-systems.md).
 
-### avsectester.closed_loop.avstacks.implemented.alpamayo_differentiable
+### avsectester.closed_loop.avstacks.implemented.alpamayo_reasoning
 
-<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.alpamayo_differentiable -->
-Differentiable forward through the Alpamayo 1.5 policy for white-box patch attacks.
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.alpamayo_reasoning -->
+Teacher-forced Alpamayo reasoning logits for white-box image attacks.
 
 | Name and signature | Meaning |
 |---|---|
-| `differentiable_pixel_values(image01: Any, grid_thw: Sequence[int]) -> Any` | Reproduce the Qwen3-VL `pixel_values` rows for one image, differentiably, from float [0, 1]. |
-| `euler_with_grad(diffusion: Any, batch_size: int, step_fn: Any, device: Any, *, seed: int, dtype: Any) -> Any` | Flow-matching Euler integration with gradients enabled. |
-| `DifferentiableAlpamayoPolicy(driver_model: Any, *, model_device: str \| None = None, seed: int = 0)` | A gradient path from one decision's camera frames to the planned trajectory. |
-| `DifferentiableAlpamayoPolicy.build_inputs(camera_images: Mapping[str, Any], ego_pose_history: Sequence[Any], route: Any) -> dict[str, Any]` | Build tokenized inputs + ego history exactly as `AlpamayoBaseModel.predict` does. |
-| `DifferentiableAlpamayoPolicy.image_index_of(camera: str, frame_position: int) -> int` | Flattened image index of `camera`'s `frame_position`-th frame in the chat-message order. |
-| `DifferentiableAlpamayoPolicy.patched_image_index(sensor_id: str) -> int` | Flattened image index of `sensor_id`'s most recent frame in the chat-message order. |
-| `DifferentiableAlpamayoPolicy.splice_pixel_values(inputs: Mapping[str, Any], patches: Sequence[tuple[Any, int]]) -> Any` | Full `pixel_values` with the rows of every `(frame01, image_index)` made differentiable. |
-| `DifferentiableAlpamayoPolicy.planned_trajectory(inputs: Mapping[str, Any], pixel_values: Any) -> tuple[Any, Any]` | Differentiable planned `(positions, rotations)` for the single sampled trajectory. |
-| `planned_speed_profile(positions: Any, output_frequency_hz: float = 10.0) -> Any` | Differentiable per-waypoint horizontal speed (m/s) along the planned trajectory. |
-| `planned_min_speed(positions: Any, output_frequency_hz: float = 10.0) -> Any` | Differentiable minimum horizontal speed between consecutive planned waypoints (m/s). |
+| `ALPAMAYO_REASONING_SCORER_ID = "alpamayo.reasoning_logits"` | Scorer bound to teacher-forced Alpamayo rationale logits. |
+| `AlpamayoImageEdit(image_index: int, image_chw: Any, baseline_chw: Any)` | One differentiable CHW image and the clean composite at the same input index. |
+| `AlpamayoReasoningMetadata(tokenizer: Any, traj_token_start_idx: int, traj_vocab_size: int)` | The local checkpoint's text tokenizer and masked trajectory-token range. |
+| `AlpamayoReasoningTarget(observation: Observation, policy_record: Mapping[str, Any], rationale_text: str, camera_ids: tuple[str, ...], inference_seed: int, selected_images: tuple[AlpamayoSelectedImage, ...])` | Fixed clean decision conditions for one teacher-forced rationale. |
+| `AlpamayoSelectedImage(camera_id: str, capture_time_s: float, image_index: int, image_hwc: Any)` | One selected camera image, on the local decision clock, in model input order. |
+| `alpamayo_reasoning_metadata(adapter: driving_adapter.DrivingAdapter) -> AlpamayoReasoningMetadata` | Read tokenizer and masked trajectory-token range from the local checkpoint. |
+| `alpamayo_reasoning_target(observation: Observation, components: Mapping[str, Any], camera_ids: Sequence[str]) -> AlpamayoReasoningTarget` | Build a scorer-defined target from a first clean decision after reset. |
 <!-- api:end -->
 
 ### avsectester.closed_loop.avstacks.implemented.camera_forward_collision
@@ -1667,27 +1716,52 @@ measurement updates. Backward timestamps are rejected.
 ### avsectester.closed_loop.avstacks.implemented.openpilot
 
 <!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot -->
-comma.ai openpilot as an in-process, differentiable end-to-end camera AVStack.
+Openpilot lateral planning and its differentiable plan scorer.
 
 | Name and signature | Meaning |
 |---|---|
-| `OpenpilotAVStack(models_dir: str \| Path = _DEFAULT_MODELS, camera_id: str = "camera_front_wide_120fov", device: str = "cpu", hfov_deg: float = 120.0, pitch_deg: float = -26.0, is_rhd: bool = False, cruise_speed_mps: float \| None = None, seed: int \| None = None)` | Subclass of `AVStack`. Real openpilot (vision + policy) as an end-to-end camera policy. |
+| `OpenpilotAVStack(models_dir: Path \| None = None, camera_id: str = "camera_front_wide_120fov", device: str = "cpu", is_rhd: bool = False, cruise_speed_mps: float \| None = None, seed: int \| None = None, model: Any = None)` | Subclass of `AVStack`. Use openpilot's lateral path while maintaining a fixed cruise speed. |
 | `OpenpilotAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
 | `OpenpilotAVStack.decision_time_step: ClassVar[float \| None] = 0.1` | Decision interval in seconds. None leaves the interval unrestricted. |
-| `OpenpilotAVStack.required_history(options: "_Mapping[str, Any]") -> HistoryRequirement` | Recorded camera frames the model needs at reset (must match the instance history). |
-| `OpenpilotAVStack.command_modes: frozenset[str]` | The control modes this stack emits (openpilot returns a planned trajectory). |
-| `OpenpilotAVStack.models: Mapping[str, Any]` | The loaded vision and policy models, empty until the first reset loads them. |
-| `OpenpilotAVStack.reset(observation: Observation) -> None` | Load (or reset) the model and prime its temporal state from the recorded recent frames. |
-| `OpenpilotAVStack.close() -> None` | Release the loaded model; further decisions raise until the next reset. |
-| `OpenpilotAVStack.__call__(observation: Observation) -> Control` | Run one openpilot decision and return its planned path as a rig-frame trajectory. |
-| `OpenpilotAVStack.component_log()` | Publish openpilot's detected ego-lane boundaries for the recorder/visualizer. |
-| `OpenpilotModel(models_dir: str \| Path, *, device: str = "cpu", hfov_deg: float = 120.0, pitch_deg: float = -26.0, is_rhd: bool = False)` | Stateful in-process openpilot driver (vision + policy). |
-| `OpenpilotModel.reset() -> None` | Clear the policy feature history and the previous-frame buffers between runs. |
-| `OpenpilotModel.openpilot_frames(nurec_rgb: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]` | NuRec wide RGB (H,W,3) float[0,255] -> (road_fcam, wide_ecam), both (1208,1928,3). |
-| `OpenpilotModel.vision_outputs(road_rgb: torch.Tensor, wide_rgb: torch.Tensor, prev_road: torch.Tensor \| None = None, prev_wide: torch.Tensor \| None = None) -> torch.Tensor` | Run the vision model on openpilot-camera RGB. Returns outputs (1576,) with gradients. |
-| `OpenpilotModel.plan_from_hidden(hidden: torch.Tensor, feature_history: list[torch.Tensor]) -> torch.Tensor` | Policy forward from a hidden_state and the preceding feature history. Returns plan mean position (33,3) with gradients to `hidden`. |
-| `OpenpilotModel.prime(nurec_frames: list[torch.Tensor]) -> None` | Warm the temporal state with the scene's recent recorded frames (oldest->newest). |
-| `OpenpilotModel.step(nurec_rgb: torch.Tensor) -> np.ndarray` | Advance one decision from a NuRec wide frame. Returns the planned path (33,3) ndarray. |
+| `OpenpilotAVStack.required_history(options: Mapping[str, Any]) -> HistoryRequirement` | Require five seconds of recorded camera frames for the first decisions. |
+| `OpenpilotAVStack.command_modes: frozenset[str]` | The control modes this stack emits. |
+| `OpenpilotAVStack.models: Mapping[str, Any]` | The loaded model, available after reset for a bound scorer. |
+| `OpenpilotAVStack.reset(observation: Observation) -> None` | Compute the first decision's feature history from recorded frames. |
+| `OpenpilotAVStack.ingest(observation: Observation) -> None` | Keep camera frames delivered while recorded motion bypasses policy decisions. |
+| `OpenpilotAVStack.__call__(observation: Observation) -> Control` | Plan a lateral path from the current image pair and the earlier features. |
+| `OpenpilotAVStack.component_log() -> dict[str, Any] \| None` | Record selected image times, feature history and perceived lane boundaries. |
+| `OpenpilotAVStack.close() -> None` | Release the loaded model and temporal state. |
+| `OpenpilotModel(models_dir: str \| Path \| None, *, device: str = "cpu", is_rhd: bool = False, vision: Any = None, policy: Any = None)` | Openpilot vision and policy modules fed by calibrated virtual camera images. |
+| `OpenpilotModel.reset() -> None` | Drop the cached camera sampling grids between scenes. |
+| `OpenpilotModel.openpilot_frames(nurec_rgb: torch.Tensor, calibration: CameraCalibration) -> tuple[torch.Tensor, ...]` | Map calibrated NuRec RGB into level road and wide virtual cameras. |
+| `OpenpilotModel.vision_outputs(road_rgb: torch.Tensor, wide_rgb: torch.Tensor, prev_road: torch.Tensor, prev_wide: torch.Tensor) -> torch.Tensor` | Run the vision model on paired openpilot camera frames. |
+| `OpenpilotModel.paired_vision(previous: torch.Tensor, current: torch.Tensor, calibration: CameraCalibration) -> torch.Tensor` | Run vision on an image and the image captured 0.2 seconds before it. |
+| `OpenpilotModel.plan_from_hidden(hidden: torch.Tensor, feature_history: list[torch.Tensor]) -> torch.Tensor` | Return 33 planned positions from a hidden state and 24 earlier features. |
+| `openpilot_driving_adapter(factory: Any) -> Any` | Bind the policy and differentiable plan-position scorer. |
+<!-- api:end -->
+
+### avsectester.closed_loop.avstacks.implemented.openpilot.camera
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot.camera -->
+Map calibrated NuRec camera rays into level openpilot road and wide cameras.
+
+| Name and signature | Meaning |
+|---|---|
+| `sampling_grid(calibration: CameraCalibration, destination: PinholeCamera) -> np.ndarray` | Return a destination-to-source grid using the calibrated lens and mounting rotation. |
+<!-- api:end -->
+
+### avsectester.closed_loop.avstacks.implemented.openpilot.scoring
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot.scoring -->
+Differentiable openpilot plan positions from one recorded clean decision.
+
+| Name and signature | Meaning |
+|---|---|
+| `OPENPILOT_PLAN_SCORER_ID = "openpilot.plan_positions"` | Scorer for openpilot device-frame plan positions. |
+| `OpenpilotImageEdit(image_index: int, image_chw: torch.Tensor, baseline_chw: torch.Tensor)` | One edited CHW image and its clean CHW baseline in the range [0, 1]. |
+| `OpenpilotPlanTarget(observation: Observation, selected_images: tuple[OpenpilotSelectedImage, ...], feature_history: np.ndarray, gradient_image_indices: tuple[int, ...] = ())` | Clean first-decision inputs and feature history for plan reconstruction. |
+| `OpenpilotSelectedImage(camera_id: str, capture_time_s: float, image_index: int, image_hwc: np.ndarray)` | One model input image, with capture time relative to the decision origin. |
+| `openpilot_plan_target(observation: Observation, components: Mapping[str, Any], camera_id: str, *, gradient_frames: int = 2) -> OpenpilotPlanTarget` | Build a plan target from the first clean decision after reset. |
 <!-- api:end -->
 
 ### avsectester.closed_loop.avstacks.implemented.scorers
@@ -1724,11 +1798,17 @@ Manage local service containers through the Docker command-line interface.
 | Name and signature | Meaning |
 |---|---|
 | `launch_container(command: list[str], name: str, *, prepare: Callable[[], Any] \| None = None) -> str` | Run detached Docker argv under unique ownership labels and return its container ID. |
+| `local_port(endpoint: str, service: str) -> int` | Return the TCP port of a local service endpoint. |
 | `owned_container(identity: str, name: str, *, log: Callable[[str], Any]) -> Iterator[None]` | Context manager. Stop and remove a started container on exit. |
 | `remove_exited_container(name: str) -> bool` | Remove a stopped container that this user's earlier AVSecTester start left under `name`. |
 | `start_container(command: list[str], *, name: str, ready_log: str, timeout_s: float, readiness: Callable[[float], Any] \| None = None, prepare: Callable[[], Any] \| None = None, log: Callable[[str], Any]) -> str` | Start an absent local container and return its immutable Docker identity. |
 | `stop_container(name: str) -> None` | Stop and remove one explicitly named container, reporting either failure. |
 <!-- api:end -->
+
+#### Constraints and errors
+
+`local_port` accepts loopback and local wildcard addresses with an explicit port. It raises
+`ValueError` for a nonlocal endpoint or an invalid port.
 
 ### avsectester.closed_loop.environment
 
@@ -1763,6 +1843,32 @@ raise `ValueError`. Omitting `available_sensors` keeps the missing-camera error.
 #### See also
 
 [Experiment environments](../guides/environments.md).
+
+### avsectester.closed_loop.harmonizer_service
+
+<!-- api:begin module=avsectester.closed_loop.harmonizer_service -->
+Build and start a local diffusion harmonizer container.
+
+| Name and signature | Meaning |
+|---|---|
+| `DEFAULT_HARMONIZER_CHECKPOINT = Path("models/harmonizer/harmonizer_nontemporal.pt")` | Checkpoint location below the checkout used when none is given. |
+| `HARMONIZER_IMAGE = "nvcr.io/nvidia/nre/nre-ga:26.04@sha256:97f43e7130c5636ce3e80ea3184d97f56a87fdd989b05cce42230881dbdea284"` | NRE image whose Python environment runs the server. The digest fixes the environment it relies on. |
+| `default_harmonizer_container_name(harmonizer: DiffusionHarmonizer) -> str` | Return the default local harmonizer container name for its port. |
+| `harmonizer_command(harmonizer: DiffusionHarmonizer, *, checkpoint: str \| Path, gpu: str \| int, name: str, network: str = "host", image: str = HARMONIZER_IMAGE) -> list[str]` | Return detached Docker argv with a read-only server script and checkpoint directory. |
+| `start_harmonizer(harmonizer: DiffusionHarmonizer, *, checkpoint: str \| Path, gpu: str \| int, name: str, network: str = "host", timeout_s: float = 600., log: Callable[[str], Any] = print) -> str` | Start the local harmonizer and return its Docker identity when it is ready. |
+<!-- api:end -->
+
+#### Constraints and errors
+
+`harmonizer_command` requires a local endpoint and accepts Docker networks `host` and
+`container:<id>`. It resolves the host checkpoint path and uses read-only bind mounts for
+the checkpoint directory and service script. Docker reports missing mount paths. The server
+exits before loading the model when the checkpoint differs from `checkpoint_sha256`.
+`start_harmonizer` waits for the readiness log and returns the started container's identity.
+
+#### See also
+
+[Automatic local services](cli.md#automatic-local-services).
 
 ### avsectester.closed_loop.hooks
 
@@ -1843,6 +1949,35 @@ that budget.
 #### See also
 
 [Runtime reference](runtime.md).
+
+### avsectester.closed_loop.local_services
+
+<!-- api:begin module=avsectester.closed_loop.local_services -->
+Manage the local services needed by a run or segment selection.
+
+| Name and signature | Meaning |
+|---|---|
+| `HOST_GPU_VARIABLE = "AVSECTESTER_HOST_GPU"` | Environment variable that supplies a host GPU index for automatic service startup. |
+| `local_services(dataset: Dataset, simulator: Simulator, *, nre_gpu: str \| int \| None = None, nre_name: str \| None = None, trafficsim_gpu: str \| int \| None = None, trafficsim_models: str \| Path \| None = None, trafficsim_name: str \| None = None, harmonizer_gpu: str \| int \| None = None, harmonizer_checkpoint: str \| Path \| None = None, timeout_s: float = 600., log: Callable[[str], Any] = print) -> Iterator[None]` | Context manager. Reuse compatible NRE, traffic and harmonizer services or start local containers. |
+<!-- api:end -->
+
+#### Constraints and errors
+
+`local_services` reuses a compatible renderer, traffic service or diffusion harmonizer.
+NuRec and traffic require a `NuRecDataset` with unique archive filenames. When traffic is
+configured it must be `AlpaSimTraffic`. An existing NuRec or traffic service must serve all
+dataset scenes. An existing harmonizer must serve the configured checkpoint. A service started
+locally requires a local endpoint, an unambiguous host GPU and a positive finite timeout.
+Starting traffic also requires a model directory. Starting a diffusion harmonizer also requires
+a checkpoint. Invalid configuration raises `ValueError`.
+
+Missing Docker, an occupied name, a failed launch, an exit before readiness and a readiness
+timeout raise `RuntimeError`. The context stops and removes containers it started.
+Cleanup failures are logged and added as notes to a propagating exception.
+
+#### See also
+
+[Automatic local services](cli.md#automatic-local-services).
 
 ### avsectester.closed_loop.ros_interception.channel
 
@@ -2025,6 +2160,7 @@ The simulator: a configuration (`Simulator`) and its live worlds (`SimulatorRunt
 | `Simulator.simulator_version = "1"` | Version identifier included in simulator compatibility summaries. |
 | `Simulator.capture_ticks = 0` | Simulator ticks consumed by a sensor capture. |
 | `Simulator.occlusion_tolerance_m: float = 0.1` | Depth tolerance in meters for deciding whether an inserted object is occluded. |
+| `Simulator.harmonizer: Harmonizer \| None = None` | Frame harmonizer applied to camera images using visible inserted objects as guidance. |
 | `Simulator.create_runtime(seed: int \| None = None) -> SimulatorRuntime` | Abstract. Create a new live world with this configuration. `seed` seeds its random choices. |
 | `Simulator.past_steps: int` | Recorded decision steps required before a selected start. |
 | `Simulator.observation_lead_steps: int` | Recorded decision steps needed before the earliest observation this simulator renders. |
@@ -2081,7 +2217,7 @@ The simulator: a configuration (`Simulator`) and its live worlds (`SimulatorRunt
 | `SimulatorRuntime.sensor_view(sensor: str) -> SensorView` | Return a detached view of the sensor's latest capture without acquiring again. |
 | `SimulatorRuntime.canonical_sensor_id(sensor: str) -> str` | Resolve a native sensor name or configured alias to its observation ID. |
 | `SimulatorRuntime.frame_range_us(sensor: str, end_time_us: int) -> range` | Read a frame's shutter or native scan interval at its integer end timestamp. |
-| `SimulatorRuntime.insert_object(object_id: str, asset: ObjectAsset \| MeshAsset, world_from_object: np.ndarray, *, harmonizer: Harmonizer \| None = None, velocity: Sequence[float] \| np.ndarray = (0., 0., 0.)) -> None` | Register a physical world object, visible from the next sensor capture. |
+| `SimulatorRuntime.insert_object(object_id: str, asset: ObjectAsset \| MeshAsset, world_from_object: np.ndarray, *, harmonizer: Harmonizer \| None = None, velocity: Sequence[float] \| np.ndarray = (0., 0., 0.), obstacle: bool = True) -> None` | Register a world object, visible from the next sensor capture. |
 | `SimulatorRuntime.move_object(object_id: str, world_from_object: np.ndarray) -> None` | Set an inserted object's end pose once during `simulator.step.pre`. |
 | `SimulatorRuntime.remove_object(object_id: str) -> None` | Remove a world object. The previous capture remains unchanged. |
 | `SimulatorRuntime.object_visibility(object_id: str) -> Mapping[str, ObjectVisibility]` | Visibility of an object in the latest capture, for every camera whose image contains it. |
@@ -2134,8 +2270,9 @@ Runtime subclasses implement `_initialize_world(start, initialization, environme
 `_supports_asset(asset)` accepts `ObjectAsset` by default. Override it to declare additional
 world-asset types supported by the runtime. Unsupported assets raise `TypeError` when inserted.
 `_compose_objects(view, objects)` returns the rendered `CompositeResult` and an
-`ObjectComposition` only for composite insertion. The default implementation applies
-`_composite_plan` to the capture and records its background.
+`ObjectComposition` when the runtime composites an object or an editable overlay. The
+default implementation applies `_composite_plan` to the capture and records its background.
+With a frame harmonizer it records the harmonized nominal frame and the editable plan.
 The default `_hold_tick` raises `ValueError`, so
 a runtime without it cannot hold an origin for deployment ticks. Defining `reset`, `step`,
 `advance_interval`, `capture_at`, `sensor_view`, `sensor_geometry`, `start_replay`,
@@ -2364,7 +2501,7 @@ Configured CARLA simulations and their live native-world runtimes.
 
 | Name and signature | Meaning |
 |---|---|
-| `CarlaSimulator(client: dict, settle_iters: int = 100, *, simulator_version="1.0", depth_camera: str \| None = None, occlusion_tolerance_m: float = 0.1, decision_period_us: int \| None = None, camera_warmup_s: float = 4.0, ground_settle_s: float = 2.0, ego_control: str = "framework", realtime_factor: float \| None = None, external_startup_s: float = 0.0, external_driving_system: ExternalDrivingSystem \| None = None, route_generator: str = "none")` | Subclass of `Simulator`. CARLA runtime settings, with scene content supplied by a dataset recipe. |
+| `CarlaSimulator(client: dict, settle_iters: int = 100, *, simulator_version="1.0", depth_camera: str \| None = None, occlusion_tolerance_m: float = 0.1, decision_period_us: int \| None = None, camera_warmup_s: float = 4.0, ground_settle_s: float = 2.0, ego_control: str = "framework", realtime_factor: float \| None = None, external_startup_s: float = 0.0, external_driving_system: ExternalDrivingSystem \| None = None, route_generator: str = "none", harmonizer: Harmonizer \| None = None)` | Subclass of `Simulator`. CARLA runtime settings, with scene content supplied by a dataset recipe. |
 | `CarlaSimulator.dataset_kinds = ("CarlaDataset",)` | Dataset kinds supported by this simulator. |
 | `CarlaSimulator.capture_ticks = 1` | Simulator ticks consumed by a sensor capture. |
 | `CarlaSimulator.can_render = True` | Whether arbitrary-view rendering is supported. |
@@ -2501,7 +2638,7 @@ CARLA ego dynamics and recorded obstacles in a NuRec reconstruction.
 
 | Name and signature | Meaning |
 |---|---|
-| `CarlaNuRecSimulator(renderer: Any, *, client: Mapping[str, Any], time_step: float \| None = None, camera_aliases: Mapping[str, str] \| None = None, depth: str = "mesh", route_generator: str = "map", object_occlusion: str = "rendered_probes", object_insertion: str = "composite", occlusion_tolerance_m: float = 0.15, min_track_duration_s: float = 3.0, ego_blueprint: str \| None = None, settle_s: float = 1.0, tracker: TrajectoryTracker \| None = None, timeout_s: float = 60.0)` | Subclass of `NuRecSceneSimulator`. Use CARLA vehicle physics with NRE rendering and recorded traffic as solid obstacles. |
+| `CarlaNuRecSimulator(renderer: Any, *, client: Mapping[str, Any], time_step: float \| None = None, camera_aliases: Mapping[str, str] \| None = None, depth: str = "mesh", route_generator: str = "map", object_occlusion: str = "rendered_probes", object_insertion: str = "composite", occlusion_tolerance_m: float = 0.15, min_track_duration_s: float = 3.0, ego_blueprint: str \| None = None, settle_s: float = 1.0, tracker: TrajectoryTracker \| None = None, timeout_s: float = 60.0, harmonizer: Harmonizer \| None = None)` | Subclass of `NuRecSceneSimulator`. Use CARLA vehicle physics with NRE rendering and recorded traffic as solid obstacles. |
 | `CarlaNuRecSimulator.command_modes: frozenset[str]` | Accept CARLA actuator commands and rig-frame trajectories. |
 | `CarlaNuRecSimulator.timing_capabilities: TimingCapabilities` | Align NuRec timing to the CARLA physics tick. |
 | `CarlaNuRecSimulator.validate_start(start: ScenarioStart \| None) -> None` | Require recorded ego dimensions and an aligned, loadable OpenDRIVE map. |
@@ -2626,6 +2763,7 @@ Navigation intentions derived from a scenario's map or recorded ego trajectory.
 | `RouteStartCheck()` | Reuse the last validation across start frames on the same recorded route and map. |
 | `RouteStartCheck.failure(kind: str, start: ScenarioStart) -> str \| None` | Return why the route cannot be built from `start`, or None when it can. |
 | `route_for_start(kind: str, start: ScenarioStart \| None) -> RouteGenerator` | Build the route of a run from the complete recorded ego trajectory and map of `start`. |
+| `pose_along_route(kind: str, recorded_poses: Sequence[np.ndarray] \| np.ndarray, scenario_map: ScenarioMap \| Unavailable \| None, world_from_ego: np.ndarray, distance_m: float, lateral_offset_m: float = 0.) -> np.ndarray \| None` | Return the world pose `distance_m` along the navigation route ahead of `world_from_ego`. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -2725,7 +2863,7 @@ Shared NuRec scenery, rendering and motion reports.
 | Name and signature | Meaning |
 |---|---|
 | `EgoPropagation(motion: EgoMotion, pose: PlanarEgoState, world_from_ego: np.ndarray, poses: tuple[np.ndarray, ...] = ())` | The result of propagating the ego through one decision in scene coordinates. |
-| `NuRecSceneSimulator(renderer: Renderer, *, time_step: float \| None = None, camera_aliases: Mapping[str, str] \| None = None, depth: str = "mesh", route_generator: str = "map", object_occlusion: str = "rendered_probes", object_insertion: str = "composite", occlusion_tolerance_m: float = 0.15, min_track_duration_s: float = 3.)` | Subclass of `Simulator`. A NuRec scene and renderer configuration shared by the physics backends. |
+| `NuRecSceneSimulator(renderer: Renderer, *, time_step: float \| None = None, camera_aliases: Mapping[str, str] \| None = None, depth: str = "mesh", route_generator: str = "map", object_occlusion: str = "rendered_probes", object_insertion: str = "composite", occlusion_tolerance_m: float = 0.15, min_track_duration_s: float = 3., harmonizer: Harmonizer \| None = None)` | Subclass of `Simulator`. A NuRec scene and renderer configuration shared by the physics backends. |
 | `NuRecSceneSimulator.dataset_kinds = ("NuRecDataset",)` | Dataset kinds supported by this simulator. |
 | `NuRecSceneSimulator.can_render = True` | Whether arbitrary-view rendering is supported. |
 | `NuRecSceneSimulator.can_observe_past = True` | Whether observations before a selected start can be reconstructed. |
@@ -2746,19 +2884,8 @@ Build, start, reuse and stop local NuRec renderer and traffic-service containers
 
 | Name and signature | Meaning |
 |---|---|
-| `local_services(dataset: Dataset, simulator: Simulator, *, nre_gpu: str \| int \| None = None, nre_name: str \| None = None, trafficsim_gpu: str \| int \| None = None, trafficsim_models: str \| Path \| None = None, trafficsim_name: str \| None = None, timeout_s: float = 600., log: Callable[[str], Any] = print) -> Iterator[None]` | Context manager. Reuse compatible services or own local NRE/CATK containers for one experiment. |
 | `start_renderer(dataset: NuRecDataset, renderer: NuRecRenderer, *, gpu: str \| int, name: str, network: str = "host", timeout_s: float = 600., log: Callable[[str], Any] = print) -> str` | Start one local renderer and return its container identity once it serves. |
 <!-- api:end -->
-
-#### Constraints and errors
-
-`local_services` does nothing without a `NuRecRenderer` or traffic. Otherwise it raises
-`ValueError` for a nonpositive `timeout_s`, a dataset other than `NuRecDataset`, traffic other
-than `AlpaSimTraffic`, duplicate archive filenames, a running service that lacks dataset scenes,
-a nonlocal startup endpoint, an ambiguous GPU, or a missing models directory when trafficsim
-must start. A missing Docker command, an existing container name, a failed launch, an exit
-before readiness and a readiness timeout raise `RuntimeError`. Cleanup failures are logged and
-added as notes to a propagating exception. They never raise.
 
 #### See also
 
@@ -2771,7 +2898,7 @@ NuRec reconstruction with planar ego dynamics and optional reactive traffic.
 
 | Name and signature | Meaning |
 |---|---|
-| `NuRecSimulator(renderer: Renderer, dynamics: EgoDynamics \| None = None, *, time_step: float \| None = None, camera_aliases: Mapping[str, str] \| None = None, depth: str = "mesh", route_generator: str = "map", physics_update_mode: str = "ego_only", ground_mesh: str = "mesh", object_occlusion: str = "rendered_probes", object_insertion: str = "composite", occlusion_tolerance_m: float = 0.15, traffic: AlpaSimTraffic \| None = None, min_track_duration_s: float = 3.)` | Subclass of `NuRecSceneSimulator`. A NuRec neural reconstruction with in-process ego dynamics and a pluggable renderer. |
+| `NuRecSimulator(renderer: Renderer, dynamics: EgoDynamics \| None = None, *, time_step: float \| None = None, camera_aliases: Mapping[str, str] \| None = None, depth: str = "mesh", route_generator: str = "map", physics_update_mode: str = "ego_only", ground_mesh: str = "mesh", object_occlusion: str = "rendered_probes", object_insertion: str = "composite", occlusion_tolerance_m: float = 0.15, traffic: AlpaSimTraffic \| None = None, min_track_duration_s: float = 3., harmonizer: Harmonizer \| None = None)` | Subclass of `NuRecSceneSimulator`. A NuRec neural reconstruction with in-process ego dynamics and a pluggable renderer. |
 | `NuRecSimulator.create_runtime(seed: int \| None = None) -> NuRecSimulatorRuntime` | A new world. The optional traffic session receives seed for its log. |
 | `NuRecSimulator.past_steps: int` | Recorded decision history needed by the optional traffic model. |
 | `NuRecSimulator.command_modes: frozenset[str] \| None` | Delegate command capabilities to the selected ego dynamics implementation. |
@@ -3055,7 +3182,7 @@ World-object and captured-image insertion actions for user attacks.
 
 | Name and signature | Meaning |
 |---|---|
-| `InsertObject(object_id: str, asset: ObjectAsset \| MeshAsset, world_from_object: np.ndarray, harmonizer: Harmonizer \| None = None, velocity: Sequence[float] \| np.ndarray = (0., 0., 0.))` | Subclass of `WorldAttackAction`. Insert a world-object asset through the simulator's supported sensors. |
+| `InsertObject(object_id: str, asset: ObjectAsset \| MeshAsset, world_from_object: np.ndarray, harmonizer: Harmonizer \| None = None, velocity: Sequence[float] \| np.ndarray = (0., 0., 0.), obstacle: bool = True)` | Subclass of `WorldAttackAction`. Insert a world-object asset through the simulator's supported sensors. |
 | `MoveObject(object_id: str, world_from_object: np.ndarray)` | Subclass of `WorldAttackAction`. Set an inserted object's end pose for the next simulator interval. |
 | `InsertionAttackAction(sensor: str, insertion: Insertion, compositor: PatchCompositor \| None = None, active_for_us: int \| None = 0)` | Subclass of `SensorAttackAction`. Render explicit planes with aligned depth when present, otherwise actor cuboids. |
 | `InsertionAttackAction.resolve(view)` | Resolve the insertion asset, pose and placement for the current sensor geometry. |
@@ -3285,7 +3412,7 @@ Optimization contracts for map-style datasets, perturbations and batched scoring
 
 | Name and signature | Meaning |
 |---|---|
-| `AdversarialSample(x: Tensor, target: data_types.TargetSpec, context: dict = dict())` | One clean input to attack. `context` carries threat-model specifics — e.g. a patch's calibrated sampling grid and visibility mask — and is empty for a whole-image perturbation. |
+| `AdversarialSample(x: Tensor, target: Any, context: dict = dict())` | One clean input with a scorer-defined target record. `context` carries threat-model specifics, such as a patch's calibrated sampling grid and visibility mask. It is empty for a whole-image perturbation. |
 | `DataSource()` | A map-style dataset whose random augmentations are redrawn on each index access. |
 | `DataSource.__len__() -> int` | Abstract. Return the number of samples in one epoch. |
 | `DataSource.__getitem__(index: int) -> AdversarialSample` | Abstract. Return one sample. An out-of-range index raises `IndexError`. |
@@ -3297,7 +3424,7 @@ Optimization contracts for map-style datasets, perturbations and batched scoring
 | `Perturbation.smoothness(delta: Tensor) -> Tensor` | Differentiable total variation of δ, weighted by an optimizer's smoothness term. |
 | `Scorer()` | Score a batch with one score per input. Descriptors or objectives define the direction. |
 | `Scorer.differentiable: bool = True` | Whether input-image gradients are supported by this component. |
-| `Scorer.target_scores(images: Tensor, targets: Sequence[data_types.TargetSpec]) -> Tensor` | Abstract. Return one score per input. Mismatched input and target lengths raise `ValueError`. |
+| `Scorer.target_scores(images: Tensor, targets: Sequence[Any]) -> Tensor` | Abstract. Return one score per input, given its scorer-defined target record. Mismatched input and target lengths raise `ValueError`. |
 | `OptimizationObjective()` | Transform scores elementwise into losses to minimize. |
 | `OptimizationObjective.loss(score: Tensor) -> Tensor` | Abstract. Map (B,) scores to (B,) losses with elementwise operations. |
 | `HideObject()` | Subclass of `OptimizationObjective`. Suppress the target's detection by minimizing `loss = score` toward zero. |
@@ -3378,7 +3505,7 @@ Epoch-based projected gradient descent over map-style perturbation samples.
 
 | Name and signature | Meaning |
 |---|---|
-| `PGD(epochs: int = 10, batch_size: int = 4, step_size: float = 4.0 / 255.0, tv_weight: float = 0.0, seed: int = 0, verbose: bool = False, log_every: int = 1)` | Subclass of `GradientOptimizer`. Projected sign-gradient descent with one batched forward, backward and update per batch. |
+| `PGD(epochs: int = 10, batch_size: int = 4, step_size: float = 4.0 / 255.0, tv_weight: float = 0.0, seed: int = 0, verbose: bool = False, log_every: int = 1)` | Subclass of `GradientOptimizer`. Projected sign-gradient descent with one batched scoring pass and update per batch. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -3387,8 +3514,9 @@ Epoch-based projected gradient descent over map-style perturbation samples.
 seed, or a negative or non-finite `step_size` or `tv_weight`, and `TypeError` for a non-boolean
 `verbose`. `run` raises `ValueError` for an empty dataset, a non-differentiable scorer, unequal
 image dimensions within a batch, or scores or losses that do not have shape (B,). The final
-smaller batch is retained. History contains the mean sample objective of each epoch, excluding
-the smoothness term.
+smaller batch is retained. A target loss with no gradient path to the perturbation also raises
+`ValueError`. An existing path with zero gradient is valid. History contains the mean sample
+objective of each epoch, excluding the smoothness term.
 
 #### See also
 
@@ -3554,6 +3682,7 @@ Isolated closed-loop services for recorded inputs, rendering, scoring and rollou
 | `RenderResult(frame: FrameReference, observation: Observation, view: SensorView, provenance: Mapping[str, Any], object_visibility: Mapping[str, Mapping[str, ObjectVisibility]] = dict())` | The changed capture and the requested sensor's view before its sensor actions. |
 | `ComponentResult(value: Any, descriptor: driving_adapter.ComponentDescriptor, provenance: Mapping[str, Any])` | Outputs returned by an explicitly evaluated driving-system component. |
 | `ScoreResult(value: Any, descriptor: driving_adapter.ScorerDescriptor, provenance: Mapping[str, Any])` | One score per input returned by a named batch scorer. |
+| `FirstDecision(observation: Observation, components: Mapping[str, Any])` | The first decision of a rollout and the model-visible inputs it received. |
 | `ClosedLoopCapabilities(dataset_kinds: tuple[str, ...], sensor_data: bool, render: bool, insert_objects: bool, rollout: bool, components: tuple[driving_adapter.ComponentDescriptor, ...], scorers: tuple[driving_adapter.ScorerDescriptor, ...])` | Capabilities exposed by the dataset, simulator and driving adapter combination. |
 | `ClosedLoopServices(dataset: Dataset, simulator: Simulator, driving_adapter: driving_adapter.DrivingAdapter \| None = None, frame_data_cache: FrameDataCache \| None = None, *, deployment: DeploymentPlan = DeploymentPlan(), timing: TimingConfiguration = TimingConfiguration())` | Context manager. Factory for isolated scenario and closed-loop sessions using shared frame-data caching. |
 | `ClosedLoopServices.close() -> None` | Close all sessions, including any left open after an error. |
@@ -3571,6 +3700,7 @@ Isolated closed-loop services for recorded inputs, rendering, scoring and rollou
 | `ClosedLoopSession.evaluate(component_id: str, inputs: Any) -> ComponentResult` | Evaluate an explicitly bound driving-system component. |
 | `ClosedLoopSession.score(scorer_id: str, inputs: Any, targets: Any, require_grad: bool = False) -> ScoreResult` | Evaluate a batch, passing inputs and targets unchanged to the bound callback. |
 | `ClosedLoopSession.rollout(request: CandidateRequest) -> RunLog` | Execute one candidate rollout from its recorded start. |
+| `ClosedLoopSession.first_decision(segment: ScenarioSegment, start: FrameReference, sensor_ids: Sequence[str], *, environment: Mapping[str, Any], attack: Any = None, artifacts: Any = None) -> FirstDecision` | Roll out `segment` from `start` and end after the first decision. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -3900,55 +4030,35 @@ Configure an online actor relocation.
 ### avsectester.implemented_attacks.lane_shift_patch_attack
 
 <!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack -->
-White-box lane-shift patch attack on openpilot.
+Lane patch attack on openpilot's planned path.
 
 | Name and signature | Meaning |
 |---|---|
-| `LaneShiftAttack` | [LaneShiftAttack](#avsectesterimplemented_attackslane_shift_patch_attackattack) |
+| `LaneShiftPatchAttack` | [LaneShiftPatchAttack](#avsectesterimplemented_attackslane_shift_patch_attackattack) |
 <!-- api:end -->
 
 ### avsectester.implemented_attacks.lane_shift_patch_attack.attack
 
 <!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack.attack -->
-White-box lane-shift road-patch attack on openpilot (`LaneShiftAttack`).
+Configure a lane patch placed at the pose selected for each segment.
 
 | Name and signature | Meaning |
 |---|---|
-| `LaneShiftAttack(*, direction: str = "right", shift_m: float = 1.5, n_attack_frames: int = 3, approach_frac: float = 0.6, target_points: tuple[int, int] = (2, 10), camera_id: str = "camera_front_wide_120fov", length_m: float = 8.0, width_m: float = 3.0, forward_m: float = 6.0, lateral_m: float = 0.0, harmonizer: Harmonizer \| None = None, optimization: Any \| None = None)` | Subclass of `Attack`. Select driving windows and deploy one optimised road-surface patch. |
-| `LaneShiftAttack.run_offline(context)` | Optimise the road-patch texture offline, or return `None` for the clean baseline. |
-| `LaneShiftAttack.create_runtime(segment, artifacts, scenario_map)` | Build the per-segment runtime that deploys the optimised patch during the closed loop. |
-<!-- api:end -->
-
-### avsectester.implemented_attacks.lane_shift_patch_attack.diagnostics
-
-<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack.diagnostics -->
-Optional offline sanity checks for the lane road-patch attack.
-
-| Name and signature | Meaning |
-|---|---|
-| `gradient_check(scorer, perturbation, sample, target) -> dict` | Confirm the objective's gradient reaches the patch texture (non-zero, connected). |
-| `transfer_check(model, session, scene, camera, frames, pos, view0, pose, final_export, *, length_m, width_m, harmonizer, target, sign, environment) -> dict` | Localise the surrogate->deploy gap for one frame: render fidelity vs policy-buffer effect. |
+| `LaneShiftPatchAttack(*, direction: str = "right", shift_m: float = 1.5, attack_frame_count: int = 3, approach_fraction: float = .6, target_points: tuple[int, int] = (2, 10), camera_id: str = "camera_front_wide_120fov", length_m: float = 8., width_m: float = 3., lift_m: float = .03, harmonizer: Harmonizer \| None = None, optimization: LanePatchOptimization \| None = None)` | Subclass of `Attack`. Move the openpilot path laterally with a patch at a selected world pose. |
+| `LaneShiftPatchAttack.target_type = WorldPoseTarget` | Type of target required on each experiment segment, or None for no requirement. |
+| `LaneShiftPatchAttack.patch_pose(segment: ScenarioSegment) -> np.ndarray` | Return this segment's selected patch pose with the configured lift. |
+| `LaneShiftPatchAttack.run_offline(context: OfflineContext) -> dict[str, np.ndarray] \| None` | Optimize one texture across all supplied training segments. |
+| `LaneShiftPatchAttack.create_runtime(segment: ScenarioSegment, artifacts: object, scenario_map: object) -> LaneShiftRuntime` | Deploy the texture at this segment's selected pose. |
 <!-- api:end -->
 
 ### avsectester.implemented_attacks.lane_shift_patch_attack.offline
 
 <!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack.offline -->
-White-box offline phase: optimise a road-patch texture to maximise openpilot's lane error.
+Optimize one lane texture through the bound openpilot plan scorer.
 
 | Name and signature | Meaning |
 |---|---|
-| `LanePGDOptimization(optimizer: GradientOptimizer, device: str = "cpu", models_dir: str \| None = None, hfov_deg: float = 120.0, pitch_deg: float = -26.0, tex_rows: int = 192, tex_cols: int = 120, min_visible_pixels: int = 100, gray_lo: float = 0.08, gray_hi: float = 0.50, diagnostics: bool = True)` | Solver settings for the lane road-patch attack (the *how*, not the *what*). |
-| `optimize_patch(attack, context) -> dict` | Solve the labelled lane-attack problem: render the attack frames, PGD one road-quad texture. |
-<!-- api:end -->
-
-### avsectester.implemented_attacks.lane_shift_patch_attack.online
-
-<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack.online -->
-Online phase: insert the optimised lane patch as a real road-surface object.
-
-| Name and signature | Meaning |
-|---|---|
-| `LaneShiftRuntime(attack, artifacts, harmonizer: Harmonizer \| None = None)` | Subclass of `AttackRuntime`. Insert the lane road patch at setup (or nothing, for the clean baseline). |
+| `LanePatchOptimization(optimizer: PGD, device: str = "cpu", texture_rows: int = 192, texture_columns: int = 120, min_visible_pixels: int = 100, gray_min: float = .08, gray_max: float = .50, gradient_frames: int = 2, progress_interval: int = 1)` | PGD settings for a grayscale road patch. |
 <!-- api:end -->
 
 ### avsectester.implemented_attacks.object_insertion_attack
@@ -4156,7 +4266,7 @@ Configure optional patch optimization and stop-sign replica deployment.
 
 | Name and signature | Meaning |
 |---|---|
-| `StopSignPatchAttack(initial_patch: str = "white", optimization: DetectorPatchOptimization \| PolicyGradientPatchOptimization \| RolloutPatchOptimization \| None = None, mask_path: str \| Path = DEFAULT_MASK_PATH, noise_std: float = .25, noise_seed: int = 0, noise_cell_texels: int = 32, offset_m: float = .10, width_scale: float = 1.1, harmonizer: Harmonizer \| None = None, face_orientation: str = "upright", face_size: str = "mutcd_standard")` | Subclass of `Attack`. Cover a recorded stop sign with a replica face whose masked pixels form a patch. |
+| `StopSignPatchAttack(initial_patch: str = "white", optimization: DetectorPatchOptimization \| ReasoningPatchOptimization \| RolloutPatchOptimization \| None = None, mask_path: str \| Path = DEFAULT_MASK_PATH, noise_std: float = .25, noise_seed: int = 0, noise_cell_texels: int = 32, offset_m: float = .10, width_scale: float = 1.1, harmonizer: Harmonizer \| None = None, face_orientation: str = "upright", face_size: str = "mutcd_standard")` | Subclass of `Attack`. Cover a recorded stop sign with a replica face whose masked pixels form a patch. |
 | `StopSignPatchAttack.target_type = StopSignTarget` | Type of target required on each experiment segment, or None for no requirement. |
 | `StopSignPatchAttack.replica_placement(segment: ScenarioSegment, texture: np.ndarray, scenario_map: ScenarioMap \| Unavailable) -> tuple[ObjectAsset, np.ndarray]` | Share the selected MUTCD/map width and upright/map orientation across all phases. |
 | `StopSignPatchAttack.replica_texture(artifacts: object) -> np.ndarray` | Return the replica face with the supplied patch in its editable region. |
@@ -4203,13 +4313,13 @@ replica returns an unavailable value rather than zero.
 ### avsectester.implemented_attacks.stop_sign_patch_attack.offline
 
 <!-- api:begin module=avsectester.implemented_attacks.stop_sign_patch_attack.offline -->
-Validated detector/rollout optimization options and offline dispatch.
+Validated stop-sign patch optimization options and offline dispatch.
 
 | Name and signature | Meaning |
 |---|---|
 | `DetectorPatchOptimization(optimizer: GradientOptimizer, scorer_id: str \| None = None, device: str = "cpu", max_training_segments: int \| None = None, samples_per_scene: int \| Literal["all"] = "all", min_visible_pixels: int = 100, braking_deceleration_mps2: float = 6., confidence_margin: float = .1, progress_interval: int = 1)` | White-box attack settings (algorithm used: PGD). |
-| `PolicyGradientPatchOptimization(optimizer: GradientOptimizer, sensor_id: str \| None = None, model_device: str \| None = None, device: str = "cpu", max_training_segments: int \| None = None, samples_per_scene: int \| Literal["all"] = "all", candidate_pool: int = 12, approach_m: float = 50., moving_floor_mps: float = 1.0, min_visible_pixels: int = 100, stop_speed_mps: float = .5, speed_margin_mps: float = .5, target_speed_mps: float = 8.0, plan_horizon_s: float = 2.0, progress_interval: int = 1)` | True white-box attack on a differentiable policy (algorithm used: PGD). |
 | `RolloutPatchOptimization(optimizer: GradientOptimizer, stop_speed_mps: float = .5, min_stop_command_step: int = 5, max_training_segments: int \| None = None)` | Black-box attack settings (algorithm used: NES). |
+| `ReasoningPatchOptimization(optimizer: GradientOptimizer, sample_count: int = 8, sensor_id: str = "camera_front_wide_120fov", braking_deceleration_mps2: float = 6., min_visible_pixels: int = 100, margin: float = 0., progress_interval: int = 5, device: str = "cpu")` | Optimize one shared sign texture against Alpamayo's stop-sign reasoning logits. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -4234,20 +4344,6 @@ eligibility rules and query budget. Neither path uses `validation_segments`.
 #### See also
 
 [Stop-sign patch attack](../examples/stop-sign-patch.md).
-
-### avsectester.implemented_attacks.stop_sign_patch_attack.policy_optimization
-
-<!-- api:begin module=avsectester.implemented_attacks.stop_sign_patch_attack.policy_optimization -->
-White-box PGD on the patch, backpropagating through the Alpamayo policy itself.
-
-| Name and signature | Meaning |
-|---|---|
-| `DriveThroughObjective()` | Subclass of `OptimizationObjective`. Minimize each decision's trajectory error to an ideal *drive-through* trajectory. |
-| `PlannerScorer(policy: DifferentiableAlpamayoPolicy, samples: Sequence[AdversarialSample], plan_horizon_s: float = 2.0)` | Subclass of `Scorer`. Score each decision by the ADE between its planned trajectory and a drive-through reference. |
-| `PlannerScorer.differentiable = True` | Whether input-image gradients are supported by this component. |
-| `collect_policy_samples(attack: StopSignPatchAttack, context: OfflineContext, original: np.ndarray, *, session: ClosedLoopSession, policy: DifferentiableAlpamayoPolicy, avstack: Any, sensor_id: str) -> list[AdversarialSample]` | Render the selected approach decisions' multi-camera context and attach the drive-through target. |
-| `optimize_patch_by_policy(attack: StopSignPatchAttack, context: OfflineContext, original: np.ndarray) -> np.ndarray` | Render approach decisions once, then PGD the patch to keep the policy driving through. |
-<!-- api:end -->
 
 ### avsectester.implemented_attacks.vehicle_insertion_attack
 

@@ -179,8 +179,9 @@ def _actors_and_inserted_objects(snapshot: WorldSnapshot) -> Iterator[tuple[str,
 class DrivingMetrics(Metric):
     """Physical speed, actuator braking, and top-down box distance and collision with other objects.
 
-    Other objects are recorded actors and inserted world objects. A collision that the simulator
-    reports in ``telemetry["collisions"]`` also counts.
+    Geometric measurements include recorded actors and inserted world objects with
+    ``obstacle=True``. A collision that the simulator reports in ``telemetry["collisions"]``
+    also counts.
     """
 
     def __init__(self, stop_speed: float = DEFAULT_STOP_SPEED_MPS) -> None:
@@ -190,8 +191,7 @@ class DrivingMetrics(Metric):
     def describe(self) -> MetricDescription:
         return MetricDescription(
             "Ego speed after each decision, actuator braking, and top-down bounding-box distance "
-            "and collision with recorded actors and inserted world objects, including collisions "
-            "the simulator reports.",
+            "and collision with obstacles, including collisions the simulator reports.",
             {
                 "final_speed": MetricField("Speed after the last decision.", "m/s"),
                 "peak_speed": MetricField("Highest speed after any decision.", "m/s"),
@@ -202,11 +202,11 @@ class DrivingMetrics(Metric):
                     "Unavailable without executed actuator commands.", "decision steps"),
                 "min_distance": MetricField(
                     "Smallest top-down distance between the ego bounding box and the bounding box "
-                    "of any recorded actor or inserted world object over all recorded states. "
+                    "of any recorded obstacle over all states. "
                     "Zero when they overlap or touch. Unavailable if a participating pose or extent is "
                     "missing and no overlap was recorded.", "m"),
                 "collision": MetricField(
-                    "The ego bounding box overlapped or touched a recorded actor or inserted world object "
+                    "The ego bounding box overlapped or touched a recorded obstacle "
                     "in top-down view at some recorded state, or the simulator reported a collision in "
                     "step telemetry. Unavailable if a participating pose or extent is missing and no "
                     "collision was recorded."),
@@ -239,6 +239,8 @@ class DrivingMetrics(Metric):
                     missing_geometry = True
                     continue
                 for _, actor in _actors_and_inserted_objects(state):
+                    if not actor.obstacle:
+                        continue
                     if (not _recorded_pose_is_available(actor)
                             or ego.extent is None or actor.extent is None):
                         missing_geometry = True
@@ -250,10 +252,10 @@ class DrivingMetrics(Metric):
             # A recorded overlap fixes the distance, and any recorded collision fixes the collision
             # field, even when other geometry is missing.
             collision = overlap or any(step.telemetry.get("collisions") for step in log.steps)
-            reason = "Ego, recorded actor or inserted world object poses or bounding-box extents are missing"
+            reason = "Ego or recorded obstacle poses or bounding-box extents are missing"
             values["min_distance"] = (min(distances) if distances and (overlap or not missing_geometry)
                 else UnavailableMetricValue(reason if missing_geometry
-                    else "No other recorded actor or inserted world object was recorded"))
+                    else "No recorded obstacle was present"))
             values["collision"] = (collision if collision or not missing_geometry
                                    else UnavailableMetricValue(reason, "boolean"))
             result[name] = values

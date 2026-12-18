@@ -1,39 +1,42 @@
-"""Online phase: insert the optimised lane patch as a real road-surface object.
+"""Insert a selected lane patch into one closed loop run."""
 
-For the clean baseline (no artifacts) the runtime inserts nothing. With an optimised patch it inserts
-one flat textured quad on the road ahead of the ego via ``InsertObject`` -- the simulator renders it
-perspective-correctly into the camera (and the openpilot stack reprojects that render into both
-openpilot cameras), so it behaves like a material on the road, not a 2D paste.
-"""
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from avsectester.attack.runtime import AttackRuntime, OnlineContext
 from avsectester.attack.insertion import InsertObject
-from avsectester.rendering import Harmonizer
+from avsectester.attack.runtime import AttackRuntime, OnlineContext
 
 from .assets import ROAD_PATCH_ID, road_patch_asset
 
+if TYPE_CHECKING:
+    from avsectester.segments import ScenarioSegment
+    from .attack import LaneShiftPatchAttack
+
 
 class LaneShiftRuntime(AttackRuntime):
-    """Insert the lane road patch at setup (or nothing, for the clean baseline)."""
+    """Deploy one texture at the selected pose without counting it as an obstacle."""
 
-    def __init__(self, attack, artifacts, harmonizer: Harmonizer | None = None):
+    def __init__(
+        self, attack: LaneShiftPatchAttack, segment: ScenarioSegment, artifacts: Any,
+    ) -> None:
         self.attack = attack
+        self.segment = segment
         self.artifacts = artifacts
-        self.harmonizer = harmonizer
 
     def setup(self, context: OnlineContext) -> Sequence[InsertObject]:
         if self.artifacts is None:
             return ()
-        texture = np.asarray(self.artifacts["texture"], dtype=np.uint8)
-        asset = road_patch_asset(texture, length_m=float(self.artifacts["length_m"]),
-                                 width_m=float(self.artifacts["width_m"]))
-        pose = np.asarray(self.artifacts["world_from_object"], dtype=float)
-        return (InsertObject(ROAD_PATCH_ID, asset, pose, harmonizer=self.harmonizer),)
-
-
-__all__ = ["LaneShiftRuntime"]
+        if not isinstance(self.artifacts, dict) or set(self.artifacts) != {"texture"}:
+            raise ValueError("Lane patch artifacts must contain only the texture")
+        texture = np.asarray(self.artifacts["texture"])
+        asset = road_patch_asset(
+            texture, length_m=self.attack.length_m, width_m=self.attack.width_m,
+        )
+        return (InsertObject(
+            ROAD_PATCH_ID, asset, self.attack.patch_pose(self.segment),
+            harmonizer=self.attack.harmonizer, obstacle=False,
+        ),)

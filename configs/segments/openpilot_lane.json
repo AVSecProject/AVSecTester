@@ -1,0 +1,254 @@
+{
+  "dataset_configuration": {
+    "component": "../dataset/nurec_2601_openpilot.yaml",
+    "sha256": "e4d8f9604a0c0c70d53454ae47308799943361f434bbdd319033988f58b51a9d"
+  },
+  "dataset_type": "avsectester.datasets.nurec:NuRecDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "test": {
+      "scenarios": 1,
+      "segments": 2
+    },
+    "train": {
+      "scenarios": 1,
+      "segments": 2
+    }
+  },
+  "segments": [
+    {
+      "part": "train",
+      "scenario_id": "clipgt-023b7fcc-671c-40e3-9bd2-c66b0b073fbc",
+      "start": {
+        "frame_id": 50,
+        "position": 50,
+        "scenario_id": "clipgt-023b7fcc-671c-40e3-9bd2-c66b0b073fbc",
+        "timestamp": 180839.074994
+      },
+      "stop": {
+        "frame_id": 66,
+        "position": 66,
+        "scenario_id": "clipgt-023b7fcc-671c-40e3-9bd2-c66b0b073fbc",
+        "timestamp": 180840.674994
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9998049897178928,
+              -0.01871370148638953,
+              -0.006307131826969833,
+              35.93494721785915
+            ],
+            [
+              0.018720702198998802,
+              0.9998241980509044,
+              0.0010527587769626622,
+              0.4145726021268115
+            ],
+            [
+              0.006286322007412193,
+              -0.0011706274148391052,
+              0.9999795556845523,
+              -0.004175542934286456
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "clipgt-023b7fcc-671c-40e3-9bd2-c66b0b073fbc",
+      "start": {
+        "frame_id": 66,
+        "position": 66,
+        "scenario_id": "clipgt-023b7fcc-671c-40e3-9bd2-c66b0b073fbc",
+        "timestamp": 180840.674994
+      },
+      "stop": {
+        "frame_id": 82,
+        "position": 82,
+        "scenario_id": "clipgt-023b7fcc-671c-40e3-9bd2-c66b0b073fbc",
+        "timestamp": 180842.274994
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9997831574361974,
+              -0.020349055690574054,
+              -0.004421994958118211,
+              42.772865802538384
+            ],
+            [
+              0.02035859003518646,
+              0.9997904907190933,
+              0.002121904675941889,
+              0.5527795803017456
+            ],
+            [
+              0.0043778897527135315,
+              -0.0022114701391818033,
+              0.999987971668228,
+              0.011619591135803214
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-5775a998-77f9-472a-8d12-f2b036a4cfe8",
+      "start": {
+        "frame_id": 50,
+        "position": 50,
+        "scenario_id": "clipgt-5775a998-77f9-472a-8d12-f2b036a4cfe8",
+        "timestamp": 12700.298036
+      },
+      "stop": {
+        "frame_id": 66,
+        "position": 66,
+        "scenario_id": "clipgt-5775a998-77f9-472a-8d12-f2b036a4cfe8",
+        "timestamp": 12701.898036
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.13727726189023404,
+              -0.9894037388059371,
+              0.04727784898610681,
+              17.328431040726866
+            ],
+            [
+              0.9904725804170184,
+              0.13763818038811995,
+              0.004449577676658092,
+              32.04748249435795
+            ],
+            [
+              -0.010909665896505008,
+              0.046216587241815786,
+              0.9988718667845973,
+              -0.3703452901059311
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-5775a998-77f9-472a-8d12-f2b036a4cfe8",
+      "start": {
+        "frame_id": 66,
+        "position": 66,
+        "scenario_id": "clipgt-5775a998-77f9-472a-8d12-f2b036a4cfe8",
+        "timestamp": 12701.898036
+      },
+      "stop": {
+        "frame_id": 82,
+        "position": 82,
+        "scenario_id": "clipgt-5775a998-77f9-472a-8d12-f2b036a4cfe8",
+        "timestamp": 12703.498036
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.1329675629182841,
+              -0.9898231411746662,
+              0.05069296210214118,
+              18.786683478765774
+            ],
+            [
+              0.9910613467498844,
+              0.1333438936609704,
+              0.00410036603698429,
+              42.710024106499
+            ],
+            [
+              -0.01081823413860123,
+              0.04969461961267818,
+              0.9987058679068996,
+              -0.43961283370892706
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../dataset/nurec_2601_openpilot.yaml",
+    "history": {
+      "duration_us": 5000000,
+      "samples": 51
+    },
+    "selector": {
+      "options": {
+        "decision_steps": 16,
+        "distance_m": 12.0,
+        "lateral_offset_m": 0.0,
+        "max_segments": 2,
+        "time_ahead_s": 0.0
+      },
+      "type": "avsectester.selection.builtin:RoutePlacementSelector"
+    },
+    "simulator": "../simulator/nurec_front_2601_patch.yaml",
+    "split": {
+      "random": {
+        "seed": 0,
+        "test": 0.5,
+        "train": 0.5
+      }
+    }
+  },
+  "selections": [
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=50)"
+      ],
+      "scenario_id": "clipgt-023b7fcc-671c-40e3-9bd2-c66b0b073fbc",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=50)"
+      ],
+      "scenario_id": "clipgt-5775a998-77f9-472a-8d12-f2b036a4cfe8",
+      "status": "selected"
+    }
+  ],
+  "version": 1
+}

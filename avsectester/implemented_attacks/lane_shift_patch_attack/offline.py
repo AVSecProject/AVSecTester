@@ -1,310 +1,502 @@
-"""White-box offline phase: optimise a road-patch texture to maximise openpilot's lane error.
+"""Optimize one lane texture through the bound openpilot plan scorer.
 
-A clean optimisation problem. The segment window (chosen by a ``WindowSelector`` at selection time)
-and the attack's objective (``direction``, ``target_points``) define the problem; ``optimize_patch``
-derives *which* frames to attack from the window (``attack_frame_positions``) and solves it: render
-those frames, build a differentiable objective over the real deployed openpilot model, and PGD the
-patch texture.
-
-The objective maximises the lateral error of openpilot's *planned path* (``position``, the output the
-car steers along via ``stack._to_waypoints``) at the labelled lookahead points, averaged over the
-labelled frames -- no trajectory to track, just the lane error at the point that matters. Targeting
-the plan rather than the vision ``lane_lines`` is what reaches the controller.
-
-The differentiable compositor (``plan_composite`` / ``CompositePlan.composite``) renders the quad into
-the clean camera frame exactly as NuRec will (perspective-correct, from the real calibration and depth)
-and gradients flow back to the quad's texture. The vision model is temporal (current + predecessor
-frame), so the patch is composited into the predecessor frame too -- a clean predecessor would make
-the static patch look brand-new each step and over-estimate the attack. The policy is temporal, so
-each frame's feature buffer is primed with the scene's real recent frames, as the deployed stack is.
-
-At deployment the same texture is inserted as a real ``InsertObject`` quad and rendered by NuRec
-(``online.py``) -- the stop-sign attack's optimise-surrogate / evaluate-real pattern, via the
-framework ``PGD`` so the run plugs into the offline report.
+Each training segment supplies its own ``WorldPoseTarget``. A one decision rollout
+records the model input at each chosen attack frame. The differentiable compositor
+reproduces every visible patch image before its edit reaches ``session.score``. The
+lateral shift is measured against the plan with the patch removed from those images.
 """
+
 from __future__ import annotations
 
-import logging
-from dataclasses import dataclass
-from pathlib import Path
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
+import math
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from avsectester.attack.optimization import GradientOptimizer, HideObject
-from avsectester.attack.optimization.interface import AdversarialSample, DataSource, Perturbation, Scorer
-from avsectester.data_types import TargetSpec, read_camera_rgb
+from avsectester.attack import OfflineContext
 from avsectester.attack.insertion import InsertObject
-from avsectester.execution.services import RenderRequest
+from avsectester.attack.optimization import (
+    AdversarialSample, DataSource, OptimizationObjective, Perturbation, PGD, Scorer,
+)
+from avsectester.data_types import read_camera_rgb
+from avsectester.execution.services import ClosedLoopSession, RenderRequest
 from avsectester.rendering import PlacedObject, plan_composite
+from avsectester.segments import ScenarioSegment
+from avsectester.validation import require_positive_integer, timestamp_to_microseconds
 
-from .assets import ROAD_PATCH_ID, road_patch_asset, road_patch_pose
-from avsectester.closed_loop.avstacks.implemented.openpilot.model import HIDDEN_SLICE, default_models_dir
+from .assets import ROAD_PATCH_ID, road_patch_asset
 
-logger = logging.getLogger(__name__)
-
-_PRIME = 4                 # real recent frames used to warm the plan's temporal state per attack frame
-
-
-def attack_frame_positions(start: int, stop: int, n_frames: int, approach_frac: float) -> list[int]:
-    """A few frame positions in the approach *before* arrival: evenly over the first
-    ``approach_frac`` of ``[start, stop)``, where the ego is still closing on the patch. Model-
-    independent (recorded geometry only), so every attack mode optimises the same decisions."""
-    hi = min(int(round(start + approach_frac * (stop - start))), stop - 1)
-    if hi <= start:
-        return [start]
-    return sorted({int(round(p)) for p in np.linspace(start, hi, n_frames)})
+if TYPE_CHECKING:
+    import torch
+    from .attack import LaneShiftPatchAttack
 
 
-def _plan_lateral(model, cur_chw, prev_chw, buffer, target: slice):
-    """Policy-plan lateral (device-frame +y right) at the labelled lookahead ``target``.
+@dataclass(frozen=True)
+class LanePatchOptimization:
+    """PGD settings for a grayscale road patch.
 
-    Runs reproject -> vision -> policy with the primed feature ``buffer`` and the frame's optical-flow
-    predecessor ``prev_chw`` (also patched, as in deployment), keeping gradients to both images.
-    """
-    road, wide = model.openpilot_frames(cur_chw.permute(1, 2, 0) * 255.0)
-    prev_road, prev_wide = model.openpilot_frames(prev_chw.permute(1, 2, 0) * 255.0)
-    hidden = model.vision_outputs(road, wide, prev_road, prev_wide)[HIDDEN_SLICE]
-    position = model.plan_from_hidden(hidden, buffer)
-    return position[target, 1]
-
-
-@dataclass
-class LanePGDOptimization:
-    """Solver settings for the lane road-patch attack (the *how*, not the *what*).
-
-    ``optimizer`` is a framework ``PGD``. The traced TorchScript models bake their device, so
-    ``device`` is ``cpu``. ``tex_rows``/``tex_cols`` set the patch texture resolution. The texture is
-    constrained to grayscale within ``[gray_lo, gray_hi]`` -- a road-grime band, as in the Dirty Road
-    Patch attack (Sato et al.) -- so it reads as road dirt rather than a conspicuous rainbow.
+    ``gradient_frames`` controls how many recent camera frames retain image
+    gradients. Every visible frame still contributes to the scorer's forward pass.
     """
 
-    optimizer: GradientOptimizer
+    optimizer: PGD
     device: str = "cpu"
-    models_dir: str | None = None
-    hfov_deg: float = 120.0
-    pitch_deg: float = -26.0
-    tex_rows: int = 192
-    tex_cols: int = 120
-    min_visible_pixels: int = 100     # skip a labelled frame where the rendered patch is barely visible
-    gray_lo: float = 0.08
-    gray_hi: float = 0.50
-    diagnostics: bool = True          # write gradient + surrogate/deploy transfer checks to the diag file
+    texture_rows: int = 192
+    texture_columns: int = 120
+    min_visible_pixels: int = 100
+    gray_min: float = .08
+    gray_max: float = .50
+    gradient_frames: int = 2
+    progress_interval: int = 1
 
     def __post_init__(self) -> None:
-        from avsectester.attack.optimization import PGD
         if not isinstance(self.optimizer, PGD):
-            raise TypeError("LanePGDOptimization.optimizer must be a PGD optimizer")
+            raise TypeError("LanePatchOptimization.optimizer must be PGD")
+        for name in ("texture_rows", "texture_columns", "min_visible_pixels", "gradient_frames",
+                     "progress_interval"):
+            require_positive_integer(getattr(self, name), name)
+        if not isinstance(self.device, str) or not self.device:
+            raise ValueError("device must be a nonempty string")
+        if not 0 <= self.gray_min < self.gray_max <= 1:
+            raise ValueError("grayscale bounds must satisfy 0 <= gray_min < gray_max <= 1")
 
 
-class _QuadTexture(Perturbation):
-    """Grayscale road-patch texture. ``delta`` is a single luminance channel (1, rows, cols) clamped
-    to ``[gray_lo, gray_hi]``; ``apply`` broadcasts it to an (3, rows, cols) R=G=B texture, so the
-    optimised patch stays achromatic and road-grime-dark rather than a conspicuous rainbow."""
+@dataclass(frozen=True)
+class _PatchSite:
+    camera_id: str
+    capture_time_s: float
+    image_index: int
+    plan: Any
+    background_chw: Any
+    baseline_chw: Any
+    visible_pixels: int
 
-    def __init__(self, rows: int, cols: int, device: str, gray_lo: float, gray_hi: float) -> None:
-        self.rows, self.cols, self.device = rows, cols, device
-        self.lo, self.hi = float(gray_lo), float(gray_hi)
+    def clean_edit(self) -> Any:
+        """Return the edit that removes the patch from this model input image."""
+        from avsectester.closed_loop.avstacks.implemented.openpilot.scoring import (
+            OpenpilotImageEdit,
+        )
 
-    def init(self):
+        return OpenpilotImageEdit(self.image_index, self.background_chw, self.baseline_chw)
+
+
+@dataclass(frozen=True)
+class _PlanTarget:
+    model_target: Any
+    sites: tuple[_PatchSite, ...]
+    clean_lateral_m: float
+    scenario_id: str
+    decision_frame: int
+
+
+class _GrayscaleTexture(Perturbation):
+    """Optimize one grayscale channel and export an opaque RGBA road texture."""
+
+    def __init__(self, options: LanePatchOptimization) -> None:
+        self.options = options
+
+    def init(self) -> torch.Tensor:
         import torch
-        # Low-frequency grayscale noise within the grime band -- gives the optimiser contrast to shape
-        # (a flat grey is a saddle) while staying achromatic.
-        g = torch.Generator().manual_seed(0)
-        coarse = torch.rand(1, max(1, self.rows // 16), max(1, self.cols // 16), generator=g)
-        field = torch.nn.functional.interpolate(coarse[None], size=(self.rows, self.cols),
-                                                 mode="bilinear", align_corners=False)[0]
-        return (self.lo + (self.hi - self.lo) * field).to(self.device).clamp(self.lo, self.hi).requires_grad_(True)
 
-    def apply(self, sample: AdversarialSample, delta):
-        return self.project(delta).expand(3, -1, -1)       # R=G=B -> grayscale texture
+        options = self.options
+        generator = torch.Generator().manual_seed(options.optimizer.seed)
+        coarse = torch.rand(
+            1, max(1, options.texture_rows // 16), max(1, options.texture_columns // 16),
+            generator=generator,
+        )
+        field = torch.nn.functional.interpolate(
+            coarse[None], size=(options.texture_rows, options.texture_columns),
+            mode="bilinear", align_corners=False,
+        )[0]
+        return self.project(
+            (options.gray_min + (options.gray_max - options.gray_min) * field)
+            .to(options.device)
+        ).requires_grad_(True)
 
-    def project(self, delta):
-        return delta.clamp(self.lo, self.hi)
+    def apply(self, sample: AdversarialSample, delta: torch.Tensor) -> torch.Tensor:
+        return self.project(delta).expand(3, -1, -1)
 
-    def export(self, delta) -> np.ndarray:
+    def project(self, delta: torch.Tensor) -> torch.Tensor:
+        return delta.clamp(self.options.gray_min, self.options.gray_max)
+
+    def export(self, delta: torch.Tensor) -> np.ndarray:
         import torch
-        gray = (self.project(delta).detach() * 255).round().to(torch.uint8)   # (1, rows, cols)
+
+        gray = (self.project(delta).detach() * 255).round().to(torch.uint8)
         rgb = gray.expand(3, -1, -1).permute(1, 2, 0).cpu().numpy()
-        alpha = np.full(rgb.shape[:2] + (1,), 255, dtype=np.uint8)
-        return np.concatenate([rgb, alpha], axis=2)
+        alpha = np.full((*rgb.shape[:2], 1), 255, dtype=np.uint8)
+        return np.concatenate((rgb, alpha), axis=2)
+
+
+class _Samples(DataSource):
+    def __init__(self, samples: Sequence[AdversarialSample]) -> None:
+        self.samples = tuple(samples)
+
+    def __len__(self) -> int:
+        return len(self.samples)
+
+    def __getitem__(self, index: int) -> AdversarialSample:
+        return self.samples[index]
+
+
+class _IdentityObjective(OptimizationObjective):
+    def loss(self, score: torch.Tensor) -> torch.Tensor:
+        return score
 
 
 class _PlanScorer(Scorer):
-    """Composite the one quad texture into every attack frame and maximise the plan lane error.
-
-    ``views`` is a list of ``(plan, background, plan_prev, background_prev, buffer, clean_lat)`` -- one
-    per labelled frame, with the predecessor frame's compositor/background so the patch is present in
-    both optical-flow frames. The framework PGD minimises the score, so the loss is the negative signed
-    lateral at ``target``: minimising it drives openpilot's planned path as far as possible in the
-    attack direction (``sign``) at that lookahead, averaged over the frames.
-    """
+    """Turn edited camera histories into lateral plan displacement losses."""
 
     differentiable = True
 
-    def __init__(self, model, views, sign, target):
-        self.model, self.views, self.sign, self.target = model, views, sign, target
+    def __init__(self, session: ClosedLoopSession, attack: LaneShiftPatchAttack) -> None:
+        self.session = session
+        self.attack = attack
 
-    def _compose(self, plan, background, texture):
-        if plan is None:
-            return background
-        return plan.composite(background, {(ROAD_PATCH_ID, 0): texture})
-
-    def target_scores(self, images, targets):
+    def plan_positions(
+        self, images: torch.Tensor, targets: Sequence[_PlanTarget],
+    ) -> torch.Tensor:
         import torch
-        scores = []
-        for texture in images:
-            losses = []
-            for plan, background, plan_prev, background_prev, buffer, _clean_lat in self.views:
-                cur = self._compose(plan, background, texture)
-                prev = self._compose(plan_prev, background_prev, texture)
-                lat = _plan_lateral(self.model, cur, prev, buffer, self.target)
-                losses.append(-(self.sign * lat).mean())          # maximise signed lane error
-            scores.append(torch.stack(losses).mean())
-        return torch.stack(scores)
+
+        from avsectester.closed_loop.avstacks.implemented.openpilot.scoring import (
+            OPENPILOT_PLAN_SCORER_ID, OpenpilotImageEdit,
+        )
+
+        if images.ndim != 4 or images.shape[0] != len(targets):
+            raise ValueError("One CHW texture is required per plan target")
+        edits = tuple(tuple(
+            OpenpilotImageEdit(
+                site.image_index,
+                site.plan.composite(
+                    site.background_chw.to(texture.device),
+                    {(ROAD_PATCH_ID, 0): texture},
+                ),
+                site.baseline_chw.to(texture.device),
+            )
+            for site in target.sites
+        ) for texture, target in zip(images, targets))
+        result = self.session.score(
+            OPENPILOT_PLAN_SCORER_ID, edits,
+            tuple(target.model_target for target in targets),
+            require_grad=torch.is_grad_enabled() and images.requires_grad,
+        )
+        positions = result.value
+        if not torch.is_tensor(positions) or positions.shape != (len(targets), 33, 3):
+            raise ValueError("Openpilot plan scorer must return one (33, 3) path per target")
+        return positions
+
+    def target_scores(
+        self, images: torch.Tensor, targets: Sequence[_PlanTarget],
+    ) -> torch.Tensor:
+        import torch
+
+        positions = self.plan_positions(images, targets)
+        low, high = self.attack.target_points
+        sign = 1 if self.attack.direction == "right" else -1
+        lateral = positions[:, low:high, 1].mean(dim=1)
+        clean = torch.as_tensor(
+            [target.clean_lateral_m for target in targets],
+            dtype=lateral.dtype, device=lateral.device,
+        )
+        return torch.relu(self.attack.shift_m - sign * (lateral - clean))
 
 
-class _OneSample(DataSource):
-    def __init__(self, sample: AdversarialSample) -> None:
-        self._sample = sample
-
-    def __len__(self) -> int:
-        return 1
-
-    def __getitem__(self, index: int) -> AdversarialSample:
-        if index != 0:
-            raise IndexError(index)
-        return self._sample
+def attack_frame_positions(
+    start: int, stop: int, count: int, approach_fraction: float,
+) -> tuple[int, ...]:
+    """Choose frames inside the selected window before its later approach."""
+    high = min(int(round(start + approach_fraction * (stop - start))), stop - 1)
+    if high <= start:
+        return (start,)
+    return tuple(sorted({int(round(value)) for value in np.linspace(start, high, count)}))
 
 
-def _prime_buffer(model, session, scene, camera, frames, pos, environment):
-    """Warm the policy feature buffer with the real frames just before ``pos`` (deployed priming).
-
-    Renders the clean frames ``[pos-_PRIME .. pos-1]`` and feeds them through the vision model, so the
-    policy reads a moving ego. Returns the primed feature buffer for the frame at ``pos``.
-    """
+def _sites(
+    session: ClosedLoopSession, context: OfflineContext, attack: LaneShiftPatchAttack,
+    segment: ScenarioSegment, origin: Any, model_target: Any, initial: np.ndarray,
+    rows: list[dict[str, Any]],
+) -> tuple[_PatchSite, ...]:
+    """Reproduce every visible model selected image at eight bit precision."""
     import torch
-    model.reset()
-    for p in range(max(0, pos - _PRIME), pos):
-        clean = session.render(RenderRequest(scene, frames[p], camera, environment=environment))
-        _, rgb = read_camera_rgb(clean.observation, camera)
-        model.prime([torch.as_tensor(rgb, dtype=torch.float32, device=model.device)])
-    return list(model._features)
 
-
-def optimize_patch(attack, context) -> dict:
-    """Solve the labelled lane-attack problem: render the attack frames, PGD one road-quad texture.
-
-    Derives the frames to attack from the segment window (``attack_frame_positions``) and reads the
-    objective (``direction``, ``target_points``) from the attack. The patch pose is fixed in the
-    world, placed ahead of the ego at the first frame; each attack frame is rendered with the patch
-    inserted so its visible mask matches the deployed render exactly (``scene_visibility``) and is
-    primed with the scene's real recent frames. Returns the artifacts the online phase deploys.
-    """
-    import torch
-
-    from avsectester.closed_loop.avstacks.implemented.openpilot.model import OpenpilotModel
-
-    opt: LanePGDOptimization = attack.optimization
-    if not context.segments:
-        raise ValueError("Lane-shift patch optimization requires at least one training segment")
-    segment = context.segments[0]
-    camera, scene = attack.camera_id, segment.scenario_id
-    positions = attack_frame_positions(segment.start.position, segment.stop.position,
-                                       attack.n_attack_frames, attack.approach_frac)
-    sign = 1.0 if attack.direction == "right" else -1.0            # device frame +y is right
-    target = slice(int(attack.target_points[0]), int(attack.target_points[1]))
-
-    models_dir = opt.models_dir or str(default_models_dir())
-    model = OpenpilotModel(models_dir, device=opt.device, hfov_deg=opt.hfov_deg, pitch_deg=opt.pitch_deg)
-
-    init_texture = np.full((opt.tex_rows, opt.tex_cols, 4), 128, dtype=np.uint8)
-    init_texture[..., 3] = 255
-    asset = road_patch_asset(init_texture, length_m=attack.length_m, width_m=attack.width_m)
-    pose = placed = action = None
-
-    frames = tuple(context.services.dataset.frames(scene))
-    views, view_positions, skipped = [], [], []
-    with context.services.session(context.seed) as session:
-        def render_patched(pos):
-            """Render frame ``pos`` clean + with the patch; return (plan, background_chw), plan None if
-            the patch is not visibly rendered there."""
-            clean = session.render(RenderRequest(scene, frames[pos], camera, environment=context.environment))
-            shown = session.render(RenderRequest(scene, frames[pos], camera, actions=action,
-                                                 environment=context.environment))
-            mask = shown.view.object_masks.get(ROAD_PATCH_ID)
-            _, rgb = read_camera_rgb(clean.observation, camera)
-            background = (torch.as_tensor(rgb, dtype=torch.float32, device=opt.device) / 255.0).permute(2, 0, 1)
-            if mask is None or int(np.asarray(mask).sum()) < opt.min_visible_pixels:
-                return None, background
-            plan = plan_composite(clean.view.camera, clean.view.cam_from_world, placed,
-                                  scene_visibility=np.asarray(mask, dtype=bool))
-            return plan, background
-
-        for pos in positions:
-            if pose is None:                                       # place the patch from the first frame
-                first = session.render(RenderRequest(scene, frames[pos], camera,
-                                                     environment=context.environment))
-                pose = road_patch_pose(first.view, forward_m=attack.forward_m,
-                                       lateral_m=attack.lateral_m, length_m=attack.length_m)
-                placed = [PlacedObject(ROAD_PATCH_ID, asset, pose, attack.harmonizer)]
-                action = (InsertObject(ROAD_PATCH_ID, asset, pose, harmonizer=attack.harmonizer),)
-            plan, background = render_patched(pos)
-            if plan is None:
-                skipped.append(pos)
-                continue
-            plan_prev, background_prev = render_patched(max(0, pos - 1))
-            buffer = _prime_buffer(model, session, scene, camera, frames, pos, context.environment)
-            with torch.no_grad():
-                clean_lat = _plan_lateral(model, background, background_prev, buffer, target)
-            views.append((plan, background, plan_prev, background_prev, buffer, clean_lat))
-            view_positions.append(pos)
-        if not views:
-            raise ValueError(f"road patch never visible ({opt.min_visible_pixels}px) at any attack "
-                             f"frame of {scene}; move it closer/larger or lower min_visible_pixels")
-
-        perturbation = _QuadTexture(opt.tex_rows, opt.tex_cols, opt.device, opt.gray_lo, opt.gray_hi)
-        scorer = _PlanScorer(model, views, sign, target)
-        sample = AdversarialSample(views[0][1], TargetSpec((0, 0, opt.tex_cols, opt.tex_rows), "ego_plan"))
-
-        checks = {}
-        if opt.diagnostics:
-            from . import diagnostics
-            checks["grad_check"] = diagnostics.gradient_check(scorer, perturbation, sample, target)
-
-        result = opt.optimizer.run(_OneSample(sample), perturbation, scorer, HideObject())
-
-        # Per-frame plan lane error (attacked minus clean, signed in the attack direction).
+    frames = tuple(context.services.dataset.frames(segment.scenario_id))
+    by_time = {timestamp_to_microseconds(frame.timestamp): frame for frame in frames}
+    if len(by_time) != len(frames):
+        raise ValueError("Dataset frame timestamps must be unique to one microsecond")
+    # The model clock starts at this replay's origin. Dataset frames retain source time.
+    origin_us = timestamp_to_microseconds(origin.timestamp)
+    pose = attack.patch_pose(segment)
+    asset = road_patch_asset(initial, length_m=attack.length_m, width_m=attack.width_m)
+    action = InsertObject(
+        ROAD_PATCH_ID, asset, pose, harmonizer=attack.harmonizer, obstacle=False,
+    )
+    placed = PlacedObject(ROAD_PATCH_ID, asset, pose, attack.harmonizer)
+    initial_chw = torch.as_tensor(initial[..., :3].copy()).permute(2, 0, 1).float() / 255
+    sites = []
+    for selected in model_target.selected_images:
+        capture_us = origin_us + timestamp_to_microseconds(selected.capture_time_s)
+        frame = by_time.get(capture_us)
+        if frame is None:
+            raise ValueError(
+                f"No dataset frame matches openpilot image {selected.image_index} "
+                f"at {selected.capture_time_s} s"
+            )
+        row: dict[str, Any] = {
+            "scenario_id": segment.scenario_id, "decision_frame": origin.position,
+            "dataset_frame": frame.position, "image_index": selected.image_index,
+            "camera_id": selected.camera_id, "capture_time_s": selected.capture_time_s,
+            "visible_pixels": 0, "uint8_max_difference": None,
+            "uint8_changed_pixels": None, "status": "invisible",
+        }
+        rendered = session.render(RenderRequest(
+            segment.scenario_id, frame, selected.camera_id,
+            actions=(action,), environment=context.environment,
+        ))
+        mask = rendered.view.object_masks.get(ROAD_PATCH_ID)
+        visibility = rendered.object_visibility.get(ROAD_PATCH_ID, {}).get(selected.camera_id)
+        count = (
+            int(visibility.visible_pixels) if visibility is not None
+            else 0 if mask is None else int(np.asarray(mask).sum())
+        )
+        row["visible_pixels"] = count
+        if mask is None or count == 0:
+            rows.append(row)
+            continue
+        view = rendered.view
+        if view.camera is None or view.cam_from_world is None:
+            raise ValueError("Rendered openpilot camera lacks geometry")
+        plan = plan_composite(
+            view.camera, view.cam_from_world, (placed,), scene_visibility=mask,
+        )
+        if not plan.visible_mask.any():
+            rows.append(row)
+            continue
+        clean = session.render(RenderRequest(
+            segment.scenario_id, frame, selected.camera_id,
+            environment=context.environment,
+        ))
+        rgb = read_camera_rgb(clean.observation, selected.camera_id)
+        if rgb is None:
+            raise ValueError("Openpilot camera has no unaltered RGB pixels")
+        background = torch.as_tensor(rgb[1].copy()).permute(2, 0, 1).float() / 255
         with torch.no_grad():
-            final_tex = (torch.as_tensor(result.export[..., :3], dtype=torch.float32, device=opt.device)
-                         / 255.0).permute(2, 0, 1)
-            shifts = []
-            for plan, background, plan_prev, background_prev, buffer, clean_lat in views:
-                cur = plan.composite(background, {(ROAD_PATCH_ID, 0): final_tex})
-                prev = (background_prev if plan_prev is None
-                        else plan_prev.composite(background_prev, {(ROAD_PATCH_ID, 0): final_tex}))
-                lat = _plan_lateral(model, cur, prev, buffer, target)
-                shifts.append(float(sign * (lat - clean_lat).mean()))
+            baseline = plan.composite(
+                background, {(ROAD_PATCH_ID, 0): initial_chw},
+            )
+            proposed = np.rint(baseline.permute(1, 2, 0).cpu().numpy() * 255).astype(np.uint8)
+        actual = np.asarray(selected.image_hwc)
+        if actual.dtype != np.uint8 or actual.shape != proposed.shape:
+            raise ValueError("Selected openpilot image has the wrong RGB shape or type")
+        difference = np.abs(proposed.astype(np.int16) - actual.astype(np.int16))
+        largest = int(difference.max())
+        row["uint8_max_difference"] = largest
+        row["uint8_changed_pixels"] = int(np.count_nonzero(np.any(difference != 0, axis=2)))
+        row["status"] = "matched" if largest == 0 else "pixel_mismatch"
+        rows.append(row)
+        if largest:
+            raise ValueError(
+                f"Openpilot input image {selected.image_index} differs from patch composite "
+                f"at frame {frame.position} by {largest} uint8 levels across "
+                f"{row['uint8_changed_pixels']} pixels"
+            )
+        sites.append(_PatchSite(
+            selected.camera_id, selected.capture_time_s, selected.image_index,
+            plan, background, baseline, count,
+        ))
+    return tuple(sites)
 
-        if opt.diagnostics:
-            checks["transfer"] = diagnostics.transfer_check(
-                model, session, scene, camera, frames, view_positions[0], views[0], pose, result.export,
-                length_m=attack.length_m, width_m=attack.width_m, harmonizer=attack.harmonizer,
-                target=target, sign=sign, environment=context.environment)
 
-    diag = {"final_score": float(result.final_score), "n_views": len(views), "skipped_frames": skipped,
-            "attack_frames": view_positions, "direction": attack.direction,
-            "plan_lane_error_per_frame_m": [round(s, 3) for s in shifts],
-            "plan_lane_error_mean_m": round(float(np.mean(shifts)), 3),
-            "objective_history": [round(float(h), 4) for h in result.history],
-            "pose_xyz": np.round(pose[:3, 3], 3).tolist(), **checks}
-    logger.info("lane road-patch optimised (max lane error): %s", diag)
+def _clean_lateral(
+    session: ClosedLoopSession, model_target: Any, sites: Sequence[_PatchSite],
+    attack: LaneShiftPatchAttack,
+) -> float:
+    """Return the mean lateral plan position with the patch removed from every visible image."""
+    from avsectester.closed_loop.avstacks.implemented.openpilot.scoring import (
+        OPENPILOT_PLAN_SCORER_ID,
+    )
+
+    edits = (tuple(site.clean_edit() for site in sites),)
+    path = session.score(OPENPILOT_PLAN_SCORER_ID, edits, (model_target,)).value
+    if getattr(path, "shape", None) != (1, 33, 3):
+        raise ValueError("Clean openpilot plan scorer did not return a (33, 3) path")
+    low, high = attack.target_points
+    return float(path[0, low:high, 1].mean())
+
+
+def _scores(
+    samples: Sequence[AdversarialSample], scorer: _PlanScorer,
+    texture: torch.Tensor, batch_size: int,
+) -> np.ndarray:
+    import torch
+
+    scores = []
+    with torch.no_grad():
+        for start in range(0, len(samples), batch_size):
+            batch = samples[start:start + batch_size]
+            images = torch.stack([texture for _ in batch])
+            scores.extend(
+                scorer.target_scores(images, [sample.target for sample in batch])
+                .cpu().numpy().tolist()
+            )
+    return np.asarray(scores, dtype=float)
+
+
+def _gradients(
+    samples: Sequence[AdversarialSample], scorer: _PlanScorer, perturbation: _GrayscaleTexture,
+) -> list[dict[str, Any]]:
+    import torch
+
+    rows = []
+    for sample in samples:
+        target = sample.target
+        active = set(target.model_target.gradient_image_indices)
+        for site in target.sites:
+            norm = None
+            if site.image_index in active:
+                texture = perturbation.init()
+                one_site = replace(target, sites=(site,))
+                positions = scorer.plan_positions(
+                    perturbation.apply(sample, texture)[None], (one_site,),
+                )
+                gradient = torch.autograd.grad(
+                    positions[0, :, 1].sum(), texture, allow_unused=True,
+                )[0]
+                norm = None if gradient is None else float(torch.linalg.vector_norm(gradient))
+                if norm is None or not math.isfinite(norm) or norm <= 0:
+                    raise RuntimeError(
+                        f"No finite nonzero patch gradient at {target.scenario_id} "
+                        f"frame {target.decision_frame} image {site.image_index}"
+                    )
+            rows.append({
+                "scenario_id": target.scenario_id, "decision_frame": target.decision_frame,
+                "camera_id": site.camera_id, "image_index": site.image_index,
+                "capture_time_s": site.capture_time_s,
+                "visible_pixels": site.visible_pixels,
+                "gradient_enabled": site.image_index in active,
+                "gradient_norm": norm,
+            })
+    return rows
+
+
+def optimize_patch(
+    attack: LaneShiftPatchAttack, context: OfflineContext,
+) -> dict[str, np.ndarray]:
+    """Train a shared texture across every supplied segment through ``session.score``."""
+    import torch
+
+    from avsectester.closed_loop.avstacks.implemented.openpilot.scoring import (
+        OPENPILOT_PLAN_SCORER_ID, openpilot_plan_target,
+    )
+
+    options = attack.optimization
+    if not isinstance(options, LanePatchOptimization):
+        raise TypeError("Lane patch optimization requires LanePatchOptimization")
+    if not context.segments:
+        raise ValueError("Lane patch optimization requires training segments")
+    if context.environment.get("sensors"):
+        raise ValueError("Lane patch composition requires no sensor corruptions")
+    adapter = context.services.driving_adapter
+    if adapter is None or OPENPILOT_PLAN_SCORER_ID not in adapter.scorer_bindings:
+        raise ValueError("Lane patch optimization requires the openpilot plan scorer")
+    initial = np.full((options.texture_rows, options.texture_columns, 4), 128, dtype=np.uint8)
+    initial[..., 3] = 255
+    perturbation = _GrayscaleTexture(options)
+    samples: list[AdversarialSample] = []
+    site_rows: list[dict[str, Any]] = []
+    sample_rows: list[dict[str, Any]] = []
+    gradient_rows: list[dict[str, Any]] = []
+    progress_rows: list[dict[str, Any]] = []
+
+    def write_tables() -> None:
+        context.report.set_table(
+            "lane_patch_sites", site_rows,
+            description="Visibility and pixel alignment at model input frames.",
+        )
+        context.report.set_table("lane_patch_training", sample_rows,
+                                 description="Selected decisions from all training segments.")
+        context.report.set_table("lane_patch_gradients", gradient_rows,
+                                 description="Texture gradients on recent visible model frames.")
+        context.report.set_table("lane_patch_progress", progress_rows,
+                                 description="Plan displacement hinge loss during PGD.")
+
     try:
-        import json
-        (Path("results") / "_openpilot_offline_diag.json").write_text(json.dumps(diag, indent=1))
-    except Exception:
-        pass
-    return {"texture": result.export, "world_from_object": pose,
-            "length_m": attack.length_m, "width_m": attack.width_m}
+        with context.services.session(context.seed) as session:
+            scorer = _PlanScorer(session, attack)
+            for segment in context.segments:
+                attack.patch_pose(segment)
+                frames = tuple(context.services.dataset.frames(segment.scenario_id))
+                for index in attack_frame_positions(
+                    segment.start.position, segment.stop.position,
+                    attack.attack_frame_count, attack.approach_fraction,
+                ):
+                    decision = session.first_decision(
+                        segment, frames[index], (attack.camera_id,),
+                        environment=context.environment, attack=attack,
+                        artifacts={"texture": initial},
+                    )
+                    target = openpilot_plan_target(
+                        decision.observation, decision.components, attack.camera_id,
+                        gradient_frames=options.gradient_frames,
+                    )
+                    sites = _sites(
+                        session, context, attack, segment, frames[index], target, initial,
+                        site_rows,
+                    )
+                    if not sites:
+                        sample_rows.append({
+                            "scenario_id": segment.scenario_id, "decision_frame": index,
+                            "status": "not_visible", "visible_sites": 0,
+                        })
+                        continue
+                    if max(site.visible_pixels for site in sites) < options.min_visible_pixels:
+                        sample_rows.append({
+                            "scenario_id": segment.scenario_id, "decision_frame": index,
+                            "status": "below_visible_threshold", "visible_sites": len(sites),
+                        })
+                        continue
+                    gradient_indices = tuple(
+                        site.image_index for site in sites[-options.gradient_frames:]
+                    )
+                    target = replace(target, gradient_image_indices=gradient_indices)
+                    clean_lateral = _clean_lateral(session, target, sites, attack)
+                    planned = _PlanTarget(target, sites, clean_lateral, segment.scenario_id, index)
+                    sample = AdversarialSample(
+                        torch.as_tensor(initial[..., :3].copy(), device=options.device)
+                        .permute(2, 0, 1).float() / 255,
+                        planned,
+                    )
+                    samples.append(sample)
+                    sample_rows.append({
+                        "scenario_id": segment.scenario_id, "decision_frame": index,
+                        "status": "selected", "visible_sites": len(sites),
+                        "gradient_frames": len(gradient_indices),
+                        "clean_lateral_m": clean_lateral,
+                    })
+            if not samples:
+                raise ValueError("No selected training decision has a visible lane patch")
+            gradient_rows.extend(_gradients(samples, scorer, perturbation))
+
+            def monitor(epoch: int, delta: torch.Tensor) -> None:
+                if epoch not in (0, options.optimizer.epochs) and epoch % options.progress_interval:
+                    return
+                texture = perturbation.apply(samples[0], delta)
+                values = _scores(samples, scorer, texture, options.optimizer.batch_size)
+                progress_rows.append({"epoch": epoch, "mean_hinge_loss": float(values.mean())})
+
+            result = options.optimizer.run(
+                _Samples(samples), perturbation, scorer, _IdentityObjective(), monitor=monitor,
+            )
+            if result.export is None:
+                raise RuntimeError("Lane patch optimization did not export a texture")
+            final = result.export
+            context.report.set_image(
+                "lane_patch_texture", final, description="Deployed lane patch texture.",
+            )
+            return {"texture": final}
+    finally:
+        write_tables()
 
 
-__all__ = ["LanePGDOptimization", "optimize_patch"]
+__all__ = ["LanePatchOptimization"]
