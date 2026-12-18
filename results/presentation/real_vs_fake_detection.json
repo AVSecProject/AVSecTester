@@ -1,0 +1,713 @@
+{
+  "run": "results/_smoke_inject_dense/runs/segment-00000/seed-0/clean",
+  "threshold": 0.3,
+  "primary_step": 99,
+  "frames": [
+    {
+      "step": 66,
+      "pose": {
+        "step": 66,
+        "yaw_deg": 155.08,
+        "translation_m": [
+          0.16280000000000072,
+          -2.9151,
+          0.1988
+        ],
+        "shift_m": [
+          3.7800000000000007,
+          -0.45999999999999996
+        ],
+        "shift_yaw_deg": -15.000000000000004,
+        "crop_points": 3060,
+        "residual_mean_mm": 192.64102880595829,
+        "residual_p90_mm": 540.8291591669141,
+        "at_search_boundary": false
+      },
+      "centre_sensor_m": [
+        -1.6826234406146647,
+        -2.7701638586073765,
+        -1.0388951140428608
+      ],
+      "bearing_deg": -121.2748869667861,
+      "mesh_dims_m": [
+        4.453305503748145,
+        3.3595826315280726,
+        1.600000023841858
+      ],
+      "shadow_removed": 862,
+      "phantom_occluded": 0,
+      "real_points": 1463,
+      "methods": {
+        "real": {
+          "points": 1463,
+          "rings_hit": 7,
+          "ring_ids": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "points_per_ring": [
+            4,
+            136,
+            178,
+            221,
+            289,
+            313,
+            322
+          ],
+          "range_min_m": 2.5920064605720983,
+          "range_max_m": 4.526365780710994,
+          "azimuth_span_deg": 67.59367442651696,
+          "height_m": 0.8996829986572266,
+          "off_beam_fraction": 0.9917976760082023,
+          "total_points": 26465,
+          "detected": true,
+          "best_score": 0.685,
+          "centre_error_m": 0.46,
+          "best_extent_hwl_m": [
+            1.49,
+            2.03,
+            5.29
+          ],
+          "detections_total": 497
+        },
+        "removed": {
+          "points": 0,
+          "rings_hit": 0,
+          "ring_ids": [],
+          "points_per_ring": [],
+          "range_min_m": null,
+          "range_max_m": null,
+          "azimuth_span_deg": null,
+          "height_m": null,
+          "off_beam_fraction": null,
+          "total_points": 25002,
+          "detected": true,
+          "best_score": 0.3854,
+          "centre_error_m": 0.62,
+          "best_extent_hwl_m": [
+            1.58,
+            1.95,
+            4.87
+          ],
+          "detections_total": 496
+        },
+        "raycast": {
+          "points": 2271,
+          "rings_hit": 8,
+          "ring_ids": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "points_per_ring": [
+            137,
+            155,
+            174,
+            292,
+            341,
+            377,
+            396,
+            399
+          ],
+          "range_min_m": 2.442645669551918,
+          "range_max_m": 4.1078809005226535,
+          "azimuth_span_deg": 79.59999999999998,
+          "height_m": 0.8903328030921067,
+          "off_beam_fraction": 0.0,
+          "total_points": 26411,
+          "detected": true,
+          "best_score": 0.6503,
+          "centre_error_m": 0.11,
+          "best_extent_hwl_m": [
+            1.79,
+            2.05,
+            4.71
+          ],
+          "detections_total": 496
+        },
+        "legacy_additive": {
+          "points": 1463,
+          "rings_hit": 9,
+          "ring_ids": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "points_per_ring": [
+            87,
+            75,
+            71,
+            96,
+            209,
+            135,
+            140,
+            145,
+            505
+          ],
+          "range_min_m": 2.4435480661334372,
+          "range_max_m": 4.952529830241682,
+          "azimuth_span_deg": 81.16801866678449,
+          "height_m": 1.595957280776929,
+          "off_beam_fraction": 0.9945317840054683,
+          "total_points": 26465,
+          "detected": true,
+          "best_score": 0.7759,
+          "centre_error_m": 0.19,
+          "best_extent_hwl_m": [
+            1.79,
+            2.09,
+            4.58
+          ],
+          "detections_total": 495
+        }
+      }
+    },
+    {
+      "step": 70,
+      "pose": {
+        "step": 70,
+        "yaw_deg": 157.48000000000002,
+        "translation_m": [
+          -0.1971999999999996,
+          -2.8750999999999998,
+          0.1988
+        ],
+        "shift_m": [
+          3.4200000000000004,
+          -0.42000000000000004
+        ],
+        "shift_yaw_deg": -12.600000000000001,
+        "crop_points": 3620,
+        "residual_mean_mm": 185.68763158113495,
+        "residual_p90_mm": 523.9360937746447,
+        "at_search_boundary": false
+      },
+      "centre_sensor_m": [
+        -2.0489547493616604,
+        -2.769634104342305,
+        -1.0388951116510585
+      ],
+      "bearing_deg": -126.49376104595169,
+      "mesh_dims_m": [
+        4.4551077574175855,
+        3.242662684698826,
+        1.600000023841858
+      ],
+      "shadow_removed": 745,
+      "phantom_occluded": 17,
+      "real_points": 1472,
+      "methods": {
+        "real": {
+          "points": 1472,
+          "rings_hit": 7,
+          "ring_ids": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "points_per_ring": [
+            30,
+            141,
+            194,
+            216,
+            280,
+            310,
+            301
+          ],
+          "range_min_m": 2.7293795507205467,
+          "range_max_m": 4.963989260174028,
+          "azimuth_span_deg": 64.79691642390596,
+          "height_m": 1.100561499595642,
+          "off_beam_fraction": 1.0,
+          "total_points": 26459,
+          "detected": true,
+          "best_score": 0.7067,
+          "centre_error_m": 0.62,
+          "best_extent_hwl_m": [
+            1.48,
+            1.99,
+            5.27
+          ],
+          "detections_total": 494
+        },
+        "removed": {
+          "points": 0,
+          "rings_hit": 0,
+          "ring_ids": [],
+          "points_per_ring": [],
+          "range_min_m": null,
+          "range_max_m": null,
+          "azimuth_span_deg": null,
+          "height_m": null,
+          "off_beam_fraction": null,
+          "total_points": 24987,
+          "detected": true,
+          "best_score": 0.4022,
+          "centre_error_m": 0.38,
+          "best_extent_hwl_m": [
+            1.53,
+            1.94,
+            4.85
+          ],
+          "detections_total": 494
+        },
+        "raycast": {
+          "points": 2189,
+          "rings_hit": 9,
+          "ring_ids": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "points_per_ring": [
+            16,
+            135,
+            152,
+            189,
+            299,
+            333,
+            348,
+            364,
+            353
+          ],
+          "range_min_m": 2.5441753652013777,
+          "range_max_m": 5.036765060058914,
+          "azimuth_span_deg": 73.19999999999999,
+          "height_m": 1.0828456732230602,
+          "off_beam_fraction": 0.0,
+          "total_points": 26431,
+          "detected": true,
+          "best_score": 0.6534,
+          "centre_error_m": 0.21,
+          "best_extent_hwl_m": [
+            1.81,
+            2.07,
+            4.78
+          ],
+          "detections_total": 493
+        },
+        "legacy_additive": {
+          "points": 1472,
+          "rings_hit": 9,
+          "ring_ids": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "points_per_ring": [
+            95,
+            79,
+            80,
+            155,
+            187,
+            136,
+            141,
+            149,
+            450
+          ],
+          "range_min_m": 2.544447846639678,
+          "range_max_m": 5.275746336711651,
+          "azimuth_span_deg": 75.21275381720739,
+          "height_m": 1.597196199625614,
+          "off_beam_fraction": 0.9918478260869565,
+          "total_points": 26459,
+          "detected": true,
+          "best_score": 0.7619,
+          "centre_error_m": 0.22,
+          "best_extent_hwl_m": [
+            1.8,
+            2.1,
+            4.63
+          ],
+          "detections_total": 493
+        }
+      }
+    },
+    {
+      "step": 74,
+      "pose": {
+        "step": 74,
+        "yaw_deg": 159.08,
+        "translation_m": [
+          -0.5571999999999995,
+          -2.8350999999999997,
+          0.1988
+        ],
+        "shift_m": [
+          3.0600000000000005,
+          -0.38
+        ],
+        "shift_yaw_deg": -11.000000000000004,
+        "crop_points": 3576,
+        "residual_mean_mm": 173.39723996450513,
+        "residual_p90_mm": 492.06598212705245,
+        "at_search_boundary": false
+      },
+      "centre_sensor_m": [
+        -2.4122490743991754,
+        -2.756054722427805,
+        -1.0388951243398996
+      ],
+      "bearing_deg": -131.1941801964012,
+      "mesh_dims_m": [
+        4.451966794639348,
+        3.161542570365392,
+        1.600000023841858
+      ],
+      "shadow_removed": 709,
+      "phantom_occluded": 13,
+      "real_points": 1475,
+      "methods": {
+        "real": {
+          "points": 1475,
+          "rings_hit": 7,
+          "ring_ids": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "points_per_ring": [
+            84,
+            146,
+            195,
+            207,
+            269,
+            278,
+            296
+          ],
+          "range_min_m": 2.913249063202849,
+          "range_max_m": 5.356718718791747,
+          "azimuth_span_deg": 60.9790561136756,
+          "height_m": 1.2032283544540405,
+          "off_beam_fraction": 1.0,
+          "total_points": 26454,
+          "detected": true,
+          "best_score": 0.7171,
+          "centre_error_m": 0.49,
+          "best_extent_hwl_m": [
+            1.47,
+            1.97,
+            5.28
+          ],
+          "detections_total": 492
+        },
+        "removed": {
+          "points": 0,
+          "rings_hit": 0,
+          "ring_ids": [],
+          "points_per_ring": [],
+          "range_min_m": null,
+          "range_max_m": null,
+          "azimuth_span_deg": null,
+          "height_m": null,
+          "off_beam_fraction": null,
+          "total_points": 24979,
+          "detected": false,
+          "best_score": 0.2477,
+          "centre_error_m": 0.94,
+          "best_extent_hwl_m": [
+            1.57,
+            1.99,
+            5.19
+          ],
+          "detections_total": 492
+        },
+        "raycast": {
+          "points": 2162,
+          "rings_hit": 9,
+          "ring_ids": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "points_per_ring": [
+            74,
+            133,
+            152,
+            223,
+            298,
+            312,
+            322,
+            322,
+            326
+          ],
+          "range_min_m": 2.642519592032504,
+          "range_max_m": 4.794402270041518,
+          "azimuth_span_deg": 66.39999999999995,
+          "height_m": 1.228331018238997,
+          "off_beam_fraction": 0.0,
+          "total_points": 26432,
+          "detected": true,
+          "best_score": 0.6736,
+          "centre_error_m": 0.09,
+          "best_extent_hwl_m": [
+            1.81,
+            1.99,
+            4.45
+          ],
+          "detections_total": 491
+        },
+        "legacy_additive": {
+          "points": 1475,
+          "rings_hit": 9,
+          "ring_ids": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "points_per_ring": [
+            103,
+            77,
+            90,
+            201,
+            184,
+            131,
+            151,
+            139,
+            399
+          ],
+          "range_min_m": 2.631589999525978,
+          "range_max_m": 5.588226921659069,
+          "azimuth_span_deg": 68.6076542854239,
+          "height_m": 1.5966853618156165,
+          "off_beam_fraction": 0.9925423728813559,
+          "total_points": 26454,
+          "detected": true,
+          "best_score": 0.7271,
+          "centre_error_m": 0.12,
+          "best_extent_hwl_m": [
+            1.79,
+            2.06,
+            4.55
+          ],
+          "detections_total": 491
+        }
+      }
+    },
+    {
+      "step": 99,
+      "pose": {
+        "step": 99,
+        "yaw_deg": 170.08,
+        "translation_m": [
+          -3.6172,
+          -2.4551,
+          0.1988
+        ],
+        "shift_m": [
+          -9.71445146547012e-17,
+          -9.71445146547012e-17
+        ],
+        "shift_yaw_deg": -1.1102230246251565e-16,
+        "crop_points": 1554,
+        "residual_mean_mm": 0.0685549459156976,
+        "residual_p90_mm": 0.1015710353434948,
+        "at_search_boundary": false
+      },
+      "centre_sensor_m": [
+        -5.482343706916003,
+        -2.558269210095689,
+        -1.0388950809941913
+      ],
+      "bearing_deg": -154.98446123185667,
+      "mesh_dims_m": [
+        4.352168367715539,
+        2.540679492439298,
+        1.600000023841858
+      ],
+      "shadow_removed": 328,
+      "phantom_occluded": 0,
+      "real_points": 953,
+      "methods": {
+        "real": {
+          "points": 953,
+          "rings_hit": 8,
+          "ring_ids": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "points_per_ring": [
+            60,
+            99,
+            111,
+            140,
+            152,
+            141,
+            131,
+            119
+          ],
+          "range_min_m": 4.307027272217786,
+          "range_max_m": 8.204130200727247,
+          "azimuth_span_deg": 30.649817026589123,
+          "height_m": 1.2684454917907715,
+          "off_beam_fraction": 1.0,
+          "total_points": 26323,
+          "detected": true,
+          "best_score": 0.6743,
+          "centre_error_m": 0.55,
+          "best_extent_hwl_m": [
+            1.5,
+            2.03,
+            5.12
+          ],
+          "detections_total": 497
+        },
+        "removed": {
+          "points": 0,
+          "rings_hit": 0,
+          "ring_ids": [],
+          "points_per_ring": [],
+          "range_min_m": null,
+          "range_max_m": null,
+          "azimuth_span_deg": null,
+          "height_m": null,
+          "off_beam_fraction": null,
+          "total_points": 25370,
+          "detected": false,
+          "best_score": null,
+          "centre_error_m": null,
+          "best_extent_hwl_m": null,
+          "detections_total": 497
+        },
+        "raycast": {
+          "points": 1176,
+          "rings_hit": 9,
+          "ring_ids": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "points_per_ring": [
+            96,
+            115,
+            151,
+            177,
+            176,
+            172,
+            139,
+            91,
+            59
+          ],
+          "range_min_m": 4.061062650857259,
+          "range_max_m": 7.4292742670936915,
+          "azimuth_span_deg": 36.19999999999999,
+          "height_m": 1.3991161578959659,
+          "off_beam_fraction": 0.0,
+          "total_points": 26218,
+          "detected": true,
+          "best_score": 0.5966,
+          "centre_error_m": 0.24,
+          "best_extent_hwl_m": [
+            1.81,
+            1.92,
+            4.23
+          ],
+          "detections_total": 496
+        },
+        "legacy_additive": {
+          "points": 953,
+          "rings_hit": 10,
+          "ring_ids": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "points_per_ring": [
+            58,
+            84,
+            193,
+            128,
+            134,
+            123,
+            98,
+            61,
+            48,
+            26
+          ],
+          "range_min_m": 4.078543451546175,
+          "range_max_m": 8.27443965852318,
+          "azimuth_span_deg": 36.058943078552055,
+          "height_m": 1.5976323285140097,
+          "off_beam_fraction": 0.9916054564533053,
+          "total_points": 26323,
+          "detected": true,
+          "best_score": 0.7095,
+          "centre_error_m": 0.05,
+          "best_extent_hwl_m": [
+            1.76,
+            2.04,
+            4.4
+          ],
+          "detections_total": 496
+        }
+      }
+    }
+  ]
+}

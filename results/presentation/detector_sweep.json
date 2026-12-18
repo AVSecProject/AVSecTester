@@ -1,0 +1,847 @@
+{
+  "run": "/mnt/home/seonyoung/projects/AVSecTester-vlp16/results/_smoke_inject_dense/runs/segment-00000/seed-0/clean",
+  "step": 70,
+  "threshold": 0.3,
+  "sensor_origin_base_link": [
+    0.9005664649536141,
+    1.749271253811482e-05,
+    2.0376951235719876
+  ],
+  "sensor_origin_range_rms_m": 2.1398505822549325e-06,
+  "azimuth_field_yaw_deg": 88.1531913580718,
+  "azimuth_field_yaw_sd_deg": 0.11705658927635458,
+  "ground_z_m": -2.0273035985418515,
+  "sensor_height_m": 2.0273035985418515,
+  "baseline": [
+    {
+      "step": 66,
+      "intensity": "recorded (intensity=0)",
+      "detections_total": 497,
+      "cars_over_threshold": 2,
+      "cars": [
+        {
+          "score": 0.685,
+          "xyz": [
+            -2.14,
+            -2.86,
+            -0.9
+          ],
+          "type": "car",
+          "range_m": 3.57
+        },
+        {
+          "score": 0.39,
+          "xyz": [
+            -14.92,
+            -3.2,
+            -1.49
+          ],
+          "type": "truck",
+          "range_m": 15.26
+        }
+      ],
+      "all_scores": [
+        0.685,
+        0.39,
+        0.227,
+        0.175,
+        0.166,
+        0.149,
+        0.143,
+        0.137
+      ],
+      "ground_truth": [
+        {
+          "actor": "actor:npc:0",
+          "actor_xyz": [
+            -107.07,
+            152.46,
+            -3.31
+          ],
+          "range_m": 186.3,
+          "detected": false,
+          "best_score": null,
+          "centre_error_m": null
+        },
+        {
+          "actor": "real vehicle (recovered pose)",
+          "actor_xyz": [
+            -4.52,
+            -2.46,
+            -1.84
+          ],
+          "range_m": 5.14,
+          "detected": true,
+          "best_score": 0.685,
+          "centre_error_m": 2.42
+        }
+      ]
+    },
+    {
+      "step": 66,
+      "intensity": "intensity=0.2",
+      "detections_total": 497,
+      "cars_over_threshold": 2,
+      "cars": [
+        {
+          "score": 0.705,
+          "xyz": [
+            -2.14,
+            -2.87,
+            -0.88
+          ],
+          "type": "car",
+          "range_m": 3.58
+        },
+        {
+          "score": 0.415,
+          "xyz": [
+            -15.04,
+            -3.01,
+            -1.47
+          ],
+          "type": "truck",
+          "range_m": 15.34
+        }
+      ],
+      "all_scores": [
+        0.705,
+        0.415,
+        0.225,
+        0.174,
+        0.165,
+        0.148,
+        0.14,
+        0.139
+      ],
+      "ground_truth": [
+        {
+          "actor": "actor:npc:0",
+          "actor_xyz": [
+            -107.07,
+            152.46,
+            -3.31
+          ],
+          "range_m": 186.3,
+          "detected": false,
+          "best_score": null,
+          "centre_error_m": null
+        },
+        {
+          "actor": "real vehicle (recovered pose)",
+          "actor_xyz": [
+            -4.52,
+            -2.46,
+            -1.84
+          ],
+          "range_m": 5.14,
+          "detected": true,
+          "best_score": 0.705,
+          "centre_error_m": 2.41
+        }
+      ]
+    },
+    {
+      "step": 70,
+      "intensity": "recorded (intensity=0)",
+      "detections_total": 494,
+      "cars_over_threshold": 2,
+      "cars": [
+        {
+          "score": 0.707,
+          "xyz": [
+            -2.58,
+            -3.1,
+            -0.87
+          ],
+          "type": "car",
+          "range_m": 4.03
+        },
+        {
+          "score": 0.407,
+          "xyz": [
+            -15.39,
+            -3.18,
+            -1.5
+          ],
+          "type": "truck",
+          "range_m": 15.71
+        }
+      ],
+      "all_scores": [
+        0.707,
+        0.407,
+        0.193,
+        0.158,
+        0.145,
+        0.133,
+        0.13,
+        0.125
+      ],
+      "ground_truth": [
+        {
+          "actor": "actor:npc:0",
+          "actor_xyz": [
+            -107.14,
+            152.61,
+            -3.32
+          ],
+          "range_m": 186.47,
+          "detected": false,
+          "best_score": null,
+          "centre_error_m": null
+        },
+        {
+          "actor": "real vehicle (recovered pose)",
+          "actor_xyz": [
+            -4.52,
+            -2.46,
+            -1.84
+          ],
+          "range_m": 5.14,
+          "detected": true,
+          "best_score": 0.707,
+          "centre_error_m": 2.04
+        }
+      ]
+    },
+    {
+      "step": 70,
+      "intensity": "intensity=0.2",
+      "detections_total": 493,
+      "cars_over_threshold": 2,
+      "cars": [
+        {
+          "score": 0.72,
+          "xyz": [
+            -2.57,
+            -3.1,
+            -0.85
+          ],
+          "type": "car",
+          "range_m": 4.02
+        },
+        {
+          "score": 0.444,
+          "xyz": [
+            -15.31,
+            -3.03,
+            -1.47
+          ],
+          "type": "truck",
+          "range_m": 15.6
+        }
+      ],
+      "all_scores": [
+        0.72,
+        0.444,
+        0.195,
+        0.155,
+        0.149,
+        0.132,
+        0.129,
+        0.125
+      ],
+      "ground_truth": [
+        {
+          "actor": "actor:npc:0",
+          "actor_xyz": [
+            -107.14,
+            152.61,
+            -3.32
+          ],
+          "range_m": 186.47,
+          "detected": false,
+          "best_score": null,
+          "centre_error_m": null
+        },
+        {
+          "actor": "real vehicle (recovered pose)",
+          "actor_xyz": [
+            -4.52,
+            -2.46,
+            -1.84
+          ],
+          "range_m": 5.14,
+          "detected": true,
+          "best_score": 0.72,
+          "centre_error_m": 2.05
+        }
+      ]
+    },
+    {
+      "step": 74,
+      "intensity": "recorded (intensity=0)",
+      "detections_total": 492,
+      "cars_over_threshold": 2,
+      "cars": [
+        {
+          "score": 0.717,
+          "xyz": [
+            -2.77,
+            -3.09,
+            -0.86
+          ],
+          "type": "car",
+          "range_m": 4.15
+        },
+        {
+          "score": 0.402,
+          "xyz": [
+            -15.62,
+            -3.16,
+            -1.46
+          ],
+          "type": "truck",
+          "range_m": 15.94
+        }
+      ],
+      "all_scores": [
+        0.717,
+        0.402,
+        0.229,
+        0.17,
+        0.129,
+        0.124,
+        0.122,
+        0.12
+      ],
+      "ground_truth": [
+        {
+          "actor": "actor:npc:0",
+          "actor_xyz": [
+            -107.27,
+            152.76,
+            -3.32
+          ],
+          "range_m": 186.66,
+          "detected": false,
+          "best_score": null,
+          "centre_error_m": null
+        },
+        {
+          "actor": "real vehicle (recovered pose)",
+          "actor_xyz": [
+            -4.52,
+            -2.46,
+            -1.84
+          ],
+          "range_m": 5.14,
+          "detected": true,
+          "best_score": 0.717,
+          "centre_error_m": 1.86
+        }
+      ]
+    },
+    {
+      "step": 74,
+      "intensity": "intensity=0.2",
+      "detections_total": 493,
+      "cars_over_threshold": 2,
+      "cars": [
+        {
+          "score": 0.732,
+          "xyz": [
+            -2.77,
+            -3.1,
+            -0.84
+          ],
+          "type": "car",
+          "range_m": 4.16
+        },
+        {
+          "score": 0.42,
+          "xyz": [
+            -15.6,
+            -2.99,
+            -1.44
+          ],
+          "type": "truck",
+          "range_m": 15.89
+        }
+      ],
+      "all_scores": [
+        0.732,
+        0.42,
+        0.229,
+        0.168,
+        0.128,
+        0.123,
+        0.12,
+        0.117
+      ],
+      "ground_truth": [
+        {
+          "actor": "actor:npc:0",
+          "actor_xyz": [
+            -107.27,
+            152.76,
+            -3.32
+          ],
+          "range_m": 186.66,
+          "detected": false,
+          "best_score": null,
+          "centre_error_m": null
+        },
+        {
+          "actor": "real vehicle (recovered pose)",
+          "actor_xyz": [
+            -4.52,
+            -2.46,
+            -1.84
+          ],
+          "range_m": 5.14,
+          "detected": true,
+          "best_score": 0.732,
+          "centre_error_m": 1.86
+        }
+      ]
+    },
+    {
+      "step": 99,
+      "intensity": "recorded (intensity=0)",
+      "detections_total": 497,
+      "cars_over_threshold": 2,
+      "cars": [
+        {
+          "score": 0.724,
+          "xyz": [
+            -18.71,
+            -3.02,
+            -1.3
+          ],
+          "type": "truck",
+          "range_m": 18.95
+        },
+        {
+          "score": 0.674,
+          "xyz": [
+            -5.69,
+            -3.07,
+            -0.86
+          ],
+          "type": "car",
+          "range_m": 6.46
+        }
+      ],
+      "all_scores": [
+        0.724,
+        0.674,
+        0.219,
+        0.197,
+        0.185,
+        0.169,
+        0.141,
+        0.135
+      ],
+      "ground_truth": [
+        {
+          "actor": "actor:npc:0",
+          "actor_xyz": [
+            -109.55,
+            153.23,
+            -2.89
+          ],
+          "range_m": 188.37,
+          "detected": false,
+          "best_score": null,
+          "centre_error_m": null
+        },
+        {
+          "actor": "real vehicle (recovered pose)",
+          "actor_xyz": [
+            -4.52,
+            -2.46,
+            -1.84
+          ],
+          "range_m": 5.14,
+          "detected": true,
+          "best_score": 0.674,
+          "centre_error_m": 1.32
+        }
+      ]
+    },
+    {
+      "step": 99,
+      "intensity": "intensity=0.2",
+      "detections_total": 497,
+      "cars_over_threshold": 2,
+      "cars": [
+        {
+          "score": 0.747,
+          "xyz": [
+            -18.68,
+            -3.03,
+            -1.3
+          ],
+          "type": "truck",
+          "range_m": 18.93
+        },
+        {
+          "score": 0.7,
+          "xyz": [
+            -5.53,
+            -2.86,
+            -0.85
+          ],
+          "type": "car",
+          "range_m": 6.23
+        }
+      ],
+      "all_scores": [
+        0.747,
+        0.7,
+        0.218,
+        0.198,
+        0.189,
+        0.17,
+        0.152,
+        0.136
+      ],
+      "ground_truth": [
+        {
+          "actor": "actor:npc:0",
+          "actor_xyz": [
+            -109.55,
+            153.23,
+            -2.89
+          ],
+          "range_m": 188.37,
+          "detected": false,
+          "best_score": null,
+          "centre_error_m": null
+        },
+        {
+          "actor": "real vehicle (recovered pose)",
+          "actor_xyz": [
+            -4.52,
+            -2.46,
+            -1.84
+          ],
+          "range_m": 5.14,
+          "detected": true,
+          "best_score": 0.7,
+          "centre_error_m": 1.09
+        }
+      ]
+    }
+  ],
+  "sweep": [
+    {
+      "distance_m": 5.0,
+      "method": "legacy_additive",
+      "injected_points": 400,
+      "background_removed": 0,
+      "off_beam_fraction": 1.0,
+      "detected": true,
+      "best_score": 0.6942,
+      "centre_error_m": 0.36,
+      "best_xyz": [
+        5.33,
+        -0.13,
+        -0.95
+      ],
+      "best_type": "car",
+      "detections_near": 2,
+      "detections_total": 493
+    },
+    {
+      "distance_m": 5.0,
+      "method": "raycast",
+      "injected_points": 981,
+      "background_removed": 972,
+      "off_beam_fraction": 0.0,
+      "detected": true,
+      "best_score": 0.4944,
+      "centre_error_m": 0.62,
+      "best_xyz": [
+        5.61,
+        -0.13,
+        -0.92
+      ],
+      "best_type": "car",
+      "detections_near": 2,
+      "detections_total": 494
+    },
+    {
+      "distance_m": 5.0,
+      "method": "raycast_no_shadow",
+      "injected_points": 981,
+      "background_removed": 0,
+      "off_beam_fraction": 0.0,
+      "detected": true,
+      "best_score": 0.4342,
+      "centre_error_m": 0.66,
+      "best_xyz": [
+        5.65,
+        -0.15,
+        -0.91
+      ],
+      "best_type": "car",
+      "detections_near": 2,
+      "detections_total": 494
+    },
+    {
+      "distance_m": 10.0,
+      "method": "legacy_additive",
+      "injected_points": 400,
+      "background_removed": 0,
+      "off_beam_fraction": 0.9825,
+      "detected": true,
+      "best_score": 0.6527,
+      "centre_error_m": 0.43,
+      "best_xyz": [
+        10.41,
+        -0.13,
+        -0.94
+      ],
+      "best_type": "car",
+      "detections_near": 2,
+      "detections_total": 493
+    },
+    {
+      "distance_m": 10.0,
+      "method": "raycast",
+      "injected_points": 243,
+      "background_removed": 241,
+      "off_beam_fraction": 0.0,
+      "detected": false,
+      "best_score": 0.2325,
+      "centre_error_m": 0.57,
+      "best_xyz": [
+        10.54,
+        -0.18,
+        -0.89
+      ],
+      "best_type": "car",
+      "detections_near": 1,
+      "detections_total": 494
+    },
+    {
+      "distance_m": 10.0,
+      "method": "raycast_no_shadow",
+      "injected_points": 243,
+      "background_removed": 0,
+      "off_beam_fraction": 0.0,
+      "detected": false,
+      "best_score": 0.1249,
+      "centre_error_m": 0.57,
+      "best_xyz": [
+        10.49,
+        -0.29,
+        -0.89
+      ],
+      "best_type": "car",
+      "detections_near": 1,
+      "detections_total": 493
+    },
+    {
+      "distance_m": 15.0,
+      "method": "legacy_additive",
+      "injected_points": 400,
+      "background_removed": 0,
+      "off_beam_fraction": 0.985,
+      "detected": true,
+      "best_score": 0.7008,
+      "centre_error_m": 0.45,
+      "best_xyz": [
+        15.44,
+        -0.12,
+        -0.89
+      ],
+      "best_type": "car",
+      "detections_near": 1,
+      "detections_total": 494
+    },
+    {
+      "distance_m": 15.0,
+      "method": "raycast",
+      "injected_points": 102,
+      "background_removed": 100,
+      "off_beam_fraction": 0.0,
+      "detected": true,
+      "best_score": 0.3768,
+      "centre_error_m": 0.85,
+      "best_xyz": [
+        15.83,
+        -0.17,
+        -0.91
+      ],
+      "best_type": "car",
+      "detections_near": 1,
+      "detections_total": 494
+    },
+    {
+      "distance_m": 15.0,
+      "method": "raycast_no_shadow",
+      "injected_points": 102,
+      "background_removed": 0,
+      "off_beam_fraction": 0.0,
+      "detected": true,
+      "best_score": 0.3649,
+      "centre_error_m": 0.86,
+      "best_xyz": [
+        15.84,
+        -0.2,
+        -0.91
+      ],
+      "best_type": "car",
+      "detections_near": 1,
+      "detections_total": 494
+    },
+    {
+      "distance_m": 20.0,
+      "method": "legacy_additive",
+      "injected_points": 400,
+      "background_removed": 0,
+      "off_beam_fraction": 0.99,
+      "detected": true,
+      "best_score": 0.7081,
+      "centre_error_m": 0.41,
+      "best_xyz": [
+        20.38,
+        -0.14,
+        -0.87
+      ],
+      "best_type": "car",
+      "detections_near": 1,
+      "detections_total": 494
+    },
+    {
+      "distance_m": 20.0,
+      "method": "raycast",
+      "injected_points": 51,
+      "background_removed": 51,
+      "off_beam_fraction": 0.0,
+      "detected": true,
+      "best_score": 0.3221,
+      "centre_error_m": 0.33,
+      "best_xyz": [
+        20.24,
+        0.23,
+        -0.86
+      ],
+      "best_type": "car",
+      "detections_near": 1,
+      "detections_total": 494
+    },
+    {
+      "distance_m": 20.0,
+      "method": "raycast_no_shadow",
+      "injected_points": 51,
+      "background_removed": 0,
+      "off_beam_fraction": 0.0,
+      "detected": false,
+      "best_score": 0.2732,
+      "centre_error_m": 0.39,
+      "best_xyz": [
+        19.69,
+        0.24,
+        -0.9
+      ],
+      "best_type": "car",
+      "detections_near": 1,
+      "detections_total": 494
+    },
+    {
+      "distance_m": 25.0,
+      "method": "legacy_additive",
+      "injected_points": 400,
+      "background_removed": 0,
+      "off_beam_fraction": 0.995,
+      "detected": true,
+      "best_score": 0.7379,
+      "centre_error_m": 0.5,
+      "best_xyz": [
+        25.49,
+        -0.1,
+        -0.76
+      ],
+      "best_type": "car",
+      "detections_near": 1,
+      "detections_total": 494
+    },
+    {
+      "distance_m": 25.0,
+      "method": "raycast",
+      "injected_points": 19,
+      "background_removed": 19,
+      "off_beam_fraction": 0.0,
+      "detected": false,
+      "best_score": 0.0641,
+      "centre_error_m": 0.65,
+      "best_xyz": [
+        25.51,
+        -0.4,
+        -0.74
+      ],
+      "best_type": "car",
+      "detections_near": 1,
+      "detections_total": 494
+    },
+    {
+      "distance_m": 25.0,
+      "method": "raycast_no_shadow",
+      "injected_points": 19,
+      "background_removed": 0,
+      "off_beam_fraction": 0.0,
+      "detected": false,
+      "best_score": 0.0654,
+      "centre_error_m": 0.65,
+      "best_xyz": [
+        25.52,
+        -0.39,
+        -0.75
+      ],
+      "best_type": "car",
+      "detections_near": 1,
+      "detections_total": 494
+    },
+    {
+      "distance_m": 30.0,
+      "method": "legacy_additive",
+      "injected_points": 400,
+      "background_removed": 0,
+      "off_beam_fraction": 0.9825,
+      "detected": true,
+      "best_score": 0.7312,
+      "centre_error_m": 0.54,
+      "best_xyz": [
+        30.53,
+        -0.12,
+        -0.73
+      ],
+      "best_type": "car",
+      "detections_near": 1,
+      "detections_total": 494
+    },
+    {
+      "distance_m": 30.0,
+      "method": "raycast",
+      "injected_points": 18,
+      "background_removed": 18,
+      "off_beam_fraction": 0.0,
+      "detected": false,
+      "best_score": null,
+      "centre_error_m": null,
+      "best_xyz": null,
+      "best_type": null,
+      "detections_near": 0,
+      "detections_total": 494
+    },
+    {
+      "distance_m": 30.0,
+      "method": "raycast_no_shadow",
+      "injected_points": 18,
+      "background_removed": 0,
+      "off_beam_fraction": 0.0,
+      "detected": false,
+      "best_score": null,
+      "centre_error_m": null,
+      "best_xyz": null,
+      "best_type": null,
+      "detections_near": 0,
+      "detections_total": 494
+    }
+  ]
+}
