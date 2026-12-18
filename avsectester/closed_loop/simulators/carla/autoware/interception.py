@@ -8,7 +8,7 @@ from avsectester.closed_loop.ros_interception.declaration import (
 from avsectester.closed_loop.simulators.messages import require_absolute_topic
 
 
-INTERCEPTION_VERSION = 4
+INTERCEPTION_VERSION = 5
 OPERATION_MODE_TOPIC = "/system/operation_mode/state"
 
 _CARLA = "/_CREATED_BY_BARE_DDS_APP_/_CREATED_BY_BARE_DDS_APP_"
@@ -30,6 +30,7 @@ _EKF = "/localization/pose_twist_fusion_filter/ekf_localizer"
 _RAW_LIDAR = "/sensing/lidar/top/pointcloud_raw_ex"
 _RAW_RADAR = "/sensing/radar/front_center/pointcloud_raw"
 _DETECTED_RADAR = "/sensing/radar/detected_objects"
+_RADAR_TRACKS = "/sensing/radar/front_center/objects_raw"
 
 
 @dataclass(frozen=True)
@@ -118,6 +119,12 @@ _TOPICS = {
         _Topic(_GNSS_POSE, "geometry_msgs/msg/Pose", (_CARLA,), sensor=_GNSS_SENSOR, passthrough=True),
     ),
     "sensing": (
+        _Topic(_RADAR_TRACKS, "radar_msgs/msg/RadarTracks",
+               ("/sensing/radar/front_center/carla_radar_driver",),
+               rewrite=_Rewrite(_location(f"{_RADAR_KIT}_launch", "radar.launch.xml"),
+                                '<remap from="output/tracks" to="@TOPIC@"/>',
+                                '<remap from="output/tracks" to="@TOPIC@"/>'),
+               sensor_model=_RADAR_KIT),
         _Topic(_DETECTED_RADAR, _DETECTED_OBJECTS,
                ("/sensing/radar/front_center/radar_tracks_msgs_converter",),
                rewrite=_attribute(f"{_RADAR_KIT}_launch", "radar.launch.xml",

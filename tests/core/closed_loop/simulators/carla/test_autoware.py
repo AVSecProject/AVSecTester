@@ -17,6 +17,7 @@ CONTEXT = ExternalDrivingContext("127.0.0.1", 24880, "Town10HD_Opt",
                                  {"x": -1.16, "y": -28.37, "yaw_deg": -.16}, 20)
 LIDAR_TOPIC = "/sensing/lidar/top/pointcloud_raw_ex"
 RADAR_RAW_TOPIC = "/sensing/radar/front_center/pointcloud_raw"
+RADAR_TRACKS_TOPIC = "/sensing/radar/front_center/objects_raw"
 RADAR_DETECTED_TOPIC = "/sensing/radar/detected_objects"
 RADAR_KIT = "avsectester_sensor_kit"
 
@@ -369,7 +370,7 @@ def test_autoware_topic_selection(boundary):
 def test_autoware_radar_topic_selection(boundary, tmp_path):
     _, calls, paths = boundary
     options = {"gpu": 0, "ros_domain_id": 94, **paths}
-    topics = [RADAR_RAW_TOPIC, RADAR_DETECTED_TOPIC]
+    topics = [RADAR_RAW_TOPIC, RADAR_TRACKS_TOPIC, RADAR_DETECTED_TOPIC]
     for topic in topics:
         with pytest.raises(ValueError, match=(
                 rf"Modified topic {topic} requires sensor_model '{RADAR_KIT}'.*'awsim_sensor_kit'")):
@@ -377,12 +378,16 @@ def test_autoware_radar_topic_selection(boundary, tmp_path):
 
     system = AutowareDrivingSystem(modified_topics=topics, distortion_check_s=0,
                                    launch_arguments={"sensor_model": RADAR_KIT}, **options)
-    assert system.identity["interception_version"] == 4
+    assert system.identity["interception_version"] == 5
     assert system.interception is not None
     intercepts = {topic.name: topic for topic in system.interception.topics}
     assert set(intercepts) == set(topics)
     assert intercepts[RADAR_RAW_TOPIC].sensor == "radar_front_center"
     assert intercepts[RADAR_RAW_TOPIC].type == "sensor_msgs/msg/PointCloud2"
+    assert intercepts[RADAR_TRACKS_TOPIC].type == "radar_msgs/msg/RadarTracks"
+    assert intercepts[RADAR_TRACKS_TOPIC].publishers == (
+        "/sensing/radar/front_center/carla_radar_driver",
+    )
     assert intercepts[RADAR_DETECTED_TOPIC].type == "autoware_perception_msgs/msg/DetectedObjects"
     assert intercepts[RADAR_DETECTED_TOPIC].publishers == (
         "/sensing/radar/front_center/radar_tracks_msgs_converter",
@@ -404,10 +409,18 @@ def test_autoware_radar_topic_selection(boundary, tmp_path):
         apply_rewrites(spec, root)
         original = f'<arg name="output_detected_objects" default="{RADAR_DETECTED_TOPIC}"/>'
         assert source.count(original) == 1
-        assert launch.read_text() == source.replace(original, (
+        tracks = f'<remap from="output/tracks" to="{RADAR_TRACKS_TOPIC}"/>'
+        assert source.count(tracks) == 1
+        expected = source.replace(tracks, (
+            '<remap from="output/tracks" '
+            f'to="/avsectester/intercepted{RADAR_TRACKS_TOPIC}"/>'
+        )).replace(original, (
             '<arg name="output_detected_objects" '
             f'default="/avsectester/intercepted{RADAR_DETECTED_TOPIC}"/>'
         ))
+        assert launch.read_text() == expected
+        assert (f'<arg name="input/radar_objects" value="{RADAR_TRACKS_TOPIC}"/>'
+                in launch.read_text())
     finally:
         session.stop()
 

@@ -207,13 +207,19 @@ Engagement waits for both the raw LiDAR topic and `/sensing/radar/detected_objec
 An empty detection array also establishes radar readiness. The default AWSIM kit waits for
 LiDAR only. The radar driver stops on a cloud without float32 `x`, `y`, `z` and `velocity`
 fields, so startup then fails with the missing radar topic. Observe radar topics with
-`observed_topics`, or select either of the following under `modified_topics` when using the
+`observed_topics`, or select any of the following under `modified_topics` when using the
 radar kit.
 
 | Stage | Modifiable topic | ROS type |
 | --- | --- | --- |
 | `sensors` | `/sensing/radar/front_center/pointcloud_raw` | `sensor_msgs/msg/PointCloud2` |
+| `sensing` | `/sensing/radar/front_center/objects_raw` | `radar_msgs/msg/RadarTracks` |
 | `sensing` | `/sensing/radar/detected_objects` | `autoware_perception_msgs/msg/DetectedObjects` |
+
+The RadarTracks hook runs after driver clustering and before the official Autoware converter.
+Only the driver output is redirected; the converter receives the processed message on its
+original input topic. Use this hook for target-level modifications with position, velocity,
+size and covariance fields in the message frame.
 
 The kit supports one front-facing radar. Its velocity measurements have only a radial
 component, and driver track IDs identify objects within one frame. The driver feeds the

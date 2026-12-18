@@ -64,6 +64,7 @@ tests/
         __init__.py
         test_declaration.py
         test_projection.py
+        test_relay.py
         test_ros_messages.py
         test_transport.py
       simulators/
@@ -318,7 +319,8 @@ docker run --rm --pull never --network none \
     source /opt/autoware/setup.bash
     cd /src
     python3 -m pytest --confcutdir=tests/core/closed_loop/ros_interception \
-      -o cache_dir=/tmp/pytest-cache -q tests/core/closed_loop/ros_interception/test_ros_messages.py
+      -o cache_dir=/tmp/pytest-cache -q tests/core/closed_loop/ros_interception/test_ros_messages.py \
+      tests/core/closed_loop/ros_interception/test_relay.py
   '
 ```
 
