@@ -144,7 +144,8 @@ x forward, y left and z up. `t_us` is an integer timestamp in microseconds on th
 is `Observation.t` times one million. Timestamps strictly increase. Start a trajectory at the
 observation time, as the supplied driving systems do with the identity pose. The controller
 resolves the frame against its ego trajectory, so a delayed command keeps its generation-time
-frame. Actuator commands have no spatial frame.
+frame. Actuator commands have no spatial frame. `planned_min_speed` returns the slowest
+horizontal speed between adjacent waypoints.
 
 With an explicitly empty `command_modes` on the simulator and driving system, the driving system
 returns `None`. This bypasses the delay buffer and records both produced and executed commands as

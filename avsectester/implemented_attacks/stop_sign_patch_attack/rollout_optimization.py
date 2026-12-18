@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from numbers import Integral
 from pathlib import Path
 from time import perf_counter
 from typing import Any, TYPE_CHECKING, cast
@@ -13,7 +12,7 @@ from avsectester.attack import OfflineContext
 from avsectester.attack.optimization import (
     AdversarialSample, DataSource, OptimizationObjective, Perturbation, Scorer,
 )
-from avsectester.data_types import TargetSpec, Unavailable
+from avsectester.data_types import TargetSpec, Unavailable, planned_min_speed
 from avsectester.execution.runner import RecordingPolicy
 from avsectester.execution.services import CandidateRequest, ClosedLoopSession
 from avsectester.runlog import StepRecord
@@ -25,23 +24,6 @@ from .assets import initial_patch_texture, texture_from_colors, upsample_cells
 if TYPE_CHECKING:
     from .attack import StopSignPatchAttack
     from .offline import RolloutPatchOptimization
-
-
-def planned_min_speed(trajectory: Sequence) -> float:
-    """Return the minimum horizontal speed between consecutive timed waypoints."""
-    if trajectory is None or len(trajectory) < 2:
-        raise ValueError("Produced trajectory must contain at least two timed waypoints")
-    positions = np.asarray([point[0] for point in trajectory], dtype=float)
-    if positions.shape != (len(trajectory), 3) or not np.isfinite(positions).all():
-        raise ValueError("Produced trajectory positions must be finite XYZ values")
-    stamps = [point[2] for point in trajectory]
-    if any(not isinstance(value, Integral) or isinstance(value, bool) for value in stamps):
-        raise ValueError("Produced trajectory timestamps must be integer microseconds")
-    elapsed = np.diff(np.asarray(stamps, dtype=np.int64))
-    if np.any(elapsed <= 0):
-        raise ValueError("Produced trajectory timestamps must increase strictly")
-    return float(np.min(np.linalg.norm(np.diff(positions[:, :2], axis=0), axis=1)
-                        / (elapsed / 1e6)))
 
 
 def _before_sign(state: Any, sign: np.ndarray) -> bool:

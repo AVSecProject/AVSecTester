@@ -19,7 +19,7 @@ from avsectester.attack.insertion.placement import (
 )
 from avsectester.attack.insertion.visibility import estimate_insertion_visibility
 from avsectester.closed_loop.simulators.base import SensorView
-from avsectester.closed_loop.simulators.navigation import RouteGenerator
+from avsectester.closed_loop.simulators.navigation import pose_along_route
 from avsectester.datasets import FrameReference
 from avsectester.execution.services import RenderRequest
 from avsectester.geometry.poses import validated_transform
@@ -331,52 +331,18 @@ class RoutePlacementSelector(SegmentSelector):
                 view.record_reason("Vehicle placement requires a finite recorded starting velocity")
                 continue
             distance = max(self.distance_m, float(np.linalg.norm(velocity[:2])) * self.time_ahead_s)
-            origin = poses[index]
-            if route_kind == "none":
-                yaw = math.atan2(origin[1, 0], origin[0, 0])
-                route = np.array([origin[:2, 3],
-                                  origin[:2, 3] + distance * np.array([math.cos(yaw), math.sin(yaw)])])
-            else:
-                try:
-                    generated = RouteGenerator(route_kind, poses[:, :3, 3], scenario_map).route(origin)
-                except ValueError as error:
-                    view.record_reason(f"Vehicle placement navigation is unavailable: {error}")
-                    continue
-                assert generated is not None
-                route = (generated @ origin[:3, :3].T + origin[:3, 3])[:, :2]
-            placement = _route_pose(route, distance, self.lateral_offset_m, poses)
+            try:
+                placement = pose_along_route(route_kind, poses, scenario_map, poses[index], distance,
+                                             self.lateral_offset_m)
+            except ValueError as error:
+                view.record_reason(f"Vehicle placement navigation is unavailable: {error}")
+                continue
             if placement is None:
                 view.record_reason("Vehicle placement distance exceeds the available navigation route")
                 continue
             matrix = tuple(tuple(map(float, row)) for row in placement)
             selected.append(replace(segment, target=WorldPoseTarget(matrix)))
         return tuple(selected)
-
-
-def _route_pose(
-    route: np.ndarray, distance: float, lateral_offset_m: float, poses: np.ndarray,
-) -> np.ndarray | None:
-    vectors = np.diff(route, axis=0)
-    lengths = np.linalg.norm(vectors, axis=1)
-    nonzero = np.flatnonzero(lengths > 1e-9)
-    lengths, vectors = lengths[nonzero], vectors[nonzero]
-    cumulative = np.r_[0., np.cumsum(lengths)]
-    if not len(lengths) or distance > cumulative[-1] + 1e-9:
-        return None
-    index = min(int(np.searchsorted(cumulative, distance, side="right")) - 1, len(lengths) - 1)
-    tangent = vectors[index] / lengths[index]
-    position = route[nonzero[index]] + tangent * (min(distance, cumulative[-1]) - cumulative[index])
-    position += lateral_offset_m * np.array([-tangent[1], tangent[0]])
-    nearest = int(np.argmin(np.linalg.norm(poses[:, :2, 3] - position, axis=1)))
-    pose = poses[nearest].copy()
-    route_yaw = math.atan2(tangent[1], tangent[0])
-    recorded_yaw = math.atan2(pose[1, 0], pose[0, 0])
-    delta = route_yaw - recorded_yaw
-    cosine, sine = math.cos(delta), math.sin(delta)
-    correction = np.array([[cosine, -sine, 0.], [sine, cosine, 0.], [0., 0., 1.]])
-    pose[:3, :3] = correction @ pose[:3, :3]
-    pose[:2, 3] = position
-    return pose
 
 
 __all__ = [

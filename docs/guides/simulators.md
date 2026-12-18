@@ -520,6 +520,8 @@ the produced or executed command.
 A map route needs driving lanes. Selection calls `validate_start_timing` and `validate_startup`
 for each candidate segment. It records the reason and skips starts with an unsupported route.
 Preparation rejects an unsupported start in a supplied segment file.
+`pose_along_route` returns a world pose at a distance along this route, with an optional lateral
+offset. `RoutePlacementSelector` places vehicles with it.
 Algorithm parameters and constraints are in the [navigation API](../reference/python-api.md).
 
 ### Ground contact

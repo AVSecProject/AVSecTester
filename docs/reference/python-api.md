@@ -473,6 +473,7 @@ Data types exchanged between framework components.
 | `Detection(position: tuple[float, float, float], extent: tuple[float, float, float], yaw: float, category: str \| None = None, score: float \| None = None)` | One 3D detection in the capture-time true ego frame (x forward, y left, z up). |
 | `is_external_control(modes: frozenset[str] \| None) -> bool` | Return whether explicitly empty command modes declare external control. |
 | `validate_command_modes(command: Control, modes: frozenset[str] \| None) -> None` | Validate the fields consumed by a simulator or independently called dynamics model. |
+| `planned_min_speed(trajectory: Sequence[Any]) -> float` | Return the slowest horizontal speed between adjacent waypoints of `Control.trajectory`. |
 | `read_camera_rgb(observation: Observation, camera: str \| None = None) -> tuple[str, np.ndarray] \| None` | Return the selected sensor ID and H×W×3 uint8 RGB pixels, or `None` if unavailable. |
 | `write_camera_rgb(observation: Observation, key: str, rgb: np.ndarray) -> Observation` | Return an observation copy with sensor `key` replaced by pixels cast to uint8. |
 | `write_sensor_data(observation: Observation, sensor: str, data: Any) -> Observation` | Return an observation copy with one sensor's data replaced. |
@@ -2676,6 +2677,7 @@ Navigation intentions derived from a scenario's map or recorded ego trajectory.
 | `RouteStartCheck()` | Reuse the last validation across start frames on the same recorded route and map. |
 | `RouteStartCheck.failure(kind: str, start: ScenarioStart) -> str \| None` | Return why the route cannot be built from `start`, or None when it can. |
 | `route_for_start(kind: str, start: ScenarioStart \| None) -> RouteGenerator` | Build the route of a run from the complete recorded ego trajectory and map of `start`. |
+| `pose_along_route(kind: str, recorded_poses: Sequence[np.ndarray] \| np.ndarray, scenario_map: ScenarioMap \| Unavailable \| None, world_from_ego: np.ndarray, distance_m: float, lateral_offset_m: float = 0.) -> np.ndarray \| None` | Return the world pose `distance_m` along the navigation route ahead of `world_from_ego`. |
 <!-- api:end -->
 
 #### Constraints and errors

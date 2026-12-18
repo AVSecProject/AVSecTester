@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from avsectester.closed_loop.simulators.navigation import RouteGenerator
+from avsectester.closed_loop.simulators.navigation import RouteGenerator, pose_along_route
 from avsectester.data_types import Unavailable
 from avsectester.geometry.poses import make_pose, rotation_matrix
 from avsectester.maps import Lane, ScenarioMap
@@ -88,3 +88,16 @@ def test_route_in_ego_coordinates():
     np.testing.assert_allclose(route[0], [-5, 0, 0], atol=1e-12)
     np.testing.assert_allclose(route[:, 0], -5, atol=1e-12)
     np.testing.assert_allclose(route[:, 1], -np.linspace(0, 80, 20), atol=1e-12)
+
+
+def test_pose_along_route():
+    recorded = [make_pose(np.eye(3), (0, 0, 1)), make_pose(rotation_matrix((0, 5, 0)), (10, 0, 1.5)),
+                make_pose(np.eye(3), (20, 0, 2))]
+    pose = pose_along_route("recorded", recorded, None, recorded[0], 12., 2.)
+    np.testing.assert_allclose(pose, make_pose(rotation_matrix((0, 5, 0)), (12, 2, 1.5)), atol=1e-12)
+    heading_left = make_pose(rotation_matrix((0, 0, 90)), (0, 0, 1))
+    np.testing.assert_allclose(pose_along_route("none", recorded, None, heading_left, 5.),
+                               make_pose(rotation_matrix((0, 0, 90)), (0, 5, 1)), atol=1e-12)
+    assert pose_along_route("recorded", recorded, None, recorded[0], 30.) is None
+    with pytest.raises(ValueError, match="Choose route_generator"):
+        pose_along_route("map", recorded, Unavailable("no map"), recorded[0], 5.)
