@@ -426,16 +426,18 @@ docker run --rm --runtime nvidia --network host -e NVIDIA_VISIBLE_DEVICES=0 \
 GIF는 GPU도 CARLA도 필요 없습니다. 기록된 런에서 바로 만들거나, 함께 저장한 프레임 캐시
 (`fig9_closed_loop_frames.npz`, 34 MB)에서 다시 렌더링할 수 있습니다.
 
+GIF 렌더링 스크립트는 저장소에 포함하지 않음(NAS의 `avsec_user_attacks/closed_loop_gif.py`).
+
 ```bash
 python -m avsec_user_attacks.closed_loop_gif \
   --run results/carla_raycast_vs_legacy/runs/segment-00000/seed-0 \
   --outdir results/presentation --max-steps 100
 
-# 발표용: 그림자를 청록색으로 칠하지 않고 그냥 빼는 스타일
+# 발표용: 그림자를 청록색으로 칠하지 않고 그냥 빼고, 판정 기준 표시와 검출 박스도 뺀 스타일
 python -m avsec_user_attacks.closed_loop_gif \
   --cache results/presentation/fig9_closed_loop_frames.npz \
   --outdir results/presentation --name fig9_closed_loop_comparison_noshadowcolor \
-  --max-steps 100 --hide-shadow --still-step 55
+  --max-steps 100 --hide-shadow --no-threshold-marks --no-boxes --still-step 55
 ```
 
 `--camera-sensor camera-0-0`을 주면 카메라 행이 추가된 버전도 만들 수 있습니다
