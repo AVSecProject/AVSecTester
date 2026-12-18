@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,7 @@ class Track:
     title: str
     dataset_version: str
     run: Path
+    training_avstacks: Mapping[str, Path]
 
 
 @dataclass(frozen=True)
@@ -96,7 +98,7 @@ def load_game(path: str | Path) -> Game:
     track_ids: set[str] = set()
     for index, value in enumerate(source.sequence(game["tracks"], "tracks", nonempty=True)):
         field = f"tracks[{index}]"
-        track = _track(source, value, field)
+        track = _track(source, value, field, divisions)
         if track.id in track_ids:
             raise source.error(f"{field}.id", f"duplicate track {track.id!r}")
         track_ids.add(track.id)
@@ -146,22 +148,61 @@ def _threat_model(source: YamlFile, value: Any) -> ThreatModel:
     )
 
 
-def _track(source: YamlFile, value: Any, field: str) -> Track:
-    spec = source.mapping(value, field, required={"id", "title", "dataset_version", "run"})
+def _same_yaml(left: Any, right: Any) -> bool:
+    """Compare parsed YAML values without equating booleans and numbers."""
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, dict):
+        return left.keys() == right.keys() and all(
+            _same_yaml(value, right[key]) for key, value in left.items()
+        )
+    if isinstance(left, list):
+        return len(left) == len(right) and all(
+            _same_yaml(a, b) for a, b in zip(left, right)
+        )
+    return bool(left == right)
+
+
+def _track(source: YamlFile, value: Any, field: str, divisions: tuple[str, ...]) -> Track:
+    spec = source.mapping(
+        value, field, required={"id", "title", "dataset_version", "run", "training_avstacks"},
+    )
     game_directory = source.path.parent.resolve()
-    track = Track(
+    run_path = _component_path(source, spec["run"], f"{field}.run", game_directory)
+    run = load_track_run(run_path, game_directory)
+    avstack_path = Path(run["avstack"])
+    avstack_source = YamlFile(avstack_path)
+    reference = avstack_source.mapping(avstack_source.read(), "avstack")
+    reference_without_bindings = {key: value for key, value in reference.items() if key != "bindings"}
+    declarations = source.mapping(
+        spec["training_avstacks"], f"{field}.training_avstacks", required=set(divisions),
+    )
+    training = {}
+    for division, value in declarations.items():
+        training_field = f"{field}.training_avstacks.{division}"
+        path = _component_path(source, value, training_field, game_directory)
+        if path.parent != avstack_path.parent:
+            raise source.error(training_field, "expected a file beside the track avstack")
+        training_source = YamlFile(path)
+        component = training_source.mapping(training_source.read(), "avstack")
+        if division == "black-box" and "bindings" in component:
+            raise source.error(training_field, "black-box training avstack must not declare bindings")
+        without_bindings = {key: item for key, item in component.items() if key != "bindings"}
+        if not _same_yaml(without_bindings, reference_without_bindings):
+            raise source.error(training_field, "training avstack must match the track avstack outside bindings")
+        training[division] = path
+    return Track(
         id=source.identifier(spec["id"], f"{field}.id"),
         title=source.text(spec["title"], f"{field}.title"),
         dataset_version=source.text(spec["dataset_version"], f"{field}.dataset_version"),
-        run=_component_path(source, spec["run"], f"{field}.run", game_directory),
+        run=run_path,
+        training_avstacks=training,
     )
-    load_track_run(track, game_directory)
-    return track
 
 
-def load_track_run(track: Track, game_directory: Path) -> dict[str, Any]:
+def load_track_run(run_file: Path, game_directory: Path) -> dict[str, Any]:
     """Read a frozen track run with absolute paths to its game-owned declarations."""
-    source = YamlFile(track.run)
+    source = YamlFile(run_file)
     components = ("dataset", "simulator", "avstack", "segments")
     specification = source.mapping(
         source.read(), "run",

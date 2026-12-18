@@ -99,6 +99,7 @@ def test_leaderboard_renders_current_entries(tmp_path, objective, direction, arr
         "title": "Ranked track",
         "dataset_version": "Sample 1",
         "run": "run.yaml",
+        "training_avstacks": {division: "avstack.yaml" for division in ("white-box", "black-box")},
     }
     game = {
         "id": "example",
