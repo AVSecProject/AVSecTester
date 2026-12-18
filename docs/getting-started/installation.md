@@ -394,6 +394,30 @@ curl --fail --location \
 This is the local `weights_path` in the supplied modular stop-sign and vehicle insertion
 configurations. The framework does not fetch this checkpoint during a run.
 
+### Openpilot models
+
+`OpenpilotAVStack` loads TorchScript copies of the shipped openpilot vision and policy models.
+Prepare a separate Python environment for conversion with the tested package versions:
+
+```bash
+python3.11 -m venv tmp/openpilot-convert-venv
+tmp/openpilot-convert-venv/bin/python -m pip install \
+  torch==2.11.0 onnx==1.23.2 onnx2torch==1.5.15 onnxruntime==1.24.4
+avsec prep openpilot --python tmp/openpilot-convert-venv/bin/python
+```
+
+The command extracts ONNX files from the pinned local openpilot image and converts them to
+`models/openpilot/`. It compares each converted module with ONNX Runtime and stops when the
+outputs disagree beyond float16 precision. It records file hashes in `SHA256SUMS`.
+The pinned image is
+`ghcr.io/commaai/openpilot-prebuilt:90a9ef277c3253d8f2ffe77ffb824231411a8dda`.
+It must already be present locally. Keep the conversion environment separate from the experiment
+environment. The command does not fetch model weights.
+
+Set `models_dir` in the driving system component if the TorchScript files are elsewhere.
+`AVSECTESTER_OPENPILOT_MODELS` overrides that directory. See the
+[openpilot lane patch example](../examples/openpilot-lane-patch.md).
+
 ### Reactive traffic weights and image
 
 Build the CATK image, which extends the `nurec-experiment` image:

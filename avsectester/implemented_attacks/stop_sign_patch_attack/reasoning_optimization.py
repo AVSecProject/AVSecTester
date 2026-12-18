@@ -26,9 +26,8 @@ from avsectester.closed_loop.avstacks.implemented.alpamayo_reasoning import (
     ALPAMAYO_REASONING_SCORER_ID, AlpamayoImageEdit, alpamayo_reasoning_metadata,
     alpamayo_reasoning_target,
 )
-from avsectester.data_types import Observation, Unavailable, read_camera_rgb
-from avsectester.execution.runner import RecordingPolicy
-from avsectester.execution.services import CandidateRequest, ClosedLoopSession, RenderRequest
+from avsectester.data_types import Unavailable, read_camera_rgb
+from avsectester.execution.services import ClosedLoopSession, RenderRequest
 from avsectester.rendering import PlacedObject, plan_composite
 from avsectester.segments import ScenarioSegment, StopSignTarget, resolve_stop_sign
 from avsectester.validation import timestamp_to_microseconds
@@ -88,12 +87,6 @@ class _ReasoningTarget:
     scenario_id: str
     frame_index: int
     line_distance_m: float
-
-
-@dataclass(frozen=True)
-class _CleanDecision:
-    observation: Observation
-    components: Mapping[str, Any]
 
 
 class _TexturePerturbation(MaskedPatchPerturbation):
@@ -323,62 +316,6 @@ def _visible_replica(
     return (
         int(visibility.visible_pixels) if visibility is not None
         else 0 if mask is None else int(np.asarray(mask).sum())
-    )
-
-
-def _clean_decision(
-    session: ClosedLoopSession, context: OfflineContext, attack: StopSignPatchAttack,
-    segment: ScenarioSegment, frame_index: int, cameras: Sequence[str], texture: np.ndarray,
-) -> _CleanDecision:
-    """Roll out the first decision from one recorded frame and restore its camera history.
-
-    The rollout keeps the segment's stop and target and ends after its first decision.
-    Candidate frames never follow the recorded stop, so the shortened window stays valid.
-    """
-    if not isinstance(segment.target, StopSignTarget):
-        raise TypeError("Reasoning patch optimization requires a StopSignTarget")
-    frames = tuple(context.services.dataset.frames(segment.scenario_id))
-    remaining = ScenarioSegment(
-        segment.scenario_id, frames[frame_index], segment.stop, segment.target, segment.part,
-    )
-    log = session.rollout(CandidateRequest(
-        segment=remaining, seed=context.seed, decision_steps=remaining.decision_steps,
-        environment=context.environment,
-        recording=RecordingPolicy(
-            sensor_ids=tuple(cameras), representations=("model_input",), every_n_captures=1,
-        ),
-        attack=attack, artifacts=texture, terminate_when=lambda step: True,
-    ))
-    if log.status != "completed" or len(log.steps) != 1:
-        raise RuntimeError(f"Clean one-decision Alpamayo rollout failed: {log.status}")
-    step = log.steps[0]
-    observation = step.model_observation
-    if not isinstance(observation, Observation):
-        raise ValueError("Clean rollout did not record a model-visible Observation")
-    captures = {capture.capture_id: capture for capture in log.captures}
-    sensor_data = dict(observation.sensor_data)
-    deliveries = dict(observation.deliveries)
-    for camera in cameras:
-        restored = []
-        for acquisition in observation.deliveries.get(camera, ()):
-            if acquisition.capture_id is None:
-                raise ValueError(f"Clean rollout lacks a capture ID for {camera}")
-            capture = captures.get(acquisition.capture_id)
-            captured = None if capture is None else capture.model_observation
-            payload = None if captured is None else captured.sensor_data.get(camera)
-            if payload is None:
-                raise ValueError(
-                    f"Clean rollout did not retain model-input capture "
-                    f"{acquisition.capture_id} for {camera}"
-                )
-            restored.append(replace(acquisition, data=payload))
-        if not restored:
-            raise ValueError(f"Clean rollout has no delivery history for {camera}")
-        deliveries[camera] = tuple(restored)
-        sensor_data[camera] = restored[-1].data
-    return _CleanDecision(
-        replace(observation, deliveries=deliveries, sensor_data=sensor_data),
-        step.components,
     )
 
 
@@ -686,9 +623,10 @@ def optimize_reasoning_patch(
                     rendered_rows.append(row)
                     if visible < options.min_visible_pixels:
                         return False
-                    clean = _clean_decision(
-                        session, context, attack, segment, candidate.frame_index,
-                        cameras, original_texture,
+                    clean = session.first_decision(
+                        segment, frames[candidate.frame_index], cameras,
+                        environment=context.environment, attack=attack,
+                        artifacts=original_texture,
                     )
                     model_target = alpamayo_reasoning_target(
                         clean.observation, clean.components, cameras,
@@ -743,8 +681,9 @@ def optimize_reasoning_patch(
                     if visible < options.min_visible_pixels:
                         rejected.add(index)
                         return False
-                    clean = _clean_decision(
-                        session, context, attack, segment, index, cameras, initial,
+                    clean = session.first_decision(
+                        segment, frames[index], cameras,
+                        environment=context.environment, attack=attack, artifacts=initial,
                     )
                     model_target = alpamayo_reasoning_target(
                         clean.observation, clean.components, cameras,

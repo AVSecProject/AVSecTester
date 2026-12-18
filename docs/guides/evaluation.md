@@ -234,7 +234,8 @@ See [Built-in metrics](#built-in-metrics) for acquisition truth, model associati
 Retain the needed sensor payloads before execution using
 [recording configuration](../reference/configuration.md#recording). `camera_view` and
 `lidar_bev` read saved inputs. `labels_view` projects recorded true actors, while
-`detections_view` projects recorded detections. The visualization module's
+`detections_view` projects recorded detections. `model_output_view` projects the planned
+trajectory and recorded lane lines. The visualization module's
 `sensor_view(record)` reconstructs geometry from a saved record.
 
 The following example requires retained camera payloads in a saved run:

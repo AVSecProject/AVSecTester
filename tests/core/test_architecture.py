@@ -14,6 +14,7 @@ ROS_INTERCEPTION = "closed_loop.ros_interception"
 HARMONIZER_CONTAINER = "closed_loop.harmonizer_service.container"
 ALPAMAYO = AVSTACKS + ".alpamayo"
 ALPAMAYO_REASONING = AVSTACKS + ".alpamayo_reasoning"
+OPENPILOT = AVSTACKS + ".openpilot"
 CAMERA_COLLISION = AVSTACKS + ".camera_forward_collision"
 MODULAR_STACK = AVSTACKS + ".modular"
 DETECTOR = AVSTACKS + ".modules.detector"
@@ -41,8 +42,10 @@ OPTIONAL_DEPENDENCY_OWNERS = {
     "nuscenes": ("datasets.nuscenes",),
     "scenic": ("datasets.scenic_scenarios",),
     "torch": (
-        "attack.optimization", ALPAMAYO, ALPAMAYO_REASONING, DETECTOR, SCORERS, NUREC + ".scene",
+        "attack.optimization", ALPAMAYO, ALPAMAYO_REASONING, OPENPILOT, DETECTOR,
+        SCORERS, NUREC + ".scene",
         "rendering", HARMONIZER_CONTAINER, "implemented_attacks.patch_attack.optimization_data",
+        "implemented_attacks.lane_shift_patch_attack",
         "implemented_attacks.stop_sign_patch_attack.detector_optimization",
         "implemented_attacks.stop_sign_patch_attack.reasoning_optimization",
     ),

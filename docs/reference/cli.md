@@ -18,6 +18,7 @@ avsec run CONFIG --resume         # continue an interrupted run
 avsec evaluate CONFIG             # recompute metrics from a finished run
 avsec visualize CONFIG            # render a finished run to GIFs + filmstrips
 avsec segments select SELECTION --output SEGMENTS   # select scenario windows (run once)
+avsec prep openpilot             # prepare local openpilot model files
 ```
 
 `CONFIG` is a file under `configs/runs/`. Give its name, for example
@@ -56,7 +57,13 @@ Set `AVSECTESTER_LOG_LEVEL` to a Python logging level such as `DEBUG` or `WARNIN
 framework progress messages. The default is `INFO`.
 
 `avsec visualize CONFIG` reads saved run records and writes a GIF and filmstrip for each completed
-run with camera frames under `runs.output/run_animations/<treatment>/`.
+run with camera frames under `runs.output/run_animations/<treatment>/`. Frames show the planned
+trajectory when the driving system produces one, and lane lines when it records them.
+
+`avsec prep openpilot` extracts shipped ONNX models from the pinned local openpilot image and
+converts them to TorchScript. Pass `--python` to select a Python environment with `torch`, `onnx`,
+`onnx2torch` and `onnxruntime`. It writes files and hashes under `models/openpilot` by default.
+See [Openpilot models](../getting-started/installation.md#openpilot-models).
 
 ## Prepare
 

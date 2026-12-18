@@ -200,6 +200,25 @@ def test_rollout():
                 session.rollout(history_request)
 
 
+
+def test_first_decision_restores_model_input_history():
+    data = MemoryDataset()
+    frames = data.frames("scene")
+    segment = ScenarioSegment("scene", frames[3], frames[6])
+    adapter = DrivingAdapter(lambda seed: HistoryAVStack(), history=HistoryAVStack.history)
+    with ClosedLoopServices(data, MemorySimulator(), adapter) as services:
+        with services.session(7) as session:
+            decision = session.first_decision(segment, frames[4], ("front",), environment={})
+            with pytest.raises(ValueError, match="nonempty sensor IDs"):
+                session.first_decision(segment, frames[4], (), environment={})
+    restored = decision.observation.delivered("front")
+    received = decision.components["initial_observation"].delivered("front")
+    assert len(restored) == len(received) == 3
+    assert decision.observation.sensor_data["front"] is restored[-1].data
+    for restored_sample, received_sample in zip(restored, received):
+        assert restored_sample.time_us == received_sample.time_us
+        np.testing.assert_array_equal(restored_sample.data, received_sample.data)
+
 def test_can_start_at():
     adapter = DrivingAdapter(lambda seed: HistoryAVStack(), history=HistoryRequirement(samples=3))
     with ClosedLoopServices(MemoryDataset(), MemorySimulator(capture_ticks=1), adapter,

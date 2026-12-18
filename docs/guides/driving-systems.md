@@ -222,6 +222,7 @@ from the configured `camera_id` or the stack default, and `decision_threshold` c
 | `modular_driving_adapter` | Modular perception components and the `mmdet.inference` and `mmdet.rpn_objectness` scorers |
 | `rule_based_driving_adapter` | Detection-confidence scoring for the rule-based system |
 | `alpamayo_driving_adapter` | Policy prediction and `alpamayo.reasoning_logits` scoring from delivered context |
+| `openpilot_driving_adapter` | Planned path scoring through `openpilot.plan_positions` |
 
 The Alpamayo binding uses the stack's option-dependent acquisition-history declaration,
 including when the factory has no `AVStack` type metadata.
@@ -237,6 +238,30 @@ Image and target batch lengths must agree.
 Scorers also declare objective direction, camera and decision threshold where applicable. A
 white-box attack can use the same detector as the driving system through its scorer binding.
 See [Optimization](optimization.md).
+
+## Openpilot
+
+`OpenpilotAVStack` uses [openpilot](https://github.com/commaai/openpilot) vision and policy
+models in the NuRec closed loop. The victim follows openpilot's lateral plan at a fixed cruise
+speed. This is the victim definition for the supplied example. `cruise_speed_mps` sets the
+speed. Without it the stack keeps the ego speed at reset with a floor of 1 m/s, or 15 m/s when
+that speed is zero or unknown.
+
+The stack maps calibrated NuRec camera images into openpilot's road and wide camera views.
+The virtual cameras face forward and remain level. Their installation height and hardware can
+still differ from a comma device.
+
+The stack decides every 0.1 seconds. As in openpilot, each decision pairs the current image
+with the image from 0.2 seconds earlier. The policy also receives the features of the 24
+earlier image pairs, 0.2 seconds apart and counted back from the decision time. Recorded
+history fills this context before the first decision.
+
+Bind `openpilot_driving_adapter` to expose the differentiable `openpilot.plan_positions` scorer.
+It returns the planned path positions for a clean decision with edited context images.
+The attack defines its own loss from those positions. Model files are selected by `models_dir`
+or `AVSECTESTER_OPENPILOT_MODELS`. Prepare them with
+[`avsec prep openpilot`](../getting-started/installation.md#openpilot-models).
+See the [openpilot lane patch example](../examples/openpilot-lane-patch.md).
 
 ## Hosted Autoware
 

@@ -1,0 +1,30 @@
+# Run config: white-box lane patch attack against openpilot in the NuRec closed loop.
+# Clean and white treatments use the same selected segments.
+device: cuda:0
+dataset: ../dataset/nurec_2601_openpilot.yaml
+# Selected segments come from configs/selection/openpilot_lane.yaml.
+segments: ../segments/openpilot_lane.json
+simulator: ../simulator/nurec_front_2601_patch.yaml
+avstack: ../avstack/openpilot.yaml
+attacks:
+  clean: ../attack/lane_shift_openpilot_clean.yaml
+  white: ../attack/lane_shift_openpilot_white.yaml
+runs:
+  treatments:
+  - name: clean
+    attack_name: clean
+  - name: white
+    attack_name: white
+  seeds:
+  - 0
+  recording:
+    sensor_ids:
+    - camera_front_wide_120fov
+    representations:
+    - model_input
+    every_n_captures: 5
+  output: ../../results/nurec_openpilot_lane
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: TrajectoryDeviation

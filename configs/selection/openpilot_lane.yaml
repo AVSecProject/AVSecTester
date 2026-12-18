@@ -1,0 +1,22 @@
+# Select segments with a road patch target along the recorded route.
+# distance_m places the patch center ahead of the ego at the segment start.
+# Regenerate the segment file when selection settings change:
+#   avsec segments select openpilot_lane --output configs/segments/openpilot_lane.json
+dataset: ../dataset/nurec_2601_openpilot.yaml
+simulator: ../simulator/nurec_front_2601_patch.yaml
+selector:
+  type: avsectester.selection.builtin:RoutePlacementSelector
+  options:
+    decision_steps: 16
+    max_segments: 2
+    distance_m: 12.0
+    time_ahead_s: 0.0
+    lateral_offset_m: 0.0
+history:
+  duration_us: 5000000
+  samples: 51
+split:
+  random:
+    train: 0.5
+    test: 0.5
+    seed: 0

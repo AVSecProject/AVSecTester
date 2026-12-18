@@ -99,6 +99,11 @@ with context.services.session(context.seed) as session:
 Set `terminate_when` to a predicate on each recorded `StepRecord` to finish a candidate early
 while retaining its recorded steps and normal attack cleanup.
 
+`session.first_decision(segment, frame, sensor_ids, environment=..., attack=..., artifacts=...)`
+rolls out from `frame` to the segment's stop and ends after the first decision. It returns the
+model-visible observation with the recorded camera history of `sensor_ids` and the driving
+system's component log. White-box attacks use it to build scorer targets from that decision.
+
 Use `context.segments` for training and `context.validation_segments` for validation. See
 [Segments](segments.md) for assigning parts and configuring execution membership.
 

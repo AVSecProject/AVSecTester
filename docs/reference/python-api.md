@@ -62,6 +62,9 @@
 | L2 | [`avsectester.closed_loop.avstacks.implemented.modules.ranging`](#avsectesterclosed_loopavstacksimplementedmodulesranging) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.modules.stack`](#avsectesterclosed_loopavstacksimplementedmodulesstack) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.modules.tracker`](#avsectesterclosed_loopavstacksimplementedmodulestracker) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot`](#avsectesterclosed_loopavstacksimplementedopenpilot) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot.camera`](#avsectesterclosed_loopavstacksimplementedopenpilotcamera) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot.scoring`](#avsectesterclosed_loopavstacksimplementedopenpilotscoring) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.scorers`](#avsectesterclosed_loopavstacksimplementedscorers) |
 | L2 | [`avsectester.closed_loop.docker_containers`](#avsectesterclosed_loopdocker_containers) |
 | L2 | [`avsectester.closed_loop.environment`](#avsectesterclosed_loopenvironment) |
@@ -147,6 +150,9 @@
 | L7 | [`avsectester.implemented_attacks`](#avsectesterimplemented_attacks) |
 | L7 | [`avsectester.implemented_attacks.actor_relocation_attack`](#avsectesterimplemented_attacksactor_relocation_attack) |
 | L7 | [`avsectester.implemented_attacks.actor_relocation_attack.attack`](#avsectesterimplemented_attacksactor_relocation_attackattack) |
+| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack`](#avsectesterimplemented_attackslane_shift_patch_attack) |
+| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack.attack`](#avsectesterimplemented_attackslane_shift_patch_attackattack) |
+| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack.offline`](#avsectesterimplemented_attackslane_shift_patch_attackoffline) |
 | L7 | [`avsectester.implemented_attacks.object_insertion_attack`](#avsectesterimplemented_attacksobject_insertion_attack) |
 | L7 | [`avsectester.implemented_attacks.object_insertion_attack.assets`](#avsectesterimplemented_attacksobject_insertion_attackassets) |
 | L7 | [`avsectester.implemented_attacks.object_insertion_attack.attack`](#avsectesterimplemented_attacksobject_insertion_attackattack) |
@@ -1706,6 +1712,57 @@ measurement updates. Backward timestamps are rejected.
 #### See also
 
 [Driving systems](../guides/driving-systems.md).
+
+### avsectester.closed_loop.avstacks.implemented.openpilot
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot -->
+Openpilot lateral planning and its differentiable plan scorer.
+
+| Name and signature | Meaning |
+|---|---|
+| `OpenpilotAVStack(models_dir: Path \| None = None, camera_id: str = "camera_front_wide_120fov", device: str = "cpu", is_rhd: bool = False, cruise_speed_mps: float \| None = None, seed: int \| None = None, model: Any = None)` | Subclass of `AVStack`. Use openpilot's lateral path while maintaining a fixed cruise speed. |
+| `OpenpilotAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
+| `OpenpilotAVStack.decision_time_step: ClassVar[float \| None] = 0.1` | Decision interval in seconds. None leaves the interval unrestricted. |
+| `OpenpilotAVStack.required_history(options: Mapping[str, Any]) -> HistoryRequirement` | Require five seconds of recorded camera frames for the first decisions. |
+| `OpenpilotAVStack.command_modes: frozenset[str]` | The control modes this stack emits. |
+| `OpenpilotAVStack.models: Mapping[str, Any]` | The loaded model, available after reset for a bound scorer. |
+| `OpenpilotAVStack.reset(observation: Observation) -> None` | Compute the first decision's feature history from recorded frames. |
+| `OpenpilotAVStack.ingest(observation: Observation) -> None` | Keep camera frames delivered while recorded motion bypasses policy decisions. |
+| `OpenpilotAVStack.__call__(observation: Observation) -> Control` | Plan a lateral path from the current image pair and the earlier features. |
+| `OpenpilotAVStack.component_log() -> dict[str, Any] \| None` | Record selected image times, feature history and perceived lane boundaries. |
+| `OpenpilotAVStack.close() -> None` | Release the loaded model and temporal state. |
+| `OpenpilotModel(models_dir: str \| Path \| None, *, device: str = "cpu", is_rhd: bool = False, vision: Any = None, policy: Any = None)` | Openpilot vision and policy modules fed by calibrated virtual camera images. |
+| `OpenpilotModel.reset() -> None` | Drop the cached camera sampling grids between scenes. |
+| `OpenpilotModel.openpilot_frames(nurec_rgb: torch.Tensor, calibration: CameraCalibration) -> tuple[torch.Tensor, ...]` | Map calibrated NuRec RGB into level road and wide virtual cameras. |
+| `OpenpilotModel.vision_outputs(road_rgb: torch.Tensor, wide_rgb: torch.Tensor, prev_road: torch.Tensor, prev_wide: torch.Tensor) -> torch.Tensor` | Run the vision model on paired openpilot camera frames. |
+| `OpenpilotModel.paired_vision(previous: torch.Tensor, current: torch.Tensor, calibration: CameraCalibration) -> torch.Tensor` | Run vision on an image and the image captured 0.2 seconds before it. |
+| `OpenpilotModel.plan_from_hidden(hidden: torch.Tensor, feature_history: list[torch.Tensor]) -> torch.Tensor` | Return 33 planned positions from a hidden state and 24 earlier features. |
+| `openpilot_driving_adapter(factory: Any) -> Any` | Bind the policy and differentiable plan-position scorer. |
+<!-- api:end -->
+
+### avsectester.closed_loop.avstacks.implemented.openpilot.camera
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot.camera -->
+Map calibrated NuRec camera rays into level openpilot road and wide cameras.
+
+| Name and signature | Meaning |
+|---|---|
+| `sampling_grid(calibration: CameraCalibration, destination: PinholeCamera) -> np.ndarray` | Return a destination-to-source grid using the calibrated lens and mounting rotation. |
+<!-- api:end -->
+
+### avsectester.closed_loop.avstacks.implemented.openpilot.scoring
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot.scoring -->
+Differentiable openpilot plan positions from one recorded clean decision.
+
+| Name and signature | Meaning |
+|---|---|
+| `OPENPILOT_PLAN_SCORER_ID = "openpilot.plan_positions"` | Scorer for openpilot device-frame plan positions. |
+| `OpenpilotImageEdit(image_index: int, image_chw: torch.Tensor, baseline_chw: torch.Tensor)` | One edited CHW image and its clean CHW baseline in the range [0, 1]. |
+| `OpenpilotPlanTarget(observation: Observation, selected_images: tuple[OpenpilotSelectedImage, ...], feature_history: np.ndarray, gradient_image_indices: tuple[int, ...] = ())` | Clean first-decision inputs and feature history for plan reconstruction. |
+| `OpenpilotSelectedImage(camera_id: str, capture_time_s: float, image_index: int, image_hwc: np.ndarray)` | One model input image, with capture time relative to the decision origin. |
+| `openpilot_plan_target(observation: Observation, components: Mapping[str, Any], camera_id: str, *, gradient_frames: int = 2) -> OpenpilotPlanTarget` | Build a plan target from the first clean decision after reset. |
+<!-- api:end -->
 
 ### avsectester.closed_loop.avstacks.implemented.scorers
 
@@ -3625,6 +3682,7 @@ Isolated closed-loop services for recorded inputs, rendering, scoring and rollou
 | `RenderResult(frame: FrameReference, observation: Observation, view: SensorView, provenance: Mapping[str, Any], object_visibility: Mapping[str, Mapping[str, ObjectVisibility]] = dict())` | The changed capture and the requested sensor's view before its sensor actions. |
 | `ComponentResult(value: Any, descriptor: driving_adapter.ComponentDescriptor, provenance: Mapping[str, Any])` | Outputs returned by an explicitly evaluated driving-system component. |
 | `ScoreResult(value: Any, descriptor: driving_adapter.ScorerDescriptor, provenance: Mapping[str, Any])` | One score per input returned by a named batch scorer. |
+| `FirstDecision(observation: Observation, components: Mapping[str, Any])` | The first decision of a rollout and the model-visible inputs it received. |
 | `ClosedLoopCapabilities(dataset_kinds: tuple[str, ...], sensor_data: bool, render: bool, insert_objects: bool, rollout: bool, components: tuple[driving_adapter.ComponentDescriptor, ...], scorers: tuple[driving_adapter.ScorerDescriptor, ...])` | Capabilities exposed by the dataset, simulator and driving adapter combination. |
 | `ClosedLoopServices(dataset: Dataset, simulator: Simulator, driving_adapter: driving_adapter.DrivingAdapter \| None = None, frame_data_cache: FrameDataCache \| None = None, *, deployment: DeploymentPlan = DeploymentPlan(), timing: TimingConfiguration = TimingConfiguration())` | Context manager. Factory for isolated scenario and closed-loop sessions using shared frame-data caching. |
 | `ClosedLoopServices.close() -> None` | Close all sessions, including any left open after an error. |
@@ -3642,6 +3700,7 @@ Isolated closed-loop services for recorded inputs, rendering, scoring and rollou
 | `ClosedLoopSession.evaluate(component_id: str, inputs: Any) -> ComponentResult` | Evaluate an explicitly bound driving-system component. |
 | `ClosedLoopSession.score(scorer_id: str, inputs: Any, targets: Any, require_grad: bool = False) -> ScoreResult` | Evaluate a batch, passing inputs and targets unchanged to the bound callback. |
 | `ClosedLoopSession.rollout(request: CandidateRequest) -> RunLog` | Execute one candidate rollout from its recorded start. |
+| `ClosedLoopSession.first_decision(segment: ScenarioSegment, start: FrameReference, sensor_ids: Sequence[str], *, environment: Mapping[str, Any], attack: Any = None, artifacts: Any = None) -> FirstDecision` | Roll out `segment` from `start` and end after the first decision. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -3918,6 +3977,7 @@ Images, overlays and animations exported from RunLogs after simulators have clos
 | `sensor_view(record: StepRecord \| CaptureRecord, camera: str \| None = None, *, log: RunLog \| None = None) -> SensorView \| None` | Rebuild projection geometry from recorded canonical sensor-view metadata/calibration. |
 | `labels_view(record: StepRecord \| CaptureRecord, camera: str \| None = None, *, target: str \| None = None, max_distance: float \| None = None, log: RunLog \| None = None) -> np.ndarray \| None` | Overlay actors at the selected camera acquisition using its physical pose. |
 | `detections_view(record: StepRecord, camera: str \| None = None, *, threshold: float = 0.3, log: RunLog \| None = None) -> np.ndarray \| None` | Overlay StepRecord.detections. This never runs a detector or reads components. |
+| `model_output_view(record: StepRecord, camera: str \| None = None, *, log: RunLog \| None = None) -> np.ndarray \| None` | Overlay the model's own output on the camera: planned trajectory and detected lane lines. |
 | `save_image(image: Any, path: str \| Path) -> None` | Write an RGB frame without a plotting backend. |
 | `record_run(log: RunLog, out_dir: str \| Path, *, visualize: View = camera_view, prefix: str = "frame") -> tuple[Path, ...]` | Export a frame per recorded decision. Does not run an experiment or simulator. |
 | `filmstrip(source: RunLog \| Sequence[Any], cols: int = 4, pad: int = 6, bg: tuple[int, int, int] = (20, 20, 20), *, visualize: View = camera_view) -> np.ndarray` | Assemble recorded camera frames into one contact sheet. |
@@ -3965,6 +4025,40 @@ Configure an online actor relocation.
 | Name and signature | Meaning |
 |---|---|
 | `ActorRelocationAttack(actor_id: str, x: float, y: float, z: float, yaw_deg: float, decision: int)` | Subclass of `Attack`. Move a non-ego actor instantly at the given zero-based decision. |
+<!-- api:end -->
+
+### avsectester.implemented_attacks.lane_shift_patch_attack
+
+<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack -->
+Lane patch attack on openpilot's planned path.
+
+| Name and signature | Meaning |
+|---|---|
+| `LaneShiftPatchAttack` | [LaneShiftPatchAttack](#avsectesterimplemented_attackslane_shift_patch_attackattack) |
+<!-- api:end -->
+
+### avsectester.implemented_attacks.lane_shift_patch_attack.attack
+
+<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack.attack -->
+Configure a lane patch placed at the pose selected for each segment.
+
+| Name and signature | Meaning |
+|---|---|
+| `LaneShiftPatchAttack(*, direction: str = "right", shift_m: float = 1.5, attack_frame_count: int = 3, approach_fraction: float = .6, target_points: tuple[int, int] = (2, 10), camera_id: str = "camera_front_wide_120fov", length_m: float = 8., width_m: float = 3., lift_m: float = .03, harmonizer: Harmonizer \| None = None, optimization: LanePatchOptimization \| None = None)` | Subclass of `Attack`. Move the openpilot path laterally with a patch at a selected world pose. |
+| `LaneShiftPatchAttack.target_type = WorldPoseTarget` | Type of target required on each experiment segment, or None for no requirement. |
+| `LaneShiftPatchAttack.patch_pose(segment: ScenarioSegment) -> np.ndarray` | Return this segment's selected patch pose with the configured lift. |
+| `LaneShiftPatchAttack.run_offline(context: OfflineContext) -> dict[str, np.ndarray] \| None` | Optimize one texture across all supplied training segments. |
+| `LaneShiftPatchAttack.create_runtime(segment: ScenarioSegment, artifacts: object, scenario_map: object) -> LaneShiftRuntime` | Deploy the texture at this segment's selected pose. |
+<!-- api:end -->
+
+### avsectester.implemented_attacks.lane_shift_patch_attack.offline
+
+<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack.offline -->
+Optimize one lane texture through the bound openpilot plan scorer.
+
+| Name and signature | Meaning |
+|---|---|
+| `LanePatchOptimization(optimizer: PGD, device: str = "cpu", texture_rows: int = 192, texture_columns: int = 120, min_visible_pixels: int = 100, gray_min: float = .08, gray_max: float = .50, gradient_frames: int = 2, progress_interval: int = 1)` | PGD settings for a grayscale road patch. |
 <!-- api:end -->
 
 ### avsectester.implemented_attacks.object_insertion_attack

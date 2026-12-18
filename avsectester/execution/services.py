@@ -147,6 +147,17 @@ class ScoreResult:
 
 
 @dataclass(frozen=True)
+class FirstDecision:
+    """The first decision of a rollout and the model-visible inputs it received.
+
+    Each delivered acquisition of the requested sensors carries the model-input payload
+    recorded at its capture. ``components`` is the driving system's component log.
+    """
+    observation: Observation
+    components: Mapping[str, Any]
+
+
+@dataclass(frozen=True)
 class ClosedLoopCapabilities:
     """Capabilities exposed by the dataset, simulator and driving adapter combination."""
     dataset_kinds: tuple[str, ...]
@@ -676,6 +687,61 @@ class ClosedLoopSession:
                 stop_unstarted_attacks(attacks, start.frame, error)
             raise
 
+    def first_decision(
+        self, segment: ScenarioSegment, start: FrameReference, sensor_ids: Sequence[str], *,
+        environment: Mapping[str, Any], attack: Any = None, artifacts: Any = None,
+    ) -> FirstDecision:
+        """Roll out ``segment`` from ``start`` and end after the first decision.
+
+        The shortened window keeps the segment's stop, target and part. The recorded
+        model-input captures of ``sensor_ids`` restore the delivered camera history.
+        """
+        sensors = tuple(sensor_ids)
+        if not sensors or any(not isinstance(sensor, str) or not sensor for sensor in sensors):
+            raise ValueError("First decision requires nonempty sensor IDs")
+        window = ScenarioSegment(
+            segment.scenario_id, start, segment.stop, segment.target, segment.part,
+        )
+        log = self.rollout(CandidateRequest(
+            segment=window, seed=self.seed, decision_steps=window.decision_steps,
+            environment=environment,
+            recording=RecordingPolicy(
+                sensor_ids=sensors, representations=("model_input",), every_n_captures=1,
+            ),
+            attack=attack, artifacts=artifacts, terminate_when=lambda step: True,
+        ))
+        if log.status != "completed" or len(log.steps) != 1:
+            raise RuntimeError(f"First-decision rollout failed: {log.status}")
+        step = log.steps[0]
+        observation = step.model_observation
+        if not isinstance(observation, Observation):
+            raise ValueError("First-decision rollout did not record a model-visible Observation")
+        captures = {capture.capture_id: capture for capture in log.captures}
+        sensor_data = dict(observation.sensor_data)
+        deliveries = dict(observation.deliveries)
+        for sensor in sensors:
+            restored = []
+            for acquisition in observation.deliveries.get(sensor, ()):
+                if acquisition.capture_id is None:
+                    raise ValueError(f"First-decision rollout lacks a capture ID for {sensor}")
+                capture = captures.get(acquisition.capture_id)
+                captured = None if capture is None else capture.model_observation
+                payload = None if captured is None else captured.sensor_data.get(sensor)
+                if payload is None:
+                    raise ValueError(
+                        f"First-decision rollout did not retain model-input capture "
+                        f"{acquisition.capture_id} for {sensor}"
+                    )
+                restored.append(replace(acquisition, data=payload))
+            if not restored:
+                raise ValueError(f"First-decision rollout has no delivery history for {sensor}")
+            deliveries[sensor] = tuple(restored)
+            sensor_data[sensor] = restored[-1].data
+        return FirstDecision(
+            replace(observation, deliveries=deliveries, sensor_data=sensor_data),
+            step.components,
+        )
+
 
 __all__ = [
     'CandidateRequest',
@@ -685,6 +751,7 @@ __all__ = [
     'RenderResult',
     'ComponentResult',
     'ScoreResult',
+    'FirstDecision',
     'ClosedLoopCapabilities',
     'ClosedLoopServices',
     'ClosedLoopSession',

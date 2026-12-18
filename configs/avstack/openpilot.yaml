@@ -1,0 +1,9 @@
+# Component config (avstack). openpilot lateral planning with fixed cruise speed.
+type: avsectester.closed_loop.avstacks.implemented.openpilot:OpenpilotAVStack
+bindings:
+  type: avsectester.closed_loop.avstacks.implemented.openpilot:openpilot_driving_adapter
+options:
+  camera_id: camera_front_wide_120fov
+  device: cuda:0
+  models_dir: ../../models/openpilot
+  cruise_speed_mps: null

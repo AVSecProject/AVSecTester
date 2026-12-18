@@ -1,0 +1,2 @@
+# Prepared openpilot models land here and are ignored by git.
+# Prepare them with: avsec prep openpilot --python <conversion python>
