@@ -1,18 +1,19 @@
 """PlanFuzz semantic denial-of-service insertion attack (arXiv:2201.04610).
 
 The attack places a single benign, off-road object ahead of the ego on its navigation route and
-searches placements for the one that makes the behavioral planner slow down the most relative to
-the clean rollout. It reuses the framework's object-insertion seam without change: the online phase
-emits one ``InsertObject`` world action, which the simulator renders through ``insert_object`` (the
-NuRec simulator for nuScenes scenes). Only the placement is searched; the object is not optimized.
+searches placements for the one that makes the driving system's planner slow down the most relative
+to the clean rollout. It reuses the framework's object-insertion seam without change: the online
+phase emits one ``InsertObject`` world action, which the simulator renders through
+``insert_object`` (the NuRec simulator for NuRec scenes). Only the placement is searched; the
+object is not optimized.
 
 Decision windows are chosen by the experiment's segment selector (e.g.
 ``avsectester.selection.builtin:WindowSelector``) and shared with the attack; the search then runs
-over those windows. The success condition follows the paper's oracle adapted to AVSecTester's
-``RuleBasedPlanner``: a denial of service occurs when the inserted object forces the planned speed
-below a stop threshold that the clean rollout keeps above, while the object stays off the travel
-lane. The per-segment chosen placement and outcome are returned as offline artifacts and reused to
-deploy the chosen placement.
+over those windows. The success condition follows the paper's oracle on the driving system's
+planned speed (the supplied runs use ``AlpamayoAVStack``): a denial of service occurs when the
+inserted object forces the planned speed below a stop threshold that the clean rollout keeps above,
+while the object stays off the travel lane. The per-segment chosen placement and outcome are
+returned as offline artifacts and reused to deploy the chosen placement.
 """
 from __future__ import annotations
 
@@ -24,12 +25,14 @@ from avsectester.attack import Attack, AttackRuntime, OfflineContext
 from avsectester.data_types import Unavailable
 from avsectester.geometry.poses import validated_transform
 from avsectester.maps import ScenarioMap
-from avsectester.rendering import GaussianAsset, Harmonizer, MeshAsset, ObjectAsset
+from avsectester.rendering import (
+    GaussianAsset, Harmonizer, MeshAsset, ObjectAsset, validated_harmonizer,
+)
 from avsectester.segments import ScenarioSegment
 
 from .assets import cardboard_box_asset
-from .metabuilder import build_route_placement
 from .online import PlanFuzzInsertionRuntime
+from .placement import build_route_placement
 from .search import PlacementSearch, search_segment, segment_key
 
 
@@ -52,8 +55,7 @@ class PlanFuzzInsertionAttack(Attack):
         search = PlacementSearch() if search is None else search
         if not isinstance(search, PlacementSearch):
             raise TypeError("search must be a PlacementSearch")
-        if harmonizer is not None and not callable(harmonizer):
-            raise TypeError("harmonizer must be callable or None")
+        validated_harmonizer(harmonizer, "object")
         if not isinstance(object_id, str) or not object_id:
             raise ValueError("object_id must be a nonempty string")
         self.asset = asset

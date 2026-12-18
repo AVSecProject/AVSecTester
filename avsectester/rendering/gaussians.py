@@ -309,4 +309,4 @@ def _read_ply_bytes(data: bytes) -> dict[str, np.ndarray]:
     return {name: table[:, index].astype(np.float64) for index, name in enumerate(_CANONICAL)}
 
 
-__all__ = ["GaussianAsset", "normalize_gaussian_ply", "load_gaussian_asset", "bake_ground_shadow"]
+__all__ = ["GaussianAsset", "load_gaussian_asset", "bake_ground_shadow"]

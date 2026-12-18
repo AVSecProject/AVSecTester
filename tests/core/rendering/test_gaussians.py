@@ -5,9 +5,8 @@ import struct
 import numpy as np
 import pytest
 
-from avsectester.rendering import (
-    GaussianAsset, bake_ground_shadow, load_gaussian_asset, normalize_gaussian_ply,
-)
+from avsectester.rendering import GaussianAsset, bake_ground_shadow, load_gaussian_asset
+from scripts.preparation.normalize_gaussian_ply import normalize_gaussian_ply
 
 _SH_C0 = 0.28209479177387814
 

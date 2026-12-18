@@ -6,7 +6,9 @@ import numpy as np
 from avsectester.attack import AttackRuntime, OnlineContext
 from avsectester.attack.insertion import InsertObject
 from avsectester.geometry.poses import validated_transform
-from avsectester.rendering import GaussianAsset, Harmonizer, MeshAsset, ObjectAsset
+from avsectester.rendering import (
+    GaussianAsset, Harmonizer, MeshAsset, ObjectAsset, validated_harmonizer,
+)
 
 
 class PlanFuzzInsertionRuntime(AttackRuntime):
@@ -18,8 +20,7 @@ class PlanFuzzInsertionRuntime(AttackRuntime):
             raise TypeError("asset must be an ObjectAsset, MeshAsset or GaussianAsset")
         if not isinstance(object_id, str) or not object_id:
             raise ValueError("object_id must be a nonempty string")
-        if harmonizer is not None and not callable(harmonizer):
-            raise TypeError("harmonizer must be callable or None")
+        validated_harmonizer(harmonizer, "object")
         self.asset = asset
         self.world_from_object = validated_transform(world_from_object)
         self.harmonizer = harmonizer
@@ -28,8 +29,3 @@ class PlanFuzzInsertionRuntime(AttackRuntime):
     def setup(self, context: OnlineContext) -> tuple[InsertObject, ...]:
         return (InsertObject(self.object_id, self.asset, self.world_from_object,
                              harmonizer=self.harmonizer),)
-
-
-__all__ = [
-    'PlanFuzzInsertionRuntime',
-]

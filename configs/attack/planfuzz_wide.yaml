@@ -1,0 +1,24 @@
+# Component config (attack). PlanFuzz semantic denial-of-service object insertion
+# (arXiv:2201.04610), WIDE search band (full budget). The decision windows come from the run's
+# segment selector (WindowSelector); the offline PlacementSearch then picks, per window, the
+# off-lane placement that slows the planner most relative to the clean rollout. The inserted object
+# is a benign cardboard box built in code, so no external asset is needed. To insert a realistic
+# reconstructed object instead, see docs/examples/plan-fuzz-insertion.md. The attack REQUIRES a
+# driving system such as models/Alpamayo-1.5-10B. Referenced by run configs under configs/.
+type: avsectester.implemented_attacks.plan_fuzz_insertion_attack:PlanFuzzInsertionAttack
+options:
+  asset:
+    type: avsectester.implemented_attacks.plan_fuzz_insertion_attack.assets:cardboard_box_asset
+    options: {length_m: 0.6, width_m: 0.5, height_m: 0.9, category: box}
+  search:
+    type: avsectester.implemented_attacks.plan_fuzz_insertion_attack.search:PlacementSearch
+    options:
+      distance_bounds_m: [8.0, 30.0]
+      lane_half_width_m: 1.75
+      clearance_m: 0.1
+      max_lateral_m: 4.0
+      iterations: 8
+      seed: 0
+      stop_speed_mps: 0.5
+      min_slowdown_mps: 0.5
+  object_id: planfuzz_object

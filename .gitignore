@@ -247,12 +247,6 @@ third_party/lib-avstack-api
 /results/nre-probes/
 /results/nre-assets/
 /results/*.log
-# Large regenerable visualization artifacts
-/results/collision_viz/*.gif
-/results/collision_viz/*_filmstrip.png
-
-# Study scratch outputs (regenerable, large; may hold raw payloads)
-/studies/**/outputs/
 
 # downloaded datasets (e.g. nuCarla HuggingFace zips) — keep large data out of git
 /data/
@@ -268,8 +262,6 @@ third_party/lib-avstack-api
 # Files that the NuRec service downloads at run time
 /models/huggingface/
 /models/torch/
-# Large HuggingFace hub cache downloaded at run time (model weights + cards)
-/models/hf_cache/
 
 # Local Compose mounts and machine-specific overrides
 /models/Alpamayo-1.5-10B

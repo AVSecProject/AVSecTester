@@ -1,10 +1,11 @@
 """Measure a planner's conservative response to an inserted object from a rollout log.
 
 PlanFuzz (arXiv:2201.04610) searches for benign physical objects that drive the behavioral
-planner into an over-conservative decision, a "semantic denial of service". AVSecTester's
-``RuleBasedPlanner`` expresses that conservatism as a slower planned trajectory: it brakes for a
-tracked obstacle inside its corridor. A single decision can dip to a near-stop as a tracker first
-locks an object and the plan recovers next tick, which is not a denial of service. The oracle here
+planner into an over-conservative decision, a "semantic denial of service". A driving system's
+planner expresses that conservatism as a slower planned trajectory: it brakes for an obstacle
+inside its corridor (the supplied runs use ``AlpamayoAVStack``). A single decision can dip to a
+near-stop as the plan reacts to an object and recovers next tick, which is not a denial of
+service. The oracle here
 therefore scores the whole rollout: the mean planned speed (the search objective) and the longest
 run of consecutive decisions that plan below a stop threshold (a sustained stop the clean rollout
 does not make).
@@ -116,11 +117,3 @@ class DenialOfServiceOutcome:
     def loss(self) -> float:
         """Minimized search objective: a lower attacked mean planned speed is a stronger attack."""
         return self.attacked_mean_speed
-
-
-__all__ = [
-    'planned_min_speed',
-    'planned_speed_profile',
-    'longest_low_run',
-    'DenialOfServiceOutcome',
-]

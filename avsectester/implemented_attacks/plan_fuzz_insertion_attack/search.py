@@ -160,7 +160,4 @@ def segment_key(segment: ScenarioSegment) -> str:
 
 __all__ = [
     'PlacementSearch',
-    'SearchResult',
-    'search_segment',
-    'segment_key',
 ]

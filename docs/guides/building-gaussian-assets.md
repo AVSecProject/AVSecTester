@@ -20,7 +20,7 @@ documented here as Step 1 but never bundled.
 | Stage | Where it runs | This repo ships |
 |---|---|---|
 | 1. Reconstruct images into a 3DGS `.ply` | your tool, its own GPU env | tutorial only |
-| 2. Normalize to the NuRec convention | AVSecTester, CPU | `normalize_gaussian_ply` |
+| 2. Normalize to the NuRec convention | AVSecTester, CPU | `scripts/preparation/normalize_gaussian_ply.py` |
 | 3. Match the scene (optional) | your scene calibration, CPU | method, described |
 | 4. Load and insert | AVSecTester, in a run | `load_gaussian_asset` |
 
@@ -59,19 +59,18 @@ f_dc_*, opacity, scale_*, rot_*` properties. If your tool exports higher-order S
 
 ## Step 2: Normalize to the NuRec convention
 
-`normalize_gaussian_ply` rotates, centers and unit-scales any 3DGS `.ply` into the asset format,
-dropping view-dependent terms:
+The `scripts/preparation/normalize_gaussian_ply.py` preparation tool rotates, centers and
+unit-scales any 3DGS `.ply` into the asset format, dropping view-dependent terms:
 
-```python
-from avsectester.rendering import normalize_gaussian_ply
-
-info = normalize_gaussian_ply(
-    "gaussians.ply", "car.ply",
-    rotate=("y90",),     # bring the object's front onto +X (see below)
-    anchor="center",     # bbox center at the origin; load_gaussian_asset lifts it to the ground
-)
-print(info["extent"])    # e.g. (1.0, 0.33, 0.46): longest side == 1
+```bash
+python scripts/preparation/normalize_gaussian_ply.py gaussians.ply car.ply \
+    --rotate y90 \
+    --anchor center
+# prints e.g. "wrote 180000 gaussians, extent (1.0, 0.33, 0.46), longest side ..."
 ```
+
+`--rotate` brings the object's front onto +X (see below); `--anchor center` puts the bounding-box
+center at the origin, and `load_gaussian_asset` lifts it to the ground.
 
 Orientation is the one step that depends on how your tool exports the object. The normalized file
 must have the object's front on **+X** and up on **+Y**. `rotate` applies axis-plus-degrees

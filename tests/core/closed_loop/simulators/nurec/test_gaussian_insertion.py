@@ -5,7 +5,8 @@ import numpy as np
 
 from avsectester.closed_loop.simulators.nurec import NuRecRenderer
 from avsectester.geometry.poses import make_pose
-from avsectester.rendering import PlacedObject, load_gaussian_asset, normalize_gaussian_ply
+from avsectester.rendering import PlacedObject, load_gaussian_asset
+from scripts.preparation.normalize_gaussian_ply import normalize_gaussian_ply
 from tests.fakes import NuRecRpcBoundary, decode_gaussian_ply
 
 
