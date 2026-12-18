@@ -79,8 +79,8 @@ mkdocs build --strict -f website/mkdocs.yml
 python -m scripts.website.check_site website/site
 ```
 
-[leaderboard_page.py](website/leaderboard_page.py) renders game specifications and results on
-the leaderboard page.
+[leaderboard_page.py](website/leaderboard_page.py) renders each game's specification and results
+on its leaderboard page.
 
 ### Website media
 

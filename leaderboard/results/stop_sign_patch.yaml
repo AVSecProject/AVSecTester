@@ -6,7 +6,6 @@ entries:
   link: null
   track: alpamayo_nurec
   division: white-box
-  baseline: true
   game_version: 1
   framework_commit: dce3aaa5aaf0aa9565c122be5cff185d82b3ed64
   dataset_version: NuRec 26.01

@@ -20,7 +20,12 @@ hooks:
 
 nav:
   - Home: index.md
-  - Leaderboard: leaderboard.md
+  - Leaderboard:
+      - leaderboard/index.md
+      - General rules: leaderboard/rules.md
+      - Stop sign patch attack: leaderboard/stop-sign-patch-attack.md
+      - Car camouflage removal: leaderboard/car-camouflage-removal.md
+      - Physical object trajectory attack: leaderboard/physical-object-trajectory-attack.md
   - Documentation: docs/README.md
   - Get started:
       - Installation: docs/getting-started/installation.md
@@ -99,7 +104,7 @@ theme:
 extra_css:
   - stylesheets/brand.css
 
-# Click a leaderboard metric column to rank by it, always best first.
+# Select a leaderboard metric heading to rank by it, always best first.
 extra_javascript:
   - javascripts/leaderboard-sort.js
 

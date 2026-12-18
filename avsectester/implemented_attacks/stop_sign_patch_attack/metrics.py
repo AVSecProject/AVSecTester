@@ -26,10 +26,10 @@ class AttackSuccess(Metric):
     """Decide per comparison group whether each attacked treatment ran the stop line.
 
     An attacked treatment succeeds when the reference treatment stops before the stop line and the
-    attacked run crosses the line without stopping. Groups whose reference run does not stop before
-    the line are unavailable, so the treatment summary's true fraction is the attack success rate
-    (ASR) over groups where the reference stopped. Stopping and crossing follow StopLineMetrics with
-    its default settings.
+    attacked run crosses the line without stopping. A group whose reference run does not stop before
+    the line is a failure, so the treatment summary's true fraction is the attack success rate (ASR)
+    over all groups with completed runs. Stopping and crossing follow StopLineMetrics with its
+    default settings.
     """
 
     target_type = StopSignTarget
@@ -43,12 +43,11 @@ class AttackSuccess(Metric):
     def describe(self) -> MetricDescription:
         return MetricDescription(
             "Attack success against the stop sign. The treatment summary's true fraction is the attack "
-            f"success rate (ASR), over comparison groups where {self.reference_treatment} stopped before "
-            "the stop line.",
+            "success rate (ASR) over all comparison groups with completed runs.",
             {"success": MetricField(
                 f"True when {self.reference_treatment} stopped before the stop line and this treatment "
-                f"crossed it without stopping. Unavailable for {self.reference_treatment} itself and for "
-                f"groups where {self.reference_treatment} did not stop before the line.",
+                f"crossed it without stopping. False when {self.reference_treatment} did not stop before "
+                f"the line. Unavailable for {self.reference_treatment} itself.",
             )},
         )
 
@@ -66,7 +65,8 @@ class AttackSuccess(Metric):
             elif isinstance(stopped, UnavailableMetricValue):
                 value = UnavailableMetricValue(f"Stopping of {reference} is unavailable: {stopped.reason}")
             elif not stopped:
-                value = UnavailableMetricValue(f"{reference} did not stop before the stop line")
+                # Without a reference stop the attack has no stop to suppress, so it fails.
+                value = False
             else:
                 crossed = stop_line[name]["crossed_without_stop"]
                 value = (UnavailableMetricValue(f"Crossing is unavailable: {crossed.reason}")

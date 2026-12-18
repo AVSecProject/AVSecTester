@@ -1,8 +1,9 @@
-# Leaderboard
+# General rules
 
-## General rules
+These rules apply to every game. Each game page adds its own goal, limits, scenarios and
+metrics.
 
-### Structure
+## Structure
 
 1. A game is one attack task with fixed scenarios, a threat model and metrics. We take the
    threat model from published work and state the exact limits that every entry must follow.
@@ -12,7 +13,7 @@
    available). During training, white-box entries can use the track's declared components and
    scorers. Black-box entries can run and render the driving system without those interfaces.
 
-### Scenarios
+## Scenarios
 
 1. We select and freeze the evaluation segments of each game version. Each segment fixes the
    scenario, the time window and the evaluation target, for example the stop sign and its
@@ -20,7 +21,7 @@
 2. Each game also provides training segments from different scenarios. Entries may optimize
    only on the training segments.
 
-### Evaluation
+## Evaluation
 
 1. For each test segment, seed and repeat, a clean run and an attacked run start from the same
    state.
@@ -28,9 +29,9 @@
 3. We provide all metrics. Each game names one ranking metric, which is usually the attack
    success rate.
 
-### Submission and verification
+## Submission and verification
 
-1. Entries are submitted through a Hugging Face Space (Pending).
+1. Entries are submitted through a Hugging Face Space. The Space is not open yet.
 2. An entry contains its training code, written with the framework's public API, plus its
    configuration and trained artifacts. The game fixes how the artifacts are deployed. See the
    [entry format][entry-format].
@@ -40,13 +41,9 @@
 5. Scripts check the game's limits where they can. We review the rest manually from the code
    and the recorded camera frames.
 
-### Versions
+## Versions
 
 1. We assign game versions. Once results exist, any change that affects them creates a new version.
 2. Every result records the game version, framework commit and dataset version.
 
 [entry-format]: https://github.com/AVSecProject/AVSecTester/blob/main/leaderboard/README.md#prepare-a-submission
-
-## Games
-
-<!-- leaderboard:render -->

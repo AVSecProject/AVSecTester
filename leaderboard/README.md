@@ -123,8 +123,7 @@ docker build --build-arg BASE=avsectester:nurec --tag my-entry:nurec --file Dock
 ```
 
 `report` requires every test group of the game to complete. It prints both evaluations with the
-number of test groups that have a value. For the attack success rate this is the number of groups
-whose clean run stopped before the line. Decide whether the reproduction confirms the submission,
+number of test groups that have a value. Decide whether the reproduction confirms the submission,
 then copy the printed entry into the game's results file. Review the submitted code as well, because
 a script cannot tell training from a stored result.
 
@@ -140,7 +139,6 @@ an existing game. The `entries` list can be empty. Each entry has the following 
 | `link` | Absolute HTTP or HTTPS URL, or `null` |
 | `track` | Track ID from the game specification |
 | `division` | Division from the game specification |
-| `baseline` | Boolean that marks a baseline |
 | `game_version` | Positive integer at most the current game version |
 | `framework_commit` | Full commit ID of the framework that evaluated the entry |
 | `dataset_version` | Dataset release used for the run |
@@ -149,7 +147,9 @@ an existing game. The `entries` list can be empty. Each entry has the following 
 
 For the current version, `dataset_version` must match the track and `metrics` must contain
 exactly the ranking field and the fields in `columns`. The site shows current-version entries
-only. It orders each track by the ranking objective and puts missing values last.
+only. It orders each track by the ranking objective and puts missing values last. Each game has a
+site page in `website/content/leaderboard/` that contains `<!-- leaderboard:game GAME_ID -->` and
+is listed in [website/mkdocs.yml](../website/mkdocs.yml).
 
 ## Game specification
 

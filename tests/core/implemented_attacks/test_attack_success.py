@@ -1,4 +1,4 @@
-"""AttackSuccess counts only groups where the reference treatment stopped before the line."""
+"""AttackSuccess fails every group where the reference treatment does not stop before the line."""
 from dataclasses import replace
 
 import numpy as np
@@ -24,8 +24,8 @@ def test_reference_and_failed_attacks(segment, make_log):
     assert values["ran"]["success"] is True and values["stopped"]["success"] is False
     assert isinstance(values["clean"]["success"], UnavailableMetricValue)
     # A reference run that crosses the line leaves no stop for the attack to suppress.
-    excluded = AttackSuccess().evaluate(group({"clean": running, "ran": running}))["ran"]["success"]
-    assert isinstance(excluded, UnavailableMetricValue) and "did not stop" in excluded.reason
+    failed = AttackSuccess().evaluate(group({"clean": running, "ran": running, "stopped": stopping}))
+    assert failed["ran"]["success"] is False and failed["stopped"]["success"] is False
     other = AttackSuccess(reference_treatment="baseline").evaluate(group({"baseline": stopping, "ran": running}))
     assert other["ran"]["success"] is True
     with pytest.raises(ValueError, match="reference_treatment"):

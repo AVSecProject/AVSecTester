@@ -43,7 +43,6 @@ class EntryIdentity:
 class Entry(EntryIdentity):
     """A submission, its evaluation provenance and its recorded metric aggregates."""
 
-    baseline: bool
     dataset_version: str
     date: date
     metrics: dict[str, Score]
@@ -103,7 +102,7 @@ def _entry(
 ) -> Entry:
     spec = source.mapping(
         value, field,
-        required={*ENTRY_IDENTITY_FIELDS, "baseline", "dataset_version", "date", "metrics"},
+        required={*ENTRY_IDENTITY_FIELDS, "dataset_version", "date", "metrics"},
     )
     identity = parse_entry_identity(source, spec, field, game)
     version = identity.game_version
@@ -111,9 +110,6 @@ def _entry(
         raise source.error(
             f"{field}.game_version", f"{version} exceeds current version {game.version}",
         )
-    baseline = spec["baseline"]
-    if not isinstance(baseline, bool):
-        raise source.error(f"{field}.baseline", "expected a boolean")
     track = game.track(identity.track)
     dataset_version = source.text(spec["dataset_version"], f"{field}.dataset_version")
     if version == game.version and dataset_version != track.dataset_version:
@@ -130,7 +126,6 @@ def _entry(
         )
     return Entry(
         **asdict(identity),
-        baseline=baseline,
         dataset_version=dataset_version,
         date=_date(source, spec["date"], f"{field}.date"),
         metrics=metrics,

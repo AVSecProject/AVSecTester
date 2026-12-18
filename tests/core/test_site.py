@@ -7,7 +7,7 @@ import pytest
 import yaml
 
 from scripts.website.hooks import rewrite_repository_links, unescape_table_code_pipes
-from scripts.website.leaderboard_page import build_markdown
+from scripts.website.leaderboard_page import MARKER, build_game_markdown
 
 ROOT = Path(__file__).resolve().parents[2]
 MEDIA = ROOT / "website" / "content" / "assets" / "media"
@@ -69,14 +69,7 @@ def test_homepage_media_exist_are_referenced_and_fit_the_budget():
     assert sum(path.stat().st_size for path in MEDIA.iterdir()) <= MEDIA_LIMIT
 
 
-@pytest.mark.parametrize(
-    ("objective", "direction", "arrow", "ranked"),
-    [
-        ("maximize", "higher is better", "↑", ("high", "low")),
-        ("minimize", "lower is better", "↓", ("low", "high")),
-    ],
-)
-def test_leaderboard_renders_current_entries(tmp_path, objective, direction, arrow, ranked):
+def _write_game(tmp_path, objective, entries):
     directory = tmp_path / "leaderboard"
     game_dir = directory / "games" / "example"
     game_dir.mkdir(parents=True)
@@ -121,9 +114,9 @@ def test_leaderboard_renders_current_entries(tmp_path, objective, direction, arr
             "ranking": {
                 "name": "Score",
                 "field": "ExampleMetric.score",
-                "statistic": "mean",
+                "statistic": "true_fraction",
                 "objective": objective,
-                "description": "Average score.",
+                "description": "Fraction of successes.",
             },
             "columns": [{
                 "name": "Penalty",
@@ -135,80 +128,110 @@ def test_leaderboard_renders_current_entries(tmp_path, objective, direction, arr
         },
     }
     (game_dir / "game.yaml").write_text(yaml.safe_dump(game), encoding="utf-8")
-    default_entry = {
+    results_dir = directory / "results"
+    results_dir.mkdir()
+    results = {"game": "example", "entries": entries}
+    (results_dir / "example.yaml").write_text(yaml.safe_dump(results), encoding="utf-8")
+
+
+def _entry(name, score, penalty, **updates):
+    entry = {
+        "name": name,
         "authors": ["Example author"],
         "link": None,
         "track": "ranked",
         "division": "white-box",
-        "baseline": False,
         "game_version": 2,
         "framework_commit": "a" * 40,
         "dataset_version": "Sample 1",
         "date": "2026-01-01",
+        "metrics": {
+            "ExampleMetric.score": score, "ExampleMetric.penalty": {"value": penalty, "groups": 5},
+        },
     }
-    entries = [
-        {
-            **default_entry,
-            "name": "Missing score",
-            "metrics": {"ExampleMetric.score": {"value": None, "groups": 0}, "ExampleMetric.penalty": {"value": 1, "groups": 5}},
-        },
-        {
-            **default_entry,
-            "name": "Low <model>",
-            "metrics": {"ExampleMetric.score": {"value": 0.123441, "groups": 4}, "ExampleMetric.penalty": {"value": 3, "groups": 5}},
-        },
-        {
-            **default_entry,
-            "name": "High | reference",
-            "link": "https://example.com/entry?a=1&b=2",
-            "baseline": True,
-            "division": "black-box",
-            "metrics": {"ExampleMetric.score": {"value": 0.123442, "groups": 4}, "ExampleMetric.penalty": {"value": 2, "groups": 5}},
-        },
-        {**default_entry, "name": "Previous version", "game_version": 1, "metrics": {}},
-    ]
-    results_dir = directory / "results"
-    results_dir.mkdir()
-    results_path = results_dir / "example.yaml"
-    results = {"game": "example", "entries": entries}
-    results_path.write_text(yaml.safe_dump(results), encoding="utf-8")
+    return entry | updates
 
-    rendered = build_markdown(tmp_path)
-    definitions = (
-        "**Metrics**\n\n"
-        f"- **Score** (ranking metric, {direction}). Average score.\n"
-        "- **Penalty** (additional metric, lower is better). Median penalty."
-    )
-    assert rendered.startswith('<div class="leaderboard" markdown="1">\n')
-    assert rendered.endswith("\n</div>")
-    assert "### Example game (version 2)" in rendered
+
+def _cell(value, shown, groups, *, best=False):
+    shown = f"<strong>{shown}</strong>" if best else shown
+    return f'<span data-sort-value="{value}">{shown} <span class="lb-groups">({groups})</span></span>'
+
+
+@pytest.mark.parametrize(
+    ("objective", "direction", "arrow", "ranked"),
+    [
+        ("maximize", "higher is better", "↑", ("high", "tied", "low")),
+        ("minimize", "lower is better", "↓", ("low", "high", "tied")),
+    ],
+)
+def test_leaderboard_game_page_ranks_current_entries(tmp_path, objective, direction, arrow, ranked):
+    entries = [
+        _entry("Missing score", {"value": None, "groups": 0}, 1),
+        _entry("Low <model>", {"value": 0.123441, "groups": 4}, 3),
+        _entry("High | reference", {"value": 0.5, "groups": 4}, 2,
+               link="https://example.com/entry?a=1&b=2", division="black-box",
+               authors=["A. Author", "B. Author"]),
+        _entry("Tied", {"value": 0.5, "groups": 4}, 2),
+        _entry("Previous version", {"value": 1, "groups": 1}, 0, game_version=1),
+    ]
+    _write_game(tmp_path, objective, entries)
+    rendered = build_game_markdown(tmp_path, "example")
+
+    assert rendered.startswith("# Example game\n\n<p class=\"lb-badges\">")
+    assert '<span class="lb-badge">Version 2</span>' in rendered
     assert "**Goal.** Reach the finish." in rendered
     assert "**Threat model.** Fixed conditions." in rendered
-    assert "- Example reference" in rendered
-    assert "- One action." in rendered
-    assert "**Divisions.** white-box, black-box" in rendered
+    assert "**Limits**\n\n- One action." in rendered
+    assert "**Knowledge.** White-box, Black-box." in rendered
     assert "**Scenarios.** A single route." in rendered
-    assert definitions in rendered
-    assert "#### Ranked track\n\n**Dataset version.** Sample 1" in rendered
-    assert "#### Empty track\n\n**Dataset version.** Sample 2\n\n_No entries yet._" in rendered
-    rows = [line for line in rendered.splitlines() if line.startswith("|")]
-    entry_rows = {
-        "high": '| [High &#124; reference](<https://example.com/entry?a=1&amp;b=2>) '
-                '(baseline) | black-box | <span data-sort-value="0.123442">0.1234 (4)</span> | '
-                '<span data-sort-value="2">2.0000 (5)</span> | 2026-01-01 |',
-        "low": '| Low &#60;model&#62; | white-box | '
-               '<span data-sort-value="0.123441">0.1234 (4)</span> | '
-               '<span data-sort-value="3">3.0000 (5)</span> | 2026-01-01 |',
+    assert "**Tracks.** Ranked track (Sample 1), Empty track (Sample 2)." in rendered
+    assert (
+        "**Metrics**\n\n"
+        f"- **Score** (ranking metric, {direction}). Fraction of successes.\n"
+        "- **Penalty** (additional metric, lower is better). Median penalty."
+    ) in rendered
+    assert "## References\n\n- Example reference" in rendered
+    assert "### Ranked track\n\nDataset: Sample 1.\n\n<div class=\"leaderboard\" markdown=\"1\">" in rendered
+    assert (
+        '### Empty track\n\nDataset: Sample 2.\n\n<div class="leaderboard"><table><thead><tr>'
+        f"<th>#</th><th>Entry</th><th>Knowledge</th><th>Score {arrow}</th><th>Penalty ↓</th>"
+        '<th>Date</th></tr></thead><tbody><tr><td class="lb-empty" colspan="6">No entries yet.'
+        "</td></tr></tbody></table></div>"
+    ) in rendered
+    best_score = 0.5 if objective == "maximize" else 0.123441
+    rows = {
+        "high": ' | [High &#124; reference](<https://example.com/entry?a=1&amp;b=2>)<br>'
+                '<span class="lb-authors">A. Author, B. Author</span> | Black-box | '
+                f'{_cell(0.5, "50.0%", 4, best=best_score == 0.5)} | {_cell(2, "2.000", 5)} | '
+                "2026-01-01 |",
+        "tied": ' | Tied<br><span class="lb-authors">Example author</span> | White-box | '
+                f'{_cell(0.5, "50.0%", 4, best=best_score == 0.5)} | {_cell(2, "2.000", 5)} | '
+                "2026-01-01 |",
+        "low": ' | Low &#60;model&#62;<br><span class="lb-authors">Example author</span> | '
+               f'White-box | {_cell(0.123441, "12.3%", 4, best=best_score == 0.123441)} | '
+               f'{_cell(3, "3.000", 5)} | 2026-01-01 |',
     }
-    assert rows == [
-        f"| Entry | Division | Score {arrow} | Penalty ↓ | Date |",
-        "| --- | --- | --- | --- | --- |",
-        *(entry_rows[name] for name in ranked),
-        '| Missing score | white-box | — | <span data-sort-value="1">1.0000 (5)</span> | 2026-01-01 |',
+    ranks = {"maximize": ("1", "1", "3"), "minimize": ("1", "2", "2")}[objective]
+    lines = [line for line in rendered.splitlines() if line.startswith("|")]
+    assert lines == [
+        f"| # | Entry | Knowledge | Score {arrow} | Penalty ↓ | Date |",
+        "| --- | --- | --- | --- | --- | --- |",
+        *(f"| {rank}{rows[name]}" for rank, name in zip(ranks, ranked)),
+        '| — | Missing score<br><span class="lb-authors">Example author</span> | White-box | — | '
+        f'{_cell(1, "1.000", 5, best=True)} | 2026-01-01 |',
     ]
+    assert "Previous version" not in rendered
 
-    results["entries"] = []
-    results_path.write_text(yaml.safe_dump(results), encoding="utf-8")
-    empty = build_markdown(tmp_path)
-    assert definitions in empty
-    assert "#### Ranked track\n\n**Dataset version.** Sample 1\n\n_No entries yet._" in empty
+
+def test_every_leaderboard_game_has_one_site_page():
+    pages = ROOT / "website" / "content" / "leaderboard"
+    markers = {}
+    for page in pages.glob("*.md"):
+        for game_id in MARKER.findall(page.read_text(encoding="utf-8")):
+            assert game_id not in markers, game_id
+            markers[game_id] = page
+    games = {path.parent.name for path in (ROOT / "leaderboard" / "games").glob("*/game.yaml")}
+    assert markers.keys() == games
+    navigation = (ROOT / "website" / "mkdocs.yml").read_text(encoding="utf-8")
+    for page in pages.glob("*.md"):
+        assert f"leaderboard/{page.name}" in navigation, page.name

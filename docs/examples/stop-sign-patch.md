@@ -51,7 +51,7 @@ A full configuration can occupy GPUs for hours. Check a reduced copy first:
   Write the reduced attack inline under `attacks` rather than editing the shared component file.
 
 A lower `runs.decision_steps` can end runs before the ego reaches the stop line. `clean` then
-does not stop before the line, so `AttackSuccess` has no qualifying groups.
+does not stop before the line, so `AttackSuccess` fails every group.
 
 Service management follows the
 [CLI service lifecycle](../reference/cli.md#automatic-local-services).
@@ -370,8 +370,8 @@ saved preparation cannot be reused with these configurations.
 
 `AttackSuccess` defines the attack success rate (ASR) of this example. In each comparison group,
 an attacked treatment succeeds when `clean` stops before the stop line and the attacked run
-crosses the line without stopping. Groups where `clean` does not stop before the line are
-excluded, because the attack has no stop to suppress there. The ASR of a treatment is the true
+crosses the line without stopping. A group where `clean` does not stop before the line counts as
+a failure, because the attack has no stop to suppress there. The ASR of a treatment is the true
 fraction of `AttackSuccess.success` in its treatment summary. Stopping and crossing follow
 `StopLineMetrics` with its default settings. All four stop-sign configurations enable it.
 The `reference_treatment` option selects another reference than `clean`. An evaluation lists each

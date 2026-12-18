@@ -65,7 +65,7 @@ def report(directory: str | Path) -> Result:
     identity = submission.identity
     entry = {
         "name": identity.name, "authors": list(identity.authors), "link": identity.link,
-        "track": identity.track, "division": identity.division, "baseline": False,
+        "track": identity.track, "division": identity.division,
         "game_version": identity.game_version, "framework_commit": workspace.framework_commit,
         "dataset_version": submission.track.dataset_version, "date": date.today().isoformat(),
         "metrics": {field: asdict(score) for field, score in submitted.items()},

@@ -8,3 +8,69 @@
   width: 1.6rem;
   height: 1.6rem;
 }
+
+/* Leaderboard game status and version labels. */
+.lb-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.lb-badge {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 1rem;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.7rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.lb-badge--soon {
+  border-style: dashed;
+}
+
+/* Leaderboard tables: compact cells, sortable metric headings, authors and test-group counts.
+   The .md-typeset prefix outranks Material's own table rules. */
+.md-typeset .leaderboard table th,
+.md-typeset .leaderboard table td {
+  padding: 0.6em 0.8em;
+  vertical-align: top;
+}
+
+.md-typeset .leaderboard table th:first-child,
+.md-typeset .leaderboard table td:first-child {
+  min-width: 2.5em;
+  text-align: center;
+}
+
+.md-typeset .leaderboard table td:nth-child(2) {
+  min-width: 11em;
+}
+
+.md-typeset .leaderboard table td:has([data-sort-value]) {
+  white-space: nowrap;
+}
+
+.md-typeset .leaderboard table td.lb-empty {
+  text-align: center;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .leaderboard th.lb-sortable {
+  cursor: pointer;
+}
+
+.md-typeset .leaderboard th.lb-sortable:focus-visible {
+  outline: 2px solid var(--md-accent-fg-color);
+}
+
+.md-typeset .leaderboard th[aria-sort="descending"]::after,
+.md-typeset .leaderboard th[aria-sort="ascending"]::after {
+  content: " ▾";
+  color: var(--md-accent-fg-color);
+}
+
+.lb-authors,
+.lb-groups {
+  font-size: 0.85em;
+  color: var(--md-default-fg-color--light);
+}

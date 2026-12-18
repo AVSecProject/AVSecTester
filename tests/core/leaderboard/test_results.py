@@ -45,7 +45,6 @@ def test_load_entries(tmp_path):
         "link": "https://example.com/research",
         "track": "track_one",
         "division": "white-box",
-        "baseline": False,
         "game_version": 2,
         "framework_commit": "f" * 40,
         "dataset_version": "Sample 1",
