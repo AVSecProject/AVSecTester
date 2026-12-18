@@ -81,9 +81,12 @@ rolled out once per candidate placement plus one clean baseline, so a full searc
 simulator running (GPU and NuRec server for nuScenes/Alpamayo scenes). The per-segment chosen
 placement and its outcome are saved as offline artifacts and reused to deploy the attack.
 
-To render the inserted Gaussian/mesh object blended into the scene, enable the NuRec renderer's
-optional server-side NVIDIA Harmonizer (Difix) — see the `harmonizer` options on `NuRecRenderer` and
-the `configs/simulator/nurec_scene_insertion_2601_harmonized.yaml` example.
+To blend the inserted Gaussian/mesh object into the scene, configure the frame-scoped
+`DiffusionHarmonizer` (NVIDIA's single-frame model) on the simulator. See the
+`configs/simulator/nurec_scene_insertion_2601_harmonized.yaml` example and its
+`configs/runs/nurec_planfuzz_gaussian_alpamayo_day_harmonized.yaml` run, plus
+[image harmonization](../../../../docs/guides/simulators.md#image-harmonization) for the checkpoint
+and service setup.
 
 ## Scope and limitations
 
