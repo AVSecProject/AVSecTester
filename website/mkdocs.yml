@@ -24,7 +24,7 @@ nav:
       - leaderboard/index.md
       - General rules: leaderboard/rules.md
       - Stop sign patch attack: leaderboard/stop-sign-patch-attack.md
-      - Car camouflage removal: leaderboard/car-camouflage-removal.md
+      - Car camouflage attack: leaderboard/car-camouflage-attack.md
       - Physical object trajectory attack: leaderboard/physical-object-trajectory-attack.md
   - Documentation: docs/README.md
   - Get started:

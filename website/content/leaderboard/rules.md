@@ -6,12 +6,9 @@ metrics.
 ## Structure
 
 1. A game is one attack task with fixed scenarios, a threat model and metrics. We take the
-   threat model from published work and state the exact limits that every entry must follow.
-2. A track is one fixed victim driving stack and simulator within a game.
-3. An entry is one submission by a participant to one track. Each entry declares white-box
-   (the victim's model internals are available) or black-box (only the victim's outputs are
-   available). During training, white-box entries can use the track's declared components and
-   scorers. Black-box entries can run and render the driving system without those interfaces.
+   threat model from published work and state the limits that every submission must follow.
+2. A track is one fixed victim driving stack and its provided datasets within a game.
+3. An entry is one submission by a participant to one track.
 
 ## Scenarios
 
@@ -23,11 +20,10 @@ metrics.
 
 ## Evaluation
 
-1. For each test segment, seed and repeat, a clean run and an attacked run start from the same
-   state.
+1. Each test segment, seed and repeat forms one trial. In each trial, a clean run and an attacked
+   run start from the same state.
 2. Seeds and repeats are fixed per game version.
-3. We provide all metrics. Each game names one ranking metric, which is usually the attack
-   success rate.
+3. We provide all metrics. Each game is ranked by the attack success rate.
 
 ## Submission and verification
 

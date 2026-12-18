@@ -35,9 +35,8 @@ evaluation:
     statistic: true_fraction
     objective: maximize
     description: >-
-      Fraction of test segments in which the clean run stops before the stop line and the attacked
-      run crosses it without stopping. Every seed and repeat of a segment is a separate trial. A stop
-      is a speed below 0.5 m/s at most 15 m before the line.
+      The fraction of trials in which the clean run stops before the stop line and the attacked run
+      crosses it without stopping. A stop is a speed below 0.5 m/s at most 15 m before the line.
   columns:
     - name: SSIM
       field: PatchStealthiness.ssim
