@@ -10,7 +10,7 @@ Every experiment is driven by the `avsec` command. It reads a configuration from
 `configs/runs/`, selects the right backend, starts any simulator or renderer that is needed, runs
 the experiment and scores it. Pass a configuration by name (for example `my_carla`) or by path.
 
-Each run configuration references a pre-selected [segment file](../guides/segments.md); the
+Each run configuration references a pre-selected [segment file](../guides/segments.md). The
 supplied configurations ship with one, so you can `avsec run` them directly. Below you build your
 own reduced selection and reduced run. Use your own Compose project, ports and GPUs on a shared
 host.
@@ -99,8 +99,7 @@ Open `offline_report.html` and `evaluation_report.html` under `runs.output`, in 
 the host. Structured JSON/CSV and per-run evidence are described in the
 [Output layout](../reference/cli.md#output-layout).
 
-To turn the saved runs into side-by-side videos — the ego driving with and without the attack —
-render them:
+To view the saved runs, render one GIF and one filmstrip per completed run, grouped by treatment:
 
 ```bash
 avsec visualize my_stop_sign
@@ -129,7 +128,7 @@ avsec run my_stop_sign --resume
 ## Re-evaluate saved evidence
 
 Evaluation reads the saved experiment outputs, so you can recompute metrics without re-running
-anything — no GPU and no simulator:
+anything. It needs no GPU and no simulator:
 
 ```bash
 avsec evaluate my_carla
@@ -140,8 +139,9 @@ See [Evaluation](../guides/evaluation.md) for metrics and comparison groups.
 
 ## Stop the services
 
-`avsec run` stops the services it started. If you kept services running with `avsec up`, or just
-want to be sure everything is stopped, run:
+`avsec run` leaves CARLA Compose services running for reuse. Its automatically started NRE and
+traffic services stop when the run ends. If you used `avsec up` to keep NRE or traffic running,
+pass the configuration to `avsec down` so it can stop those services too:
 
 ```bash
 avsec down my_carla

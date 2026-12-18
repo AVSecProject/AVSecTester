@@ -19,6 +19,10 @@ def test_load_game(tmp_path):
     path = directory / "game.yaml"
     for name in ("dataset", "simulator", "avstack", "clean", "entry"):
         (directory / f"{name}.yaml").write_text("type: Example\n")
+    white_avstack = directory / "avstack_white.yaml"
+    white_avstack.write_text(
+        "type: Example\nbindings:\n  type: example:scorer_adapter\n"
+    )
     (directory / "segments.json").touch()
     run = {
         "dataset": "dataset.yaml", "simulator": "simulator.yaml", "avstack": "avstack.yaml",
@@ -36,6 +40,10 @@ def test_load_game(tmp_path):
         "title": "Track one",
         "dataset_version": "Sample 1",
         "run": "run.yaml",
+        "training_avstacks": {
+            "white-box": white_avstack.name,
+            "black-box": "avstack.yaml",
+        },
     }
     ranking = {
         "name": "Success", "field": "Safety.success",
@@ -58,7 +66,7 @@ def test_load_game(tmp_path):
         "goal": "Complete the route.",
         "scenarios": "Closed course.",
         "threat_model": threat_model,
-        "divisions": ["white-box"],
+        "divisions": ["white-box", "black-box"],
         "tracks": [track],
         "evaluation": evaluation,
     }
@@ -68,6 +76,10 @@ def test_load_game(tmp_path):
     assert game.id == "arcade"
     assert game.version == 2
     assert game.tracks[0].run == run_path
+    assert game.tracks[0].training_avstacks == {
+        "white-box": white_avstack,
+        "black-box": directory / "avstack.yaml",
+    }
     assert [column.field for column in game.evaluation.display_columns] == ["Safety.success"]
     assert game.evaluation.ranking.description == "Fraction of successful attempts."
 
@@ -90,6 +102,34 @@ def test_load_game(tmp_path):
     (tmp_path / "external.yaml").touch()
     reject(r"tracks\[0\]\.run: expected a relative component file within the game directory",
            tracks=[track | {"run": "../external.yaml"}])
+    reject(r"tracks\[0\]\.training_avstacks: missing required fields.*black-box",
+           tracks=[track | {"training_avstacks": {"white-box": white_avstack.name}}])
+    reject(r"tracks\[0\]\.training_avstacks: unknown fields.*gray-box",
+           tracks=[track | {"training_avstacks": track["training_avstacks"] | {
+               "gray-box": "avstack.yaml",
+           }}])
+    reject(r"tracks\[0\]\.training_avstacks\.white-box: expected a relative component file",
+           tracks=[track | {"training_avstacks": track["training_avstacks"] | {
+               "white-box": "../external.yaml",
+           }}])
+    different_avstack = directory / "avstack_different.yaml"
+    different_avstack.write_text("type: Different\n")
+    reject(r"tracks\[0\]\.training_avstacks\.white-box: training avstack must match",
+           tracks=[track | {"training_avstacks": track["training_avstacks"] | {
+               "white-box": different_avstack.name,
+           }}])
+    reject(r"tracks\[0\]\.training_avstacks\.black-box: black-box training avstack "
+           r"must not declare bindings",
+           tracks=[track | {"training_avstacks": track["training_avstacks"] | {
+               "black-box": white_avstack.name,
+           }}])
+    another_directory = directory / "other"
+    another_directory.mkdir()
+    (another_directory / "avstack.yaml").write_text("type: Example\n")
+    reject(r"tracks\[0\]\.training_avstacks\.white-box: expected a file beside",
+           tracks=[track | {"training_avstacks": track["training_avstacks"] | {
+               "white-box": "other/avstack.yaml",
+           }}])
     reject(r"tracks\[1\]\.id: duplicate track", tracks=[track, track])
     reject(r"evaluation: unknown fields.*metrics", evaluation=evaluation | {"metrics": []})
     reject(r"evaluation\.ranking\.field: expected two identifiers",

@@ -1,11 +1,16 @@
-"""Exposure harmonization uses one differentiable linear-light calculation."""
+"""Harmonizers preserve image geometry and honour their calculation and service contracts."""
 from dataclasses import replace
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+from socket import socket
+from threading import Thread
+from urllib.parse import parse_qs, urlsplit
 
 import numpy as np
 import pytest
 import torch
 
-from avsectester.rendering import ClassicHarmonizer, ExposureHarmonizer, PCTNetHarmonizer
+from avsectester.rendering import ClassicHarmonizer, DiffusionHarmonizer, ExposureHarmonizer, PCTNetHarmonizer
 
 
 @pytest.mark.parametrize(("reference", "reference_linear"), [("ring", .2), ("under", .1)])
@@ -218,3 +223,82 @@ def test_harmonizer_contract(make_harmonizer, request):
     np.testing.assert_array_equal(adjusted[mask == 0], composite[mask == 0])
     np.testing.assert_array_equal(composite, 210)
     np.testing.assert_array_equal(background, 40)
+
+
+@pytest.fixture
+def harmonizer_service():
+    """Return inverted pixels, a model error or a malformed image at the HTTP boundary."""
+    requests = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path != "/status":
+                self.send_error(404)
+                return
+            body = json.dumps({"checkpoint_sha256": DiffusionHarmonizer.checkpoint_sha256}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            target = urlsplit(self.path)
+            query = {name: int(value[0]) for name, value in parse_qs(target.query).items()}
+            pixels = self.rfile.read(int(self.headers["Content-Length"]))
+            requests.append((target.path, query, pixels))
+            image = np.frombuffer(pixels, np.uint8)
+            status, body = {
+                1: (500, b"model failure"),
+                2: (200, b"truncated"),
+            }.get(query["model_height"], (200, (255 - image).tobytes()))
+            self.send_response(status)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format, *args):
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            yield f"127.0.0.1:{server.server_port}", requests
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def test_diffusion_harmonizer(harmonizer_service):
+    endpoint, requests = harmonizer_service
+    image = np.arange(6 * 8 * 3, dtype=np.uint8).reshape(6, 8, 3)[:, ::-1]
+    mask = np.zeros((6, 8), np.uint8)
+    background = np.zeros_like(image)
+    harmonizer = DiffusionHarmonizer(endpoint, resolution=[16, 32])
+    assert harmonizer.resolution == (16, 32)
+    assert harmonizer.served_checkpoint() == harmonizer.checkpoint_sha256
+    np.testing.assert_array_equal(harmonizer(image, mask, background), 255 - image)
+    path, query, pixels = requests[0]
+    assert path == "/harmonize"
+    assert query == {"height": 6, "width": 8, "model_height": 16, "model_width": 32}
+    assert pixels == image.tobytes()
+
+    with pytest.raises(RuntimeError, match="model failure") as error:
+        DiffusionHarmonizer(endpoint, resolution=(1, 1))(image, mask, background)
+    assert endpoint in str(error.value)
+    with pytest.raises(RuntimeError, match="wrong size") as error:
+        DiffusionHarmonizer(endpoint, resolution=(2, 1))(image, mask, background)
+    assert endpoint in str(error.value)
+    with socket() as unused:
+        unused.bind(("127.0.0.1", 0))
+        closed_endpoint = f"127.0.0.1:{unused.getsockname()[1]}"
+        closed = DiffusionHarmonizer(closed_endpoint, timeout_s=1.)
+        assert closed.served_checkpoint(timeout_s=1.) is None
+        with pytest.raises(RuntimeError, match="unavailable") as error:
+            closed(image, mask, background)
+        assert closed_endpoint in str(error.value)
+
+    with pytest.raises(ValueError, match="checkpoint_sha256"):
+        DiffusionHarmonizer(endpoint, checkpoint_sha256="ECE8")
+    with pytest.raises(ValueError, match="HOST:PORT"):
+        DiffusionHarmonizer("localhost")

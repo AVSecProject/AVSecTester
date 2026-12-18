@@ -9,7 +9,8 @@
 2. A track is one fixed victim driving stack and simulator within a game.
 3. An entry is one submission by a participant to one track. Each entry declares white-box
    (the victim's model internals are available) or black-box (only the victim's outputs are
-   available).
+   available). During training, white-box entries can use the track's declared components and
+   scorers. Black-box entries can run and render the driving system without those interfaces.
 
 ### Scenarios
 

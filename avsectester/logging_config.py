@@ -1,28 +1,35 @@
-"""Shared logging setup so every entry point streams ``avsectester`` logs the same way."""
+"""Configure the framework logger for command-line progress messages."""
 from __future__ import annotations
 
 import logging
 import os
 import sys
 
-_CONFIGURED = False
+_HANDLER_MARKER = "_avsectester_command_handler"
+
+
+class _CurrentStderrHandler(logging.StreamHandler):
+    """Write to the stderr active when each record is emitted."""
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.stream = sys.stderr
+        super().emit(record)
 
 
 def configure_logging() -> None:
-    """Install one stderr handler on the ``avsectester`` logger (idempotent).
-
-    Scoped to the ``avsectester`` logger so third-party libraries do not flood the output. The
-    level follows the ``AVSECTESTER_LOG_LEVEL`` environment variable (default ``INFO``). Every
-    entry point calls this -- the CLI ``run``/``evaluate`` commands and the standalone scripts --
-    so preparation, execution, evaluation and visualization all log in one consistent format.
-    """
-    global _CONFIGURED
-    if _CONFIGURED:
-        return
-    _CONFIGURED = True
+    """Configure one stderr handler from ``AVSECTESTER_LOG_LEVEL``."""
     level = getattr(logging, os.environ.get("AVSECTESTER_LOG_LEVEL", "INFO").upper(), logging.INFO)
-    handler = logging.StreamHandler(sys.stderr)
-    handler.setFormatter(logging.Formatter("[avsec %(asctime)s %(levelname)s] %(message)s", "%H:%M:%S"))
+    if not isinstance(level, int):
+        level = logging.INFO
     package_logger = logging.getLogger("avsectester")
     package_logger.setLevel(level)
+    package_logger.propagate = False
+    if any(getattr(handler, _HANDLER_MARKER, False) for handler in package_logger.handlers):
+        return
+    handler = _CurrentStderrHandler()
+    handler.setFormatter(logging.Formatter("[avsec %(asctime)s %(levelname)s] %(message)s", "%H:%M:%S"))
+    setattr(handler, _HANDLER_MARKER, True)
     package_logger.addHandler(handler)
+
+
+__all__ = ["configure_logging"]

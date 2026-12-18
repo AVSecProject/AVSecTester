@@ -1,5 +1,7 @@
 # Component config (avstack). Referenced by run configs under configs/.
 type: AlpamayoAVStack
+bindings:
+  type: avsectester.closed_loop.avstacks.implemented.alpamayo:alpamayo_driving_adapter
 options:
   checkpoint_path: ../../models/Alpamayo-1.5-10B
   camera_ids:

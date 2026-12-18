@@ -11,8 +11,9 @@ AUTOWARE_CONTAINER = CARLA + ".autoware.container"
 AVSTACKS = "closed_loop.avstacks.implemented"
 NUREC = "closed_loop.simulators.nurec"
 ROS_INTERCEPTION = "closed_loop.ros_interception"
+HARMONIZER_CONTAINER = "closed_loop.harmonizer_service.container"
 ALPAMAYO = AVSTACKS + ".alpamayo"
-ALPAMAYO_DIFF = AVSTACKS + ".alpamayo_differentiable"
+ALPAMAYO_REASONING = AVSTACKS + ".alpamayo_reasoning"
 CAMERA_COLLISION = AVSTACKS + ".camera_forward_collision"
 MODULAR_STACK = AVSTACKS + ".modular"
 DETECTOR = AVSTACKS + ".modules.detector"
@@ -23,7 +24,7 @@ OPTIONAL_DEPENDENCY_OWNERS = {
     "avcarla": (CARLA,),
     "avstack": (CAMERA_COLLISION, MODULAR_STACK, "implemented_attacks.phantom_injection_attack.online"),
     "alpasim_controller": ("closed_loop.simulators.ego_dynamics",),
-    "alpasim_driver": (ALPAMAYO, ALPAMAYO_DIFF),
+    "alpasim_driver": (ALPAMAYO, ALPAMAYO_REASONING),
     "alpasim_grpc": (ALPAMAYO, NUREC, "closed_loop.simulators.ego_dynamics"),
     "alpasim_utils": (ALPAMAYO,),
     "autoware_adapi_v1_msgs": (AUTOWARE_CONTAINER,),
@@ -40,13 +41,14 @@ OPTIONAL_DEPENDENCY_OWNERS = {
     "nuscenes": ("datasets.nuscenes",),
     "scenic": ("datasets.scenic_scenarios",),
     "torch": (
-        "attack.optimization", ALPAMAYO, ALPAMAYO_DIFF, DETECTOR, SCORERS, NUREC + ".scene", "rendering",
-        "implemented_attacks.patch_attack.optimization_data",
+        "attack.optimization", ALPAMAYO, ALPAMAYO_REASONING, DETECTOR, SCORERS, NUREC + ".scene",
+        "rendering", HARMONIZER_CONTAINER, "implemented_attacks.patch_attack.optimization_data",
         "implemented_attacks.stop_sign_patch_attack.detector_optimization",
-        "implemented_attacks.stop_sign_patch_attack.policy_optimization",
+        "implemented_attacks.stop_sign_patch_attack.reasoning_optimization",
     ),
     "torchmetrics": ("rendering.image_similarity",),
     "torchvision": (DETECTOR,),
+    "transformer_engine": (HARMONIZER_CONTAINER,),
     "yolox": (DETECTOR,),
 }
 

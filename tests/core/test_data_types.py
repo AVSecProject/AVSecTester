@@ -4,8 +4,8 @@ import pytest
 from dataclasses import replace
 from types import SimpleNamespace
 from avsectester.data_types import (
-    ActorState, Control, Detection, Observation, read_camera_rgb, validate_command_modes,
-    DeliveredAcquisition, TimedStateEstimate,
+    ActorState, Control, Detection, Observation, planned_min_speed, read_camera_rgb,
+    validate_command_modes, DeliveredAcquisition, TimedStateEstimate,
     write_camera_rgb, write_sensor_data,
 )
 from avsectester.geometry.poses import make_pose, rotation_matrix
@@ -145,3 +145,18 @@ def test_validate_command_modes():
         validate_command_modes(Control(brake=.5), frozenset({"trajectory"}))
     with pytest.raises(TypeError, match="Expected Control"):
         validate_command_modes(object(), None)
+
+
+def test_planned_min_speed():
+    identity = (1., 0., 0., 0.)
+    trajectory = [((0., 0., 0.), identity, 0), ((2., 0., 5.), identity, 500_000),
+                  ((2., 3., 0.), identity, 1_500_000)]
+    assert planned_min_speed(trajectory) == pytest.approx(3.)
+    with pytest.raises(ValueError, match="at least two"):
+        planned_min_speed(trajectory[:1])
+    with pytest.raises(ValueError, match="finite XYZ"):
+        planned_min_speed([((0., 0., float("nan")), identity, 0), *trajectory[1:]])
+    with pytest.raises(ValueError, match="integer microseconds"):
+        planned_min_speed([(point, rotation, float(stamp)) for point, rotation, stamp in trajectory])
+    with pytest.raises(ValueError, match="increase strictly"):
+        planned_min_speed([trajectory[0], (trajectory[1][0], identity, 0)])

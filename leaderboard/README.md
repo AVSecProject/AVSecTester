@@ -39,10 +39,19 @@ my_entry/
 | `game_version` | Current version of the game |
 | `framework_commit` | Full commit ID of the framework that the attack was developed with |
 
+At configuration time, the repository must contain `framework_commit`, and that commit must be an
+ancestor of the checkout's current HEAD. A shallow clone may omit it, so fetch the missing history.
+If the commit exists but is newer than HEAD, update the checkout.
+
 The game deploys the artifacts, so a submission supplies only the offline phase. Keep the options of
 the game's `attacks/entry.yaml` in `attack.yaml`, so that training renders the artifacts like the
 evaluation. For the stop sign patch game, extend `StopSignPatchAttack`, override `run_offline` and
-return the replica texture.
+return the replica texture. You can also configure a framework optimization, as the sample entry
+does.
+
+Training uses the driving system component declared for the entry's division. A white-box entry
+can use the components and scorers that the track exposes for that division. A black-box entry
+can run and render the driving system without its internal interfaces.
 
 1. Copy the game's sample entry, such as the
    [stop sign patch sample](games/stop_sign_patch/sample_entry/README.md), and replace its training
@@ -82,7 +91,7 @@ On a shared host, add `--nre-port PORT` to each `run` to avoid another user's re
 
 | File | Content |
 |---|---|
-| `training.yaml`, `training_segments.json` | The submitted attack with the training scenes and segments |
+| `training.yaml`, `training_segments.json` | Attack, segments, division-specific driving system |
 | `evaluation.yaml` | The track's run with the submitted artifacts |
 | `reproduced_evaluation.yaml` | The track's run with the trained artifacts |
 | `submitted_artifacts/` | The submitted artifacts as read by the official attack |
@@ -166,11 +175,16 @@ All fields in `games/<game_id>/game.yaml` are required.
 | `title` | Track name shown on the site |
 | `dataset_version` | Dataset release used by the track |
 | `run` | Path to the track's `run.yaml`, relative to `game.yaml` |
+| `training_avstacks` | One driving system component path per division, relative to `game.yaml` |
 
 Keep copies of the components in the game directory. Files in `configs/` change as experiments
 evolve, so each game version needs its own fixed copies. Resolve paths within each component
 relative to that component's file. After a game has results, increment its version for every
 change that can affect results, including changes to its frozen components.
+
+Each training driving system file must sit beside the track run's `avstack` file. Apart from
+`bindings`, it must describe the same driving system. This lets a division expose its permitted
+interfaces during training while keeping the evaluated victim fixed.
 
 The track run is a standard [run configuration](../docs/reference/configuration.md). It fixes the
 dataset, segments, simulator, driving system, official attacks, metrics, seeds, repeats and

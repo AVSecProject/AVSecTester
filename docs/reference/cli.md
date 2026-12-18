@@ -8,9 +8,8 @@
 
 ## Commands
 
-Run everything through the `avsec` command. It selects the right backend from your
-configuration, so the commands are the same whether the experiment uses CARLA, the NuRec
-renderer or nuScenes:
+Use `avsec` for routine runs. It chooses the Compose service from the configuration, so the
+commands are the same for CARLA, NuRec and recorded playback:
 
 ```bash
 avsec run CONFIG                  # prepare, execute and evaluate an experiment
@@ -21,11 +20,20 @@ avsec visualize CONFIG            # render a finished run to GIFs + filmstrips
 avsec segments select SELECTION --output SEGMENTS   # select scenario windows (run once)
 ```
 
-`CONFIG` is a file under `configs/runs/` — give its name (for example
-`nurec_stop_sign_patch_alpamayo_2601`) or a path. `avsec run` starts and stops any simulator or
-renderer the configuration needs; to keep those services running across several experiments, see
-[Services](#services). The [quickstart](../getting-started/quickstart.md) walks through a first
-run.
+`CONFIG` is a file under `configs/runs/`. Give its name, for example
+`nurec_stop_sign_patch_alpamayo_2601`, or a path. Options may come before or after it.
+`avsec run` starts the Compose services it needs and leaves them available for reuse. The Python
+command manages NRE and traffic services for the duration of the run. Use `avsec down CONFIG` to
+stop services kept by `avsec up`. See [Services](#services) and the
+[quickstart](../getting-started/quickstart.md).
+
+`--dry-run` prints the Compose commands planned for `run` or `up` without starting an experiment
+or its services. It starts a short-lived metadata container to read the service plan. `--gpu N`
+selects the CARLA server and experiment GPUs for a CARLA run. For NuRec it selects the experiment
+GPU. A CARLA + NuRec run uses it for both. Use `--nre-gpu N` to place NRE on another GPU.
+
+The underlying Python CLI remains available inside the experiment images. It provides these
+commands:
 
 | Command | Purpose |
 |---|---|
@@ -35,8 +43,20 @@ run.
 | `nre` | Manage an NRE service |
 | `trafficsim` | Manage a reactive traffic service |
 | `scenic generate` | Sample and save CARLA recipes offline |
+| `services` | Print a JSON service plan from an experiment or selection configuration |
 | `segments select` | Select and save scenario windows |
 | `version` | Show the framework version |
+
+`avsectester services CONFIG` reads the same component files and inline component mappings as a
+run. Add `--selection` for a segment selection configuration. Its JSON result names the experiment
+service, launch mode, required Compose services, Autoware overlays, NRE and traffic requirements.
+It does not start services or load model weights.
+
+Set `AVSECTESTER_LOG_LEVEL` to a Python logging level such as `DEBUG` or `WARNING` to control
+framework progress messages. The default is `INFO`.
+
+`avsec visualize CONFIG` reads saved run records and writes a GIF and filmstrip for each completed
+run with camera frames under `runs.output/run_animations/<treatment>/`.
 
 ## Prepare
 
@@ -76,14 +96,18 @@ With reactive traffic enabled, provide its local weights when a service may need
 avsec run CONFIG --trafficsim-models models/alpasim-trafficsim
 ```
 
-`prepare`, `run` and `segments select` share service options and check the required NuRec renderer
-and traffic endpoints after their configuration and output checks. A running service must contain
-every configured dataset scene. A compatible service is reused and left running, even when another
-user started it. On a shared host, choose your own renderer port with `--nre-port` or in the
-configured endpoint. A scene mismatch is an error.
-Started services use their default images and an NRE cache size of two. Use the service commands to
-select an image explicitly. A CARLA server is never started automatically. Start it with Compose as
-in [Installation](../getting-started/installation.md).
+`prepare`, `run` and `segments select` share service options. When the operation needs
+simulator services, they check the configured endpoints after validating configuration and
+outputs. A running NuRec renderer or traffic service must contain every configured dataset
+scene. A running diffusion harmonizer must serve the checkpoint named by `checkpoint_sha256`.
+Compatible services are reused and left running. On a shared host, choose your own renderer and
+harmonizer ports. A scene or checkpoint mismatch is an error.
+
+Started services use their default images and an NRE cache size of two. A configured
+`DiffusionHarmonizer` uses the NRE image and requires a
+[local checkpoint](../getting-started/installation.md#diffusion-harmonizer)
+when starting a service. `avsec run` starts CARLA Compose services when needed. See
+[Installation](../getting-started/installation.md).
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -93,6 +117,9 @@ in [Installation](../getting-started/installation.md).
 | `--trafficsim-gpu N` | `AVSECTESTER_HOST_GPU` | GPU for automatically started traffic |
 | `--trafficsim-models DIR` | omitted | Local model directory required when starting traffic |
 | `--trafficsim-name NAME` | `avsectester-trafficsim-PORT` | Name of an automatically started traffic container |
+| `--harmonizer-gpu N` | `AVSECTESTER_HOST_GPU` | GPU for an automatically started diffusion harmonizer |
+| `--harmonizer-port PORT` | omitted | Use `127.0.0.1:PORT` for the configured `DiffusionHarmonizer` |
+| `--harmonizer-checkpoint PATH` | `models/harmonizer/harmonizer_nontemporal.pt` | Host checkpoint path for an automatically started harmonizer |
 | `--service-timeout SECONDS` | `600` | Positive service startup timeout |
 
 Missing services can start only on local endpoints: `127.0.0.1`, `localhost`, `0.0.0.0` or `::1`.
@@ -100,10 +127,12 @@ GPU selection uses the explicit service option or `AVSECTESTER_HOST_GPU`, which 
 service sets from `NUREC_GPU`. The value must be one nonnegative host GPU index. This selects the
 physical device independently of the model's YAML `device` option. An automatically started NRE and
 the driving model both use `NUREC_GPU` unless `--nre-gpu` selects another GPU, so choose GPUs whose
-free memory covers what they run.
+free memory covers what they run. The harmonizer uses its configured endpoint
+unless `--harmonizer-port` overrides it. This option requires `DiffusionHarmonizer`. In the
+CARLA Compose service, pass `--harmonizer-gpu` to start the harmonizer.
 
 Python callers start required services themselves, for example with
-[`local_services`](python-api.md#avsectesterclosed_loopsimulatorsnurecserver).
+[`local_services`](python-api.md#avsectesterclosed_looplocal_services).
 
 Managed services cover the requested selection, preparation or full run. Startup, reuse and
 shutdown each print a progress line. On completion, exceptions or Ctrl-C, only containers started
@@ -137,21 +166,25 @@ terminal summaries, statistics and unavailable values.
 
 ## Services
 
-`avsec run` starts whatever simulator or renderer a configuration needs and stops it again when
-the experiment finishes. When you run several experiments against the same backend, start the
-services once and leave them running instead:
+`avsec run` starts the required CARLA Compose services and leaves them running. NRE and reactive
+traffic that the Python command starts automatically are scoped to that command. To keep NRE or
+traffic running across experiments, use `avsec up`:
 
 ```bash
 avsec up CONFIG --gpu N            # start the services this config needs, kept running for reuse
 avsec up CONFIG --gpu N --models models/alpasim-trafficsim   # also pre-start reactive traffic
-avsec status                       # show which services are running
+avsec status                       # show this checkout's Compose services
 avsec down CONFIG                  # stop them again
 ```
 
-A later `avsec run` reuses a compatible service it finds already running. On a shared host, give
-your renderer endpoint a port no one else is using (set in the simulator configuration), and
-choose GPUs with enough free memory. The sections below document the individual service commands
-that `avsec up` runs for you, for when you need explicit control over the image or cache size.
+`avsec down` stops only this checkout's Compose project and uses ownership-checked commands to
+stop the NRE and traffic services named by `CONFIG`. It requires `COMPOSE_PROJECT_NAME` in `.env`.
+If that setting is missing, regenerate `.env` with `avsec prep compose-env --force` after stopping
+the old project. The `up` and `down` commands prefix local service names with a checkout identifier.
+Pass the same `--nre-name` or `--trafficsim-name` to `down` if you chose a custom name for `up`.
+A later `avsec run` can reuse compatible services. On a shared host, choose your own renderer port
+and GPUs with enough free memory. The sections below document the individual service commands
+for explicit control over their image or cache size.
 
 ## NRE
 

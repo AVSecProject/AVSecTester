@@ -194,7 +194,7 @@ def create_simulator_runtime(simulator: Simulator, seed: int | None,
 
 def create_avstack(adapter: driving_adapter.DrivingAdapter, seed: int, resources: ExitStack) -> AVStack:
     """Create a fresh driving system and register its close on ``resources``."""
-    logger.info("building driving system (loads the model if not cached)...")
+    logger.info("creating driving system %s", type(adapter).__name__)
     avstack = adapter.factory(seed)
     logger.info("driving system ready")
     if not isinstance(avstack, AVStack):

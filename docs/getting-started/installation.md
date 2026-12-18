@@ -33,10 +33,14 @@ scripts/preparation/write_compose_env.sh
 ```
 
 The script writes `.env` with the repository path, user/group IDs, Docker socket group, Docker
-executable and GPU selections. It also names the Compose project and images after your user ID, so
-users of one Docker host do not stop each other's containers or replace each other's images. It
-refuses to overwrite an existing file unless --force is supplied. Before regenerating an older
-`.env`, stop its services with `docker compose down`. Choose available host GPUs in `.env`:
+executable and GPU selections. The Compose project name includes your user ID and checkout path.
+The image name includes your user ID, so users of one Docker host do not stop each other's
+containers or replace each other's images. The script refuses to overwrite an existing file unless
+`--force` is supplied. `avsec` requires the Compose project name. Before regenerating an older
+`.env`, stop its services. Then use `./bin/avsec prep compose-env --force`. An older `.env` may
+name images `avsectester:<tag>`. `avsec` stops if the new image name is missing. Tag your existing
+images with the new name, for example `docker tag avsectester:nurec avsectester-<uid>:nurec`, or
+build them. Choose available host GPUs in `.env`:
 `CARLA_SERVER_GPU`, `CARLA_EXPERIMENT_GPU` and `NUREC_GPU` each default to 0. `CARLA_RPC_PORT`
 defaults to 2000. `CARLA_SERVER_ARGS` defaults to an empty string and appends arguments to the CARLA
 server command. This command shows how much memory each GPU has in use:
@@ -61,7 +65,8 @@ dependencies. Checkout code is read through `PYTHONPATH`.
 
 Every command in this documentation is run as `avsec`. The command lives at `bin/avsec` in the
 checkout and finds the checkout on its own, so once it is on your PATH you can run it from any
-directory. Link it into a directory on your PATH with the bundled installer:
+directory. It needs Docker and a host `python3` without extra packages. Link it into a directory
+on your PATH with the bundled installer:
 
 ```bash
 ./bin/install              # links avsec into ~/.local/bin (override with PREFIX=/some/bin)
@@ -153,8 +158,8 @@ host, choose free ports and GPUs as described after the commands before starting
 ```bash
 scripts/preparation/fetch_models.sh
 docker compose build carla-experiment
-docker compose up -d carla-server carla-experiment
-docker compose exec carla-experiment avsectester version
+avsec up configs/runs/carla_phantom.yaml
+avsec status
 ```
 
 The image provides the native avstack and detector dependencies. Model files live under
@@ -169,13 +174,13 @@ shared host, choose ports that nobody else uses and set the same values as
 (for example `configs/simulator/carla.yaml`).
 For example, `ss -ltn | grep -E ':(2000|2001|2002|8000) '` prints nothing when the default
 ports are free. Select the server and experiment host GPUs through `.env`. Model device indexes
-address GPUs visible in the experiment container. Stop the services with `docker compose down`.
+address GPUs visible in the experiment container. Stop the services with `avsec down`.
 
 ### Native ROS 2
 
 Choose a ROS domain ID from 0 to 232 that no other user of the host uses. From the checkout,
 create the DDS network and profiles, replacing `DOMAIN` with that ID. The script needs the pinned
-CARLA image, which the earlier `docker compose up` pulled.
+CARLA image used by `carla-server`.
 
 ```bash
 scripts/preparation/setup_carla_ros2_network.sh DOMAIN
@@ -184,8 +189,8 @@ scripts/preparation/setup_carla_ros2_network.sh DOMAIN
 The script prints three `.env` lines. Replace the existing `CARLA_SERVER_ARGS` line with the printed
 one, which contains `-ros2 -rmw=fastdds -ros-domain-id=DOMAIN`, and add the Fast DDS profile path
 and its mount setting. These server arguments then apply to every Compose start, so always start the
-server with the ROS 2 overlay below, and for hosted Autoware also with the Autoware overlay. `docker
-compose down` stops the services without the overlay files. Explicit `-f` files stop Compose from
+server with the ROS 2 overlay below, and for hosted Autoware also with the Autoware overlay.
+`avsec down` stops the services without the overlay files. Explicit `-f` files stop Compose from
 loading `docker-compose.override.yml`. Add `-f docker-compose.override.yml` when you use one. Use
 the same domain in the external driving system. Start the ROS 2 services with the DDS overlay.
 
@@ -250,13 +255,12 @@ scripts/preparation/extract_carla_autoware_assets.sh
 ```
 
 Keep the assets, DDS profiles and per-run work directory under the checkout. The experiment
-process and Docker host need matching paths. When starting the hosted services, add the Autoware
-overlay, which mounts the official camera profile into the CARLA server. If the server is already
-running from an earlier step, this command recreates it with the new settings.
+process and Docker host need matching paths. The Autoware configuration selects the ROS 2 and
+Autoware Compose overlays, which mount the official camera profile into the CARLA server. If the
+server is already running from an earlier step, this command recreates it with the new settings.
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.ros2.yml -f docker-compose.autoware.yml \
-  up -d carla-experiment
+avsec up configs/runs/carla_autoware.yaml
 ```
 
 The supplied configuration uses single-step physics at the configured tick rate. Its framework
@@ -315,8 +319,8 @@ docker compose run --rm nurec-experiment version
 explicit docker compose run enables it. The image provides the Python 3.12 AlpaSim workspace and
 imports this checkout without installing the `avsectester` package, which requires Python 3.11.
 
-For [CARLA + NuRec](../guides/simulators.md#carla-with-nurec), use the NuRec image and start the
-CARLA 1.0 server with `docker compose up -d carla-server`. In the referenced simulator component
+For [CARLA + NuRec](../guides/simulators.md#carla-with-nurec), use the NuRec image. `avsec run`
+starts the CARLA 1.0 server. In the referenced simulator component
 `configs/simulator/carla_nurec_surround_2604.yaml`, set `options.client.connect_ip` to the CARLA
 host and `options.client.connect_port` to the `CARLA_RPC_PORT` value in `.env`. The NuRec image
 includes the matching Python 3.12 CARLA client. Once the data and checkpoint are available, run
@@ -444,6 +448,8 @@ See [Reactive traffic](../guides/simulators.md#reactive-traffic) for configurati
 
 ## Optional assets
 
+### PCTNet harmonization
+
 PCTNet harmonization requires `third_party/libcom`, `einops` and `huggingface-hub`. Only the
 `nurec-experiment` image includes the latter two dependencies. Initialize libcom with the same HTTPS
 rewrite used for the other submodules:
@@ -457,6 +463,30 @@ Provide local `PCTNet.pth` weights from
 possible. Without a local checkpoint, the harmonizer downloads weights on first use. See the
 [harmonizer API](../reference/python-api.md#avsectesterrenderingharmonizers) for
 loading options.
+
+### Diffusion harmonizer
+
+The service uses the NRE image. Log in and pull it as shown in
+[NuRec environment](#nurec-environment). The checkpoint is distributed under the NVIDIA Open
+Model License. Download and verify it in `models/harmonizer/`. See the
+[NVIDIA Harmonizer model card](https://huggingface.co/nvidia/Harmonizer) for checkpoint details.
+
+```bash
+mkdir -p models/harmonizer
+harmonizer_revision=20ca33d4612b1e98e0526b3a7ee604af5b289f58
+curl -fL --output models/harmonizer/harmonizer_nontemporal.pt \
+  "https://huggingface.co/nvidia/Harmonizer/resolve/$harmonizer_revision/harmonizer_nontemporal.pt"
+printf '%s  %s\n' \
+  ece8e2daa914e8c2a027a2da94e0eb2064491d5b3fd8514009fae9a442e06e90 \
+  models/harmonizer/harmonizer_nontemporal.pt | sha256sum -c
+```
+
+The CLI starts the service when a simulator configures `DiffusionHarmonizer`. The service uses
+the NRE image at a fixed digest and starts only when the checkpoint matches the harmonizer's
+`checkpoint_sha256`, which defaults to this download. See
+[Image harmonization](../guides/simulators.md#image-harmonization) for configuration.
+
+### SAM person cutouts
 
 SAM person-cutout preparation accepts a model ID or local model/processor directory. Run it in
 `nurec-experiment`:

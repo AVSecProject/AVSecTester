@@ -180,6 +180,16 @@ The returned trajectory preserves the model's generation-time rig frame and nati
 timestamps. The controller handles reference-frame conversion. Native policy output, including
 optional reasoning, remains available through component logging.
 
+The `alpamayo_driving_adapter` also binds `alpamayo.reasoning_logits`, a differentiable scorer
+for offline work. It accepts image edits and a target record containing a clean decision and
+fixed reasoning text. `alpamayo_reasoning_target` builds that record from a recorded decision.
+It returns logits aligned with that text. The caller chooses which tokens to score and how to
+turn those logits into an objective. The scorer uses the same loaded policy. It keeps the
+complete camera and pose history selected for that decision and needs no extra binding
+configuration. The target must be the first decision after reset because later decisions also
+depend on the preceding plan.
+Missing selected frames are reported as errors.
+
 ### Loading and sharing the model
 
 Local checkpoint loading happens lazily. Injecting a model allows the caller to supply an
@@ -211,15 +221,17 @@ from the configured `camera_id` or the stack default, and `decision_threshold` c
 |---|---|
 | `modular_driving_adapter` | Modular perception components and the `mmdet.inference` and `mmdet.rpn_objectness` scorers |
 | `rule_based_driving_adapter` | Detection-confidence scoring for the rule-based system |
-| `alpamayo_driving_adapter` | Policy prediction from one observation containing delivered context |
+| `alpamayo_driving_adapter` | Policy prediction and `alpamayo.reasoning_logits` scoring from delivered context |
 
 The Alpamayo binding uses the stack's option-dependent acquisition-history declaration,
 including when the factory has no `AVStack` type metadata.
 
-Scorer callbacks have signature `(avstack, images, targets)` and return one score per input.
-Built-in descriptors name the input `images` and output `scores`. `output_shape=()` describes
-one input's scalar score. Differentiable scorers declare `"BCHW float tensor [0,1]"` and
-`differentiable_inputs=("images",)`. Inference scorers declare `"list of HWC RGB uint8"`.
+Scorer callbacks have signature `(avstack, images, targets)` and return one result per input.
+Most built-in descriptors name the input `images` and output `scores`. `output_shape=()` describes
+one input's scalar score. The Alpamayo scorer returns aligned reasoning logits instead.
+Differentiable detector scorers declare `"BCHW float tensor [0,1]"`. The Alpamayo scorer declares
+structured image edits. Both name their differentiable input in `differentiable_inputs`.
+Inference scorers declare `"list of HWC RGB uint8"`.
 Image and target batch lengths must agree.
 
 Scorers also declare objective direction, camera and decision threshold where applicable. A

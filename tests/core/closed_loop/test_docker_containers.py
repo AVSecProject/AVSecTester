@@ -6,9 +6,18 @@ import os
 import pytest
 
 from avsectester.closed_loop.docker_containers import (
-    launch_container, remove_exited_container, start_container, stop_container,
+    launch_container, local_port, remove_exited_container, start_container, stop_container,
 )
 from tests.fakes import docker_process_boundary
+
+
+def test_local_port():
+    assert local_port("127.0.0.1:50061", "harmonizer") == 50061
+    assert local_port("[::1]:123", "NRE") == 123
+    with pytest.raises(ValueError, match="Traffic.*remote.invalid:42.*local endpoint"):
+        local_port("remote.invalid:42", "Traffic")
+    with pytest.raises(ValueError, match="Traffic.*localhost:0.*between 1 and 65535"):
+        local_port("localhost:0", "Traffic")
 
 
 def test_launch_container(tmp_path, monkeypatch):

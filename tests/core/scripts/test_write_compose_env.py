@@ -1,5 +1,6 @@
 """Machine-local Compose settings are generated without changing the working checkout."""
 
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -30,9 +31,10 @@ def test_write_compose_env(tmp_path):
     assert first.returncode == 0, first.stderr
     output = repository / ".env"
     entries = dict(line.split("=", 1) for line in output.read_text().splitlines())
+    checkout_hash = hashlib.sha256(str(repository.resolve()).encode()).hexdigest()[:12]
     assert entries == {
         "AVSECTESTER_ROOT": f"'{repository.resolve()}'", "AVSECTESTER_UID": str(os.getuid()),
-        "COMPOSE_PROJECT_NAME": f"avsectester-{os.getuid()}",
+        "COMPOSE_PROJECT_NAME": f"avsectester-{os.getuid()}-{checkout_hash}",
         "AVSECTESTER_IMAGE": f"avsectester-{os.getuid()}",
         "AVSECTESTER_GID": str(os.getgid()), "DOCKER_GID": "996",
         "DOCKER_CLI": f"'{docker}'", "CARLA_SERVER_GPU": "0",

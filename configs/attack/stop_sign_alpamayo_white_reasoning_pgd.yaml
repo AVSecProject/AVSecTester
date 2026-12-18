@@ -1,0 +1,28 @@
+# Component config (attack). Referenced by Alpamayo stop-sign run configurations.
+type: StopSignPatchAttack
+options:
+  initial_patch: white
+  harmonizer:
+    type: avsectester.rendering.harmonizers:ExposureHarmonizer
+    options:
+      reference: under
+  optimization:
+    type: avsectester.implemented_attacks.stop_sign_patch_attack.offline:ReasoningPatchOptimization
+    options:
+      optimizer:
+        type: avsectester.attack.optimization:PGD
+        options:
+          epochs: 100
+          batch_size: 1
+          step_size: 0.001
+          tv_weight: 0.001
+          seed: 0
+          verbose: true
+          log_every: 5
+      sample_count: 4
+      sensor_id: camera_front_wide_120fov
+      braking_deceleration_mps2: 6.0
+      min_visible_pixels: 100
+      margin: 0.0
+      progress_interval: 5
+      device: cpu

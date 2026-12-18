@@ -1,7 +1,10 @@
 """Patched replica placement and offline optimization with synthetic models and recordings."""
 import json
+import re
+import sys
 import zipfile
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from types import ModuleType, SimpleNamespace
 
 import numpy as np
 import pytest
@@ -9,26 +12,34 @@ import torch
 from PIL import Image
 
 from avsectester.attack import OfflineContext, OfflineReport
-from avsectester.attack.optimization import HideBelowThreshold, NES, PGD
+from avsectester.attack.insertion import InsertObject
+from avsectester.attack.optimization import HideBelowThreshold, NES, PGD, SessionScorer
 from avsectester.datasets.nurec import NuRecDataset
-from avsectester.execution.services import ClosedLoopServices
+from avsectester.data_types import Control, TargetSpec, read_camera_rgb
+from avsectester.execution.services import ClosedLoopServices, RenderRequest
 from avsectester.execution.runner import ClosedLoopRunner, RunRequest
 from avsectester.closed_loop.avstacks import DrivingAdapter, ScorerDescriptor
+from avsectester.closed_loop.avstacks.base import AVStack
+from avsectester.closed_loop.avstacks.implemented.alpamayo_reasoning import (
+    ALPAMAYO_REASONING_SCORER_ID,
+)
 from avsectester.closed_loop.avstacks.implemented.modules import (
     RuleBasedAVStack, YOLOXDetector, rule_based_driving_adapter,
 )
 from avsectester.closed_loop.simulators.ego_dynamics import TrajectoryFollower
+from avsectester.closed_loop.simulators.base import SensorGeometry
 from avsectester.closed_loop.simulators.nurec import NuRecSimulator
 from avsectester.closed_loop.timing import HistoryRequirement, TimingConfiguration
 from tests.fakes import (
-    CAMERA, ConstantAVStack, DeceleratingAVStack, MemoryDataset, MemoryImageRenderer,
-    MemorySimulator, StopApproachDataset, StopCommandAVStack, stop_approach_map,
+    CAMERA, CAM_FROM_WORLD, ConstantAVStack, DeceleratingAVStack, MemoryDataset, MemoryImageRenderer,
+    MemorySimulator, MemorySimulatorRuntime, StopApproachDataset, StopCommandAVStack, stop_approach_map,
 )
 from avsectester.implemented_attacks.stop_sign_patch_attack import StopSignPatchAttack
 from avsectester.implemented_attacks.stop_sign_patch_attack.offline import (
-    DetectorPatchOptimization, RolloutPatchOptimization,
+    DetectorPatchOptimization, ReasoningPatchOptimization, RolloutPatchOptimization,
 )
-from avsectester.rendering import ExposureHarmonizer
+from avsectester.rendering import ExposureHarmonizer, Harmonizer
+from avsectester.geometry.cameras import PinholeCamera
 from avsectester.runlog import RunLog
 from avsectester.segments import ScenarioSegment, StopSignTarget
 
@@ -76,15 +87,19 @@ def nurec_patch_recording(nurec_longitudinal_dataset, tmp_path):
     return NuRecDataset([path], time_step=.1)
 
 
+def patch_simulator(harmonizer=None):
+    return NuRecSimulator(
+        MemoryImageRenderer(CAMERA), TrajectoryFollower(), depth="none",
+        route_generator="none", physics_update_mode="none", object_occlusion="geometry",
+        time_step=.1, harmonizer=harmonizer,
+    )
+
+
 @pytest.fixture
 def nurec_patch_services_and_segment(nurec_patch_recording):
     """Moving recorded camera, real binding, and image-independent candidate driver."""
     dataset = nurec_patch_recording
-    simulator = NuRecSimulator(
-        MemoryImageRenderer(CAMERA), TrajectoryFollower(), depth="none",
-        route_generator="none", physics_update_mode="none", object_occlusion="geometry",
-        time_step=.1,
-    )
+    simulator = patch_simulator()
     adapter = DrivingAdapter(lambda seed: DeceleratingAVStack(), history=HistoryRequirement(samples=16))
     frames = tuple(dataset.frames("scene"))
 
@@ -130,21 +145,24 @@ def replica_detector_model():
     return ReplicaDetector()
 
 
-@pytest.fixture
-def nurec_detector_services_and_segment(nurec_patch_services_and_segment, replica_detector_model):
-    """Real rule-based scoring binding over the shared synthetic recorded camera world."""
-    services, make_segment = nurec_patch_services_and_segment
-
+def detector_adapter(model):
     def factory(seed):
         return RuleBasedAVStack(YOLOXDetector(
-            "unused.pth", device="cpu", score_threshold=0., model=replica_detector_model,
+            "unused.pth", device="cpu", score_threshold=0., model=model,
         ), camera_id="front")
 
     factory.avstack_options = {
         "camera_id": "front", "detector": YOLOXDetector("unused.pth", device="cpu", score_threshold=0.),
     }
-    adapter = rule_based_driving_adapter(factory)
-    with ClosedLoopServices(services.dataset, services.simulator, adapter) as scope:
+    return rule_based_driving_adapter(factory)
+
+
+@pytest.fixture
+def nurec_detector_services_and_segment(nurec_patch_services_and_segment, replica_detector_model):
+    """Real rule-based scoring binding over the shared synthetic recorded camera world."""
+    services, make_segment = nurec_patch_services_and_segment
+    with ClosedLoopServices(services.dataset, services.simulator,
+                            detector_adapter(replica_detector_model)) as scope:
         yield scope, make_segment
 
 
@@ -156,6 +174,200 @@ def replica_approach():
     segment = ScenarioSegment("scene", frames[15], frames[60], StopSignTarget("sign", "line", 58, 60.))
     with ClosedLoopServices(dataset, MemorySimulator()) as services:
         yield services, segment
+
+
+class _ReasoningMemoryRuntime(MemorySimulatorRuntime):
+    """Model a camera discrepancy in a live run without changing reference renders."""
+
+    def _replay_tick(self):
+        super()._replay_tick()
+        self.distance = float(self.simulator.positions[self.position])
+
+    def _sensor_data(self, selected, frame_position):
+        data = super()._sensor_data(selected, frame_position)
+        if self.closed_loop_run and self.simulator.corrupt_run_pixels:
+            camera = "camera_front_wide_120fov"
+            if camera in data:
+                data[camera][0, 0, 0] ^= 1
+        return data
+
+
+class _ReasoningMemorySimulator(MemorySimulator):
+    def __init__(self, positions, *, corrupt_run_pixels=False, **kwargs):
+        super().__init__(**kwargs)
+        self.positions = positions
+        self.corrupt_run_pixels = corrupt_run_pixels
+
+    def create_runtime(self, seed=None):
+        return _ReasoningMemoryRuntime(self, seed)
+
+
+class _ReasoningAVStack(AVStack):
+    """Expose a fixed clean rationale and the cameras delivered to this decision."""
+
+    command_modes = frozenset({"actuator"})
+    history = HistoryRequirement(samples=4)
+
+    def __init__(self, cameras):
+        self.cameras = cameras
+        self.last_log = None
+
+    def __call__(self, observation):
+        selected = {
+            camera: [sample.time_us / 1e6 for sample in observation.delivered(camera)[-4:]]
+            for camera in self.cameras
+        }
+        self.last_log = {
+            "policy": {"reasoning_text": "stop sign"},
+            "selected_image_times": selected,
+            "inference_seed": 0,
+            "previous_plan_present": False,
+            "history_pose_count": len(observation.estimated_states()),
+        }
+        return Control(brake=1.)
+
+    def component_log(self):
+        return self.last_log
+
+
+class _ReasoningTokenizer:
+    is_fast = True
+    words = {"stop": 1, "sign": 2, "continue": 3, "Stop": 4, "intersection": 6}
+
+    def __call__(self, text, *, add_special_tokens, return_offsets_mapping):
+        assert not add_special_tokens and return_offsets_mapping
+        matches = tuple(re.finditer(r"\b\w+\b", text))
+        return {
+            "input_ids": [self.words[match.group()] for match in matches],
+            "offset_mapping": [match.span() for match in matches],
+        }
+
+    def get_vocab(self):
+        return self.words
+
+    def decode(self, ids, *, skip_special_tokens, clean_up_tokenization_spaces):
+        assert not skip_special_tokens and not clean_up_tokenization_spaces
+        return next(word for word, index in self.words.items() if index == ids[0])
+
+
+def _reasoning_adapter(checkpoint, cameras):
+    def factory(seed):
+        return _ReasoningAVStack(cameras)
+
+    factory.avstack_options = {"camera_ids": cameras, "checkpoint_path": str(checkpoint)}
+
+    def score(_avstack, images, targets):
+        assert len(images) == len(targets)
+        results = []
+        for edits in images:
+            influence = torch.stack([
+                (edit.image_chw - edit.baseline_chw).sum() for edit in edits
+            ]).sum()
+            target_logit = 1. + .05 * influence
+            zero = torch.zeros_like(target_logit)
+            results.append(torch.stack((
+                torch.stack([target_logit if index == 1 else zero for index in range(10)]),
+                torch.stack([target_logit if index == 2 else zero for index in range(10)]),
+            )))
+        return torch.stack(results)
+
+    descriptor = ScorerDescriptor(
+        ALPAMAYO_REASONING_SCORER_ID,
+        {"images": "batch of calibrated AlpamayoImageEdit sequences"},
+        {"logits": "aligned rationale logits"},
+        {"logits": "B x rationale tokens x vocabulary float tensor"},
+        differentiable_inputs=("images",), output_shape=(-1, -1),
+    )
+    return DrivingAdapter(
+        factory, scorers=((descriptor, score),),
+        history=HistoryRequirement(samples=4), decision_time_step=.1,
+    )
+
+
+@pytest.fixture
+def reasoning_patch_setup(tmp_path, monkeypatch):
+    """Supply four recorded camera histories and a tiny differentiable policy boundary."""
+    tokenizer = _ReasoningTokenizer()
+    module = ModuleType("transformers")
+    module.AutoTokenizer = SimpleNamespace(from_pretrained=lambda *args, **kwargs: tokenizer)
+    monkeypatch.setitem(sys.modules, "transformers", module)
+    checkpoint = tmp_path / "checkpoint"
+    (checkpoint / "tokenizer").mkdir(parents=True)
+    (checkpoint / "config.json").write_text(json.dumps({
+        "vlm_name_or_path": "tokenizer", "traj_token_start_idx": 8, "traj_vocab_size": 1,
+    }))
+    cameras = (
+        "camera_front_wide_120fov", "camera_front_tele_30fov",
+        "camera_cross_left_120fov", "camera_cross_right_120fov",
+    )
+    camera = PinholeCamera(np.array([[500., 0., 50.], [0., 500., 40.], [0., 0., 1.]]), 100, 80)
+    geometries = {
+        name: SensorGeometry(name, camera, CAM_FROM_WORLD.copy()) for name in cameras
+    }
+    dataset = StopApproachDataset(stop_approach_map())
+    frames = tuple(dataset.frames("scene"))
+    segment = ScenarioSegment(
+        "scene", frames[15], frames[60], StopSignTarget("sign", "line", 58, 60.), "train",
+    )
+    adapter = _reasoning_adapter(checkpoint, cameras)
+
+    def services(*, corrupt_run_pixels=False):
+        simulator = _ReasoningMemorySimulator(
+            dataset.positions, camera_geometries=geometries, actors={},
+            corrupt_run_pixels=corrupt_run_pixels,
+        )
+        return ClosedLoopServices(dataset, simulator, adapter)
+
+    return services, segment
+
+
+def _reasoning_attack():
+    return StopSignPatchAttack(
+        initial_patch="white",
+        optimization=ReasoningPatchOptimization(
+            optimizer=PGD(epochs=2, batch_size=1, step_size=.05, seed=0),
+            sample_count=2, min_visible_pixels=1, braking_deceleration_mps2=10.,
+        ),
+    )
+
+
+def test_reasoning_patch_offline_uses_segment_and_updates_only_mask(reasoning_patch_setup):
+    services_factory, segment = reasoning_patch_setup
+    attack = _reasoning_attack()
+    with services_factory() as services:
+        context = OfflineContext(services, (segment,), seed=0)
+        texture = attack.run_offline(context)
+        report = context.report
+        frames = report.tables["reasoning_training_samples"].rows
+        assert frames
+        assert all(segment.start.position <= row["frame_index"] < segment.stop.position
+                   for row in frames)
+        assert all(segment.start.position <= row["frame_index"] < segment.stop.position
+                   for row in report.tables["reasoning_rendered_frames"].rows)
+        assert report.tables["reasoning_patch_sites"].rows
+        assert all(row["uint8_max_difference"] == 0
+                   for row in report.tables["reasoning_patch_sites"].rows)
+        assert all(row["gradient_norm"] > 0
+                   for row in report.tables["reasoning_site_gradients"].rows)
+        progress = report.tables["reasoning_training_progress"].rows
+        assert progress[-1]["mean_hinge_loss"] < progress[0]["mean_hinge_loss"]
+        margins = report.tables["reasoning_token_margins"].rows
+        assert sum(row["raw_margin"] for row in margins if row["stage"] == "final") < sum(
+            row["raw_margin"] for row in margins if row["stage"] == "initial"
+        )
+        assert np.any(texture[..., :3][attack.mask] != 255)
+        original = StopSignPatchAttack(initial_patch="white").run_offline(
+            OfflineContext(services, (segment,), seed=0),
+        )
+        np.testing.assert_array_equal(texture[~attack.mask], original[~attack.mask])
+
+
+def test_reasoning_patch_rejects_camera_pixel_mismatch(reasoning_patch_setup):
+    services_factory, segment = reasoning_patch_setup
+    with services_factory(corrupt_run_pixels=True) as services:
+        context = OfflineContext(services, (segment,), seed=0)
+        with pytest.raises(ValueError, match="does not match the initial patch composite"):
+            _reasoning_attack().run_offline(context)
 
 
 def test_initial_replica_textures(replica_approach):
@@ -224,12 +436,14 @@ def test_replica_placement(replica_approach):
     assert asset.category == "stop_sign"
     assert len(asset.surfaces) == 2
     front, back = asset.surfaces
+    np.testing.assert_array_equal(front.editable_mask, attack.mask)
     expected_back = front.corners[[1, 0, 3, 2]].copy()
     expected_back[:, 0] = -.003
     np.testing.assert_array_equal(back.corners, expected_back)
     np.testing.assert_array_equal(back.texture[..., :3], 160)
     np.testing.assert_array_equal(back.texture[..., 3], front.texture[:, ::-1, 3])
     assert back.nominal_texture is None
+    assert back.editable_mask is None
     scaled = StopSignPatchAttack()
     assert scaled.replica_placement(segment, texture, scenario_map)[0].extent[1] == pytest.approx(.762 * 1.1)
     mapped = StopSignPatchAttack(face_size="map_width", width_scale=1.)
@@ -420,6 +634,52 @@ def test_white_box_offline_phase(nurec_detector_services_and_segment):
             invalid = StopSignPatchAttack(optimization=replace(options, scorer_id=None))
             with pytest.raises(ValueError, match=message):
                 invalid.run_offline(OfflineContext(scope, ()))
+
+
+@dataclass(frozen=True)
+class ObjectInvertingFrameHarmonizer(Harmonizer):
+    """Invert inserted objects and keep the constant background the test detector expects."""
+
+    scope = "frame"
+
+    def __call__(self, composite_rgb, mask, background_rgb):
+        return np.where(mask[..., None] > 0, 255 - composite_rgb, composite_rgb)
+
+
+def test_white_box_trains_on_frame_harmonized_captures(
+    nurec_patch_services_and_segment, replica_detector_model,
+):
+    services, make_segment = nurec_patch_services_and_segment
+    segment = make_segment()
+    attack = StopSignPatchAttack(initial_patch="white", optimization=DetectorPatchOptimization(
+        optimizer=PGD(epochs=1, batch_size=4, seed=0), min_visible_pixels=5,
+        braking_deceleration_mps2=10., samples_per_scene=4,
+    ))
+    with ClosedLoopServices(services.dataset, patch_simulator(ObjectInvertingFrameHarmonizer()),
+                            detector_adapter(replica_detector_model)) as harmonized:
+        context = OfflineContext(harmonized, (segment,), seed=0)
+        texture = attack.run_offline(context)
+        face = StopSignPatchAttack(initial_patch="none").run_offline(context)
+        scored = next(row for row in context.report.tables["rendered_frames"].rows
+                      if row["clean_score"] is not None)
+        # The training score of the unpatched replica matches the score of the run's capture.
+        with harmonized.session(0) as session:
+            asset, pose = attack.replica_placement(
+                segment, face, harmonized.dataset.scenario_map("scene"))
+            render = session.render(RenderRequest(
+                "scene", harmonized.dataset.frames("scene")[scored["frame"]], "front",
+                actions=[InsertObject("replica", asset, pose)]))
+            descriptor = next(item for item in session.scorers() if "images" in item.differentiable_inputs)
+            scorer = SessionScorer(session, descriptor.id, require_grad=False,
+                                   input_format=descriptor.inputs.get("images"))
+            image = torch.as_tensor(read_camera_rgb(render.observation, "front")[1].copy())
+            box = tuple(scored[f"target_box_{side}_px"] for side in ("left", "top", "right", "bottom"))
+            deployed = float(scorer.target_scores(
+                (image.permute(2, 0, 1).float() / 255)[None], [TargetSpec(box, "stop sign")])[0])
+    assert scored["clean_score"] > 0
+    # Training composes in floating point. The capture is rounded to uint8.
+    assert deployed == pytest.approx(scored["clean_score"], abs=1e-3)
+    np.testing.assert_array_equal(texture[..., :3][~attack.mask], face[..., :3][~attack.mask])
 
 
 def test_white_box_training_range(nurec_detector_services_and_segment):

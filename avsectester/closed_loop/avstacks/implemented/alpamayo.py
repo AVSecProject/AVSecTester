@@ -7,6 +7,7 @@ waypoint timestamps remain those of the model's planning origin for controller a
 
 Model dependencies load lazily. A checkpoint comes from an explicit constructor option or
 AVSECTESTER_ALPAMAYO_CHECKPOINT. An injected policy can replace checkpoint loading.
+The driving adapter also binds the reasoning-logit scorer from ``alpamayo_reasoning``.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ import math
 import os
 import sys
 from collections import deque
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from inspect import signature
 from typing import Any, ClassVar
 from pathlib import Path
@@ -85,7 +86,12 @@ DEFAULT_REGISTRY.register_native('alpasim_utils.geometry', 'Trajectory', _alpasi
 
 
 def alpamayo_driving_adapter(factory):
-    """Bind one ``policy`` component (observation → Control) and no scorers."""
+    """Bind the policy and differentiable teacher-forced reasoning-logit scorer."""
+    # The scorer module builds on this module, so it is imported when an adapter is bound.
+    from avsectester.closed_loop.avstacks.implemented.alpamayo_reasoning import (
+        _reasoning_scorer_binding,
+    )
+
     def evaluate(avstack, inputs):
         if not isinstance(inputs, Mapping) or set(inputs) != {"observation"}:
             raise TypeError("Alpamayo policy inputs require observation")
@@ -96,7 +102,8 @@ def alpamayo_driving_adapter(factory):
     return driving_adapter.DrivingAdapter(factory, components=((driving_adapter.ComponentDescriptor(
         "policy", {"observation": "Observation with camera deliveries and recorded pose history"},
         {"command": "Control with rig-frame trajectory"}, {"command": "Control"},
-    ), evaluate),), history=AlpamayoAVStack.required_history(getattr(factory, "avstack_options", {})),
+    ), evaluate),), scorers=(_reasoning_scorer_binding(),),
+        history=AlpamayoAVStack.required_history(getattr(factory, "avstack_options", {})),
         decision_time_step=AlpamayoAVStack.decision_time_step)
 
 
@@ -357,28 +364,39 @@ class AlpamayoAVStack(AVStack):
         self._append_observation(observation)
 
     def _prediction_input(self, observation: Observation):
-        import numpy as np
-        from alpasim_driver.models.base import CameraFrame, DriveCommand, PredictionInput
-        from alpasim_driver.navigation import determine_command_from_route
-        from alpasim_grpc.v0 import common_pb2, egodriver_pb2
-
         self._append_observation(observation)
         earliest = self._history_start_us(frames[-1].time_us for frames in self._frames.values() if frames)
         if (not self._poses or self._poses[0].time_us > earliest
                 or self._poses[-1].time_us < earliest + self.history.duration_us):
             raise ValueError("Alpamayo requires actual ego poses covering 1.5 seconds before "
                              "the latest delivered image")
-        camera_images = {}
+        images = {}
         for camera in self.camera_ids:
             frames = list(self._frames[camera])
             required = self.history.samples
             if len(frames) < required:
                 raise ValueError(f"Alpamayo camera {camera!r} requires {required} actual images")
-            camera_images[camera] = [
-                CameraFrame(timestamp_us=self._timestamp(sample.t), image=sample.data)
-                for sample in frames[-required::self.frame_subsample]
-            ]
-        poses = [self._observation_pose(estimate) for estimate in self._poses]
+            images[camera] = frames[-required::self.frame_subsample]
+        return self._model_input(observation, images, self._poses,
+                                 inference_seed=self._inference_seed(), previous_plan=self._prev_plan)
+
+    @classmethod
+    def _model_input(
+        cls, observation: Observation, images: Mapping[str, Sequence[DeliveredAcquisition]],
+        estimates: Iterable[TimedStateEstimate], *, inference_seed: int, previous_plan: Any,
+    ):
+        """Build the driver input from selected images, retained pose estimates and the observation."""
+        import numpy as np
+        from alpasim_driver.models.base import CameraFrame, DriveCommand, PredictionInput
+        from alpasim_driver.navigation import determine_command_from_route
+        from alpasim_grpc.v0 import common_pb2, egodriver_pb2
+
+        camera_images = {
+            camera: [CameraFrame(timestamp_us=cls._timestamp(sample.t), image=sample.data)
+                     for sample in samples]
+            for camera, samples in images.items()
+        }
+        poses = [cls._observation_pose(estimate) for estimate in estimates]
         # Like AlpaSim's driver: horizontal speed and longitudinal acceleration of the reported state.
         state = observation.vehicle_state
         speed = math.hypot(observation.ego_speed, float(getattr(state, "lateral_speed", 0.0)))
@@ -390,14 +408,14 @@ class AlpamayoAVStack(AVStack):
             points = np.asarray(observation.route, dtype=float)
             if points.ndim != 2 or points.shape[1:] != (3,) or not np.isfinite(points).all():
                 raise ValueError("Alpamayo route must be a finite (N, 3) array in ego coordinates")
-            route = egodriver_pb2.Route(timestamp_us=self._timestamp(observation.t),
+            route = egodriver_pb2.Route(timestamp_us=cls._timestamp(observation.t),
                 waypoints=[common_pb2.Vec3(x=float(x), y=float(y), z=float(z)) for x, y, z in points])
             command = determine_command_from_route(route)
         return PredictionInput(
             camera_images=camera_images, command=command, speed=speed, acceleration=acceleration,
-            ego_pose_history=[self._pose_at(x, y, yaw, self._timestamp(time))
+            ego_pose_history=[cls._pose_at(x, y, yaw, cls._timestamp(time))
                               for x, y, yaw, time in poses],
-            inference_seed=self._inference_seed(), previous_plan=self._prev_plan, route=route,
+            inference_seed=inference_seed, previous_plan=previous_plan, route=route,
         )
 
     def _inference_seed(self) -> int:
@@ -441,6 +459,8 @@ class AlpamayoAVStack(AVStack):
             [[point.x, point.y, point.z] for point in route.waypoints], dtype=float).reshape(-1, 3))
         self._last_log = {
             "policy": policy_record, "command": DEFAULT_REGISTRY.snapshot(command),
+            "inference_seed": inputs.inference_seed,
+            "previous_plan_present": inputs.previous_plan is not None,
             "route_waypoints": route_waypoints, "navigation_command": inputs.command.name,
             "navigation_note": ("No route supplied; using STRAIGHT" if route is None
                                 else "Navigation command derived from observation.route"),
@@ -458,7 +478,8 @@ class AlpamayoAVStack(AVStack):
         """Already-produced policy prediction and Control under ``policy`` and ``command``.
 
         Also includes route waypoints, semantic navigation command, a navigation note,
-        real-history pose count, selected capture IDs and image times on the simulator clock.
+        real-history pose count, selected capture IDs, selected image times on the simulator
+        clock, the actual model inference seed and whether the model had a previous plan.
         Recording does not request additional inference.
         """
         return self._last_log
@@ -495,6 +516,7 @@ class AlpamayoAVStack(AVStack):
 
 
 __all__ = [
+    'ALPASIM_CAMERA_IDS',
     'alpamayo_driving_adapter',
     'AlpamayoAVStack',
 ]

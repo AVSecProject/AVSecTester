@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import copy
 import math
-from numbers import Real
-from collections.abc import Iterable, Mapping
+from numbers import Integral, Real
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -360,6 +360,27 @@ def validate_command_modes(command: Control, modes: frozenset[str] | None) -> No
         raise ValueError(f"Simulator does not support actuator command fields: {active}")
 
 
+def planned_min_speed(trajectory: Sequence[Any]) -> float:
+    """Return the slowest horizontal speed between adjacent waypoints of ``Control.trajectory``.
+
+    The trajectory needs at least two waypoints with finite positions and strictly increasing
+    integer microsecond timestamps. Otherwise ``ValueError`` is raised.
+    """
+    if trajectory is None or len(trajectory) < 2:
+        raise ValueError("Trajectory must contain at least two timed waypoints")
+    positions = np.asarray([point[0] for point in trajectory], dtype=float)
+    if positions.shape != (len(trajectory), 3) or not np.isfinite(positions).all():
+        raise ValueError("Trajectory positions must be finite XYZ values")
+    stamps = [point[2] for point in trajectory]
+    if any(not isinstance(value, Integral) or isinstance(value, bool) for value in stamps):
+        raise ValueError("Trajectory timestamps must be integer microseconds")
+    elapsed = np.diff(np.asarray(stamps, dtype=np.int64))
+    if np.any(elapsed <= 0):
+        raise ValueError("Trajectory timestamps must increase strictly")
+    return float(np.min(np.linalg.norm(np.diff(positions[:, :2], axis=0), axis=1)
+                        / (elapsed / 1e6)))
+
+
 def read_camera_rgb(observation: Observation, camera: str | None = None) -> tuple[str, np.ndarray] | None:
     """Return the selected sensor ID and H×W×3 uint8 RGB pixels, or ``None`` if unavailable.
 
@@ -435,6 +456,7 @@ __all__ = [
     'Detection',
     'is_external_control',
     'validate_command_modes',
+    'planned_min_speed',
     'read_camera_rgb',
     'write_camera_rgb',
     'write_sensor_data',
