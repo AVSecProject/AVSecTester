@@ -27,7 +27,7 @@ the repository root after configuring data and weights:
 
 ```bash
 cp configs/runs/nurec_stop_sign_patch_modular_2601.yaml configs/runs/my_stop_sign.yaml
-docker compose run --rm nurec-experiment run configs/runs/my_stop_sign.yaml
+avsec run configs/runs/my_stop_sign.yaml
 ```
 
 For your own driving system, start from an Alpamayo configuration when it returns trajectories.
@@ -295,7 +295,7 @@ See [Segments](../guides/segments.md).
 Resume interrupted work with:
 
 ```bash
-docker compose run --rm nurec-experiment run configs/runs/my_stop_sign.yaml --resume
+avsec run configs/runs/my_stop_sign.yaml --resume
 ```
 
 Completed attack offline phases and matching completed runs are reused. Unfinished work follows
@@ -351,7 +351,7 @@ Prepare the traffic image and weights following
 Evaluate the saved runs of your copy and generate stop-line plots:
 
 ```bash
-docker compose run --rm nurec-experiment evaluate configs/runs/my_stop_sign.yaml
+avsec evaluate configs/runs/my_stop_sign.yaml
 docker compose run --rm --entrypoint python nurec-experiment -m scripts.visualization.plot_stop_line_approaches configs/runs/my_stop_sign.yaml
 ```
 

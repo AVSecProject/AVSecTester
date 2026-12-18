@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from copy import deepcopy
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass, field, fields, is_dataclass, replace
+import logging
 import math
 from pathlib import Path
 import struct
@@ -37,6 +38,8 @@ if TYPE_CHECKING:
     from avsectester.attack.runtime import OnlineContext
     from avsectester.closed_loop.simulators.messages import MessageStage
     from avsectester.execution.message_processor import MessageProcessor
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -325,6 +328,7 @@ class _ClosedLoopRun:
         self.request = request
         self._supplied_recorder = recorder
         self.recorder: Recorder
+        self._progress_step = -1
         self.release_owned_resources = release_owned_resources
         self.resources_released = False
         self.current_step = -1
@@ -618,8 +622,19 @@ class _ClosedLoopRun:
         if step is not None:
             self.current_step = step
             self.session.step, self.session.control = step, None
+            self._log_progress(step)
         if self.messages is not None:
             self.messages.switch(step)
+
+    def _log_progress(self, step: int) -> None:
+        """Emit ~5 evenly spaced progress lines per rollout so a long run is not silent."""
+        total = self.request.decision_steps
+        if not total or step <= self._progress_step:
+            return
+        interval = max(1, total // 5)
+        if step % interval == 0 or step == total - 1:
+            self._progress_step = step
+            logger.info("decision step %d/%d", step + 1, total)
 
     def _finish_step(self, next_step: int | None) -> None:
         assert self.raw is not None

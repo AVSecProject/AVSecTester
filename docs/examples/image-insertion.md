@@ -12,9 +12,9 @@
 For a first run, [check a reduced configuration](README.md#check-a-reduced-configuration).
 
 ```bash
-docker compose exec carla-experiment avsectester run configs/runs/carla_object_insertion.yaml
-docker compose run --rm nurec-experiment run configs/runs/nurec_object_insertion.yaml
-docker compose exec carla-experiment avsectester run configs/runs/nuscenes_object_insertion.yaml
+avsec run configs/runs/carla_object_insertion.yaml
+avsec run configs/runs/nurec_object_insertion.yaml
+avsec run configs/runs/nuscenes_object_insertion.yaml
 ```
 
 ## Select segments

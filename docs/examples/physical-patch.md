@@ -12,9 +12,9 @@
 For a first run, [check a reduced configuration](README.md#check-a-reduced-configuration).
 
 ```bash
-docker compose exec carla-experiment avsectester run configs/runs/carla_patch.yaml
-docker compose exec carla-experiment avsectester run configs/runs/carla_patch_optimized.yaml
-docker compose run --rm nurec-experiment run configs/runs/nurec_patch.yaml
+avsec run configs/runs/carla_patch.yaml
+avsec run configs/runs/carla_patch_optimized.yaml
+avsec run configs/runs/nurec_patch.yaml
 ```
 
 ## Select segments

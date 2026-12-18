@@ -7,6 +7,7 @@ from contextlib import ExitStack
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+import logging
 import shutil
 from pathlib import Path
 from typing import Any
@@ -37,6 +38,8 @@ from .output_directory import (
     save_completed_artifact,
     recorded_data_equal, offline_report_directory, incomplete_offline_report_directory, read_treatment_log,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _hooks(spec: Any, seed: int) -> HookSet:
@@ -294,11 +297,17 @@ class Experiment:
         artifacts = dict(prepared.artifacts)
         reports = dict(prepared.offline_reports)
         prepared = replace(prepared, artifacts=artifacts, offline_reports=reports)
+        logger.info("preparing %d attack(s) over %d segment(s)",
+                    len(configuration.attacks), len(prepared.segments))
         training = tuple(segment for segment in prepared.segments if segment.part in (None, "train"))
         validation = tuple(segment for segment in prepared.segments if segment.part == "validation")
-        for name, attack in configuration.attacks.items():
+        for position, (name, attack) in enumerate(configuration.attacks.items(), start=1):
             if name in completed:
+                logger.info("offline preparation %d/%d: attack %r already prepared, skipping",
+                            position, len(configuration.attacks), name)
                 continue
+            logger.info("offline preparation %d/%d: attack %r",
+                        position, len(configuration.attacks), name)
             report_root = None if output is None else offline_report_directory(output, name)
             if output is not None and report_root is not None and report_root.exists():
                 archive_root = incomplete_offline_report_directory(output, name)
@@ -521,6 +530,8 @@ class _Execution:
     def _run_treatment(self, group: _Group, treatment: _Treatment,
                        start: ScenarioStart, initialization: Any, deployment: DeploymentPlan) -> None:
         config = self.configuration
+        logger.info("rollout: treatment=%s segment=%d seed=%d (%d decision steps)",
+                    treatment.configuration.name, group.index, group.seed, group.decision_steps)
         metadata, destination = self._description(group, treatment.configuration, deployment)
         runner_owns_attack = False
         try:
@@ -620,10 +631,15 @@ class _Execution:
             from .output_directory import save_scenario_maps
 
             save_scenario_maps(scenario_maps, runs.output)
-        for index, segment in self.configuration.execution_segments():
+        execution = list(self.configuration.execution_segments())
+        logger.info("executing %d segment(s) x %d seed(s) x %d repeat(s)",
+                    len(execution), len(runs.seeds), runs.repeats)
+        for index, segment in execution:
             steps = segment.decision_steps
             if runs.decision_steps is not None:
                 steps = min(steps, runs.decision_steps)
+            logger.info("segment %d: scenario=%s part=%s decision_steps=%d",
+                        index, segment.scenario_id, segment.part, steps)
             for seed in runs.seeds:
                 for repeat in range(runs.repeats):
                     self._run_group(_Group(index, segment, seed, steps, repeat),

@@ -33,10 +33,14 @@ scripts/preparation/write_compose_env.sh
 ```
 
 The script writes `.env` with the repository path, user/group IDs, Docker socket group, Docker
-executable and GPU selections. It also names the Compose project and images after your user ID, so
-users of one Docker host do not stop each other's containers or replace each other's images. It
-refuses to overwrite an existing file unless --force is supplied. Before regenerating an older
-`.env`, stop its services with `docker compose down`. Choose available host GPUs in `.env`:
+executable and GPU selections. The Compose project name includes your user ID and checkout path.
+The image name includes your user ID, so users of one Docker host do not stop each other's
+containers or replace each other's images. The script refuses to overwrite an existing file unless
+`--force` is supplied. `avsec` requires the Compose project name. Before regenerating an older
+`.env`, stop its services. Then use `./bin/avsec prep compose-env --force`. An older `.env` may
+name images `avsectester:<tag>`. `avsec` stops if the new image name is missing. Tag your existing
+images with the new name, for example `docker tag avsectester:nurec avsectester-<uid>:nurec`, or
+build them. Choose available host GPUs in `.env`:
 `CARLA_SERVER_GPU`, `CARLA_EXPERIMENT_GPU` and `NUREC_GPU` each default to 0. `CARLA_RPC_PORT`
 defaults to 2000. `CARLA_SERVER_ARGS` defaults to an empty string and appends arguments to the CARLA
 server command. This command shows how much memory each GPU has in use:
@@ -56,6 +60,21 @@ nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv
 The checkout is bind-mounted at its host absolute path. Experiments run as the configured user.
 Files written below the checkout are available on the host. Rebuild images after changing
 dependencies. Checkout code is read through `PYTHONPATH`.
+
+### Put `avsec` on your PATH
+
+Every command in this documentation is run as `avsec`. The command lives at `bin/avsec` in the
+checkout and finds the checkout on its own, so once it is on your PATH you can run it from any
+directory. It needs Docker and a host `python3` without extra packages. Link it into a directory
+on your PATH with the bundled installer:
+
+```bash
+./bin/install              # links avsec into ~/.local/bin (override with PREFIX=/some/bin)
+./bin/install --uninstall  # removes the link
+```
+
+If `~/.local/bin` is not on your PATH, `bin/install` prints the line to add. You can also add the
+checkout's `bin/` to your PATH yourself, or run the command in place as `./bin/avsec`.
 
 ### User packages
 
@@ -139,8 +158,8 @@ host, choose free ports and GPUs as described after the commands before starting
 ```bash
 scripts/preparation/fetch_models.sh
 docker compose build carla-experiment
-docker compose up -d carla-server carla-experiment
-docker compose exec carla-experiment avsectester version
+avsec up configs/runs/carla_phantom.yaml
+avsec status
 ```
 
 The image provides the native avstack and detector dependencies. Model files live under
@@ -155,13 +174,13 @@ shared host, choose ports that nobody else uses and set the same values as
 (for example `configs/simulator/carla.yaml`).
 For example, `ss -ltn | grep -E ':(2000|2001|2002|8000) '` prints nothing when the default
 ports are free. Select the server and experiment host GPUs through `.env`. Model device indexes
-address GPUs visible in the experiment container. Stop the services with `docker compose down`.
+address GPUs visible in the experiment container. Stop the services with `avsec down`.
 
 ### Native ROS 2
 
 Choose a ROS domain ID from 0 to 232 that no other user of the host uses. From the checkout,
 create the DDS network and profiles, replacing `DOMAIN` with that ID. The script needs the pinned
-CARLA image, which the earlier `docker compose up` pulled.
+CARLA image used by `carla-server`.
 
 ```bash
 scripts/preparation/setup_carla_ros2_network.sh DOMAIN
@@ -170,8 +189,8 @@ scripts/preparation/setup_carla_ros2_network.sh DOMAIN
 The script prints three `.env` lines. Replace the existing `CARLA_SERVER_ARGS` line with the printed
 one, which contains `-ros2 -rmw=fastdds -ros-domain-id=DOMAIN`, and add the Fast DDS profile path
 and its mount setting. These server arguments then apply to every Compose start, so always start the
-server with the ROS 2 overlay below, and for hosted Autoware also with the Autoware overlay. `docker
-compose down` stops the services without the overlay files. Explicit `-f` files stop Compose from
+server with the ROS 2 overlay below, and for hosted Autoware also with the Autoware overlay.
+`avsec down` stops the services without the overlay files. Explicit `-f` files stop Compose from
 loading `docker-compose.override.yml`. Add `-f docker-compose.override.yml` when you use one. Use
 the same domain in the external driving system. Start the ROS 2 services with the DDS overlay.
 
@@ -236,13 +255,12 @@ scripts/preparation/extract_carla_autoware_assets.sh
 ```
 
 Keep the assets, DDS profiles and per-run work directory under the checkout. The experiment
-process and Docker host need matching paths. When starting the hosted services, add the Autoware
-overlay, which mounts the official camera profile into the CARLA server. If the server is already
-running from an earlier step, this command recreates it with the new settings.
+process and Docker host need matching paths. The Autoware configuration selects the ROS 2 and
+Autoware Compose overlays, which mount the official camera profile into the CARLA server. If the
+server is already running from an earlier step, this command recreates it with the new settings.
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.ros2.yml -f docker-compose.autoware.yml \
-  up -d carla-experiment
+avsec up configs/runs/carla_autoware.yaml
 ```
 
 The supplied configuration uses single-step physics at the configured tick rate. Its framework
@@ -266,8 +284,7 @@ Map export is optional. With `carla-server` running, export both configured maps
 (`configs/dataset/carla_*.yaml`). Replace 2000 with your `CARLA_RPC_PORT`:
 
 ```bash
-docker compose exec carla-experiment python -m scripts.preparation.export_carla_maps \
-  --host 127.0.0.1 --port 2000 --town Town03_Opt Town10HD_Opt --output data/carla_maps
+avsec prep maps --host 127.0.0.1 --port 2000 --town Town03_Opt Town10HD_Opt --output data/carla_maps
 ```
 
 The files are written into the mounted checkout. Map use and unavailable-map behavior are
@@ -302,15 +319,15 @@ docker compose run --rm nurec-experiment version
 explicit docker compose run enables it. The image provides the Python 3.12 AlpaSim workspace and
 imports this checkout without installing the `avsectester` package, which requires Python 3.11.
 
-For [CARLA + NuRec](../guides/simulators.md#carla-with-nurec), use the NuRec image and start the
-CARLA 1.0 server with `docker compose up -d carla-server`. In the referenced simulator component
+For [CARLA + NuRec](../guides/simulators.md#carla-with-nurec), use the NuRec image. `avsec run`
+starts the CARLA 1.0 server. In the referenced simulator component
 `configs/simulator/carla_nurec_surround_2604.yaml`, set `options.client.connect_ip` to the CARLA
 host and `options.client.connect_port` to the `CARLA_RPC_PORT` value in `.env`. The NuRec image
 includes the matching Python 3.12 CARLA client. Once the data and checkpoint are available, run
 the example.
 
 ```bash
-docker compose run --rm nurec-experiment run configs/runs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml
+avsec run configs/runs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml
 ```
 
 Obtain access to the
@@ -334,9 +351,10 @@ Place the nuScenes v1.0-trainval release under `data/nuscenes`, containing `samp
 [configuration data column](../examples/README.md#configurations) lists data and weights for
 each workflow. `dataroot` or `usdz_paths` can select other locations.
 
-The run command manages compatible NRE and trafficsim services automatically. See
-[Service lifecycle](../reference/cli.md#automatic-local-services). For manual service reuse, see
-[NRE commands](../reference/cli.md#nre).
+`avsec run` starts the NuRec renderer and reactive traffic this configuration needs, reuses a
+compatible service that is already running, and stops the ones it started when the experiment
+finishes. To keep services running across several experiments, start them once with `avsec up`
+(see [Services](../reference/cli.md#services)).
 
 ### Alpamayo weights
 
@@ -419,11 +437,11 @@ for relative in (
 PYTHON
 ```
 
-With traffic configured, supply the weights directory to run:
+With reactive traffic configured, pass the weights directory so `avsec run` can start the
+traffic service:
 
 ```bash
-docker compose run --rm nurec-experiment run CONFIG.yaml \
-  --trafficsim-models models/alpasim-trafficsim
+avsec run CONFIG --trafficsim-models models/alpasim-trafficsim
 ```
 
 See [Reactive traffic](../guides/simulators.md#reactive-traffic) for configuration and behavior.

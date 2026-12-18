@@ -3,12 +3,15 @@
 from dataclasses import replace
 import json
 from itertools import pairwise
+import logging
 from math import dist
 import os
 from pathlib import Path
 import shlex
 from shutil import copyfile
 from socket import socket
+import subprocess
+import sys
 
 import pytest
 from typer.testing import CliRunner
@@ -17,7 +20,8 @@ import yaml
 from avsectester import __version__
 from avsectester.datasets.carla import CarlaDataset
 from avsectester.datasets.nurec import NuRecDataset
-from avsectester.experiment import PreparedExperiment
+from avsectester.experiment import ExperimentResult, PreparedExperiment, load_configuration
+from avsectester.logging_config import configure_logging
 from avsectester.segments import ScenarioSegment, load_segments
 from avsectester.selection import SegmentSelector
 from avsectester.type_paths import configuration_value
@@ -107,6 +111,8 @@ def test_run(tmp_path):
     assert (output / "offline_report.html").is_file()
     assert (output / "evaluation_report.html").is_file()
     assert str(output) in completed.output
+    assert "preparing 1 attack(s)" in completed.output
+    assert "decision step" in completed.output
     report = (output / "evaluation/report.json").read_bytes()
     repeated = runner.invoke(cli.app, ["run", str(path)])
     assert repeated.exit_code == 2 and "already exists" in repeated.output
@@ -130,6 +136,54 @@ def test_run(tmp_path):
     for repeat in (0, 1):
         destination = failure_path.parent / f"results/runs/segment-00000/seed-0/repeat-{repeat}/broken"
         assert f"Failed run: {destination}: RuntimeError: memory simulation failed" in failed.output
+
+
+def test_command_logging_is_idempotent_and_respects_level(monkeypatch):
+    package_logger = logging.getLogger("avsectester")
+    original_level = package_logger.level
+    original_propagate = package_logger.propagate
+    try:
+        monkeypatch.setenv("AVSECTESTER_LOG_LEVEL", "DEBUG")
+        configure_logging()
+        handlers = tuple(package_logger.handlers)
+        assert package_logger.level == logging.DEBUG
+        assert package_logger.propagate is False
+        configure_logging()
+        assert tuple(package_logger.handlers) == handlers
+        monkeypatch.setenv("AVSECTESTER_LOG_LEVEL", "WARNING")
+        configure_logging()
+        assert package_logger.level == logging.WARNING
+        assert tuple(package_logger.handlers) == handlers
+    finally:
+        package_logger.setLevel(original_level)
+        package_logger.propagate = original_propagate
+
+
+def test_visualize_saved_run(tmp_path):
+    path = write_configuration(tmp_path)
+    specification = yaml.safe_load(path.read_text())
+    specification["runs"]["recording"] = {"sensor_ids": ["front"]}
+    path.write_text(yaml.safe_dump(specification))
+    completed = runner.invoke(cli.app, ["run", str(path)])
+    assert completed.exit_code == 0, completed.output
+    configuration = load_configuration(path)
+    result = ExperimentResult.load(tmp_path / "results", configuration)
+    output = tmp_path / "visuals"
+    subprocess.run(
+        [sys.executable, "-m", "scripts.visualization.animate_runs", str(path),
+         "--output", str(output)],
+        capture_output=True, text=True, check=True,
+    )
+    files = tuple(path for path in output.rglob("*") if path.is_file())
+    assert len(files) == 2 * len(result.runs)
+    assert {path.suffix for path in files} == {".gif", ".png"}
+    assert {path.parent.name for path in files} == {"clean", "probe"}
+    assert all(path.is_file() for path in files)
+    help_result = subprocess.run(
+        [sys.executable, "-m", "scripts.visualization.animate_runs", "--help"],
+        capture_output=True, text=True, check=True,
+    )
+    assert "--fps" in help_result.stdout
 
 
 def test_run_prepared(tmp_path):

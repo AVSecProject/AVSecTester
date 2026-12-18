@@ -6,13 +6,22 @@
 >
 > **Prerequisites:** [Installation](installation.md), including data and model weights.
 
-Begin with a reduced selection and a reduced run. Use your own Compose project, ports and GPUs
-on a shared host. Run the commands from the checkout root.
+Every experiment is driven by the `avsec` command. It reads a configuration from
+`configs/runs/`, selects the right backend, starts any simulator or renderer that is needed, runs
+the experiment and scores it. Pass a configuration by name (for example `my_carla`) or by path.
+
+Each run configuration references a pre-selected [segment file](../guides/segments.md). The
+supplied configurations ship with one, so you can `avsec run` them directly. Below you build your
+own reduced selection and reduced run. Use your own Compose project, ports and GPUs on a shared
+host.
 
 ## Run a CARLA comparison
 
-Start with the `Town10HD_Opt` recipe from the supplied phantom configuration. Copy the run and
-selection files beside their originals to preserve relative paths.
+Complete [Installation](installation.md), including the matching AdditionalMaps content pack, and
+select available CARLA GPUs in the Compose settings. Start with the `Town10HD_Opt` recipe from the
+supplied phantom configuration. Copy the run and selection files beside their originals so their
+component references and relative paths still resolve (relative paths resolve from the file's
+directory):
 
 ```bash
 cp configs/runs/carla_phantom.yaml configs/runs/my_carla.yaml
@@ -27,23 +36,24 @@ split:
     test: [town10hd_lead]
 ```
 
-Set the CARLA server and experiment GPUs in `.env`. If the endpoint differs from the supplied
-one, copy `configs/simulator/carla.yaml` beside the original, configure its client ports and
-reference the copy from both YAML files. Make any detector GPU override in a copied driving
-component and reference it from the run copy.
+Set the CARLA server and experiment GPUs in `.env`. Your machine's endpoint and GPU live in the
+referenced component files, shared by every run configuration that uses them: set
+`options.client.connect_ip` and `options.client.connect_port` in `configs/simulator/carla.yaml`
+(copy it beside the original and reference the copy if your endpoint differs), and any detector
+GPU override in a copied driving component referenced from the run copy. In the run copy, set
+`segments` to `../segments/my_carla.json`, retain `clean` and `phantom` in `runs.treatments`, and
+set `runs.decision_steps: 5` and `runs.output: ../../results/my_carla`.
 
-In the run copy, set `segments` to `../segments/my_carla.json`, retain `clean` and `phantom` in
-`runs.treatments`, and set `runs.decision_steps: 5` and `runs.output: ../../results/my_carla`.
+Select the segment file once, then run:
 
 ```bash
-docker compose up -d carla-server carla-experiment
-docker compose exec carla-experiment avsectester segments select configs/selection/my_carla.yaml \
-  --output configs/segments/my_carla.json
-docker compose exec carla-experiment avsectester run configs/runs/my_carla.yaml
+avsec segments select my_carla --output configs/segments/my_carla.json
+avsec run my_carla
 ```
 
-The command prepares the configured attacks, executes treatments and evaluates saved evidence.
-Workflow and resume behavior are described in [Experiments](../guides/experiments.md).
+`avsec run` starts the CARLA services the configuration needs, prepares the configured attacks,
+executes the treatments and evaluates the results. Workflow and resume behavior are described in
+[Experiments](../guides/experiments.md).
 
 For CARLA with a native ROS 2 driving system, follow
 [Hosted Autoware](../examples/hosted-autoware.md).
@@ -73,70 +83,68 @@ copy `configs/simulator/nurec_front_2601.yaml`, set `options.renderer.options.en
 the copy in both YAML files.
 
 ```bash
-docker compose run --rm nurec-experiment segments select configs/selection/my_stop_sign.yaml \
-  --output configs/segments/my_stop_sign.json
-docker compose run --rm nurec-experiment run configs/runs/my_stop_sign.yaml
+avsec segments select my_stop_sign --output configs/segments/my_stop_sign.json
+avsec run my_stop_sign
 ```
 
-The CLI manages NRE automatically. This short run checks setup, execution and recording.
-Stop-line metrics need a window that reaches the line. Service and GPU options are described in the
-[CLI reference](../reference/cli.md#automatic-local-services). See
-[Stop-sign patch](../examples/stop-sign-patch.md) for white-box attack and black-box attack
+`avsec` starts and stops the NuRec renderer for you. This short run checks setup, execution and
+recording. Stop-line metrics need a window that reaches the line. Service reuse and GPU options
+are described in the [CLI reference](../reference/cli.md#services). See
+[Stop-sign patch](../examples/stop-sign-patch.md) for the white-box and black-box attack
 configurations, and [Supplied examples](../examples/README.md) for the full configuration list.
 
 ## Read the reports
 
-Open `offline_report.html` and `evaluation_report.html` under `runs.output`. The output is in
-the mounted checkout on the host. Structured JSON/CSV and per-run evidence are described in the
+Open `offline_report.html` and `evaluation_report.html` under `runs.output`, in your checkout on
+the host. Structured JSON/CSV and per-run evidence are described in the
 [Output layout](../reference/cli.md#output-layout).
+
+To view the saved runs, render one GIF and one filmstrip per completed run, grouped by treatment:
+
+```bash
+avsec visualize my_stop_sign
+```
+
+This writes one GIF and one filmstrip per run into `run_animations/` under `runs.output`.
 
 ## Reuse preparation
 
-Copy a configuration, then edit `configs/runs/carla_phantom_reuse.yaml` to set `runs.output`
-to `../../results/carla_phantom_reused`:
+Preparing attacks can be the slow part of a run. To reuse a completed preparation in a new
+experiment, copy the configuration, set a new `runs.output`, and point `--prepared` at the
+previous output:
 
 ```bash
-cp configs/runs/my_carla.yaml configs/runs/carla_phantom_reuse.yaml
+cp configs/runs/my_carla.yaml configs/runs/my_carla_reuse.yaml
+avsec run my_carla_reuse --prepared results/my_carla
 ```
 
-Reuse preparation with the edited copy:
+[Saved preparation](../reference/configuration.md#saved-preparation-compatibility) describes the
+reuse rules. To continue an interrupted preparation or run instead, use `--resume`:
 
 ```bash
-docker compose exec carla-experiment avsectester run \
-  configs/runs/carla_phantom_reuse.yaml --prepared results/my_carla
-```
-
-For NuRec, use the same command through `nurec-experiment`:
-
-```bash
-docker compose run --rm nurec-experiment run CONFIG.yaml --prepared RESULTS_DIRECTORY
-```
-
-[Saved preparation](../reference/configuration.md#saved-preparation-compatibility) describes reuse.
-To continue interrupted preparation or execution, use `--resume`:
-
-```bash
-docker compose run --rm nurec-experiment run CONFIG.yaml --resume
+avsec run my_stop_sign --resume
 ```
 
 ## Re-evaluate saved evidence
 
-Evaluation reads the saved experiment outputs:
+Evaluation reads the saved experiment outputs, so you can recompute metrics without re-running
+anything. It needs no GPU and no simulator:
 
 ```bash
-docker compose exec carla-experiment avsectester evaluate configs/runs/my_carla.yaml
-docker compose run --rm nurec-experiment evaluate \
-  configs/runs/my_stop_sign.yaml
+avsec evaluate my_carla
+avsec evaluate my_stop_sign
 ```
 
 See [Evaluation](../guides/evaluation.md) for metrics and comparison groups.
 
-## Stop CARLA
+## Stop the services
 
-When finished with CARLA commands, stop its services:
+`avsec run` leaves CARLA Compose services running for reuse. Its automatically started NRE and
+traffic services stop when the run ends. If you used `avsec up` to keep NRE or traffic running,
+pass the configuration to `avsec down` so it can stop those services too:
 
 ```bash
-docker compose down
+avsec down my_carla
 ```
 
 ## Next steps

@@ -21,6 +21,7 @@
 | L0 | [`avsectester.geometry.polylines`](#avsectestergeometrypolylines) |
 | L0 | [`avsectester.geometry.poses`](#avsectestergeometryposes) |
 | L0 | [`avsectester.geometry.projection`](#avsectestergeometryprojection) |
+| L0 | [`avsectester.logging_config`](#avsectesterlogging_config) |
 | L0 | [`avsectester.serialization`](#avsectesterserialization) |
 | L0 | [`avsectester.structured_arrays`](#avsectesterstructured_arrays) |
 | L0 | [`avsectester.type_paths`](#avsectestertype_paths) |
@@ -366,6 +367,16 @@ Lens-aware projected bounds of boxes, using only geometric data.
 `project_box` includes curved f-theta edge projections and returns `None` when the box lies
 behind the camera or outside the image. It raises `ValueError` for an extent that is not three
 finite nonnegative values, non-finite poses or an undefined camera projection.
+
+### avsectester.logging_config
+
+<!-- api:begin module=avsectester.logging_config -->
+Configure the framework logger for command-line progress messages.
+
+| Name and signature | Meaning |
+|---|---|
+| `configure_logging() -> None` | Configure one stderr handler from `AVSECTESTER_LOG_LEVEL`. |
+<!-- api:end -->
 
 ### avsectester.serialization
 

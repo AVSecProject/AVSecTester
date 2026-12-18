@@ -6,6 +6,8 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
 from copy import copy
 from dataclasses import dataclass, replace
+import json
+import logging
 from os.path import relpath
 from pathlib import Path
 import shlex
@@ -16,6 +18,7 @@ import typer
 import yaml  # type: ignore[import-untyped]
 
 from avsectester import __version__
+from avsectester.logging_config import configure_logging
 from avsectester.closed_loop.docker_containers import (
     remove_exited_container, start_container, stop_container,
 )
@@ -35,6 +38,7 @@ if TYPE_CHECKING:
     from avsectester.closed_loop.simulators.nurec import AlpaSimTraffic, NuRecRenderer
     from avsectester.datasets import Dataset
 
+logger = logging.getLogger(__name__)
 app = typer.Typer(help="Adversarial security testing for AV systems.")
 'Command-line application and its service subcommands.'
 nre_app = typer.Typer(help="Start and stop the configured local NuRec renderer.")
@@ -180,6 +184,21 @@ def version() -> None:
     typer.echo(f"avsectester {__version__}")
 
 
+@app.command("services")
+def services_command(
+    config: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True)],
+    selection: bool = typer.Option(False, help="Read a segment selection configuration."),
+) -> None:
+    """Describe the services needed by a configuration as JSON."""
+    from avsectester.experiment.service_plan import describe_services
+
+    try:
+        configuration = load_selection_configuration(config) if selection else load_configuration(config)
+        typer.echo(json.dumps(describe_services(configuration), sort_keys=True))
+    except _CONFIGURATION_ERRORS as error:
+        _configuration_error(error)
+
+
 @app.command()
 def run(
     config: _ExperimentFile,
@@ -200,6 +219,7 @@ def run(
     service_timeout: _ServiceTimeout = _DEFAULT_SERVICE_TIMEOUT,
 ) -> None:
     """Prepare attacks, execute treatments and write the configured evaluation report."""
+    configure_logging()
     if resume and prepared is not None:
         _configuration_error(ValueError("--resume and --prepared cannot be used together"))
     services = _ServiceOptions(
@@ -225,6 +245,7 @@ def prepare(
     service_timeout: _ServiceTimeout = _DEFAULT_SERVICE_TIMEOUT,
 ) -> None:
     """Save preparation and offline output for a later run."""
+    configure_logging()
     services = _ServiceOptions(
         nre_gpu, nre_name, nre_port, trafficsim_gpu, trafficsim_models, trafficsim_name,
         harmonizer_gpu, harmonizer_port, harmonizer_checkpoint, service_timeout,
@@ -331,11 +352,13 @@ def evaluate(
     ),
 ) -> None:
     """Recompute evaluation from saved run logs without running a simulator or reading a dataset."""
+    configure_logging()
     configuration = _configuration(config)
     assert configuration.runs.output is not None
     if not (configuration.runs.output / "prepared.json").is_file():
         typer.echo(f"No saved experiment results found: {configuration.runs.output / 'prepared.json'}", err=True)
         raise typer.Exit(1)
+    logger.info("loading saved run logs from %s ...", configuration.runs.output)
     try:
         result = ExperimentResult.load(configuration.runs.output, configuration)
     except ConfigurationMismatchError as error:
@@ -503,6 +526,7 @@ def select_command(
     service_timeout: _ServiceTimeout = _DEFAULT_SERVICE_TIMEOUT,
 ) -> None:
     """Select recorded scenario windows and write their partitioned segment file."""
+    configure_logging()
     try:
         services = _ServiceOptions(
             nre_gpu, nre_name, nre_port, trafficsim_gpu, trafficsim_models, trafficsim_name,

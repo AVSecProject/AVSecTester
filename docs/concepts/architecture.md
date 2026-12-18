@@ -135,7 +135,7 @@ The declared type-only exception below permits annotations without a runtime dep
 
 | Layer | Modules | Allowed internal imports |
 |---|---|---|
-| L0 | `geometry/`, `validation.py`, `type_paths.py`, `structured_arrays.py`, `serialization.py` | L0 |
+| L0 | `geometry/`, `validation.py`, `type_paths.py`, `structured_arrays.py`, `serialization.py`, `logging_config.py` | L0 |
 | L0′ | `data_types.py` | L0–L0′ |
 | L1 | `datasets/`, `maps/`, `rendering/` | L0–L1 |
 | L2 | `closed_loop/` | L0–L2 |

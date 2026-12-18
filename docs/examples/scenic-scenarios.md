@@ -61,7 +61,7 @@ its `dataset` and `simulator` to the same components. Select the windows and set
 `segments` path to `../../tmp/scenic_example/segments.json`.
 
 ```bash
-docker compose exec carla-experiment avsectester segments select \
+avsec segments select \
   configs/selection/my_carla_scenic.yaml --output tmp/scenic_example/segments.json
 ```
 
@@ -71,7 +71,7 @@ The run configuration supplies both treatments, and each recipe keeps its full d
 ## Run the experiment
 
 ```bash
-docker compose exec carla-experiment avsectester run configs/runs/my_carla_scenic.yaml
+avsec run configs/runs/my_carla_scenic.yaml
 ```
 
 CARLA progresses the NPC scripts and the driving system controls the ego. The supplied

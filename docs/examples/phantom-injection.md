@@ -11,7 +11,7 @@
 For a first run, [check a reduced configuration](README.md#check-a-reduced-configuration).
 
 ```bash
-docker compose exec carla-experiment avsectester run configs/runs/carla_phantom.yaml
+avsec run configs/runs/carla_phantom.yaml
 ```
 
 The supplied attack configuration is:

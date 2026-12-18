@@ -7,8 +7,8 @@
 > **Prerequisites:** [Installation](../getting-started/installation.md) and
 > [Quickstart](../getting-started/quickstart.md).
 
-Run configurations through Compose after preparing data, weights and the local Compose
-environment. Each run configuration references a [segment file](../guides/segments.md) that
+Run configurations with `avsec` after preparing data, weights and the local Compose environment.
+Each run configuration references a [segment file](../guides/segments.md) that
 applies to every treatment. See [Implement an attack](../guides/attacks.md) for lifecycle phases.
 
 ## Check a reduced configuration
@@ -51,12 +51,12 @@ The [quickstart](../getting-started/quickstart.md) gives commands for two reduce
 The `_2601` and `_2604` suffixes select NuRec 26.01 and 26.04. In the NuRec stop-sign and vehicle
 insertion configuration names, `modular` selects `RuleBasedAVStack`.
 
-Run commands from the repository root. YAML paths are relative to the YAML file. Use the running
-CARLA experiment service or start an ephemeral NuRec experiment container:
+Run commands from the repository root. YAML paths are relative to the YAML file. `avsec` selects
+the experiment service from the configuration:
 
 ```bash
-docker compose exec carla-experiment avsectester run configs/runs/carla_phantom.yaml
-docker compose run --rm nurec-experiment run configs/runs/nurec_patch.yaml
+avsec run configs/runs/carla_phantom.yaml
+avsec run configs/runs/nurec_patch.yaml
 ```
 
 See [Quickstart](../getting-started/quickstart.md) for first-run startup and shutdown steps.

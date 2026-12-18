@@ -11,7 +11,7 @@
 For a first run, [check a reduced configuration](README.md#check-a-reduced-configuration).
 
 ```bash
-docker compose run --rm nurec-experiment run configs/runs/nurec_speed_feedback.yaml
+avsec run configs/runs/nurec_speed_feedback.yaml
 ```
 
 The supplied configuration uses:
