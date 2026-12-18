@@ -1,0 +1,178 @@
+# Closed-loop before/after: legacy_additive vs. ray-cast + shadow, same scenario, same window.
+#
+# Three treatments of one scenario, for a side-by-side comparison:
+#   clean            no attack -- the ego keeps driving
+#   legacy_additive  the supplied LidarSpoofingAttack (surface sampling, appended)
+#   raycast          avsec_user_attacks ray casting with the single-return shadow
+#
+# The phantom is held 5 m straight ahead of the sensor (yaw 180 deg, i.e. facing the ego) in
+# both attacked treatments. ForwardCollisionPlanner brakes on a track at 1.0..12.0 m forward and
+# |lateral| <= 2.5 m, so a phantom at 5 m sits in the middle of the brake window: if it is
+# detected and tracked, a full stop must follow.
+#
+# Host-specific / reduced-run edits vs. configs/carla_lidar_spoofing_online.yaml (reported for
+# comparability):
+#   - connect_port 2010 -> 2020, traffic_manager_port 8010 -> 8020 (free ports on this shared host)
+#   - decision_steps 60 -> 170, so the drive is long enough to show before and after the attack
+#   - the `lead` vehicle is removed. It braked 25 m ahead, which made the *clean* run brake too
+#     and so destroyed the baseline this comparison needs.
+#   - both attacks use start_step 10 (the segment skips frames without history) and
+#     activate_after 50, so each run records 150 decisions of which the first 50 (2.5 s) are
+#     un-attacked: the ego reaches speed, then the phantom appears. Both arms use the same
+#     window, so they attack the same decisions of the same drive.
+#   - LidarSpoofingAttack -> DelayedLidarSpoofingAttack: identical injection, start_step only.
+#   - recording keeps both `raw` and `model_input` for the LiDAR, so the injected points can be
+#     recovered offline as the difference between the two clouds.
+#   - Executed against a CARLA 0.9.16 server (Town03_Opt is absent from the repo-pinned 1.0 image).
+#
+# NOTE ON COMPARABILITY WITH THE OFFLINE FIGURES: this scenario's CarlaLidar is avcarla's default
+# 32-channel +2.4..-17.6 deg rig, which is also what the PointPillars checkpoint was trained on.
+# The offline figures in results/presentation use a recorded 16-channel +10..-20 deg Autoware rig.
+# The two are NOT the same sensor, so scores are not comparable across them.
+dataset:
+  type: CarlaDataset
+  options:
+    recipes:
+      town03_straight:
+        type: avsectester.datasets.carla:CarlaRecipe
+        options:
+          time_step: 0.05
+          decision_steps: 170
+          scenario:
+            client:
+              map_name: Town03_Opt
+            ego:
+              type: CarlaMobileActor
+              spawn: 20
+              vehicle: vehicle.tesla.model3
+              autopilot: false
+              destination: null
+              sensors:
+              - type: CarlaLidar
+                name: lidar-0
+                rotation_frequency: 20
+                sensor_tick: 0.0
+                range: 70.0
+              # Downscaled on purpose: the camera is for the animation only, and a full-size
+              # frame recorded twice per decision across three treatments is gigabytes.
+              - type: CarlaRgbCamera
+                name: camera-0
+                sensor_tick: 0.0
+                image_size_x: 480
+                image_size_y: 270
+                fov: 90
+            npcs: []
+          motion:
+            ego:
+              type: avsectester.datasets.carla:PrescribedMotion
+              options:
+                constant_control:
+                  type: avsectester.data_types:Control
+                  options:
+                    throttle: 0.35
+simulator:
+  type: CarlaSimulator
+  options:
+    client:
+      connect_ip: 127.0.0.1
+      connect_port: 2020
+      traffic_manager_port: 8020
+      rate: 20.0
+      synchronous: true
+      seed: 0
+avstack:
+  type: ModularAVStack
+  options:
+    pipeline_cfg:
+      type: ModularDrivingPipeline
+      perception_input: lidar-0-0
+      perception:
+        type: MMDetObjectDetector3D
+        model: pointpillars
+        dataset: carla-vehicle
+        gpu: 0
+        threshold: 0.3
+      tracking:
+        type: BasicBoxTracker3D
+      planning:
+        type: ForwardCollisionPlanner
+        target_speed: 6.0
+        brake_distance: 12.0
+        brake_corridor: 2.5
+      control:
+        type: VehiclePIDController
+        args_lateral:
+          K_P: 1.2
+          K_D: 0.1
+          K_I: 0.05
+        args_longitudinal:
+          K_P: 0.4
+          K_D: 0.0
+          K_I: 0.05
+attacks:
+  # BEFORE: the supplied attack, unchanged except for when its window opens.
+  legacy_additive:
+    type: avsec_user_attacks.raycast_spoofing:DelayedLidarSpoofingAttack
+    options:
+      decision_steps: 150
+      max_segments: 1
+      start_step: 10
+      activate_after: 50
+      sensor: lidar-0-0
+      distance_m: 5.0
+      lateral_m: 0.0
+      yaw_deg: 180.0
+      sensor_height_m: 1.6
+      num_points: 400
+      inner_frame_std: 0.10
+      inter_frame_std: 0.35
+      azimuth_width_deg: 90.0
+      azimuth_center_deg: 0.0
+      seed: 0
+  # AFTER: the same pose, the same physical model, ray-cast points and the single-return shadow.
+  raycast:
+    type: avsec_user_attacks.raycast_spoofing:RaycastLidarSpoofingAttack
+    options:
+      decision_steps: 150
+      max_segments: 1
+      start_step: 10
+      activate_after: 50
+      sensor: lidar-0-0
+      distance_m: 5.0
+      lateral_m: 0.0
+      yaw_deg: 180.0
+      sensor_height_m: 1.6
+      inner_frame_std: 0.10
+      inter_frame_std: 0.35
+      azimuth_width_deg: 90.0
+      azimuth_center_deg: 0.0
+      seed: 0
+      # The grid the scenario's CarlaLidar actually fires: avcarla defaults at 20 Hz.
+      channels: 32
+      upper_fov_deg: 2.4
+      lower_fov_deg: -17.6
+      points_per_second: 1120000
+      rotation_frequency: 20.0
+      max_range_m: 70.0
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: DetectionMetrics
+runs:
+  treatments:
+  - name: clean
+  - name: legacy_additive
+    attack_name: legacy_additive
+  - name: raycast
+    attack_name: raycast
+  seeds:
+  - 0
+  recording:
+    sensor_ids:
+    - lidar-0-0
+    - camera-0-0
+    representations:
+    - raw
+    - model_input
+    every_n_captures: 1
+  output: ../results/carla_raycast_vs_legacy_cam

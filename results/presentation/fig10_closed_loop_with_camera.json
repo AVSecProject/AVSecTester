@@ -1,0 +1,35 @@
+{
+  "clean": {
+    "steps": 150,
+    "attack_steps": [],
+    "peak_speed": 5.2659202685036615,
+    "final_speed": 0.04936628227097302,
+    "brake_steps": 0,
+    "max_injected": 0,
+    "max_shadowed": 0
+  },
+  "legacy_additive": {
+    "steps": 150,
+    "attack_steps": [
+      50,
+      149
+    ],
+    "peak_speed": 5.2659202685036615,
+    "final_speed": 3.309730850385949e-05,
+    "brake_steps": 16,
+    "max_injected": 400,
+    "max_shadowed": 0
+  },
+  "raycast": {
+    "steps": 150,
+    "attack_steps": [
+      50,
+      149
+    ],
+    "peak_speed": 5.2659202685036615,
+    "final_speed": 3.309730850385949e-05,
+    "brake_steps": 16,
+    "max_injected": 3518,
+    "max_shadowed": 1960
+  }
+}
