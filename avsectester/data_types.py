@@ -60,6 +60,7 @@ class ActorState:
     ``box_center`` is the bounding-box center in actor coordinates. ``pose`` remains the
     actor/rig origin, so world box centers are ``pose @ [*box_center, 1]``.
     ``box_rotation`` is the local right-handed (roll, pitch, yaw) in degrees.
+    ``obstacle`` selects whether geometric driving metrics consider this actor.
     """
 
     pose: Any
@@ -68,8 +69,11 @@ class ActorState:
     extent: tuple[float, float, float] | None = None
     box_center: tuple[float, float, float] = (0.0, 0.0, 0.0)
     box_rotation: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    obstacle: bool = True
 
     def __post_init__(self) -> None:
+        if not isinstance(self.obstacle, bool):
+            raise TypeError("Actor obstacle must be a boolean")
         if len(self.box_center) != 3 or any(
             isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value)
             for value in self.box_center

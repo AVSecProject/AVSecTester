@@ -282,6 +282,7 @@ class RecordedAcquisition:
 class _InsertedObject:
     placed: PlacedObject
     velocity: tuple[float, float, float]
+    obstacle: bool
     anchor_us: int | None = None
     nodes: tuple[tuple[int, np.ndarray], ...] = ()
 
@@ -328,7 +329,7 @@ class _InsertedObject:
     def state_at(self, time_us: int) -> ActorState:
         asset = self.placed.asset
         return ActorState(self.pose_at(time_us).copy(), self.velocity_at(time_us), asset.category,
-                          asset.extent, (0., 0., asset.extent[2] / 2))
+                          asset.extent, (0., 0., asset.extent[2] / 2), obstacle=self.obstacle)
 
 
 @dataclass
@@ -1075,17 +1076,21 @@ class SimulatorRuntime(_HookBindingMixin, ABC):
 
     def insert_object(self, object_id: str, asset: ObjectAsset | MeshAsset, world_from_object: np.ndarray, *,
                       harmonizer: Harmonizer | None = None,
-                      velocity: Sequence[float] | np.ndarray = (0., 0., 0.)) -> None:
-        """Register a physical world object, visible from the next sensor capture.
+                      velocity: Sequence[float] | np.ndarray = (0., 0., 0.),
+                      obstacle: bool = True) -> None:
+        """Register a world object, visible from the next sensor capture.
 
         Velocity is a finite world-frame three-vector in meters per second. It describes motion
         up to the insertion time, or up to the origin capture for objects inserted during reset.
         With a frame harmonizer, an object harmonizer adjusts only editable texels, so an asset
         without editable texels cannot have one.
+        ``obstacle=False`` excludes the object from geometric driving collision and distance metrics.
         """
         from avsectester.rendering import ObjectAsset, PlacedObject
 
         self._require_object_insertion()
+        if not isinstance(obstacle, bool):
+            raise TypeError("Inserted object obstacle must be a boolean")
         if not (self._world_initialized or self._resetting or self._advancing):
             raise RuntimeError("Reset the simulator before inserting objects")
         if not self._supports_asset(asset):
@@ -1101,7 +1106,7 @@ class SimulatorRuntime(_HookBindingMixin, ABC):
         if object_id in self._objects:
             raise ValueError(f"Object {object_id!r} is already inserted")
         vx, vy, vz = map(float, validated_vector(velocity, "velocity"))
-        item = _InsertedObject(placed, (vx, vy, vz))
+        item = _InsertedObject(placed, (vx, vy, vz), obstacle)
         if self._object_origin_time_us is not None:
             item = item.anchored_at(self.clock.time_us)
         self._objects[object_id] = item

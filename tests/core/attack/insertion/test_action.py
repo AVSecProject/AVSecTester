@@ -38,13 +38,18 @@ def test_insert_object(make_object_in_front):
         action = InsertObject("sign", asset, world_from_object)
         with ExitStack() as resources:
             action.apply(simulator_runtime, resources)
-            assert "sign" in simulator_runtime.state().objects
+            assert simulator_runtime.state().objects["sign"].obstacle is True
             details = action.receipt_details()
-            assert set(details) == {"object_id", "asset_category", "world_from_object", "velocity"}
+            assert set(details) == {"object_id", "asset_category", "world_from_object", "velocity", "obstacle"}
             assert details["object_id"] == "sign" and details["asset_category"] == asset.category
             np.testing.assert_array_equal(details["world_from_object"], world_from_object)
-            assert details["velocity"] == (0., 0., 0.)
+            assert details["velocity"] == (0., 0., 0.) and details["obstacle"] is True
         assert simulator_runtime.state().objects == {}
+        surface = InsertObject("surface", asset, world_from_object, obstacle=False)
+        with ExitStack() as resources:
+            surface.apply(simulator_runtime, resources)
+            assert simulator_runtime.state().objects["surface"].obstacle is False
+            assert surface.receipt_details()["obstacle"] is False
         with ExitStack() as resources:
             action.apply(simulator_runtime, resources)
             simulator_runtime.remove_object("sign")
@@ -52,3 +57,5 @@ def test_insert_object(make_object_in_front):
         assert "sign" not in simulator_runtime.state().objects
         with pytest.raises(ValueError, match="velocity must contain three finite"):
             InsertObject("sign", asset, world_from_object, velocity=(0., np.nan, 0.))
+        with pytest.raises(TypeError, match="obstacle must be a boolean"):
+            InsertObject("sign", asset, world_from_object, obstacle="no")

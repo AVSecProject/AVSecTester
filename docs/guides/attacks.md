@@ -219,7 +219,9 @@ actions = [
 ## Insert a world object
 
 Return `InsertObject` from setup to include an object in the first capture. The action registers
-removal with the run's resources. This example needs no simulator server or model weights:
+removal with the run's resources. Use `obstacle=False` for a drivable surface so
+`DrivingMetrics` excludes it from geometric collision and distance checks. This example needs
+no simulator server or model weights:
 
 <!-- runnable -->
 ```python

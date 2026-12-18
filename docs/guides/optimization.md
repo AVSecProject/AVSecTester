@@ -27,8 +27,9 @@ the part of a score above a decision threshold minus a margin, for targets where
 decides the outcome. Objectives operate elementwise on score batches. Scores can be detector
 confidence or a physical quantity such as distance. Pass a `monitor` callback to see the
 initial variable at index 0, then each completed PGD epoch or NES step. The callback receives
-a tensor for PGD and a NumPy array for NES. `PGD` requires a
-differentiable score, while `NES` uses score queries. `NES` treats the variable as a NumPy array.
+a tensor for PGD and a NumPy array for NES. `PGD` requires a differentiable score and raises
+`ValueError` if the target loss has no gradient path to the perturbation. A connected path can
+have a zero gradient. `NES` uses score queries and treats the variable as a NumPy array.
 Its perturbation's `init`, `project` and `export` take and return NumPy arrays, and its scorer
 receives a list of the images that `apply` returns and returns one number per image. The supplied
 `LinfImage` and `PatchPerturbation` are tensor-based and work with `PGD` only. `PGD`'s `tv_weight`

@@ -224,6 +224,27 @@ class ConstantScore(Scorer):
         return images.sum(dim=(1, 2, 3)) * 0 + .5
 
 
+def test_pgd_requires_target_gradient():
+    class DetachedScore(TensorBrightnessScore):
+        def target_scores(self, images, targets):
+            return super().target_scores(images, targets).detach()
+
+    class UnrelatedScore(Scorer):
+        def target_scores(self, images, targets):
+            return torch.full((len(targets),), .5, requires_grad=True)
+
+    for scorer in (DetachedScore(), UnrelatedScore()):
+        for tv_weight in (0., 1.):
+            with pytest.raises(ValueError, match="target loss has no gradient to the perturbation"):
+                PGD(epochs=1, tv_weight=tv_weight).run(
+                    ImageSource(), TensorImage(), scorer, HideObject())
+
+    for objective in (HideObject(), SpoofObject(), HideBelowThreshold(.8)):
+        result = PGD(epochs=1, step_size=.1).run(
+            ImageSource(), TensorImage(), ConstantScore(), objective)
+        torch.testing.assert_close(result.delta, torch.full((3, 4, 4), .5))
+
+
 def test_pgd_smoothness():
     checker = CheckerImage()
     assert checker.smoothness(checker.init()).item() == pytest.approx(2.)

@@ -457,7 +457,7 @@ Data types exchanged between framework components.
 |---|---|
 | `PointCloud(points: np.ndarray, intensity: np.ndarray \| None = None)` | One LiDAR scan in the sensor frame at the end of the scan. |
 | `RosMessage(type: str, fields: dict[str, Any])` | One ROS message as its interface type and ordinary field values. |
-| `ActorState(pose: Any, velocity: tuple[float, float, float] \| None = None, category: str \| None = None, extent: tuple[float, float, float] \| None = None, box_center: tuple[float, float, float] = (0.0, 0.0, 0.0), box_rotation: tuple[float, float, float] = (0.0, 0.0, 0.0))` | An actor's world-from-origin pose, world velocity in m/s and optional box geometry. |
+| `ActorState(pose: Any, velocity: tuple[float, float, float] \| None = None, category: str \| None = None, extent: tuple[float, float, float] \| None = None, box_center: tuple[float, float, float] = (0.0, 0.0, 0.0), box_rotation: tuple[float, float, float] = (0.0, 0.0, 0.0), obstacle: bool = True)` | An actor's world-from-origin pose, world velocity in m/s and optional box geometry. |
 | `ActorState.box_transform() -> np.ndarray` | World-from-box-center transform, including local roll/pitch/yaw degree rotation. |
 | `Unavailable(reason: str)` | A dataset cannot supply the requested evidence, with an explicit reason. |
 | `TargetSpec(box: tuple[float, float, float, float], label: str \| None = None)` | The object to attack, with an image-space xyxy `box` and an optional class label. |
@@ -2149,7 +2149,7 @@ The simulator: a configuration (`Simulator`) and its live worlds (`SimulatorRunt
 | `SimulatorRuntime.sensor_view(sensor: str) -> SensorView` | Return a detached view of the sensor's latest capture without acquiring again. |
 | `SimulatorRuntime.canonical_sensor_id(sensor: str) -> str` | Resolve a native sensor name or configured alias to its observation ID. |
 | `SimulatorRuntime.frame_range_us(sensor: str, end_time_us: int) -> range` | Read a frame's shutter or native scan interval at its integer end timestamp. |
-| `SimulatorRuntime.insert_object(object_id: str, asset: ObjectAsset \| MeshAsset, world_from_object: np.ndarray, *, harmonizer: Harmonizer \| None = None, velocity: Sequence[float] \| np.ndarray = (0., 0., 0.)) -> None` | Register a physical world object, visible from the next sensor capture. |
+| `SimulatorRuntime.insert_object(object_id: str, asset: ObjectAsset \| MeshAsset, world_from_object: np.ndarray, *, harmonizer: Harmonizer \| None = None, velocity: Sequence[float] \| np.ndarray = (0., 0., 0.), obstacle: bool = True) -> None` | Register a world object, visible from the next sensor capture. |
 | `SimulatorRuntime.move_object(object_id: str, world_from_object: np.ndarray) -> None` | Set an inserted object's end pose once during `simulator.step.pre`. |
 | `SimulatorRuntime.remove_object(object_id: str) -> None` | Remove a world object. The previous capture remains unchanged. |
 | `SimulatorRuntime.object_visibility(object_id: str) -> Mapping[str, ObjectVisibility]` | Visibility of an object in the latest capture, for every camera whose image contains it. |
@@ -3114,7 +3114,7 @@ World-object and captured-image insertion actions for user attacks.
 
 | Name and signature | Meaning |
 |---|---|
-| `InsertObject(object_id: str, asset: ObjectAsset \| MeshAsset, world_from_object: np.ndarray, harmonizer: Harmonizer \| None = None, velocity: Sequence[float] \| np.ndarray = (0., 0., 0.))` | Subclass of `WorldAttackAction`. Insert a world-object asset through the simulator's supported sensors. |
+| `InsertObject(object_id: str, asset: ObjectAsset \| MeshAsset, world_from_object: np.ndarray, harmonizer: Harmonizer \| None = None, velocity: Sequence[float] \| np.ndarray = (0., 0., 0.), obstacle: bool = True)` | Subclass of `WorldAttackAction`. Insert a world-object asset through the simulator's supported sensors. |
 | `MoveObject(object_id: str, world_from_object: np.ndarray)` | Subclass of `WorldAttackAction`. Set an inserted object's end pose for the next simulator interval. |
 | `InsertionAttackAction(sensor: str, insertion: Insertion, compositor: PatchCompositor \| None = None, active_for_us: int \| None = 0)` | Subclass of `SensorAttackAction`. Render explicit planes with aligned depth when present, otherwise actor cuboids. |
 | `InsertionAttackAction.resolve(view)` | Resolve the insertion asset, pose and placement for the current sensor geometry. |
@@ -3437,7 +3437,7 @@ Epoch-based projected gradient descent over map-style perturbation samples.
 
 | Name and signature | Meaning |
 |---|---|
-| `PGD(epochs: int = 10, batch_size: int = 4, step_size: float = 4.0 / 255.0, tv_weight: float = 0.0, seed: int = 0, verbose: bool = False, log_every: int = 1)` | Subclass of `GradientOptimizer`. Projected sign-gradient descent with one batched forward, backward and update per batch. |
+| `PGD(epochs: int = 10, batch_size: int = 4, step_size: float = 4.0 / 255.0, tv_weight: float = 0.0, seed: int = 0, verbose: bool = False, log_every: int = 1)` | Subclass of `GradientOptimizer`. Projected sign-gradient descent with one batched scoring pass and update per batch. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -3446,8 +3446,9 @@ Epoch-based projected gradient descent over map-style perturbation samples.
 seed, or a negative or non-finite `step_size` or `tv_weight`, and `TypeError` for a non-boolean
 `verbose`. `run` raises `ValueError` for an empty dataset, a non-differentiable scorer, unequal
 image dimensions within a batch, or scores or losses that do not have shape (B,). The final
-smaller batch is retained. History contains the mean sample objective of each epoch, excluding
-the smoothness term.
+smaller batch is retained. A target loss with no gradient path to the perturbation also raises
+`ValueError`. An existing path with zero gradient is valid. History contains the mean sample
+objective of each epoch, excluding the smoothness term.
 
 #### See also
 

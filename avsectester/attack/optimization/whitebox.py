@@ -27,13 +27,15 @@ from .interface import (
 
 @dataclass
 class PGD(GradientOptimizer):
-    """Projected sign-gradient descent with one batched forward, backward and update per batch.
+    """Projected sign-gradient descent with one batched scoring pass and update per batch.
 
     Each epoch shuffles the samples with ``seed`` and keeps the final smaller batch. Images within
     a batch must have equal dimensions. ``tv_weight`` adds that weight times
     ``perturbation.smoothness(delta)`` to the loss, favoring smooth artifacts that survive printing
     and camera sampling. History contains only the mean sample objective per epoch, without it.
     ``verbose`` prints the objective every ``log_every`` epochs.
+    A target loss that has no gradient path to the perturbation raises ``ValueError``. A connected
+    path with a zero gradient is valid. Smoothness cannot supply a missing target gradient.
     """
 
     epochs: int = 10
@@ -83,11 +85,15 @@ class PGD(GradientOptimizer):
                 losses = objective.loss(scorer.target_scores(images, [s.target for s in samples]))
                 if not torch.is_tensor(losses) or losses.shape != (len(samples),):
                     raise ValueError("PGD objective must return one loss per image, shape (B,)")
-                loss = losses.mean()
+                target_loss = losses.mean()
                 total += float(losses.detach().sum())
+                grad = _gradient(target_loss, delta)
                 if self.tv_weight:
-                    loss = loss + self.tv_weight * perturbation.smoothness(delta)
-                grad = _gradient(loss, delta)
+                    smoothness = perturbation.smoothness(delta)
+                    if smoothness.requires_grad:
+                        (smooth_grad,) = torch.autograd.grad(smoothness, delta, allow_unused=True)
+                        if smooth_grad is not None:
+                            grad = grad + self.tv_weight * smooth_grad
                 with torch.no_grad():
                     delta = perturbation.project(delta - self.step_size * grad.sign())
                 delta.requires_grad_(True)
@@ -118,11 +124,13 @@ def _images(samples, perturbation, delta):
 
 
 def _gradient(loss: torch.Tensor, delta: torch.Tensor) -> torch.Tensor:
-    """Return the input gradient, or zero for an input-independent objective."""
+    """Return the target gradient and reject a disconnected target loss."""
     if not loss.requires_grad:
-        return torch.zeros_like(delta)
+        raise ValueError("PGD target loss has no gradient to the perturbation")
     (grad,) = torch.autograd.grad(loss, delta, allow_unused=True)
-    return torch.zeros_like(delta) if grad is None else grad
+    if grad is None:
+        raise ValueError("PGD target loss has no gradient to the perturbation")
+    return grad
 
 
 __all__ = [

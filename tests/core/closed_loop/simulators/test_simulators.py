@@ -99,7 +99,8 @@ def assert_inserted_world_object(make_object_in_front):
         runtime.step(Control())
         clean_second = runtime.sensor_view("front")
         runtime.reset(start, initialization)
-        runtime.insert_object("sign", asset, pose)
+        runtime.insert_object("sign", asset, pose, obstacle=False)
+        assert runtime.state().objects["sign"].obstacle is False
         runtime.step(Control())
         view = runtime.sensor_view("front")
         expected = composite_objects(
@@ -456,8 +457,9 @@ def test_insert_object(simulator_case, assert_inserted_world_object):
         assert original.depth is None and inserted.depth is None
 
 
-def test_insert_object_with_depth(nurec_case, assert_inserted_world_object):
-    simulator, initial, initial_state = nurec_case.simulator, nurec_case.initial, nurec_case.initial_state
+@pytest.mark.parametrize("simulator_case", ["nurec_case", "carla_nurec_case"], indirect=True)
+def test_insert_object_with_depth(simulator_case, assert_inserted_world_object):
+    simulator, initial, initial_state = simulator_case.simulator, simulator_case.initial, simulator_case.initial_state
     with simulator.create_runtime(seed=3) as runtime:
         original, inserted, expected = assert_inserted_world_object(runtime, initial, initial_state)
         assert original.depth is not None
