@@ -1,6 +1,7 @@
 """Simulator-independent world objects, planar rendering and appearance compositing."""
 
 from .meshes import MeshAsset, MeshPart, load_mesh_asset
+from .gaussians import GaussianAsset, bake_ground_shadow, load_gaussian_asset
 from .objects import ObjectAsset, PlacedObject, PlaneSurface
 from .harmonizers import (
     ClassicHarmonizer, DiffusionHarmonizer, ExposureHarmonizer, Harmonizer, PCTNetHarmonizer,
@@ -18,6 +19,9 @@ __all__ = [
     'MeshPart',
     'MeshAsset',
     'load_mesh_asset',
+    'GaussianAsset',
+    'load_gaussian_asset',
+    'bake_ground_shadow',
     'ObjectAsset',
     'PlacedObject',
     'PlaneSurface',

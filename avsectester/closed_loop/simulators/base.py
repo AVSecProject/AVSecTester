@@ -43,7 +43,7 @@ if TYPE_CHECKING:
     from avsectester.closed_loop.simulators.messages import MessageChannel, MessageStage
     from avsectester.geometry.cameras import Camera
     from avsectester.rendering import (
-        CompositePlan, CompositeResult, Harmonizer, MeshAsset, ObjectAsset, ObjectComposition, ObjectVisibility, PlacedObject,
+        CompositePlan, CompositeResult, GaussianAsset, Harmonizer, MeshAsset, ObjectAsset, ObjectComposition, ObjectVisibility, PlacedObject,
     )
 
 
@@ -1045,7 +1045,7 @@ class SimulatorRuntime(_HookBindingMixin, ABC):
         """Native capture and geometry, before framework object composition."""
         raise NotImplementedError(f"{type(self).__name__} does not provide sensor views")
 
-    def _supports_asset(self, asset: ObjectAsset | MeshAsset) -> bool:
+    def _supports_asset(self, asset: ObjectAsset | MeshAsset | GaussianAsset) -> bool:
         """Whether this runtime can render the supplied world-object asset."""
         from avsectester.rendering import ObjectAsset
 
@@ -1073,7 +1073,7 @@ class SimulatorRuntime(_HookBindingMixin, ABC):
         assert self._object_origin_time_us is not None
         return self._object_origin_time_us + time_us
 
-    def insert_object(self, object_id: str, asset: ObjectAsset | MeshAsset, world_from_object: np.ndarray, *,
+    def insert_object(self, object_id: str, asset: ObjectAsset | MeshAsset | GaussianAsset, world_from_object: np.ndarray, *,
                       harmonizer: Harmonizer | None = None,
                       velocity: Sequence[float] | np.ndarray = (0., 0., 0.)) -> None:
         """Register a physical world object, visible from the next sensor capture.

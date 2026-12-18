@@ -1,0 +1,28 @@
+# Run config: PlanFuzz object insertion vs clean on the NIGHTTIME NuRec scene (ae723017), driven by
+# Alpamayo 1.5. Reusable components live under configs/{dataset,simulator,avstack,attack}/.
+# Generate segments first:
+#   avsectester segments select configs/selection/nurec_planfuzz_alpamayo_night.yaml \
+#     --output configs/segments/nurec_planfuzz_alpamayo_night.json
+# REQUIRES models/Alpamayo-1.5-10B. Paths relative to this file.
+device: cuda:0
+dataset: ../dataset/nurec_2601_night.yaml
+segments: ../segments/nurec_planfuzz_alpamayo_night.json
+simulator: ../simulator/nurec_scene_insertion_2601.yaml
+avstack: ../avstack/alpamayo.yaml
+attacks:
+  planfuzz: ../attack/planfuzz_near.yaml
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: TrajectoryDeviation
+runs:
+  treatments:
+  - name: clean
+  - name: planfuzz
+    attack_name: planfuzz
+  seeds: [0]
+  recording:
+    sensor_ids: [camera_front_wide_120fov, lidar_gt_top_p128]
+    representations: [model_input]
+    every_n_captures: 1
+  output: ../../results/nurec_planfuzz_alpamayo_night

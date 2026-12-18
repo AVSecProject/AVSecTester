@@ -1,0 +1,32 @@
+# Component config (simulator). NuRec scene-insertion renderer for the PlanFuzz Gaussian
+# object-insertion attack driven by Alpamayo 1.5, with NVIDIA's single-frame DiffusionHarmonizer
+# enabled on the simulator. The harmonizer redraws every camera capture to blend the inserted
+# Gaussian object into the scene; the CLI starts and stops its service automatically. Install the
+# checkpoint under models/harmonizer/ first (see docs/getting-started/installation.md). These
+# harmonization settings are part of the simulator identity, so compare only against runs with
+# matching settings. Adjust ``endpoint`` to your running NRE. Paths relative to this file.
+type: NuRecSimulator
+options:
+  depth: none
+  object_insertion: scene
+  ground_mesh: mesh_ground
+  physics_update_mode: ego_only
+  route_generator: map
+  renderer:
+    type: avsectester.closed_loop.simulators.nurec:NuRecRenderer
+    options:
+      endpoint: 127.0.0.1:50052
+      cameras:
+      - camera_front_wide_120fov
+      - camera_front_tele_30fov
+      - camera_cross_left_120fov
+      - camera_cross_right_120fov
+      lidar: lidar_gt_top_p128
+      asset_directory: ../../results/nre-assets
+  harmonizer:
+    type: avsectester.rendering.harmonizers:DiffusionHarmonizer
+    options:
+      endpoint: 127.0.0.1:50061
+      resolution: [576, 1024]
+  dynamics:
+    type: avsectester.closed_loop.simulators.ego_dynamics:AlpaSimController

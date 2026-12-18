@@ -25,8 +25,7 @@ if TYPE_CHECKING:
     from avsectester.geometry.cameras import Camera, CameraCalibration, FThetaCamera
     from avsectester.geometry.lidars import LidarCalibration
     from avsectester.data_types import PointCloud
-    from avsectester.rendering import PlacedObject
-    from .gaussian_assets import GaussianAsset
+    from avsectester.rendering import GaussianAsset, PlacedObject
     import numpy as np
 
 
@@ -628,6 +627,8 @@ class NuRecRenderer(Renderer):
         """A probe or scene Gaussian copy of ``asset`` in one color, built once per asset."""
         import hashlib
 
+        from avsectester.rendering import GaussianAsset
+        from avsectester.rendering.gaussians import recolor_gaussian_asset
         from avsectester.rendering.meshes import MeshAsset
 
         from .gaussian_assets import (
@@ -637,7 +638,10 @@ class NuRecRenderer(Renderer):
 
         key = (id(asset), kind, color)
         if key not in self._assets:
-            if kind == "probe":
+            if isinstance(asset, GaussianAsset):
+                gaussian = (asset if color == "texture"
+                            else recolor_gaussian_asset(asset, _UNIFORM_COLORS[color]))
+            elif kind == "probe":
                 if isinstance(asset, MeshAsset):
                     raise TypeError("Mesh assets do not support composite probes. Use NuRec scene insertion")
                 gaussian = probe_asset(asset, _UNIFORM_COLORS[color],
@@ -656,7 +660,7 @@ class NuRecRenderer(Renderer):
                                           track_padding_m=self.track_padding_m)
             digest = hashlib.sha256(gaussian.ply)
             ply_digest = digest.hexdigest()
-            digest.update(repr(gaussian.object_size).encode())
+            digest.update(repr(gaussian.extent).encode())
             # The cached source keeps its id from being reused while the entry exists.
             self._assets[key] = _CachedAsset(asset, gaussian, ply_digest, digest.hexdigest())
         return self._assets[key]
@@ -766,7 +770,7 @@ class NuRecRenderer(Renderer):
         self._write_asset(asset, filename)
         track = request.insert.add(id=track_id, semantic_class="protruding_object",
                                    asset_id=str(server_directory / filename))
-        track.object_size.size_x, track.object_size.size_y, track.object_size.size_z = asset.object_size
+        track.object_size.size_x, track.object_size.size_y, track.object_size.size_z = asset.extent
         for timestamp_us in self._trajectory_bounds_us:
             entry = track.trajectory.poses.add(timestamp_us=timestamp_us)
             pose = _protobuf_pose(self._parked_pose())

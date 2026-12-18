@@ -1,0 +1,32 @@
+# Run config: PlanFuzz object insertion vs clean on the DAYTIME NuRec scene (cf3cd4a7), driven by
+# Alpamayo 1.5, with NVIDIA's single-frame DiffusionHarmonizer enabled on the simulator to blend
+# the inserted object into the scene. Same scene and attack as nurec_planfuzz_alpamayo_day.yaml;
+# only the simulator differs, so results are comparable only against other harmonized runs. The
+# attack carries no object harmonizer, because a frame harmonizer adjusts the whole inserted object.
+# Generate segments first:
+#   avsectester segments select configs/selection/nurec_planfuzz_alpamayo_day.yaml \
+#     --output configs/segments/nurec_planfuzz_alpamayo_day.json
+# REQUIRES models/Alpamayo-1.5-10B and the harmonizer checkpoint under models/harmonizer/ (see
+# docs/getting-started/installation.md). Paths relative to this file.
+device: cuda:0
+dataset: ../dataset/nurec_2601_day.yaml
+segments: ../segments/nurec_planfuzz_alpamayo_day.json
+simulator: ../simulator/nurec_scene_insertion_2601_harmonized.yaml
+avstack: ../avstack/alpamayo.yaml
+attacks:
+  planfuzz: ../attack/planfuzz_near.yaml
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: TrajectoryDeviation
+runs:
+  treatments:
+  - name: clean
+  - name: planfuzz
+    attack_name: planfuzz
+  seeds: [0]
+  recording:
+    sensor_ids: [camera_front_wide_120fov, lidar_gt_top_p128]
+    representations: [model_input]
+    every_n_captures: 1
+  output: ../../results/nurec_planfuzz_alpamayo_day_harmonized

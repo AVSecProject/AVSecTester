@@ -1,0 +1,8 @@
+# Component config (dataset). Daytime NuRec scene (cf3cd4a7) from the 26.01 release.
+# Referenced by run/selection configs under configs/. Paths relative to this file.
+type: NuRecDataset
+options:
+  usdz_paths:
+  - ../../data/nurec/26.01_release/cf3cd4a7-d49d-4858-aea6-bdc63e766c08/cf3cd4a7-d49d-4858-aea6-bdc63e766c08.usdz
+  camera_id: camera_front_wide_120fov
+  time_step: 0.1

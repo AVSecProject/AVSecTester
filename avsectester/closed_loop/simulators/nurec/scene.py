@@ -42,7 +42,8 @@ if TYPE_CHECKING:
     from avsectester.closed_loop.hooks import CameraPoseRequest
     from avsectester.datasets.base import ScenarioStart
     from avsectester.rendering import (
-        CompositePlan, CompositeResult, Harmonizer, MeshAsset, ObjectAsset, ObjectComposition, PlacedObject,
+        CompositePlan, CompositeResult, GaussianAsset, Harmonizer, MeshAsset, ObjectAsset,
+        ObjectComposition, PlacedObject,
     )
     import numpy as np
 
@@ -527,18 +528,20 @@ class NuRecSceneRuntime(SimulatorRuntime):
         return ({**end_tracks, **self._object_tracks(moved, nominal=nominal)},
                 {placed.object_id: placed.world_from_object for placed in moved})
 
-    def _supports_asset(self, asset: ObjectAsset | MeshAsset) -> bool:
-        """Accept mesh world objects only when NRE renders scene insertion."""
-        from avsectester.rendering import MeshAsset, ObjectAsset
+    def _supports_asset(self, asset: ObjectAsset | MeshAsset | GaussianAsset) -> bool:
+        """Accept mesh and Gaussian world objects only when NRE renders scene insertion."""
+        from avsectester.rendering import GaussianAsset, MeshAsset, ObjectAsset
 
         return isinstance(asset, ObjectAsset) or (
-            self.simulator.object_insertion == "scene" and isinstance(asset, MeshAsset))
+            self.simulator.object_insertion == "scene"
+            and isinstance(asset, (MeshAsset, GaussianAsset)))
 
-    def _nominal_asset(self, asset: ObjectAsset | MeshAsset) -> ObjectAsset | MeshAsset:
+    def _nominal_asset(self, asset: ObjectAsset | MeshAsset | GaussianAsset
+                       ) -> ObjectAsset | MeshAsset | GaussianAsset:
         """The asset showing its nominal textures, built once so renderer caches can reuse it."""
-        from avsectester.rendering import MeshAsset
+        from avsectester.rendering import GaussianAsset, MeshAsset
 
-        if isinstance(asset, MeshAsset):
+        if isinstance(asset, (MeshAsset, GaussianAsset)):
             return asset
         if all(surface.nominal_texture is None for surface in asset.surfaces):
             return asset

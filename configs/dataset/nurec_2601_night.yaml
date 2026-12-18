@@ -1,0 +1,8 @@
+# Component config (dataset). Nighttime NuRec scene (ae723017) from the 26.01 release.
+# Referenced by run/selection configs under configs/. Paths relative to this file.
+type: NuRecDataset
+options:
+  usdz_paths:
+  - ../../data/nurec/26.01_release/ae723017-f248-42f1-a480-4328524ce949/ae723017-f248-42f1-a480-4328524ce949.usdz
+  camera_id: camera_front_wide_120fov
+  time_step: 0.1
