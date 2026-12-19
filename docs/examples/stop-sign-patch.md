@@ -15,24 +15,23 @@ includes unoptimized controls.
 
 | Configuration | Driving system | Attack type | Algorithm used |
 |---|---|---|---|
-| [nurec_stop_sign_patch_modular_2601.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2601.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
-| [nurec_stop_sign_patch_modular_2604.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2604.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
+| [nurec_stop_sign_patch_rule_based_2601.yaml](../../configs/runs/nurec_stop_sign_patch_rule_based_2601.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
+| [nurec_stop_sign_patch_rule_based_2604.yaml](../../configs/runs/nurec_stop_sign_patch_rule_based_2604.yaml) | `RuleBasedAVStack` | white-box attack | `PGD` |
 | [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml) | `AlpamayoAVStack` | white-box attack and black-box attack | `PGD` and `NES` |
 | [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2604.yaml) | `AlpamayoAVStack` | white-box attack and black-box attack | `PGD` and `NES` |
 
 Copy a configuration within `configs/runs/` and set `runs.output` in the copy to a new directory,
-such as `../../results/my_stop_sign`. The modular configurations write to the committed results
-under `results/`, so running them unchanged stops with an existing-output error. Run the copy from
-the repository root after configuring data and weights:
+such as `../../results/my_stop_sign`. Run the copy from the repository root after configuring
+data and weights:
 
 ```bash
-cp configs/runs/nurec_stop_sign_patch_modular_2601.yaml configs/runs/my_stop_sign.yaml
+cp configs/runs/nurec_stop_sign_patch_rule_based_2601.yaml configs/runs/my_stop_sign.yaml
 avsec run configs/runs/my_stop_sign.yaml
 ```
 
 For your own driving system, start from an Alpamayo configuration when it returns trajectories.
 The black-box attack reads planned trajectories with at least two timed waypoints. The Alpamayo
-white-box attack requires a bound reasoning-logits scorer. Start from a modular configuration
+white-box attack requires a bound reasoning-logits scorer. Start from a rule-based configuration
 when its driving adapter declares a differentiable image scorer for detection. Use the same
 segment file when comparing variants under the same conditions.
 
@@ -57,13 +56,13 @@ Service management follows the
 [CLI service lifecycle](../reference/cli.md#automatic-local-services).
 See [Examples](README.md#configurations) for the complete supplied configuration list.
 
-The `modular` configurations use `RuleBasedAVStack`. The suffixes `_2601` and `_2604` refer to
+The `rule_based` configurations use `RuleBasedAVStack`. The suffixes `_2601` and `_2604` refer to
 NuRec 26.01 and 26.04, stored under `data/nurec/26.01_release` and `data/nurec/26.04_release`.
 See [Installation](../getting-started/installation.md) for weights.
 
 ## Treatments
 
-The modular configurations contain detector-optimized treatments. The Alpamayo configurations
+The rule-based configurations contain detector-optimized treatments. The Alpamayo configurations
 contain reasoning-optimized and rollout-optimized treatments. Both include the same controls.
 
 | Treatment | Initial patch | Optimized | Attack type |
@@ -327,7 +326,7 @@ def run(configuration_path, nre_gpu):
         return evaluate(result, configuration)
 
 if __name__ == "__main__":
-    run("configs/runs/nurec_stop_sign_patch_modular_2601.yaml", nre_gpu=None)
+    run("configs/runs/nurec_stop_sign_patch_rule_based_2601.yaml", nre_gpu=None)
 ```
 
 See [manual NRE commands](../reference/cli.md#nre) for reusable services. Run a Python module
@@ -359,12 +358,14 @@ The [CLI reference](../reference/cli.md) defines the HTML and structured-output 
 [Evaluation](../guides/evaluation.md) defines the stop-line, driving and reasoning metrics.
 `RuleBasedAVStack` has no reasoning text, so its configuration omits `ReasoningPhraseRate`.
 
-The repository includes the white-box results of both modular configurations in
-[results/nurec_stop_sign_patch_modular_2601](../../results/nurec_stop_sign_patch_modular_2601/)
-and [results/nurec_stop_sign_patch_modular_2604](../../results/nurec_stop_sign_patch_modular_2604/).
-They contain reports and deployed textures. Recomputing those reports requires the original
-run logs and maps. Their training and test scenes differ from the supplied segment files, so the
-saved preparation cannot be reused with these configurations.
+The repository includes the white-box results of both rule-based configurations, in the
+[26.01 report](results/nurec_stop_sign_patch_rule_based_2601/evaluation_report.html) and the
+[26.04 report](results/nurec_stop_sign_patch_rule_based_2604/evaluation_report.html). Their
+directories also contain the offline reports and deployed textures. These runs predate the
+rename of the configurations from `modular` to `rule_based`, so the reports use the old names.
+Recomputing those reports requires the original run logs and maps. Their training and test
+scenes differ from the supplied segment files, so the saved preparation cannot be reused with
+these configurations.
 
 ### Attack success rate
 
@@ -386,7 +387,7 @@ counts as visible when the replica reaches `min_visible_pixels` in at least one 
 By default `camera_ids` selects every camera that recorded the replica.
 
 `SignDetection` measures closed-loop detections from the `detections` entry that
-`RuleBasedAVStack` writes to its component log. The modular configurations enable it, and the
+`RuleBasedAVStack` writes to its component log. The rule-based configurations enable it, and the
 Alpamayo configurations omit it because Alpamayo logs no detections. `detected_steps` counts
 decisions with a sign detection. `detection_rate` is the fraction of decisions with a detection
 among those where the replica is visible in `camera_id`, the camera the detector reads.

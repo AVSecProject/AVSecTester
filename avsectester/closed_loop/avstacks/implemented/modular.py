@@ -15,11 +15,10 @@ import numpy as np
 
 from avsectester.closed_loop.avstacks.base import AVStack
 from avsectester.closed_loop.avstacks import driving_adapter
+from avsectester.closed_loop.avstacks.sensor_cache import SensorCache
 from avsectester.closed_loop.hooks import CallInputs, Plugin, RunContext, StageContext
 from avsectester.data_types import Control, Detection, Observation
 from avsectester.serialization import DEFAULT_REGISTRY
-
-from ._sensor_cache import SensorCache
 
 if TYPE_CHECKING:
     from avsectester.closed_loop.hooks import StageEmitter
@@ -276,11 +275,12 @@ def register_carla_dataset() -> type:
 
 
 def modular_driving_adapter(factory, *, components=(), scorers=()):
-    """Expose explicitly selected native Modular components and existing detector scorers.
+    """Expose explicitly selected native Modular components and MMDet detector scorers.
 
     Component inputs are {args: tuple, kwargs: dict}, matching that native component's
-    call signature. MMDet scorer inputs follow the existing scorer API and TargetSpec.
-    Declaring a scorer is an explicit assertion that the factory supplies that model.
+    call signature. ``scorers`` names scorers from ``mmdet_scorers``, which follow the existing
+    scorer API and TargetSpec. Declaring a scorer is an explicit assertion that the factory
+    supplies that model.
     """
     bindings = []
     for name in components:
@@ -292,30 +292,12 @@ def modular_driving_adapter(factory, *, components=(), scorers=()):
             name, {"args": "native positional arguments", "kwargs": "native keyword arguments"},
             {"value": "native component output"}, {"value": "adapter codecs"},
         ), evaluate))
-    scores = []
-    for name in scorers:
-        if name not in {"mmdet.inference", "mmdet.rpn_objectness"}:
-            raise ValueError(f"Unknown built-in scorer {name!r}")
-        differentiable = name == "mmdet.rpn_objectness"
+    scores: tuple = ()
+    if scorers:
+        # The scorers import torch, so they load only when an adapter binds them.
+        from .mmdet_scorers import mmdet_scorer_bindings
 
-        def bind_score(differentiable):
-            def score(avstack, images, targets):
-                from avsectester.closed_loop.avstacks.implemented.scorers import (
-                    MMDetInferenceScorer, MMDetRPNObjectnessScorer,
-                )
-
-                model = avstack.models["perception"]
-                scorer = (MMDetRPNObjectnessScorer(model) if differentiable
-                          else MMDetInferenceScorer(model))
-                return scorer.target_scores(images, targets)
-            return score
-
-        score = bind_score(differentiable)
-        scores.append((driving_adapter.ScorerDescriptor(
-            name, {"images": "BCHW float tensor [0,1]" if differentiable else "list of HWC RGB uint8"},
-            {"scores": "scalar confidence"}, {"scores": "tensor" if differentiable else "float"},
-            ("images",) if differentiable else (), (), "minimize",
-        ), score))
+        scores = mmdet_scorer_bindings(scorers)
     return driving_adapter.DrivingAdapter(factory, components=bindings, scorers=scores)
 
 

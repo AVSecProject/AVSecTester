@@ -3,7 +3,7 @@
 import pytest
 
 from avsectester.attack import Attack
-from avsectester.closed_loop.avstacks.implemented.external_control import ExternalAVStack
+from avsectester.closed_loop.avstacks.external import ExternalAVStack
 from avsectester.attack.insertion.placement import WorldPlacement
 from avsectester.experiment.type_registry import (
     available_attacks, resolve_type,

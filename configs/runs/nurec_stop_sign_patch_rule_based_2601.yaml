@@ -2,17 +2,17 @@
 # Paths are relative to this file.
 device: cuda:0
 dataset: ../dataset/nurec_2601.yaml
-segments: ../segments/stop_sign_modular_2601.json
+segments: ../segments/stop_sign_rule_based_2601.json
 simulator: ../simulator/nurec_front_2601.yaml
 avstack: ../avstack/rule_based_yolox.yaml
 attacks:
-  clean: ../attack/stop_sign_modular_clean.yaml
-  white: ../attack/stop_sign_modular_white.yaml
-  black: ../attack/stop_sign_modular_black.yaml
-  noise: ../attack/stop_sign_modular_noise.yaml
-  white_detector_pgd: ../attack/stop_sign_modular_white_pgd.yaml
-  black_detector_pgd: ../attack/stop_sign_modular_black_pgd.yaml
-  noise_detector_pgd: ../attack/stop_sign_modular_noise_pgd.yaml
+  clean: ../attack/stop_sign_rule_based_clean.yaml
+  white: ../attack/stop_sign_rule_based_white.yaml
+  black: ../attack/stop_sign_rule_based_black.yaml
+  noise: ../attack/stop_sign_rule_based_noise.yaml
+  white_detector_pgd: ../attack/stop_sign_rule_based_white_pgd.yaml
+  black_detector_pgd: ../attack/stop_sign_rule_based_black_pgd.yaml
+  noise_detector_pgd: ../attack/stop_sign_rule_based_noise_pgd.yaml
 evaluation:
   metrics:
   - type: StopLineMetrics
@@ -47,4 +47,4 @@ runs:
     representations:
     - model_input
     every_n_captures: 10
-  output: ../../results/nurec_stop_sign_patch_modular_2601
+  output: ../../results/nurec_stop_sign_patch_rule_based_2601

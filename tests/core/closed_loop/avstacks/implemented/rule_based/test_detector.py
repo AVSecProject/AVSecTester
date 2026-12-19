@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import torch
 
-from avsectester.closed_loop.avstacks.implemented.modules.detector import YOLOXDetector
+from avsectester.closed_loop.avstacks.implemented.rule_based.detector import YOLOXDetector
 from avsectester.data_types import TargetSpec
 from tests.fakes import yolox_detection_model
 

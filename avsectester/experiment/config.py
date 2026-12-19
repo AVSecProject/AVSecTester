@@ -490,7 +490,7 @@ def _require_attacks(attacks: Mapping[str, Any]) -> None:
 
 
 def _validate_metric_configuration(configuration: ExperimentConfiguration) -> None:
-    from avsectester.evaluation.metric import DetectionMetrics
+    from avsectester.evaluation.builtin import DetectionMetrics
 
     metrics = configuration.evaluation.metrics
     if metrics is None:

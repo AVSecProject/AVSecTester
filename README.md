@@ -26,7 +26,7 @@ docker compose exec carla-experiment avsectester run configs/runs/carla_phantom.
 For NuRec:
 
 ```bash
-docker compose run --rm nurec-experiment run configs/runs/nurec_stop_sign_patch_modular_2601.yaml
+docker compose run --rm nurec-experiment run configs/runs/nurec_stop_sign_patch_rule_based_2601.yaml
 ```
 
 The [quickstart](docs/getting-started/quickstart.md) covers first runs, saved preparation and

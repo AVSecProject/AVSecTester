@@ -9,13 +9,12 @@ import numpy as np
 
 from avsectester.closed_loop.avstacks.base import AVStack
 from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter, ScorerDescriptor
+from avsectester.closed_loop.avstacks.sensor_cache import SensorCache
 from avsectester.data_types import Control, Observation, PointCloud, read_camera_rgb
 from avsectester.geometry import CameraCalibration
 from avsectester.geometry.lidars import LidarCalibration
 from avsectester.geometry.poses import make_pose, rotation_matrix, validated_transform
 from avsectester.validation import require_positive_number
-
-from .._sensor_cache import SensorCache
 
 from .detector import YOLOXDetector
 from .planner import RuleBasedPlanner

@@ -7,13 +7,17 @@ from avsectester.data_types import DeliveredAcquisition, Observation
 
 
 class SensorCache:
+    """Keep the latest delivered acquisition of each sensor for a driving system."""
+
     def __init__(self) -> None:
         self._latest: dict[str, DeliveredAcquisition] = {}
 
     def clear(self) -> None:
+        """Forget every cached acquisition."""
         self._latest.clear()
 
     def update(self, observation: Observation) -> None:
+        """Record each sensor's newest delivery and forget sensors whose due frame has no payload."""
         for sensor in observation.sensor_data:
             self._latest[sensor] = observation.delivered(sensor)[-1]
         # A due frame without payload leaves its sensor unavailable until the next delivery.
@@ -33,3 +37,6 @@ class SensorCache:
                             if sample.calibration is not None}, **observation.calibration},
             deliveries={**{sensor: (sample,) for sensor, sample in missing.items()},
                         **observation.deliveries})
+
+
+__all__ = ['SensorCache']

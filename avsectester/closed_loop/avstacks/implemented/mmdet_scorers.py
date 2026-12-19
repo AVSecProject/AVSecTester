@@ -4,15 +4,19 @@ Each input has its own target box and score. RPN scoring runs the batch through 
 feature extraction and the RPN once. RPN objectness is the mean objectness of candidate cells
 inside the target box: a differentiable proxy for an object being detected there. Minimizing it
 suppresses proposals in that region. Inference scoring queries a list of RGB images together.
+Driving adapters of systems with an mmdet ``perception`` model bind them with
+``mmdet_scorer_bindings``.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from typing import Any
 
 import torch
 
 import avsectester.data_types as data_types
+from avsectester.closed_loop.avstacks.driving_adapter import ScorerDescriptor
 
 
 # ResNet-FPN P2..P6 strides for the RPN cls_score levels (matches faster_rcnn_r50_fpn).
@@ -115,7 +119,41 @@ class MMDetInferenceScorer:
         return values
 
 
+MMDET_SCORER_IDS = ("mmdet.inference", "mmdet.rpn_objectness")
+'IDs of the scorers that ``mmdet_scorer_bindings`` can bind.'
+
+
+def mmdet_scorer_bindings(
+    scorer_ids: Sequence[str],
+) -> tuple[tuple[ScorerDescriptor, Callable[..., Any]], ...]:
+    """Bind the named scorers to the ``perception`` model of the scored driving system.
+
+    ``mmdet.rpn_objectness`` takes a BCHW float tensor in [0, 1] and is differentiable.
+    ``mmdet.inference`` takes a list of HWC RGB uint8 images. Declaring a scorer asserts that
+    the driving system supplies that model.
+    """
+    bindings = []
+    for scorer_id in scorer_ids:
+        if scorer_id not in MMDET_SCORER_IDS:
+            raise ValueError(f"Unknown built-in scorer {scorer_id!r}")
+        differentiable = scorer_id == "mmdet.rpn_objectness"
+        scorer_type = MMDetRPNObjectnessScorer if differentiable else MMDetInferenceScorer
+
+        def score(avstack: Any, images: Any, targets: Any, scorer_type: Any = scorer_type) -> Any:
+            return scorer_type(avstack.models["perception"]).target_scores(images, targets)
+
+        bindings.append((ScorerDescriptor(
+            scorer_id,
+            {"images": "BCHW float tensor [0,1]" if differentiable else "list of HWC RGB uint8"},
+            {"scores": "scalar confidence"}, {"scores": "tensor" if differentiable else "float"},
+            ("images",) if differentiable else (), (), "minimize",
+        ), score))
+    return tuple(bindings)
+
+
 __all__ = [
+    'MMDET_SCORER_IDS',
     'MMDetRPNObjectnessScorer',
     'MMDetInferenceScorer',
+    'mmdet_scorer_bindings',
 ]

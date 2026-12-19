@@ -1,4 +1,4 @@
-"""Camera detection, sign and LiDAR vehicle ranging, tracking and rule-based control."""
+"""Rule-based driving system with camera detection, sign and vehicle ranging and tracking."""
 
 from .detector import YOLOXDetector
 from .planner import RuleBasedPlanner

@@ -1,11 +1,11 @@
 # Component config (avstack). Referenced by run configs under configs/.
 type: RuleBasedAVStack
 bindings:
-  type: avsectester.closed_loop.avstacks.implemented.modules:rule_based_driving_adapter
+  type: avsectester.closed_loop.avstacks.implemented.rule_based:rule_based_driving_adapter
 options:
   vehicle_tracker:
-    type: avsectester.closed_loop.avstacks.implemented.modules:VehicleTracker
+    type: avsectester.closed_loop.avstacks.implemented.rule_based:VehicleTracker
   detector:
-    type: avsectester.closed_loop.avstacks.implemented.modules:YOLOXDetector
+    type: avsectester.closed_loop.avstacks.implemented.rule_based:YOLOXDetector
     options:
       weights_path: ../../models/yolox_m.pth

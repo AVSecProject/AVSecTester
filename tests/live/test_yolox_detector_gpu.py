@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 import pytest
 
-from avsectester.closed_loop.avstacks.implemented.modules import YOLOXDetector
+from avsectester.closed_loop.avstacks.implemented.rule_based import YOLOXDetector
 from avsectester.data_types import TargetSpec
 from avsectester.rendering import STOP_SIGN_FACE, load_rgba_image
 

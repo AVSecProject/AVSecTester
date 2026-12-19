@@ -20,12 +20,11 @@ preparation, per-run state and recorded evidence in their owning components. The
 | `scenarios/` | Supplied scenario programs and recipe templates for offline generation |
 | `ros/` | ROS 2 packages installed into the derived Autoware image |
 | `leaderboard/` | Leaderboard games, published results and submission tools, built on the framework's public API |
-| `scripts/` | Preparation, validation and visualization commands |
+| `scripts/` | Preparation, validation, visualization and development commands |
 | `scripts/website/` | Site build hooks, built-site checks and homepage media tools |
 | `tests/` | Core, native and opt-in external checks |
 | `docs/` | Guides, examples and references |
 | `models/` | Model weight locations. Weights are downloaded, not tracked |
-| `benchmarks/` | Repository benchmarks |
 | `third_party/` | External implementation checkouts |
 | `website/` | Site configuration, pinned build dependencies, homepage source and media |
 
@@ -108,7 +107,7 @@ Public modules declare `__all__`. The API reference lists exactly those names wi
 signatures. Internal modules are implementation details.
 
 After changing a public docstring, follow the generator command in
-[Repository tools](../../scripts/README.md#api-reference-generation).
+[Repository tools](../../scripts/README.md#development-tools).
 
 The project site publishes `docs/` under `/docs/`. The TODO page stays on GitHub, and site links
 to it open on GitHub. Every published page must render correctly both on GitHub and on the

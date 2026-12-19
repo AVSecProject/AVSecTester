@@ -9,7 +9,7 @@ import pytest
 from avsectester.closed_loop.avstacks.base import (
     AVStack, CommandCompatibilityError, ObservationPipeline, validate_command_compatibility,
 )
-from avsectester.closed_loop.avstacks.implemented.external_control import ExternalAVStack
+from avsectester.closed_loop.avstacks.external import ExternalAVStack
 from avsectester.closed_loop.timing import HistoryRequirement
 from avsectester.closed_loop.hooks import Hook, HookSet
 from avsectester.closed_loop.simulators.ego_dynamics import PlanarEgoState

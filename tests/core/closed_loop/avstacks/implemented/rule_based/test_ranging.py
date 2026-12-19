@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from avsectester.closed_loop.avstacks.implemented.modules.ranging import (
+from avsectester.closed_loop.avstacks.implemented.rule_based.ranging import (
     estimate_stop_sign_position, estimate_vehicle_face_points,
 )
 from avsectester.geometry import CameraCalibration, FThetaCamera, PinholeCamera

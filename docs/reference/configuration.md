@@ -26,7 +26,7 @@ Type paths and hook imports execute Python code. Use only trusted sources.
 | `dataset.type` | `CarlaDataset`, `NuRecDataset`, `NuScenesDataset` |
 | `simulator.type` | `CarlaSimulator`, `NuRecSimulator`, `CarlaNuRecSimulator`, `RecordedReplaySimulator` |
 | `simulator.options.external_driving_system.type` | `AutowareDrivingSystem` |
-| `avstack.type` | `ModularAVStack`, `CameraForwardCollisionAVStack`, `AlpamayoAVStack`, `RuleBasedAVStack`, `ExternalAVStack` |
+| `avstack.type` | `ModularAVStack`, `CameraForwardCollisionAVStack`, `AlpamayoAVStack`, `OpenpilotAVStack`, `RuleBasedAVStack`, `ExternalAVStack` |
 | `evaluation.metrics[].type` | `DrivingMetrics`, `DetectionMetrics`, `TrajectoryDeviation`, `StopImpact`, `StopLineMetrics`, `ReasoningPhraseRate` |
 | `attacks.<name>.type` | Discovered `Attack` subclasses in [class-name-derived directories](../../avsectester/implemented_attacks/README.md) |
 | `selector.type` in a [selection configuration](../guides/segments.md) | `WindowSelector`, `StopSignSelector`, `VisibleInsertionSelector`, `VisibleHostSelector`, `RoutePlacementSelector` |
@@ -89,7 +89,7 @@ dataset:   ../dataset/nurec_2601.yaml
 simulator: ../simulator/nurec_front_2601.yaml
 avstack:   ../avstack/rule_based_yolox.yaml
 attacks:
-  white:   ../attack/stop_sign_modular_white.yaml
+  white:   ../attack/stop_sign_rule_based_white.yaml
 ```
 
 Each reference supplies the entire component. Use a separate file for a component with

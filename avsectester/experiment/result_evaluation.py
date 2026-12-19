@@ -10,7 +10,8 @@ import shutil
 from typing import TYPE_CHECKING
 
 from avsectester.evaluation.evaluator import RunGroup, evaluate_groups
-from avsectester.evaluation.metric import DetectionMetrics, DrivingMetrics, Metric, TrajectoryDeviation
+from avsectester.evaluation.builtin import DetectionMetrics, DrivingMetrics, TrajectoryDeviation
+from avsectester.evaluation.metric import Metric
 from avsectester.evaluation.report import EvaluationReport
 from avsectester.evaluation.visualization import plot_group
 from avsectester.data_types import Unavailable

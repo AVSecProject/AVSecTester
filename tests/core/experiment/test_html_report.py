@@ -132,7 +132,7 @@ def test_write_evaluation_html(tmp_path):
                 "zero": {"description": "Signed zero.", "unit": None},
             },
         }, {
-            "type": "avsectester.evaluation.metric:StopImpact", "label": "StopImpact", "kind": "pair",
+            "type": "avsectester.evaluation.builtin:StopImpact", "label": "StopImpact", "kind": "pair",
             "summary": StopImpact().describe().summary,
             "fields": {name: {"description": field.description, "unit": field.unit}
                        for name, field in StopImpact().describe().fields.items()},
@@ -168,7 +168,7 @@ def test_write_evaluation_html(tmp_path):
     assert "-2.2222" not in differences[1][2]
     assert "2.2222<small>n = 1</small>" in differences[1][2]
     assert 'id="def-StopImpact-a_to_b.reference_drove"' in text
-    assert '<summary><span title="avsectester.evaluation.metric:StopImpact">StopImpact</span></summary>' in text
+    assert '<summary><span title="avsectester.evaluation.builtin:StopImpact">StopImpact</span></summary>' in text
     assert "a saved error" in text
     details = re.search(r'<section id="group-details">(.*?)</section>', text, re.S).group(1)
     assert "<tbody><tr><td>status</td>" in details

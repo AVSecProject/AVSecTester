@@ -20,10 +20,10 @@ from avsectester.execution.services import ClosedLoopServices, RenderRequest
 from avsectester.execution.runner import ClosedLoopRunner, RunRequest
 from avsectester.closed_loop.avstacks import DrivingAdapter, ScorerDescriptor
 from avsectester.closed_loop.avstacks.base import AVStack
-from avsectester.closed_loop.avstacks.implemented.alpamayo_reasoning import (
+from avsectester.closed_loop.avstacks.implemented.alpamayo.reasoning import (
     ALPAMAYO_REASONING_SCORER_ID,
 )
-from avsectester.closed_loop.avstacks.implemented.modules import (
+from avsectester.closed_loop.avstacks.implemented.rule_based import (
     RuleBasedAVStack, YOLOXDetector, rule_based_driving_adapter,
 )
 from avsectester.closed_loop.simulators.ego_dynamics import TrajectoryFollower

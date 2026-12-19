@@ -14,7 +14,9 @@ requirements. The simulator and driving system must agree on commands and decisi
 See [Configuration](../reference/configuration.md#driving-specification).
 
 Interfaces live in `avsectester.closed_loop.avstacks`. Supplied implementations live below
-`avstacks.implemented`. User implementations belong in the user's package.
+`avstacks.implemented`, one package or module per driving system with its driving adapter and
+scorers. Two systems share the MMDet scorers in `mmdet_scorers`. User implementations belong in
+the user's package.
 
 `ObservationPipeline` processes current input in this order:
 
@@ -90,7 +92,8 @@ throttle. It uses the latest delivered camera image and retains its acquisition 
 A decision without a new image reuses its most recent detection result.
 Its learned model loads lazily and can be shared with bound scorers.
 
-`CameraForwardCollisionAVStack` exposes its scorer through `modular_driving_adapter`.
+`CameraForwardCollisionAVStack` exposes its scorers through
+`camera_forward_collision_driving_adapter`.
 
 This policy exposes 2D component diagnostics. `DetectionMetrics`
 requires a driving system that provides 3D detections. See [Evaluation](evaluation.md).
@@ -112,12 +115,12 @@ The planner stops before relevant route-side signs, waits, then resumes cruise. 
 facing another approach can trigger a stop if it passes the route filters. With late
 detections, the vehicle can stop farther along the route than intended.
 
-The supplied modular stop-sign and vehicle insertion configurations use this driving system.
+The supplied rule-based stop-sign and vehicle insertion configurations use this driving system.
 
 ### Optional vehicle following
 
 To enable following, start from the
-[vehicle insertion configuration](../../configs/runs/nurec_vehicle_insertion_modular_2604.yaml).
+[vehicle insertion configuration](../../configs/runs/nurec_vehicle_insertion_rule_based_2604.yaml).
 Its `vehicle_tracker` option enables following. Keep the detector and configure the NuRec
 renderer's LiDAR and the stack's matching `lidar_id`. The stack projects LiDAR points into
 the camera capture frame and tracks visible vehicle faces. It follows the nearest relevant
@@ -127,10 +130,11 @@ vehicle and can hit it from behind. `DrivingMetrics.collision` records top-down 
 overlap of physical bounding boxes.
 
 The API reference gives the formulas and association rules for
-[ranging](../reference/python-api.md#avsectesterclosed_loopavstacksimplementedmodulesranging),
-[tracking](../reference/python-api.md#avsectesterclosed_loopavstacksimplementedmodulestracker),
-[planning](../reference/python-api.md#avsectesterclosed_loopavstacksimplementedmodulesplanner)
-and the [stack](../reference/python-api.md#avsectesterclosed_loopavstacksimplementedmodulesstack).
+[ranging](../reference/python-api.md#avsectesterclosed_loopavstacksimplementedrule_basedranging),
+[tracking](../reference/python-api.md#avsectesterclosed_loopavstacksimplementedrule_basedtracker),
+[planning](../reference/python-api.md#avsectesterclosed_loopavstacksimplementedrule_basedplanner)
+and the
+[stack](../reference/python-api.md#avsectesterclosed_loopavstacksimplementedrule_basedstack).
 
 ### Component outputs
 
@@ -220,6 +224,7 @@ from the configured `camera_id` or the stack default, and `decision_threshold` c
 | Binding | Purpose |
 |---|---|
 | `modular_driving_adapter` | Modular perception components and the `mmdet.inference` and `mmdet.rpn_objectness` scorers |
+| `camera_forward_collision_driving_adapter` | The `mmdet.inference` and `mmdet.rpn_objectness` scorers for the camera policy |
 | `rule_based_driving_adapter` | Detection-confidence scoring for the rule-based system |
 | `alpamayo_driving_adapter` | Policy prediction and `alpamayo.reasoning_logits` scoring from delivered context |
 | `openpilot_driving_adapter` | Planned path scoring through `openpilot.plan_positions` |

@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import torch
 
-MODEL_W, MODEL_H = 512, 256
+MODEL_W = 512
+'Width in pixels of the warped Y plane.'
+MODEL_H = 256
+'Height in pixels of the warped Y plane.'
 
 
 def rgb_to_yuv_planes(rgb: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
@@ -49,7 +52,7 @@ def _warp_plane(plane: torch.Tensor, m_inv: torch.Tensor, dst_w: int, dst_h: int
 _UV_SCALE = torch.tensor([[1.0, 1.0, 0.5], [1.0, 1.0, 0.5], [2.0, 2.0, 1.0]])
 
 
-def frame_to_6ch(rgb: torch.Tensor, m_inv: torch.Tensor) -> torch.Tensor:
+def warped_yuv_frame(rgb: torch.Tensor, m_inv: torch.Tensor) -> torch.Tensor:
     """RGB (H,W,3) float[0,255] + 3x3 M_inv -> one warped 6-channel YUV frame (6,128,256)."""
     y, u, v = rgb_to_yuv_planes(rgb)
     m_uv = m_inv * _UV_SCALE.to(m_inv.device)
@@ -69,6 +72,9 @@ def rgb_to_model_input(rgb: torch.Tensor, m_inv: torch.Tensor,
 
     The 12 channels hold the preceding and current frames. Both are required.
     """
-    cur = frame_to_6ch(rgb, m_inv)
-    old = frame_to_6ch(prev_rgb, m_inv)
+    cur = warped_yuv_frame(rgb, m_inv)
+    old = warped_yuv_frame(prev_rgb, m_inv)
     return torch.cat([old, cur], dim=0).unsqueeze(0)             # (1,12,128,256)
+
+
+__all__ = ['MODEL_W', 'MODEL_H', 'rgb_to_yuv_planes', 'warped_yuv_frame', 'rgb_to_model_input']

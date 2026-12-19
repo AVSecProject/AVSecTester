@@ -20,16 +20,16 @@ def resolve_type(value: Any) -> Callable[..., Any]:
 
 
 _BUILTINS = {
-    "ExternalAVStack": "avsectester.closed_loop.avstacks.implemented.external_control:ExternalAVStack",
-    "RuleBasedAVStack": "avsectester.closed_loop.avstacks.implemented.modules:RuleBasedAVStack",
+    "ExternalAVStack": "avsectester.closed_loop.avstacks.external:ExternalAVStack",
+    "RuleBasedAVStack": "avsectester.closed_loop.avstacks.implemented.rule_based:RuleBasedAVStack",
     "CameraForwardCollisionAVStack": "avsectester.closed_loop.avstacks.implemented.camera_forward_collision:CameraForwardCollisionAVStack",
-    "DrivingMetrics": "avsectester.evaluation.metric:DrivingMetrics",
-    "ScenarioRealization": "avsectester.evaluation.metric:ScenarioRealization",
-    "DetectionMetrics": "avsectester.evaluation.metric:DetectionMetrics",
-    "TrajectoryDeviation": "avsectester.evaluation.metric:TrajectoryDeviation",
-    "StopImpact": "avsectester.evaluation.metric:StopImpact",
-    "StopLineMetrics": "avsectester.evaluation.metric:StopLineMetrics",
-    "ReasoningPhraseRate": "avsectester.evaluation.metric:ReasoningPhraseRate",
+    "DrivingMetrics": "avsectester.evaluation.builtin:DrivingMetrics",
+    "ScenarioRealization": "avsectester.evaluation.builtin:ScenarioRealization",
+    "DetectionMetrics": "avsectester.evaluation.builtin:DetectionMetrics",
+    "TrajectoryDeviation": "avsectester.evaluation.builtin:TrajectoryDeviation",
+    "StopImpact": "avsectester.evaluation.builtin:StopImpact",
+    "StopLineMetrics": "avsectester.evaluation.stop_sign:StopLineMetrics",
+    "ReasoningPhraseRate": "avsectester.evaluation.builtin:ReasoningPhraseRate",
     "WindowSelector": "avsectester.selection.builtin:WindowSelector",
     "StopSignSelector": "avsectester.selection.builtin:StopSignSelector",
     "VisibleInsertionSelector": "avsectester.selection.builtin:VisibleInsertionSelector",
@@ -46,6 +46,7 @@ _BUILTINS = {
     "RecordedReplaySimulator": "avsectester.closed_loop.simulators.recorded:RecordedReplaySimulator",
     "ModularAVStack": "avsectester.closed_loop.avstacks.implemented.modular:ModularAVStack",
     "AlpamayoAVStack": "avsectester.closed_loop.avstacks.implemented.alpamayo:AlpamayoAVStack",
+    "OpenpilotAVStack": "avsectester.closed_loop.avstacks.implemented.openpilot:OpenpilotAVStack",
 }
 
 

@@ -94,6 +94,6 @@ def rule_based_observation():
 
 @pytest.fixture
 def rule_based_detector(rule_based_detector_model):
-    from avsectester.closed_loop.avstacks.implemented.modules import YOLOXDetector
+    from avsectester.closed_loop.avstacks.implemented.rule_based import YOLOXDetector
 
     return YOLOXDetector("synthetic-local-weights", device="cpu", model=rule_based_detector_model)

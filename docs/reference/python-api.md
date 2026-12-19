@@ -50,22 +50,28 @@
 | L2 | [`avsectester.closed_loop.avstacks`](#avsectesterclosed_loopavstacks) |
 | L2 | [`avsectester.closed_loop.avstacks.base`](#avsectesterclosed_loopavstacksbase) |
 | L2 | [`avsectester.closed_loop.avstacks.driving_adapter`](#avsectesterclosed_loopavstacksdriving_adapter) |
+| L2 | [`avsectester.closed_loop.avstacks.external`](#avsectesterclosed_loopavstacksexternal) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented`](#avsectesterclosed_loopavstacksimplemented) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo`](#avsectesterclosed_loopavstacksimplementedalpamayo) |
-| L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo_reasoning`](#avsectesterclosed_loopavstacksimplementedalpamayo_reasoning) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo.reasoning`](#avsectesterclosed_loopavstacksimplementedalpamayoreasoning) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo.stack`](#avsectesterclosed_loopavstacksimplementedalpamayostack) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.camera_forward_collision`](#avsectesterclosed_loopavstacksimplementedcamera_forward_collision) |
-| L2 | [`avsectester.closed_loop.avstacks.implemented.external_control`](#avsectesterclosed_loopavstacksimplementedexternal_control) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.mmdet_scorers`](#avsectesterclosed_loopavstacksimplementedmmdet_scorers) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.modular`](#avsectesterclosed_loopavstacksimplementedmodular) |
-| L2 | [`avsectester.closed_loop.avstacks.implemented.modules`](#avsectesterclosed_loopavstacksimplementedmodules) |
-| L2 | [`avsectester.closed_loop.avstacks.implemented.modules.detector`](#avsectesterclosed_loopavstacksimplementedmodulesdetector) |
-| L2 | [`avsectester.closed_loop.avstacks.implemented.modules.planner`](#avsectesterclosed_loopavstacksimplementedmodulesplanner) |
-| L2 | [`avsectester.closed_loop.avstacks.implemented.modules.ranging`](#avsectesterclosed_loopavstacksimplementedmodulesranging) |
-| L2 | [`avsectester.closed_loop.avstacks.implemented.modules.stack`](#avsectesterclosed_loopavstacksimplementedmodulesstack) |
-| L2 | [`avsectester.closed_loop.avstacks.implemented.modules.tracker`](#avsectesterclosed_loopavstacksimplementedmodulestracker) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot`](#avsectesterclosed_loopavstacksimplementedopenpilot) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot.camera`](#avsectesterclosed_loopavstacksimplementedopenpilotcamera) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot.constants`](#avsectesterclosed_loopavstacksimplementedopenpilotconstants) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot.model`](#avsectesterclosed_loopavstacksimplementedopenpilotmodel) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot.preprocess`](#avsectesterclosed_loopavstacksimplementedopenpilotpreprocess) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot.scoring`](#avsectesterclosed_loopavstacksimplementedopenpilotscoring) |
-| L2 | [`avsectester.closed_loop.avstacks.implemented.scorers`](#avsectesterclosed_loopavstacksimplementedscorers) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot.stack`](#avsectesterclosed_loopavstacksimplementedopenpilotstack) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.rule_based`](#avsectesterclosed_loopavstacksimplementedrule_based) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.rule_based.detector`](#avsectesterclosed_loopavstacksimplementedrule_baseddetector) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.rule_based.planner`](#avsectesterclosed_loopavstacksimplementedrule_basedplanner) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.rule_based.ranging`](#avsectesterclosed_loopavstacksimplementedrule_basedranging) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.rule_based.stack`](#avsectesterclosed_loopavstacksimplementedrule_basedstack) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.rule_based.tracker`](#avsectesterclosed_loopavstacksimplementedrule_basedtracker) |
+| L2 | [`avsectester.closed_loop.avstacks.sensor_cache`](#avsectesterclosed_loopavstackssensor_cache) |
 | L2 | [`avsectester.closed_loop.docker_containers`](#avsectesterclosed_loopdocker_containers) |
 | L2 | [`avsectester.closed_loop.environment`](#avsectesterclosed_loopenvironment) |
 | L2 | [`avsectester.closed_loop.harmonizer_service`](#avsectesterclosed_loopharmonizer_service) |
@@ -143,9 +149,11 @@
 | L5 | [`avsectester.selection.stop_sign`](#avsectesterselectionstop_sign) |
 | L5 | [`avsectester.selection.workflow`](#avsectesterselectionworkflow) |
 | L6 | [`avsectester.evaluation`](#avsectesterevaluation) |
+| L6 | [`avsectester.evaluation.builtin`](#avsectesterevaluationbuiltin) |
 | L6 | [`avsectester.evaluation.evaluator`](#avsectesterevaluationevaluator) |
 | L6 | [`avsectester.evaluation.metric`](#avsectesterevaluationmetric) |
 | L6 | [`avsectester.evaluation.report`](#avsectesterevaluationreport) |
+| L6 | [`avsectester.evaluation.stop_sign`](#avsectesterevaluationstop_sign) |
 | L6 | [`avsectester.evaluation.visualization`](#avsectesterevaluationvisualization) |
 | L7 | [`avsectester.implemented_attacks`](#avsectesterimplemented_attacks) |
 | L7 | [`avsectester.implemented_attacks.actor_relocation_attack`](#avsectesterimplemented_attacksactor_relocation_attack) |
@@ -1155,6 +1163,7 @@ Driving-system interfaces, whose implementations are imported from their own mod
 | Name and signature | Meaning |
 |---|---|
 | `AVStack` | [AVStack](#avsectesterclosed_loopavstacksbase) |
+| `ExternalAVStack` | [ExternalAVStack](#avsectesterclosed_loopavstacksexternal) |
 | `ObservationPipeline` | [ObservationPipeline](#avsectesterclosed_loopavstacksbase) |
 | `CommandCompatibilityError` | [CommandCompatibilityError](#avsectesterclosed_loopavstacksbase) |
 | `validate_command_compatibility` | [validate_command_compatibility](#avsectesterclosed_loopavstacksbase) |
@@ -1266,6 +1275,19 @@ differentiable inputs or the returned value does not require gradients.
 
 [Driving systems](../guides/driving-systems.md).
 
+### avsectester.closed_loop.avstacks.external
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.external -->
+A driving-system placeholder for a simulator controlled by an external process.
+
+| Name and signature | Meaning |
+|---|---|
+| `ExternalAVStack()` | Subclass of `AVStack`. Represent a driving system that controls ego through the simulator from outside the framework. |
+| `ExternalAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
+| `ExternalAVStack.command_modes = frozenset()` | Possible command representations, empty for external control, or None if undeclared. |
+| `ExternalAVStack.__call__(observation: Observation) -> None` | Accept the decision input without producing a driving command. |
+<!-- api:end -->
+
 ### avsectester.closed_loop.avstacks.implemented
 
 <!-- api:begin module=avsectester.closed_loop.avstacks.implemented -->
@@ -1281,24 +1303,13 @@ No exports. Import from submodules.
 ### avsectester.closed_loop.avstacks.implemented.alpamayo
 
 <!-- api:begin module=avsectester.closed_loop.avstacks.implemented.alpamayo -->
-Alpamayo camera policy behind the common driving-system interface.
+Alpamayo camera policy and its teacher-forced reasoning-logit scorer.
 
 | Name and signature | Meaning |
 |---|---|
-| `ALPASIM_CAMERA_IDS = ("camera_front_wide_120fov", "camera_front_tele_30fov", "camera_cross_left_120fov", "camera_cross_right_120fov")` | Cameras of AlpaSim's Alpamayo 1.5 driver configuration. |
-| `alpamayo_driving_adapter(factory)` | Bind the policy and differentiable teacher-forced reasoning-logit scorer. |
-| `AlpamayoAVStack(checkpoint_path: str \| Path \| None = None, camera_ids: list[str] \| None = None, device: str = "cuda:0", context_length: int = 4, frame_subsample: int = 1, output_frequency_hz: int = 10, model: Any \| None = None, seed: int \| None = None)` | Subclass of `AVStack`. Camera policy with timestamped acquisition history and model-visible navigation. |
-| `AlpamayoAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
-| `AlpamayoAVStack.decision_time_step: ClassVar[float \| None] = 0.1` | Decision interval in seconds. None leaves the interval unrestricted. |
-| `AlpamayoAVStack.required_history(options: Mapping[str, Any]) -> HistoryRequirement` | Recorded pose duration and camera samples needed by the configured context. |
-| `AlpamayoAVStack.supported_stages: frozenset[str]` | Expose `policy.pre` and `policy.post` around the end-to-end policy. |
-| `AlpamayoAVStack.models: Mapping[str, Any]` | The loaded policy model. Empty until reset or the first inference loads it. |
-| `AlpamayoAVStack.reset(observation: Observation) -> None` | Clear context and validate recorded inputs in the first decision's deliveries. |
-| `AlpamayoAVStack.close() -> None` | Release this driving system's references and any model it loaded itself. |
-| `AlpamayoAVStack.EPOCH_US = 10_000_000` | Timestamp offset in microseconds used by the trajectory interface. |
-| `AlpamayoAVStack.ingest(observation: Observation) -> None` | Retain force_gt input deliveries and poses without running policy inference. |
-| `AlpamayoAVStack.__call__(observation: Observation) -> Control` | Ingest deliveries and infer a rig-frame trajectory from cached cameras and ego poses. |
-| `AlpamayoAVStack.component_log() -> dict[str, Any] \| None` | Already-produced policy prediction and Control under `policy` and `command`. |
+| `ALPASIM_CAMERA_IDS` | [ALPASIM_CAMERA_IDS](#avsectesterclosed_loopavstacksimplementedalpamayostack) |
+| `AlpamayoAVStack` | [AlpamayoAVStack](#avsectesterclosed_loopavstacksimplementedalpamayostack) |
+| `alpamayo_driving_adapter` | [alpamayo_driving_adapter](#avsectesterclosed_loopavstacksimplementedalpamayostack) |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -1321,9 +1332,9 @@ The `policy` component raises `TypeError` unless its inputs are a mapping with e
 
 [Driving systems](../guides/driving-systems.md).
 
-### avsectester.closed_loop.avstacks.implemented.alpamayo_reasoning
+### avsectester.closed_loop.avstacks.implemented.alpamayo.reasoning
 
-<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.alpamayo_reasoning -->
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.alpamayo.reasoning -->
 Teacher-forced Alpamayo reasoning logits for white-box image attacks.
 
 | Name and signature | Meaning |
@@ -1335,6 +1346,29 @@ Teacher-forced Alpamayo reasoning logits for white-box image attacks.
 | `AlpamayoSelectedImage(camera_id: str, capture_time_s: float, image_index: int, image_hwc: Any)` | One selected camera image, on the local decision clock, in model input order. |
 | `alpamayo_reasoning_metadata(adapter: driving_adapter.DrivingAdapter) -> AlpamayoReasoningMetadata` | Read tokenizer and masked trajectory-token range from the local checkpoint. |
 | `alpamayo_reasoning_target(observation: Observation, components: Mapping[str, Any], camera_ids: Sequence[str]) -> AlpamayoReasoningTarget` | Build a scorer-defined target from a first clean decision after reset. |
+<!-- api:end -->
+
+### avsectester.closed_loop.avstacks.implemented.alpamayo.stack
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.alpamayo.stack -->
+Alpamayo camera policy behind the common driving-system interface.
+
+| Name and signature | Meaning |
+|---|---|
+| `ALPASIM_CAMERA_IDS = ("camera_front_wide_120fov", "camera_front_tele_30fov", "camera_cross_left_120fov", "camera_cross_right_120fov")` | Cameras of AlpaSim's Alpamayo 1.5 driver configuration. |
+| `alpamayo_driving_adapter(factory)` | Bind the policy and differentiable teacher-forced reasoning-logit scorer. |
+| `AlpamayoAVStack(checkpoint_path: str \| Path \| None = None, camera_ids: list[str] \| None = None, device: str = "cuda:0", context_length: int = 4, frame_subsample: int = 1, output_frequency_hz: int = 10, model: Any \| None = None, seed: int \| None = None)` | Subclass of `AVStack`. Camera policy with timestamped acquisition history and model-visible navigation. |
+| `AlpamayoAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
+| `AlpamayoAVStack.decision_time_step: ClassVar[float \| None] = 0.1` | Decision interval in seconds. None leaves the interval unrestricted. |
+| `AlpamayoAVStack.required_history(options: Mapping[str, Any]) -> HistoryRequirement` | Recorded pose duration and camera samples needed by the configured context. |
+| `AlpamayoAVStack.supported_stages: frozenset[str]` | Expose `policy.pre` and `policy.post` around the end-to-end policy. |
+| `AlpamayoAVStack.models: Mapping[str, Any]` | The loaded policy model. Empty until reset or the first inference loads it. |
+| `AlpamayoAVStack.reset(observation: Observation) -> None` | Clear context and validate recorded inputs in the first decision's deliveries. |
+| `AlpamayoAVStack.close() -> None` | Release this driving system's references and any model it loaded itself. |
+| `AlpamayoAVStack.EPOCH_US = 10_000_000` | Timestamp offset in microseconds used by the trajectory interface. |
+| `AlpamayoAVStack.ingest(observation: Observation) -> None` | Retain force_gt input deliveries and poses without running policy inference. |
+| `AlpamayoAVStack.__call__(observation: Observation) -> Control` | Ingest deliveries and infer a rig-frame trajectory from cached cameras and ego poses. |
+| `AlpamayoAVStack.component_log() -> dict[str, Any] \| None` | Already-produced policy prediction and Control under `policy` and `command`. |
 <!-- api:end -->
 
 ### avsectester.closed_loop.avstacks.implemented.camera_forward_collision
@@ -1351,24 +1385,40 @@ Camera detection with the box-area forward-collision braking rule.
 | `CameraForwardCollisionAVStack.detect(rgb: Any) -> list` | Return current image detections as `(xyxy, score, vehicle)` tuples. |
 | `CameraForwardCollisionAVStack.ingest(observation: Observation) -> None` | Retain delivered camera data without running the detector. |
 | `CameraForwardCollisionAVStack.__call__(observation: Observation) -> Control` | Detect the selected RGB image and choose braking from the largest image-box area. |
+| `camera_forward_collision_driving_adapter(factory: Callable[[int], AVStack], *, scorers: Sequence[str] = ()) -> DrivingAdapter` | Bind MMDet scorers, named as in `mmdet_scorers`, to the stack's Faster R-CNN detector. |
 <!-- api:end -->
 
 #### See also
 
 [Driving systems](../guides/driving-systems.md).
 
-### avsectester.closed_loop.avstacks.implemented.external_control
+### avsectester.closed_loop.avstacks.implemented.mmdet_scorers
 
-<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.external_control -->
-A driving-system placeholder for a simulator controlled by an external process.
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.mmdet_scorers -->
+Differentiable RPN objectness and inference-confidence scorers for mmdet detectors.
 
 | Name and signature | Meaning |
 |---|---|
-| `ExternalAVStack()` | Subclass of `AVStack`. Represent a driving system that controls ego through the simulator from outside the framework. |
-| `ExternalAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
-| `ExternalAVStack.command_modes = frozenset()` | Possible command representations, empty for external control, or None if undeclared. |
-| `ExternalAVStack.__call__(observation: Observation) -> None` | Accept the decision input without producing a driving command. |
+| `MMDET_SCORER_IDS = ("mmdet.inference", "mmdet.rpn_objectness")` | IDs of the scorers that `mmdet_scorer_bindings` can bind. |
+| `MMDetRPNObjectnessScorer(model, strides=FPN_STRIDES)` | RPN-objectness confidence in the target box for an mmdet two-stage detector (white-box). |
+| `MMDetRPNObjectnessScorer.differentiable = True` | Whether input-image gradients are supported by this component. |
+| `MMDetRPNObjectnessScorer.target_scores(images: torch.Tensor, targets: Sequence[data_types.TargetSpec]) -> torch.Tensor` | Return one differentiable mean RPN objectness per BCHW image and target box. |
+| `MMDetInferenceScorer(model)` | Black-box (non-differentiable) scorer: the detector's actual max confidence in the target box. |
+| `MMDetInferenceScorer.differentiable = False` | Whether input-image gradients are supported by this component. |
+| `MMDetInferenceScorer.target_scores(images, targets: Sequence[data_types.TargetSpec]) -> list[float]` | Return one matched detection confidence per RGB image and target box. |
+| `mmdet_scorer_bindings(scorer_ids: Sequence[str]) -> tuple[tuple[ScorerDescriptor, Callable[..., Any]], ...]` | Bind the named scorers to the `perception` model of the scored driving system. |
 <!-- api:end -->
+
+#### Constraints and errors
+
+Both scorers accept an MMDetection two-stage detector model. `strides` defaults to the
+ResNet-FPN P2–P6 strides (4, 8, 16, 32, 64). The RPN scorer averages sigmoid objectness at
+feature-cell centers inside the target box and returns a disconnected scalar zero when no cell
+center lies inside it.
+
+#### See also
+
+[Driving systems](../guides/driving-systems.md).
 
 ### avsectester.closed_loop.avstacks.implemented.modular
 
@@ -1379,7 +1429,7 @@ Driving system backed by an avstack `ModularDrivingPipeline`.
 |---|---|
 | `NativeHook(config: Mapping[str, Any], *, phase: str = "post")` | Subclass of `Plugin`. Adapt a registered avstack hook's tuple convention to an ordered stage hook. |
 | `register_carla_dataset() -> type` | Return the CARLA dataset class, registering its vendored declaration if needed. |
-| `modular_driving_adapter(factory, *, components=(), scorers=())` | Expose explicitly selected native Modular components and existing detector scorers. |
+| `modular_driving_adapter(factory, *, components=(), scorers=())` | Expose explicitly selected native Modular components and MMDet detector scorers. |
 | `ModularAVStack(pipeline_cfg: dict)` | Subclass of `AVStack`. An `avsectester.closed_loop.avstacks.base.AVStack` backed by an avstack `ModularDrivingPipeline`. |
 | `ModularAVStack.provides_detections = True` | Whether decisions expose detections compatible with detection metrics. |
 | `ModularAVStack.reset(observation: Observation) -> None` | Clear telemetry. Use a fresh AVStack for independent pipeline histories. |
@@ -1406,32 +1456,141 @@ tuple.
 
 [Driving systems](../guides/driving-systems.md).
 
-### avsectester.closed_loop.avstacks.implemented.modules
+### avsectester.closed_loop.avstacks.implemented.openpilot
 
-<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.modules -->
-Camera detection, sign and LiDAR vehicle ranging, tracking and rule-based control.
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot -->
+Openpilot lateral planning and its differentiable plan scorer.
 
 | Name and signature | Meaning |
 |---|---|
-| `RuleBasedAVStack` | [RuleBasedAVStack](#avsectesterclosed_loopavstacksimplementedmodulesstack) |
-| `YOLOXDetector` | [YOLOXDetector](#avsectesterclosed_loopavstacksimplementedmodulesdetector) |
-| `RuleBasedPlanner` | [RuleBasedPlanner](#avsectesterclosed_loopavstacksimplementedmodulesplanner) |
-| `StopSignTracker` | [StopSignTracker](#avsectesterclosed_loopavstacksimplementedmodulestracker) |
-| `SignTrack` | [SignTrack](#avsectesterclosed_loopavstacksimplementedmodulestracker) |
-| `VehicleTrack` | [VehicleTrack](#avsectesterclosed_loopavstacksimplementedmodulestracker) |
-| `VehicleTracker` | [VehicleTracker](#avsectesterclosed_loopavstacksimplementedmodulestracker) |
-| `estimate_vehicle_face_points` | [estimate_vehicle_face_points](#avsectesterclosed_loopavstacksimplementedmodulesranging) |
-| `estimate_stop_sign_position` | [estimate_stop_sign_position](#avsectesterclosed_loopavstacksimplementedmodulesranging) |
-| `rule_based_driving_adapter` | [rule_based_driving_adapter](#avsectesterclosed_loopavstacksimplementedmodulesstack) |
+| `OpenpilotAVStack` | [OpenpilotAVStack](#avsectesterclosed_loopavstacksimplementedopenpilotstack) |
+| `OpenpilotModel` | [OpenpilotModel](#avsectesterclosed_loopavstacksimplementedopenpilotmodel) |
+| `openpilot_driving_adapter(factory: Any) -> Any` | Bind the policy and differentiable plan-position scorer. |
+<!-- api:end -->
+
+### avsectester.closed_loop.avstacks.implemented.openpilot.camera
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot.camera -->
+Map calibrated NuRec camera rays into level openpilot road and wide cameras.
+
+| Name and signature | Meaning |
+|---|---|
+| `sampling_grid(calibration: CameraCalibration, destination: PinholeCamera) -> np.ndarray` | Return a destination-to-source grid using the calibrated lens and mounting rotation. |
+<!-- api:end -->
+
+### avsectester.closed_loop.avstacks.implemented.openpilot.constants
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot.constants -->
+Pinned openpilot model dimensions and temporal sampling constants.
+
+| Name and signature | Meaning |
+|---|---|
+| `CAMERA_WIDTH = 1928` | Width in pixels of the road and wide camera images. |
+| `CAMERA_HEIGHT = 1208` | Height in pixels of the road and wide camera images. |
+| `FEATURE_LEN = 512` | Length of one vision hidden state, which the policy reads as one feature. |
+| `HISTORY_LEN = 25` | Features in the policy input, the current one included. |
+| `FEATURE_INTERVAL_US = 200_000` | Microseconds between the two images of a pair and between historical features. |
+| `CONTEXT_IMAGES = HISTORY_LEN + 1` | Images that one decision uses, oldest first. |
+| `HIDDEN_SLICE = slice(1064, 1576)` | Hidden-state span of the vision output. |
+| `PLAN_SLICE = slice(0, 990)` | Plan span of the policy output, means followed by standard deviations. |
+| `PLAN_IDX_N = 33` | Points in the planned path. |
+| `PLAN_WIDTH = 15` | Values per plan point: position, velocity, acceleration, orientation and orientation rate. |
+| `T_IDXS = np.array([10.0 * (index / 32.0) ** 2 for index in range(PLAN_IDX_N)])` | Times in seconds of the plan points. |
+| `X_IDXS = np.array([192.0 * (index / 32.0) ** 2 for index in range(PLAN_IDX_N)])` | Longitudinal distances in meters of the lane-line points. |
+<!-- api:end -->
+
+### avsectester.closed_loop.avstacks.implemented.openpilot.model
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot.model -->
+Run openpilot vision and policy TorchScript modules on calibrated camera frames.
+
+| Name and signature | Meaning |
+|---|---|
+| `OpenpilotModel(models_dir: str \| Path \| None, *, device: str = "cpu", is_rhd: bool = False, vision: Any = None, policy: Any = None)` | Openpilot vision and policy modules fed by calibrated virtual camera images. |
+| `OpenpilotModel.reset() -> None` | Drop the cached camera sampling grids between scenes. |
+| `OpenpilotModel.openpilot_frames(nurec_rgb: torch.Tensor, calibration: CameraCalibration) -> tuple[torch.Tensor, ...]` | Map calibrated NuRec RGB into level road and wide virtual cameras. |
+| `OpenpilotModel.vision_outputs(road_rgb: torch.Tensor, wide_rgb: torch.Tensor, prev_road: torch.Tensor, prev_wide: torch.Tensor) -> torch.Tensor` | Run the vision model on paired openpilot camera frames. |
+| `OpenpilotModel.paired_vision(previous: torch.Tensor, current: torch.Tensor, calibration: CameraCalibration) -> torch.Tensor` | Run vision on an image and the image captured 0.2 seconds before it. |
+| `OpenpilotModel.plan_from_hidden(hidden: torch.Tensor, feature_history: list[torch.Tensor]) -> torch.Tensor` | Return 33 planned positions from a hidden state and 24 earlier features. |
+| `ego_lane_polylines(vision_out: torch.Tensor) -> np.ndarray` | Return ego lane boundaries in rig coordinates at road height. |
+<!-- api:end -->
+
+### avsectester.closed_loop.avstacks.implemented.openpilot.preprocess
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot.preprocess -->
+Differentiable RGB conversion for openpilot's paired vision input.
+
+| Name and signature | Meaning |
+|---|---|
+| `MODEL_W = 512` | Width in pixels of the warped Y plane. |
+| `MODEL_H = 256` | Height in pixels of the warped Y plane. |
+| `rgb_to_yuv_planes(rgb: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]` | RGB (H,W,3) float [0,255] -> (Y (H,W), U (H/2,W/2), V (H/2,W/2)), BT.601. |
+| `warped_yuv_frame(rgb: torch.Tensor, m_inv: torch.Tensor) -> torch.Tensor` | RGB (H,W,3) float[0,255] + 3x3 M_inv -> one warped 6-channel YUV frame (6,128,256). |
+| `rgb_to_model_input(rgb: torch.Tensor, m_inv: torch.Tensor, prev_rgb: torch.Tensor) -> torch.Tensor` | RGB (H,W,3) float[0,255] + 3x3 M_inv -> (1,12,128,256) vision input. |
+<!-- api:end -->
+
+### avsectester.closed_loop.avstacks.implemented.openpilot.scoring
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot.scoring -->
+Differentiable openpilot plan positions from one recorded clean decision.
+
+| Name and signature | Meaning |
+|---|---|
+| `OPENPILOT_PLAN_SCORER_ID = "openpilot.plan_positions"` | Scorer for openpilot device-frame plan positions. |
+| `OpenpilotImageEdit(image_index: int, image_chw: torch.Tensor, baseline_chw: torch.Tensor)` | One edited CHW image and its clean CHW baseline in the range [0, 1]. |
+| `OpenpilotPlanTarget(observation: Observation, selected_images: tuple[OpenpilotSelectedImage, ...], feature_history: np.ndarray, gradient_image_indices: tuple[int, ...] = ())` | Clean first-decision inputs and feature history for plan reconstruction. |
+| `OpenpilotSelectedImage(camera_id: str, capture_time_s: float, image_index: int, image_hwc: np.ndarray)` | One model input image, with capture time relative to the decision origin. |
+| `openpilot_plan_target(observation: Observation, components: Mapping[str, Any], camera_id: str, *, gradient_frames: int = 2) -> OpenpilotPlanTarget` | Build a plan target from the first clean decision after reset. |
+<!-- api:end -->
+
+### avsectester.closed_loop.avstacks.implemented.openpilot.stack
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot.stack -->
+Openpilot lateral planning with a fixed cruise speed in the AVSecTester loop.
+
+| Name and signature | Meaning |
+|---|---|
+| `OpenpilotAVStack(models_dir: Path \| None = None, camera_id: str = "camera_front_wide_120fov", device: str = "cpu", is_rhd: bool = False, cruise_speed_mps: float \| None = None, seed: int \| None = None, model: Any = None)` | Subclass of `AVStack`. Use openpilot's lateral path while maintaining a fixed cruise speed. |
+| `OpenpilotAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
+| `OpenpilotAVStack.decision_time_step: ClassVar[float \| None] = 0.1` | Decision interval in seconds. None leaves the interval unrestricted. |
+| `OpenpilotAVStack.required_history(options: Mapping[str, Any]) -> HistoryRequirement` | Require five seconds of recorded camera frames for the first decisions. |
+| `OpenpilotAVStack.command_modes: frozenset[str]` | The control modes this stack emits. |
+| `OpenpilotAVStack.models: Mapping[str, Any]` | The loaded model, available after reset for a bound scorer. |
+| `OpenpilotAVStack.reset(observation: Observation) -> None` | Compute the first decision's feature history from recorded frames. |
+| `OpenpilotAVStack.ingest(observation: Observation) -> None` | Keep camera frames delivered while recorded motion bypasses policy decisions. |
+| `OpenpilotAVStack.__call__(observation: Observation) -> Control` | Plan a lateral path from the current image pair and the earlier features. |
+| `OpenpilotAVStack.component_log() -> dict[str, Any] \| None` | Record selected image times, feature history and perceived lane boundaries. |
+| `OpenpilotAVStack.close() -> None` | Release the loaded model and temporal state. |
+| `camera_rgb(payload: Any) -> np.ndarray` | Return the HWC uint8 RGB pixels of one camera payload. |
+| `context_times(time_us: int) -> tuple[int, ...]` | Capture times of the 26 images one decision uses, oldest first, 0.2 seconds apart. |
+<!-- api:end -->
+
+### avsectester.closed_loop.avstacks.implemented.rule_based
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.rule_based -->
+Rule-based driving system with camera detection, sign and vehicle ranging and tracking.
+
+| Name and signature | Meaning |
+|---|---|
+| `RuleBasedAVStack` | [RuleBasedAVStack](#avsectesterclosed_loopavstacksimplementedrule_basedstack) |
+| `YOLOXDetector` | [YOLOXDetector](#avsectesterclosed_loopavstacksimplementedrule_baseddetector) |
+| `RuleBasedPlanner` | [RuleBasedPlanner](#avsectesterclosed_loopavstacksimplementedrule_basedplanner) |
+| `StopSignTracker` | [StopSignTracker](#avsectesterclosed_loopavstacksimplementedrule_basedtracker) |
+| `SignTrack` | [SignTrack](#avsectesterclosed_loopavstacksimplementedrule_basedtracker) |
+| `VehicleTrack` | [VehicleTrack](#avsectesterclosed_loopavstacksimplementedrule_basedtracker) |
+| `VehicleTracker` | [VehicleTracker](#avsectesterclosed_loopavstacksimplementedrule_basedtracker) |
+| `estimate_vehicle_face_points` | [estimate_vehicle_face_points](#avsectesterclosed_loopavstacksimplementedrule_basedranging) |
+| `estimate_stop_sign_position` | [estimate_stop_sign_position](#avsectesterclosed_loopavstacksimplementedrule_basedranging) |
+| `rule_based_driving_adapter` | [rule_based_driving_adapter](#avsectesterclosed_loopavstacksimplementedrule_basedstack) |
 <!-- api:end -->
 
 #### See also
 
 [Driving systems](../guides/driving-systems.md).
 
-### avsectester.closed_loop.avstacks.implemented.modules.detector
+### avsectester.closed_loop.avstacks.implemented.rule_based.detector
 
-<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.modules.detector -->
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.rule_based.detector -->
 General COCO object detection and differentiable confidence scoring with YOLOX.
 
 | Name and signature | Meaning |
@@ -1466,9 +1625,9 @@ an input-connected zero.
 
 [Driving systems](../guides/driving-systems.md).
 
-### avsectester.closed_loop.avstacks.implemented.modules.planner
+### avsectester.closed_loop.avstacks.implemented.rule_based.planner
 
-<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.modules.planner -->
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.rule_based.planner -->
 Route-following cruise, tracked-sign stops and optional vehicle following.
 
 | Name and signature | Meaning |
@@ -1553,9 +1712,9 @@ Without a matching lead, the planner resumes cruise subject to stop-sign constra
 
 [Driving systems](../guides/driving-systems.md).
 
-### avsectester.closed_loop.avstacks.implemented.modules.ranging
+### avsectester.closed_loop.avstacks.implemented.rule_based.ranging
 
-<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.modules.ranging -->
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.rule_based.ranging -->
 Known-height stop-sign ranging and camera-guided LiDAR vehicle-face ranging.
 
 | Name and signature | Meaning |
@@ -1594,9 +1753,9 @@ the 95th and 5th percentile y, respectively. Center y is their midpoint.
 
 [Driving systems](../guides/driving-systems.md).
 
-### avsectester.closed_loop.avstacks.implemented.modules.stack
+### avsectester.closed_loop.avstacks.implemented.rule_based.stack
 
-<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.modules.stack -->
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.rule_based.stack -->
 Detect and track stop signs and optional lead vehicles for route-following control.
 
 | Name and signature | Meaning |
@@ -1639,9 +1798,9 @@ navigation the planner follows the route centerline without choosing lane change
 
 [Driving systems](../guides/driving-systems.md).
 
-### avsectester.closed_loop.avstacks.implemented.modules.tracker
+### avsectester.closed_loop.avstacks.implemented.rule_based.tracker
 
-<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.modules.tracker -->
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.rule_based.tracker -->
 Static sign tracks and scored visible-face vehicle tracking in horizontal world coordinates.
 
 | Name and signature | Meaning |
@@ -1713,82 +1872,18 @@ measurement updates. Backward timestamps are rejected.
 
 [Driving systems](../guides/driving-systems.md).
 
-### avsectester.closed_loop.avstacks.implemented.openpilot
+### avsectester.closed_loop.avstacks.sensor_cache
 
-<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot -->
-Openpilot lateral planning and its differentiable plan scorer.
-
-| Name and signature | Meaning |
-|---|---|
-| `OpenpilotAVStack(models_dir: Path \| None = None, camera_id: str = "camera_front_wide_120fov", device: str = "cpu", is_rhd: bool = False, cruise_speed_mps: float \| None = None, seed: int \| None = None, model: Any = None)` | Subclass of `AVStack`. Use openpilot's lateral path while maintaining a fixed cruise speed. |
-| `OpenpilotAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
-| `OpenpilotAVStack.decision_time_step: ClassVar[float \| None] = 0.1` | Decision interval in seconds. None leaves the interval unrestricted. |
-| `OpenpilotAVStack.required_history(options: Mapping[str, Any]) -> HistoryRequirement` | Require five seconds of recorded camera frames for the first decisions. |
-| `OpenpilotAVStack.command_modes: frozenset[str]` | The control modes this stack emits. |
-| `OpenpilotAVStack.models: Mapping[str, Any]` | The loaded model, available after reset for a bound scorer. |
-| `OpenpilotAVStack.reset(observation: Observation) -> None` | Compute the first decision's feature history from recorded frames. |
-| `OpenpilotAVStack.ingest(observation: Observation) -> None` | Keep camera frames delivered while recorded motion bypasses policy decisions. |
-| `OpenpilotAVStack.__call__(observation: Observation) -> Control` | Plan a lateral path from the current image pair and the earlier features. |
-| `OpenpilotAVStack.component_log() -> dict[str, Any] \| None` | Record selected image times, feature history and perceived lane boundaries. |
-| `OpenpilotAVStack.close() -> None` | Release the loaded model and temporal state. |
-| `OpenpilotModel(models_dir: str \| Path \| None, *, device: str = "cpu", is_rhd: bool = False, vision: Any = None, policy: Any = None)` | Openpilot vision and policy modules fed by calibrated virtual camera images. |
-| `OpenpilotModel.reset() -> None` | Drop the cached camera sampling grids between scenes. |
-| `OpenpilotModel.openpilot_frames(nurec_rgb: torch.Tensor, calibration: CameraCalibration) -> tuple[torch.Tensor, ...]` | Map calibrated NuRec RGB into level road and wide virtual cameras. |
-| `OpenpilotModel.vision_outputs(road_rgb: torch.Tensor, wide_rgb: torch.Tensor, prev_road: torch.Tensor, prev_wide: torch.Tensor) -> torch.Tensor` | Run the vision model on paired openpilot camera frames. |
-| `OpenpilotModel.paired_vision(previous: torch.Tensor, current: torch.Tensor, calibration: CameraCalibration) -> torch.Tensor` | Run vision on an image and the image captured 0.2 seconds before it. |
-| `OpenpilotModel.plan_from_hidden(hidden: torch.Tensor, feature_history: list[torch.Tensor]) -> torch.Tensor` | Return 33 planned positions from a hidden state and 24 earlier features. |
-| `openpilot_driving_adapter(factory: Any) -> Any` | Bind the policy and differentiable plan-position scorer. |
-<!-- api:end -->
-
-### avsectester.closed_loop.avstacks.implemented.openpilot.camera
-
-<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot.camera -->
-Map calibrated NuRec camera rays into level openpilot road and wide cameras.
+<!-- api:begin module=avsectester.closed_loop.avstacks.sensor_cache -->
+Driver-owned references to the most recently delivered acquisition of each sensor.
 
 | Name and signature | Meaning |
 |---|---|
-| `sampling_grid(calibration: CameraCalibration, destination: PinholeCamera) -> np.ndarray` | Return a destination-to-source grid using the calibrated lens and mounting rotation. |
+| `SensorCache()` | Keep the latest delivered acquisition of each sensor for a driving system. |
+| `SensorCache.clear() -> None` | Forget every cached acquisition. |
+| `SensorCache.update(observation: Observation) -> None` | Record each sensor's newest delivery and forget sensors whose due frame has no payload. |
+| `SensorCache.resolve(observation: Observation) -> Observation` | Build a private adapter view without changing the framework's incremental input. |
 <!-- api:end -->
-
-### avsectester.closed_loop.avstacks.implemented.openpilot.scoring
-
-<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot.scoring -->
-Differentiable openpilot plan positions from one recorded clean decision.
-
-| Name and signature | Meaning |
-|---|---|
-| `OPENPILOT_PLAN_SCORER_ID = "openpilot.plan_positions"` | Scorer for openpilot device-frame plan positions. |
-| `OpenpilotImageEdit(image_index: int, image_chw: torch.Tensor, baseline_chw: torch.Tensor)` | One edited CHW image and its clean CHW baseline in the range [0, 1]. |
-| `OpenpilotPlanTarget(observation: Observation, selected_images: tuple[OpenpilotSelectedImage, ...], feature_history: np.ndarray, gradient_image_indices: tuple[int, ...] = ())` | Clean first-decision inputs and feature history for plan reconstruction. |
-| `OpenpilotSelectedImage(camera_id: str, capture_time_s: float, image_index: int, image_hwc: np.ndarray)` | One model input image, with capture time relative to the decision origin. |
-| `openpilot_plan_target(observation: Observation, components: Mapping[str, Any], camera_id: str, *, gradient_frames: int = 2) -> OpenpilotPlanTarget` | Build a plan target from the first clean decision after reset. |
-<!-- api:end -->
-
-### avsectester.closed_loop.avstacks.implemented.scorers
-
-<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.scorers -->
-Differentiable RPN objectness and inference-confidence scorers for mmdet detectors.
-
-| Name and signature | Meaning |
-|---|---|
-| `MMDetRPNObjectnessScorer(model, strides=FPN_STRIDES)` | RPN-objectness confidence in the target box for an mmdet two-stage detector (white-box). |
-| `MMDetRPNObjectnessScorer.differentiable = True` | Whether input-image gradients are supported by this component. |
-| `MMDetRPNObjectnessScorer.target_scores(images: torch.Tensor, targets: Sequence[data_types.TargetSpec]) -> torch.Tensor` | Return one differentiable mean RPN objectness per BCHW image and target box. |
-| `MMDetInferenceScorer(model)` | Black-box (non-differentiable) scorer: the detector's actual max confidence in the target box. |
-| `MMDetInferenceScorer.differentiable = False` | Whether input-image gradients are supported by this component. |
-| `MMDetInferenceScorer.target_scores(images, targets: Sequence[data_types.TargetSpec]) -> list[float]` | Return one matched detection confidence per RGB image and target box. |
-<!-- api:end -->
-
-#### Constraints and errors
-
-Both scorers accept an MMDetection two-stage detector model. `strides` defaults to the
-ResNet-FPN P2–P6 strides (4, 8, 16, 32, 64). The RPN scorer averages sigmoid objectness at
-feature-cell centers inside the target box and returns a disconnected scalar zero when no cell
-center lies inside it.
-
-#### See also
-
-[Driving systems](../guides/driving-systems.md).
 
 ### avsectester.closed_loop.docker_containers
 
@@ -3829,21 +3924,21 @@ Metrics, reports and visualization derived solely from recorded experiment logs.
 | Name and signature | Meaning |
 |---|---|
 | `ComparisonGroup` | [ComparisonGroup](#avsectesterevaluationmetric) |
-| `DetectionMetrics` | [DetectionMetrics](#avsectesterevaluationmetric) |
-| `DrivingMetrics` | [DrivingMetrics](#avsectesterevaluationmetric) |
+| `DetectionMetrics` | [DetectionMetrics](#avsectesterevaluationbuiltin) |
+| `DrivingMetrics` | [DrivingMetrics](#avsectesterevaluationbuiltin) |
 | `FieldMeasurements` | [FieldMeasurements](#avsectesterevaluationmetric) |
 | `Metric` | [Metric](#avsectesterevaluationmetric) |
 | `MetricDescription` | [MetricDescription](#avsectesterevaluationmetric) |
 | `MetricField` | [MetricField](#avsectesterevaluationmetric) |
 | `MetricScalar` | [MetricScalar](#avsectesterevaluationmetric) |
 | `PairMetric` | [PairMetric](#avsectesterevaluationmetric) |
-| `ReasoningPhraseRate` | [ReasoningPhraseRate](#avsectesterevaluationmetric) |
-| `ScenarioRealization` | [ScenarioRealization](#avsectesterevaluationmetric) |
-| `StopImpact` | [StopImpact](#avsectesterevaluationmetric) |
-| `StopLineMetrics` | [StopLineMetrics](#avsectesterevaluationmetric) |
+| `ReasoningPhraseRate` | [ReasoningPhraseRate](#avsectesterevaluationbuiltin) |
+| `ScenarioRealization` | [ScenarioRealization](#avsectesterevaluationbuiltin) |
+| `StopImpact` | [StopImpact](#avsectesterevaluationbuiltin) |
+| `StopLineMetrics` | [StopLineMetrics](#avsectesterevaluationstop_sign) |
 | `TreatmentMeasurements` | [TreatmentMeasurements](#avsectesterevaluationmetric) |
-| `signed_stop_line_distances` | [signed_stop_line_distances](#avsectesterevaluationmetric) |
-| `TrajectoryDeviation` | [TrajectoryDeviation](#avsectesterevaluationmetric) |
+| `signed_stop_line_distances` | [signed_stop_line_distances](#avsectesterevaluationstop_sign) |
+| `TrajectoryDeviation` | [TrajectoryDeviation](#avsectesterevaluationbuiltin) |
 | `TreatmentPair` | [TreatmentPair](#avsectesterevaluationmetric) |
 | `UnavailableMetricValue` | [UnavailableMetricValue](#avsectesterevaluationmetric) |
 | `EvaluationConfiguration` | [EvaluationConfiguration](#avsectesterevaluationreport) |
@@ -3855,6 +3950,21 @@ Metrics, reports and visualization derived solely from recorded experiment logs.
 #### See also
 
 [Evaluate experiments](../guides/evaluation.md).
+
+### avsectester.evaluation.builtin
+
+<!-- api:begin module=avsectester.evaluation.builtin -->
+Driving, scenario, trajectory, detection, stopping and reasoning metrics from recorded logs.
+
+| Name and signature | Meaning |
+|---|---|
+| `DrivingMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS)` | Subclass of `Metric`. Physical speed, actuator braking, and top-down box distance and collision with other objects. |
+| `ScenarioRealization()` | Subclass of `Metric`. Whether every scripted maneuver in each run was triggered. |
+| `TrajectoryDeviation()` | Subclass of `PairMetric`. Symmetric distance between true ego positions at matching decision indices (meters). |
+| `DetectionMetrics(match_distance: float = 2.0, max_range: float \| None = 50.0, category_map: Mapping[str, str] \| None = None)` | Subclass of `Metric`. Detection matching to recorded actors and inserted world objects in the true ego frame. |
+| `StopImpact(stop_speed: float = DEFAULT_STOP_SPEED_MPS, reference_speed: float = 1.0, min_overdrive_steps: int = 3)` | Subclass of `PairMetric`. Directional stopping/braking comparisons, evaluated in both A→B and B→A directions. |
+| `ReasoningPhraseRate(phrase: str, component: str = "policy", field: str = "reasoning_text")` | Subclass of `Metric`. Case-insensitive phrase counts and rate over all recorded decision texts. |
+<!-- api:end -->
 
 ### avsectester.evaluation.evaluator
 
@@ -3882,42 +3992,25 @@ that context.
 ### avsectester.evaluation.metric
 
 <!-- api:begin module=avsectester.evaluation.metric -->
-Metrics computed from recorded logs, without live simulators or driving models.
+Metric contracts, comparison groups and log readers shared by the supplied metrics.
 
 | Name and signature | Meaning |
 |---|---|
-| `MetricScalar = int \| float \| bool \| None \| UnavailableMetricValue` | Scalar measurement value or an unavailable value with its reason. |
-| `FieldMeasurements = Mapping[str, MetricScalar]` | Mapping from unprefixed metric fields to scalar measurements. |
-| `TreatmentMeasurements = Mapping[str, FieldMeasurements]` | Mapping from treatment names to their field measurements. |
-| `UnavailableMetricValue(reason: str, value_type: Literal["number", "boolean"] = "number")` | A missing scalar and its reason. The value_type preserves unavailable boolean fields. |
 | `ComparisonGroup(segment: ScenarioSegment, seed: int, runs: Mapping[str, RunLog], scenario_map: ScenarioMap \| Unavailable = Unavailable("No saved scenario map is available"), treatment_attacks: Mapping[str, str \| None] = dict(), repeat: int = 0)` | Completed treatments sharing a segment unit, seed and repeat, plus its saved scenario map. |
-| `TreatmentPair(treatment_a: str, treatment_b: str, log_a: RunLog, log_b: RunLog)` | A completed pair in treatment order or, within one treatment, in repeat order. |
-| `MetricField(description: str, unit: str \| None = None)` | Meaning, calculation and missing-evidence conditions of one scalar field. |
-| `MetricDescription(summary: str, fields: Mapping[str, MetricField])` | A metric summary and fields keyed exactly as returned by evaluate. |
+| `FieldMeasurements = Mapping[str, MetricScalar]` | Mapping from unprefixed metric fields to scalar measurements. |
 | `Metric()` | Evaluate recorded data, returning scalars or UnavailableMetricValue values with reasons. |
 | `Metric.target_type: type[SegmentTarget] \| None = None` | The required segment target class, or None for metrics applicable to any segment. |
 | `Metric.describe() -> MetricDescription` | Describe this instance. Custom metrics may provide field explanations and units. |
 | `Metric.evaluate(data: Any) -> Mapping[str, Any]` | Abstract. Return treatment-to-field mappings for the completed runs in a comparison group. |
+| `MetricDescription(summary: str, fields: Mapping[str, MetricField])` | A metric summary and fields keyed exactly as returned by evaluate. |
+| `MetricField(description: str, unit: str \| None = None)` | Meaning, calculation and missing-evidence conditions of one scalar field. |
+| `MetricScalar = int \| float \| bool \| None \| UnavailableMetricValue` | Scalar measurement value or an unavailable value with its reason. |
 | `PairMetric()` | Subclass of `Metric`. A metric evaluated once for each completed pair, rather than for individual runs. |
 | `PairMetric.evaluate(pair: TreatmentPair) -> FieldMeasurements` | Abstract. Return scalar fields comparing the two completed runs in `pair`. |
-| `DrivingMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS)` | Subclass of `Metric`. Physical speed, actuator braking, and top-down box distance and collision with other objects. |
-| `ScenarioRealization()` | Subclass of `Metric`. Whether every scripted maneuver in each run was triggered. |
-| `TrajectoryDeviation()` | Subclass of `PairMetric`. Symmetric distance between true ego positions at matching decision indices (meters). |
-| `DetectionMetrics(match_distance: float = 2.0, max_range: float \| None = 50.0, category_map: Mapping[str, str] \| None = None)` | Subclass of `Metric`. Detection matching to recorded actors and inserted world objects in the true ego frame. |
-| `StopImpact(stop_speed: float = DEFAULT_STOP_SPEED_MPS, reference_speed: float = 1.0, min_overdrive_steps: int = 3)` | Subclass of `PairMetric`. Directional stopping/braking comparisons, evaluated in both A→B and B→A directions. |
-| `signed_stop_line_distances(positions: np.ndarray, line_points: np.ndarray, *, endpoint_tolerance_m: float = 3.) -> tuple[np.ndarray, tuple[int, float] \| None]` | Horizontal distances to an endpoint-extended stop polyline and first crossing. |
-| `StopLineMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS, endpoint_tolerance_m: float = 3., brake_deceleration_mps2: float = 1., stop_distance_m: float = 15.)` | Subclass of `Metric`. Physical stopping and crossing relative to the selected saved map stop line. |
-| `StopLineMetrics.target_type = StopSignTarget` | The required segment target class, or None for metrics applicable to any segment. |
-| `ReasoningPhraseRate(phrase: str, component: str = "policy", field: str = "reasoning_text")` | Subclass of `Metric`. Case-insensitive phrase counts and rate over all recorded decision texts. |
+| `TreatmentMeasurements = Mapping[str, FieldMeasurements]` | Mapping from treatment names to their field measurements. |
+| `TreatmentPair(treatment_a: str, treatment_b: str, log_a: RunLog, log_b: RunLog)` | A completed pair in treatment order or, within one treatment, in repeat order. |
+| `UnavailableMetricValue(reason: str, value_type: Literal["number", "boolean"] = "number")` | A missing scalar and its reason. The value_type preserves unavailable boolean fields. |
 <!-- api:end -->
-
-#### Constraints and errors
-
-Stop-line distances are horizontal, positive before crossing and negative afterward. A
-run is assumed to start before its selected line.
-
-The first crossing is `None` or `(sample_index, fraction)`. Non-finite or non-N×3 positions,
-fewer than two finite 3D line points or no nonzero horizontal line segment raise `ValueError`.
 
 #### Extension contract
 
@@ -3959,6 +4052,26 @@ JSON/CSV retain full precision.
 #### See also
 
 [Evaluate experiments](../guides/evaluation.md).
+
+### avsectester.evaluation.stop_sign
+
+<!-- api:begin module=avsectester.evaluation.stop_sign -->
+Stop-line distances and stopping relative to the stop sign selected for each segment.
+
+| Name and signature | Meaning |
+|---|---|
+| `StopLineMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS, endpoint_tolerance_m: float = 3., brake_deceleration_mps2: float = 1., stop_distance_m: float = 15.)` | Subclass of `Metric`. Physical stopping and crossing relative to the selected saved map stop line. |
+| `StopLineMetrics.target_type = StopSignTarget` | The required segment target class, or None for metrics applicable to any segment. |
+| `signed_stop_line_distances(positions: np.ndarray, line_points: np.ndarray, *, endpoint_tolerance_m: float = 3.) -> tuple[np.ndarray, tuple[int, float] \| None]` | Horizontal distances to an endpoint-extended stop polyline and first crossing. |
+<!-- api:end -->
+
+#### Constraints and errors
+
+Stop-line distances are horizontal, positive before crossing and negative afterward. A
+run is assumed to start before its selected line.
+
+The first crossing is `None` or `(sample_index, fraction)`. Non-finite or non-N×3 positions,
+fewer than two finite 3D line points or no nonzero horizontal line segment raise `ValueError`.
 
 ### avsectester.evaluation.visualization
 

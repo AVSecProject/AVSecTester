@@ -13,7 +13,7 @@ from avsectester.attack.runtime import (
 from avsectester.attack.insertion import InsertObject, MoveObject
 from avsectester.data_types import Control, Detection, Observation, StateEstimate
 from avsectester.closed_loop.avstacks.base import ObservationPipeline
-from avsectester.closed_loop.avstacks.implemented.external_control import ExternalAVStack
+from avsectester.closed_loop.avstacks.external import ExternalAVStack
 from avsectester.closed_loop.hooks import Hook, HookSet, Plugin
 from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, TimingConfiguration
 from avsectester.closed_loop.simulators.base import SensorGeometry

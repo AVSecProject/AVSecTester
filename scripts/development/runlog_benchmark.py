@@ -1,7 +1,7 @@
 """Measure synthetic driving-log recording without running a simulator.
 
 Run from the repository root:
-    python -m benchmarks.runlog_benchmark --steps 128 --image-every 5
+    python -m scripts.development.runlog_benchmark --steps 128 --image-every 5
 
 The fixtures use 800x600 RGB input, 20 boxes and 12 trajectory waypoints per
 step. They measure this storage implementation, not simulator throughput or
@@ -96,7 +96,7 @@ def main() -> None:
     cases = []
     for every in (0, args.image_every):
         result = subprocess.run([
-            sys.executable, "-m", "benchmarks.runlog_benchmark", "--child",
+            sys.executable, "-m", "scripts.development.runlog_benchmark", "--child",
             "--steps", str(args.steps), "--image-every", str(every),
         ], check=True, capture_output=True, text=True)
         cases.append(json.loads(result.stdout))

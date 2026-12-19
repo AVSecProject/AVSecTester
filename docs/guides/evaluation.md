@@ -82,9 +82,9 @@ count as a geometric collision. A collision that the simulator reports in
 or bounding-box extent, unless an overlap was recorded. Collision is then unavailable unless an
 overlap or a reported collision was recorded.
 
-The [metric API](../reference/python-api.md#avsectesterevaluationmetric) defines constructor
-parameters and unavailable conditions. The default set and YAML validation are described in
-[evaluation configuration](../reference/configuration.md#evaluation).
+The [built-in metric API](../reference/python-api.md#avsectesterevaluationbuiltin)
+defines constructor parameters and unavailable conditions. The default set and YAML
+validation are described in [evaluation configuration](../reference/configuration.md#evaluation).
 
 `DrivingMetrics` uses executed actuator commands for `brake_steps`. Trajectory commands do not
 provide that evidence. External control records no executed command, so command-dependent
@@ -119,7 +119,7 @@ Three distances distinguish stopping and physical braking:
 Brake onset uses physical speed rather than an actuator command. A stop after crossing has
 negative `distance_to_line_at_stop`. Missing line, map or physical evidence produces unavailable
 measurements. `Metric.describe` supplies field definitions to the reports. The
-[metric API](../reference/python-api.md#avsectesterevaluationmetric) defines
+[stop-line metric API](../reference/python-api.md#avsectesterevaluationstop_sign) defines
 parameter constraints.
 
 `ReasoningPhraseRate` reads native component attributes or mapping fields. Its rate uses all

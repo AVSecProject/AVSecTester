@@ -95,3 +95,6 @@ class OpenpilotModel:
         plan = self.policy(desire, self.traffic, feats)[0, PLAN_SLICE]
         mean = plan[: PLAN_IDX_N * PLAN_WIDTH].reshape(PLAN_IDX_N, PLAN_WIDTH)
         return mean[:, 0:3]
+
+
+__all__ = ['OpenpilotModel', 'ego_lane_polylines']

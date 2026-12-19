@@ -39,18 +39,18 @@ The [quickstart](../getting-started/quickstart.md) gives commands for two reduce
 | [carla_autoware_radar.yaml](../../configs/runs/carla_autoware_radar.yaml) | CARLA | `ExternalAVStack` with Autoware LiDAR and radar | Town10HD_Opt, derived Autoware image | [Hosted Autoware with radar](hosted-autoware.md#add-radar) |
 | [nurec_patch.yaml](../../configs/runs/nurec_patch.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, scene `023b7fcc-671c-40e3-9bd2-c66b0b073fbc`, Alpamayo | [Physical patch](physical-patch.md) |
 | [nurec_object_insertion.yaml](../../configs/runs/nurec_object_insertion.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, scene `023b7fcc-671c-40e3-9bd2-c66b0b073fbc`, Alpamayo | [Image insertion](image-insertion.md) |
-| [nurec_vehicle_insertion_modular_2604.yaml](../../configs/runs/nurec_vehicle_insertion_modular_2604.yaml) | NuRec | `RuleBasedAVStack` | `data/nurec/26.04_release`, COCO YOLOX-m, supplied vehicle mesh | [Vehicle insertion](vehicle-insertion.md) |
+| [nurec_vehicle_insertion_rule_based_2604.yaml](../../configs/runs/nurec_vehicle_insertion_rule_based_2604.yaml) | NuRec | `RuleBasedAVStack` | `data/nurec/26.04_release`, COCO YOLOX-m, supplied vehicle mesh | [Vehicle insertion](vehicle-insertion.md) |
 | [nurec_speed_feedback.yaml](../../configs/runs/nurec_speed_feedback.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, scene `023b7fcc-671c-40e3-9bd2-c66b0b073fbc`, Alpamayo | [Speed feedback](speed-feedback-attack.md) |
 | [nuscenes_object_insertion.yaml](../../configs/runs/nuscenes_object_insertion.yaml) | Recorded playback | `CameraForwardCollisionAVStack` | `data/nuscenes`, `fetch_models.sh` | [Image insertion](image-insertion.md) |
-| [nurec_stop_sign_patch_modular_2601.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2601.yaml) | NuRec | `RuleBasedAVStack` | `data/nurec/26.01_release`, COCO YOLOX-m | [Stop-sign patch](stop-sign-patch.md), white-box attack, algorithm used: `PGD` |
-| [nurec_stop_sign_patch_modular_2604.yaml](../../configs/runs/nurec_stop_sign_patch_modular_2604.yaml) | NuRec | `RuleBasedAVStack` | `data/nurec/26.04_release`, COCO YOLOX-m | [Stop-sign patch](stop-sign-patch.md), white-box attack, algorithm used: `PGD` |
+| [nurec_stop_sign_patch_rule_based_2601.yaml](../../configs/runs/nurec_stop_sign_patch_rule_based_2601.yaml) | NuRec | `RuleBasedAVStack` | `data/nurec/26.01_release`, COCO YOLOX-m | [Stop-sign patch](stop-sign-patch.md), white-box attack, algorithm used: `PGD` |
+| [nurec_stop_sign_patch_rule_based_2604.yaml](../../configs/runs/nurec_stop_sign_patch_rule_based_2604.yaml) | NuRec | `RuleBasedAVStack` | `data/nurec/26.04_release`, COCO YOLOX-m | [Stop-sign patch](stop-sign-patch.md), white-box attack, algorithm used: `PGD` |
 | [nurec_stop_sign_patch_alpamayo_2601.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2601.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.01_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), white-box attack, algorithm used: `PGD`, and black-box attack, algorithm used: `NES` |
 | [nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/nurec_stop_sign_patch_alpamayo_2604.yaml) | NuRec | `AlpamayoAVStack` | `data/nurec/26.04_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md), white-box attack, algorithm used: `PGD`, and black-box attack, algorithm used: `NES` |
 | [carla_nurec_stop_sign_patch_alpamayo_2604.yaml](../../configs/runs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml) | CARLA + NuRec | `AlpamayoAVStack` | CARLA 1.0 server, `data/nurec/26.04_release`, Alpamayo | [Stop-sign patch](stop-sign-patch.md) |
 | [nurec_openpilot_lane.yaml](../../configs/runs/nurec_openpilot_lane.yaml) | NuRec | `OpenpilotAVStack` | `data/nurec/26.01_release`, [openpilot models](../getting-started/installation.md#openpilot-models) | [Openpilot lane patch](openpilot-lane-patch.md), white-box attack, algorithm used: `PGD` |
 
 The `_2601` and `_2604` suffixes select NuRec 26.01 and 26.04. In the NuRec stop-sign and vehicle
-insertion configuration names, `modular` selects `RuleBasedAVStack`.
+insertion configuration names, `rule_based` selects `RuleBasedAVStack`.
 
 Run commands from the repository root. YAML paths are relative to the YAML file. `avsec` selects
 the experiment service from the configuration:

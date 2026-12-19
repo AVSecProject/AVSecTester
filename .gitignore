@@ -239,14 +239,8 @@ third_party/lib-avstack-api
 # fetched CARLA 2D-camera work_dirs (mmdet) — all artifacts
 /models/work_dirs_2d/
 
-# Raw run logs, incomplete offline reports, offline attachments and saved maps
-/results/**/runs/
-/results/**/incomplete_offline_reports/
-/results/**/offline_report/files/
-/results/**/maps/
-/results/nre-probes/
-/results/nre-assets/
-/results/*.log
+# Local experiment outputs, including run logs, reports, saved maps and service assets
+/results/
 
 # downloaded datasets (e.g. nuCarla HuggingFace zips) — keep large data out of git
 /data/

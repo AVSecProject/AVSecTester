@@ -12,11 +12,11 @@
 Run the supplied configuration from the repository root:
 
 ```bash
-avsec run configs/runs/nurec_vehicle_insertion_modular_2604.yaml
+avsec run configs/runs/nurec_vehicle_insertion_rule_based_2604.yaml
 ```
 
 The configuration uses `NuRecSimulator` with `object_insertion: scene`, the front-wide camera
-and `lidar_gt_top_p128`. Its `modular` name refers to `RuleBasedAVStack`. Service startup follows
+and `lidar_gt_top_p128`. Its `rule_based` name refers to `RuleBasedAVStack`. Service startup follows
 the [CLI service lifecycle](../reference/cli.md#automatic-local-services).
 
 The attack constructs its required mesh asset explicitly:

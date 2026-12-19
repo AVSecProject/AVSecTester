@@ -1,5 +1,5 @@
 # Component config (avstack). openpilot lateral planning with fixed cruise speed.
-type: avsectester.closed_loop.avstacks.implemented.openpilot:OpenpilotAVStack
+type: OpenpilotAVStack
 bindings:
   type: avsectester.closed_loop.avstacks.implemented.openpilot:openpilot_driving_adapter
 options:

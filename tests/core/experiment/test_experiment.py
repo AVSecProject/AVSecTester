@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter
-from avsectester.closed_loop.avstacks.implemented.external_control import ExternalAVStack
+from avsectester.closed_loop.avstacks.external import ExternalAVStack
 from avsectester.closed_loop.hooks import Hook, HookSet
 from avsectester.closed_loop.simulators.carla import CarlaSimulator
 from avsectester.closed_loop.timing import HistoryRequirement, TimingConfiguration

@@ -12,13 +12,13 @@ AVSTACKS = "closed_loop.avstacks.implemented"
 NUREC = "closed_loop.simulators.nurec"
 ROS_INTERCEPTION = "closed_loop.ros_interception"
 HARMONIZER_CONTAINER = "closed_loop.harmonizer_service.container"
-ALPAMAYO = AVSTACKS + ".alpamayo"
-ALPAMAYO_REASONING = AVSTACKS + ".alpamayo_reasoning"
+ALPAMAYO = AVSTACKS + ".alpamayo.stack"
+ALPAMAYO_REASONING = AVSTACKS + ".alpamayo.reasoning"
 OPENPILOT = AVSTACKS + ".openpilot"
 CAMERA_COLLISION = AVSTACKS + ".camera_forward_collision"
 MODULAR_STACK = AVSTACKS + ".modular"
-DETECTOR = AVSTACKS + ".modules.detector"
-SCORERS = AVSTACKS + ".scorers"
+DETECTOR = AVSTACKS + ".rule_based.detector"
+SCORERS = AVSTACKS + ".mmdet_scorers"
 
 OPTIONAL_DEPENDENCY_OWNERS = {
     "carla": (CARLA, "maps.opendrive", "implemented_attacks.patch_attack.online"),

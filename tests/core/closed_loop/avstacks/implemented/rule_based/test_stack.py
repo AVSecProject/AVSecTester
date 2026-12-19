@@ -6,7 +6,7 @@ from types import MappingProxyType
 import numpy as np
 import pytest
 
-from avsectester.closed_loop.avstacks.implemented.modules import (
+from avsectester.closed_loop.avstacks.implemented.rule_based import (
     RuleBasedAVStack, RuleBasedPlanner, StopSignTracker, YOLOXDetector,
     VehicleTracker, rule_based_driving_adapter,
 )

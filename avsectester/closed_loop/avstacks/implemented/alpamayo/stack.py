@@ -88,9 +88,7 @@ DEFAULT_REGISTRY.register_native('alpasim_utils.geometry', 'Trajectory', _alpasi
 def alpamayo_driving_adapter(factory):
     """Bind the policy and differentiable teacher-forced reasoning-logit scorer."""
     # The scorer module builds on this module, so it is imported when an adapter is bound.
-    from avsectester.closed_loop.avstacks.implemented.alpamayo_reasoning import (
-        _reasoning_scorer_binding,
-    )
+    from .reasoning import _reasoning_scorer_binding
 
     def evaluate(avstack, inputs):
         if not isinstance(inputs, Mapping) or set(inputs) != {"observation"}:

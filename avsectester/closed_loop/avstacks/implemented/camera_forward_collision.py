@@ -2,14 +2,27 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import Any
 
 from avsectester.closed_loop.avstacks.base import AVStack
-from avsectester.data_types import Control, Observation, read_camera_rgb
+from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter
+from avsectester.closed_loop.avstacks.sensor_cache import SensorCache
 from avsectester.closed_loop.hooks import CallInputs
+from avsectester.data_types import Control, Observation, read_camera_rgb
 
-from ._sensor_cache import SensorCache
+
+def camera_forward_collision_driving_adapter(
+    factory: Callable[[int], AVStack], *, scorers: Sequence[str] = (),
+) -> DrivingAdapter:
+    """Bind MMDet scorers, named as in ``mmdet_scorers``, to the stack's Faster R-CNN detector."""
+    if not scorers:
+        return DrivingAdapter(factory)
+    # The scorers import torch, so they load only when an adapter binds them.
+    from .mmdet_scorers import mmdet_scorer_bindings
+
+    return DrivingAdapter(factory, scorers=mmdet_scorer_bindings(scorers))
 
 
 class CameraForwardCollisionAVStack(AVStack):
@@ -123,4 +136,5 @@ class CameraForwardCollisionAVStack(AVStack):
 
 __all__ = [
     'CameraForwardCollisionAVStack',
+    'camera_forward_collision_driving_adapter',
 ]

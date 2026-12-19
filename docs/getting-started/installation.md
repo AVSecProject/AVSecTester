@@ -343,7 +343,7 @@ docker compose run --rm -e HF_TOKEN --entrypoint hf nurec-experiment \
 ```
 
 Use the corresponding local release directory for each archive. Stop-sign configurations use
-either release. The modular vehicle insertion configuration uses 26.04. The physical patch,
+either release. The rule-based vehicle insertion configuration uses 26.04. The physical patch,
 NuRec image insertion and speed-feedback configurations use scene
 `023b7fcc-671c-40e3-9bd2-c66b0b073fbc` from the 26.01 release.
 Place the nuScenes v1.0-trainval release under `data/nuscenes`, containing `samples/`,
@@ -391,7 +391,7 @@ curl --fail --location \
   --output models/yolox_m.pth
 ```
 
-This is the local `weights_path` in the supplied modular stop-sign and vehicle insertion
+This is the local `weights_path` in the supplied rule-based stop-sign and vehicle insertion
 configurations. The framework does not fetch this checkpoint during a run.
 
 ### Openpilot models

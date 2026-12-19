@@ -88,7 +88,7 @@ Use the recorded camera input, deployment receipts and driving metrics described
 distinction between workflow execution and measured attack impact.
 
 The `carla_patch_optimized.yaml` configuration uses a white-box attack (algorithm used: `PGD`)
-through the `mmdet.rpn_objectness` scorer bound by `modular_driving_adapter`.
+through the `mmdet.rpn_objectness` scorer bound by `camera_forward_collision_driving_adapter`.
 
 ## Next steps
 

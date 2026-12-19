@@ -18,11 +18,12 @@ from pathlib import Path
 from typing import Any
 
 from avsectester.closed_loop.avstacks import driving_adapter
-from avsectester.closed_loop.avstacks.implemented.alpamayo import AlpamayoAVStack
 from avsectester.data_types import Observation
 from avsectester.validation import (
     require_nonnegative_integer, require_positive_integer, timestamp_to_microseconds,
 )
+
+from .stack import AlpamayoAVStack
 
 _PINNED_CAMERA_INDEX = {
     "camera_cross_left_120fov": 0,

@@ -6,7 +6,7 @@ options:
   area_brake: 0.03
   throttle: 0.55
 bindings:
-  type: avsectester.closed_loop.avstacks.implemented.modular:modular_driving_adapter
+  type: avsectester.closed_loop.avstacks.implemented.camera_forward_collision:camera_forward_collision_driving_adapter
   options:
     scorers:
     - mmdet.rpn_objectness

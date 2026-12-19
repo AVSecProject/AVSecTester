@@ -62,15 +62,15 @@ For CARLA with a native ROS 2 driving system, follow
 
 Place NuRec 26.01 scenes under `data/nurec/26.01_release` and prepare the YOLOX weights listed in
 [Installation](installation.md#yolox-detector-weights). Start with one approach from the supplied
-Modular stop-sign configuration. Copy the run, selection and dataset YAML files:
+rule-based stop-sign configuration. Copy the run, selection and dataset YAML files:
 
 ```bash
-cp configs/runs/nurec_stop_sign_patch_modular_2601.yaml configs/runs/my_stop_sign.yaml
-cp configs/selection/stop_sign_modular_2601.yaml configs/selection/my_stop_sign.yaml
+cp configs/runs/nurec_stop_sign_patch_rule_based_2601.yaml configs/runs/my_stop_sign.yaml
+cp configs/selection/stop_sign_rule_based_2601.yaml configs/selection/my_stop_sign.yaml
 cp configs/dataset/nurec_2601.yaml configs/dataset/my_stop_sign.yaml
 ```
 
-Choose one scenario ID from `configs/segments/stop_sign_modular_2601.json`. In the dataset copy,
+Choose one scenario ID from `configs/segments/stop_sign_rule_based_2601.json`. In the dataset copy,
 replace `options.dataroot` with `options.usdz_paths` listing that scenario's archive. Reference
 the dataset copy from both YAML files. In the selection copy, replace the random split with
 `split.manual.test` listing the chosen ID.

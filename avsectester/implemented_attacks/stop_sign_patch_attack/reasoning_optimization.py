@@ -22,7 +22,7 @@ from avsectester.attack import OfflineContext
 from avsectester.attack.insertion import InsertObject
 from avsectester.attack.optimization import AdversarialSample, OptimizationObjective, PGD, Scorer
 from avsectester.closed_loop.avstacks.implemented.alpamayo import ALPASIM_CAMERA_IDS
-from avsectester.closed_loop.avstacks.implemented.alpamayo_reasoning import (
+from avsectester.closed_loop.avstacks.implemented.alpamayo.reasoning import (
     ALPAMAYO_REASONING_SCORER_ID, AlpamayoImageEdit, alpamayo_reasoning_metadata,
     alpamayo_reasoning_target,
 )
