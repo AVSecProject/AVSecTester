@@ -220,18 +220,23 @@ Engagement waits for both the raw LiDAR topic and `/sensing/radar/detected_objec
 An empty detection array also establishes radar readiness. The default AWSIM kit waits for
 LiDAR only. The radar driver stops on a cloud without float32 `x`, `y`, `z` and `velocity`
 fields, so startup then fails with the missing radar topic. Observe radar topics with
-`observed_topics`, or select either of the following under `modified_topics` when using the
+`observed_topics`, or select any of the following under `modified_topics` when using the
 radar kit.
 
 | Stage | Modifiable topic | ROS type |
 | --- | --- | --- |
 | `sensors` | `/sensing/radar/front_center/pointcloud_raw` | `sensor_msgs/msg/PointCloud2` |
+| `sensing` | `/sensing/radar/front_center/objects_raw` | `radar_msgs/msg/RadarTracks` |
 | `sensing` | `/sensing/radar/detected_objects` | `autoware_perception_msgs/msg/DetectedObjects` |
 
-The kit supports one front-facing radar. Its velocity measurements have only a radial
-component, and driver track IDs identify objects within one frame. The driver feeds the
-official Autoware converter. Autoware's default radar sorter passes only targets farther
-than 80 m and faster than 5.5 m/s into the next perception stage.
+The kit supports one radar facing forward. The driver publishes `RadarTracks` in the radar
+frame, with only the radial component of velocity. Each `uuid` identifies an object within one
+frame. The driver sets `classification` to `0` and uses fixed covariances from its parameters.
+
+Autoware converts modified tracks and applies its default radar filters. If both `objects_raw`
+and `detected_objects` are modified, the `detected_objects` hook receives the detections converted
+from the modified tracks. The default radar sorter passes only targets farther than 80 m and
+faster than 5.5 m/s into the next perception stage.
 
 ## Add sensor noise
 

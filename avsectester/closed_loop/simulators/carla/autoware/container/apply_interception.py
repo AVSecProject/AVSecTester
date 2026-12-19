@@ -21,6 +21,8 @@ def apply_rewrites(specification: Path, root: Path) -> None:
         changed[path] = source.replace(original, rewrite["replacement"], 1)
     for path, contents in changed.items():
         path.write_text(contents)
+    for rewrite in rewrites:
+        print(f"Applied interception rewrite: {rewrite['original']} -> {rewrite['replacement']}")
 
 
 def main() -> None:

@@ -153,3 +153,41 @@ def test_fixed_array_fields_pack_inside_structured_records():
     np.testing.assert_array_equal(fields["triangles"]["vertex_indices"], [[1, 2, 0]])
     restored = to_message(fields, shapes.Mesh, type_name)
     assert serialization.serialize_message(restored) == serialization.serialize_message(mesh)
+
+
+def test_radar_tracks_round_trip_through_editable_structured_array():
+    radar = pytest.importorskip("radar_msgs.msg")
+    serialization = pytest.importorskip("rclpy.serialization")
+    type_name = "radar_msgs/msg/RadarTracks"
+    source = radar.RadarTracks(tracks=[radar.RadarTrack()])
+    source.header.frame_id = "radar_front_center_link"
+    track, = source.tracks
+    track.uuid.uuid = list(range(16))
+    track.position.x = 20.
+    covariances = ("position_covariance", "velocity_covariance", "acceleration_covariance",
+                   "size_covariance")
+    for index, name in enumerate(covariances):
+        setattr(track, name, [float(index + 1)] * 6)
+
+    fields = to_fields(source, type_name)
+    tracks = fields["tracks"]
+    assert isinstance(tracks, np.ndarray)
+    assert tracks.shape == (1,)
+    uuids = tracks["uuid"]["uuid"]
+    assert uuids.shape == (1, 16)
+    assert uuids.dtype == np.uint8
+    for name in covariances:
+        assert tracks[name].shape == (1, 6)
+        assert tracks[name].dtype == np.float32
+    restored = to_message(fields, radar.RadarTracks, type_name)
+    assert serialization.serialize_message(restored) == serialization.serialize_message(source)
+
+    edited = np.repeat(tracks, 2)
+    edited["position"]["x"] = [25., 40.]
+    edited["uuid"]["uuid"][1] = np.arange(16, 32, dtype=np.uint8)
+    replacement = to_message({**fields, "tracks": edited}, radar.RadarTracks, type_name)
+    decoded = serialization.deserialize_message(serialization.serialize_message(replacement),
+                                                radar.RadarTracks)
+    assert decoded.header == source.header
+    assert [track.position.x for track in decoded.tracks] == [25., 40.]
+    np.testing.assert_array_equal(to_fields(decoded, type_name)["tracks"], edited)

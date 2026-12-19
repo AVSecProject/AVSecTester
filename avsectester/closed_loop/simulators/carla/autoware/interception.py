@@ -29,6 +29,7 @@ _TF_TOPIC = "/tf"
 _EKF = "/localization/pose_twist_fusion_filter/ekf_localizer"
 _RAW_LIDAR = "/sensing/lidar/top/pointcloud_raw_ex"
 _RAW_RADAR = "/sensing/radar/front_center/pointcloud_raw"
+_RADAR_TRACKS = "/sensing/radar/front_center/objects_raw"
 _DETECTED_RADAR = "/sensing/radar/detected_objects"
 
 
@@ -60,6 +61,11 @@ def _remap(package: str, launch_file: str, anchor: str, *, indent: str) -> _Rewr
     target = '<remap from="@ORIGINAL@" to="@TOPIC@"/>'
     return _Rewrite(_location(package, launch_file), anchor,
                     f"{anchor}\n{indent}{target}")
+
+
+def _replace_remap_target(package: str, launch_file: str, source: str) -> _Rewrite:
+    remap = f'<remap from="{source}" to="@TOPIC@"/>'
+    return _Rewrite(_location(package, launch_file), remap, remap)
 
 
 @dataclass(frozen=True)
@@ -118,6 +124,10 @@ _TOPICS = {
         _Topic(_GNSS_POSE, "geometry_msgs/msg/Pose", (_CARLA,), sensor=_GNSS_SENSOR, passthrough=True),
     ),
     "sensing": (
+        _Topic(_RADAR_TRACKS, "radar_msgs/msg/RadarTracks",
+               ("/sensing/radar/front_center/carla_radar_driver",),
+               rewrite=_replace_remap_target(f"{_RADAR_KIT}_launch", "radar.launch.xml", "output/tracks"),
+               sensor_model=_RADAR_KIT),
         _Topic(_DETECTED_RADAR, _DETECTED_OBJECTS,
                ("/sensing/radar/front_center/radar_tracks_msgs_converter",),
                rewrite=_attribute(f"{_RADAR_KIT}_launch", "radar.launch.xml",

@@ -17,6 +17,7 @@ CONTEXT = ExternalDrivingContext("127.0.0.1", 24880, "Town10HD_Opt",
                                  {"x": -1.16, "y": -28.37, "yaw_deg": -.16}, 20)
 LIDAR_TOPIC = "/sensing/lidar/top/pointcloud_raw_ex"
 RADAR_RAW_TOPIC = "/sensing/radar/front_center/pointcloud_raw"
+RADAR_TRACKS_TOPIC = "/sensing/radar/front_center/objects_raw"
 RADAR_DETECTED_TOPIC = "/sensing/radar/detected_objects"
 RADAR_KIT = "avsectester_sensor_kit"
 
@@ -367,49 +368,62 @@ def test_autoware_topic_selection(boundary):
 
 
 def test_autoware_radar_topic_selection(boundary, tmp_path):
-    _, calls, paths = boundary
+    _, _, paths = boundary
     options = {"gpu": 0, "ros_domain_id": 94, **paths}
-    topics = [RADAR_RAW_TOPIC, RADAR_DETECTED_TOPIC]
+    topics = [RADAR_RAW_TOPIC, RADAR_TRACKS_TOPIC, RADAR_DETECTED_TOPIC]
     for topic in topics:
         with pytest.raises(ValueError, match=(
                 rf"Modified topic {topic} requires sensor_model '{RADAR_KIT}'.*'awsim_sensor_kit'")):
             AutowareDrivingSystem(modified_topics=[topic], **options)
 
-    system = AutowareDrivingSystem(modified_topics=topics, distortion_check_s=0,
-                                   launch_arguments={"sensor_model": RADAR_KIT}, **options)
+    options.update(distortion_check_s=0, launch_arguments={"sensor_model": RADAR_KIT})
+    system = AutowareDrivingSystem(modified_topics=topics, **options)
     assert system.identity["interception_version"] == 4
     assert system.interception is not None
-    intercepts = {topic.name: topic for topic in system.interception.topics}
-    assert set(intercepts) == set(topics)
-    assert intercepts[RADAR_RAW_TOPIC].sensor == "radar_front_center"
-    assert intercepts[RADAR_RAW_TOPIC].type == "sensor_msgs/msg/PointCloud2"
-    assert intercepts[RADAR_DETECTED_TOPIC].type == "autoware_perception_msgs/msg/DetectedObjects"
-    assert intercepts[RADAR_DETECTED_TOPIC].publishers == (
-        "/sensing/radar/front_center/radar_tracks_msgs_converter",
-    )
-    session = system.start(CONTEXT)
-    try:
-        _ready(session)
-        commands = [json.loads(line) for line in calls.read_text().splitlines()]
-        rewrite, = (argv for argv in commands if "/avsectester-adapter/apply_interception.py" in argv)
-        assert rewrite[-1] == "/avsectester-run/interception-rewrites.json"
-        spec = Path(session.report()["logs"]["adapter"]).with_name(Path(rewrite[-1]).name)
-        root = tmp_path / "opt/autoware"
-        launch = root / "avsectester_sensor_kit_launch/share/avsectester_sensor_kit_launch"
-        launch = launch / "launch/radar.launch.xml"
-        launch.parent.mkdir(parents=True)
-        source = (Path(__file__).resolve().parents[5]
-                  / "ros/avsectester_sensor_kit_launch/launch/radar.launch.xml").read_text()
-        launch.write_text(source)
-        apply_rewrites(spec, root)
-        original = f'<arg name="output_detected_objects" default="{RADAR_DETECTED_TOPIC}"/>'
-        assert source.count(original) == 1
-        assert launch.read_text() == source.replace(original, (
-            '<arg name="output_detected_objects" '
-            f'default="/avsectester/intercepted{RADAR_DETECTED_TOPIC}"/>'
-        ))
-    finally:
-        session.stop()
+    assert {topic.name: (topic.type, topic.publishers, topic.sensor)
+            for topic in system.interception.topics} == {
+        RADAR_RAW_TOPIC: ("sensor_msgs/msg/PointCloud2",
+                          ("/_CREATED_BY_BARE_DDS_APP_/_CREATED_BY_BARE_DDS_APP_",),
+                          "radar_front_center"),
+        RADAR_TRACKS_TOPIC: ("radar_msgs/msg/RadarTracks",
+                             ("/sensing/radar/front_center/carla_radar_driver",), None),
+        RADAR_DETECTED_TOPIC: ("autoware_perception_msgs/msg/DetectedObjects",
+                               ("/sensing/radar/front_center/radar_tracks_msgs_converter",), None),
+    }
+
+    root = tmp_path / "opt/autoware"
+    launch = root / "avsectester_sensor_kit_launch/share/avsectester_sensor_kit_launch/launch/radar.launch.xml"
+    launch.parent.mkdir(parents=True)
+    source = (Path(__file__).resolve().parents[5]
+              / "ros/avsectester_sensor_kit_launch/launch/radar.launch.xml").read_text()
+    anchors = {
+        RADAR_TRACKS_TOPIC: f'<remap from="output/tracks" to="{RADAR_TRACKS_TOPIC}"/>',
+        RADAR_DETECTED_TOPIC: f'<arg name="output_detected_objects" default="{RADAR_DETECTED_TOPIC}"/>',
+    }
+    tracks_only = AutowareDrivingSystem(modified_topics=[RADAR_TRACKS_TOPIC], **options)
+    for driving_system, expected_topics in (
+        (system, (RADAR_TRACKS_TOPIC, RADAR_DETECTED_TOPIC)),
+        (tracks_only, (RADAR_TRACKS_TOPIC,)),
+    ):
+        session = driving_system.start(CONTEXT)
+        try:
+            _ready(session)
+            spec = Path(session.report()["logs"]["adapter"]).with_name("interception-rewrites.json")
+            rewrites = json.loads(spec.read_text())
+            assert sorted(edit["topic"] for edit in rewrites) == sorted(expected_topics)
+
+            expected = source
+            for topic in expected_topics:
+                anchor = anchors[topic]
+                assert source.count(anchor) == 1
+                expected = expected.replace(anchor, anchor.replace(topic, f"/avsectester/intercepted{topic}"))
+            launch.write_text(source)
+            apply_rewrites(spec, root)
+            rewritten = launch.read_text()
+            assert f'<arg name="input/radar_objects" value="{RADAR_TRACKS_TOPIC}"/>' in rewritten
+            assert rewritten == expected
+        finally:
+            session.stop()
 
 
 def test_autoware_interception_processes(boundary):
@@ -467,7 +481,7 @@ def test_autoware_observation_only(boundary):
     assert not list(state.iterdir())
 
 
-def test_apply_interception_rewrites(tmp_path):
+def test_apply_interception_rewrites(tmp_path, capsys):
     path = tmp_path / "launch.xml"
     source = ('<remap from="~/output" to="/system/operation_mode/state"/>\n'
               '<remap from="~/input" to="/system/operation_mode/state"/>\n')
@@ -485,6 +499,7 @@ def test_apply_interception_rewrites(tmp_path):
     spec.write_text(json.dumps([edit]))
     apply_rewrites(spec, tmp_path)
     assert path.read_text() == source.replace(edit["original"], edit["replacement"], 1)
+    assert edit["replacement"] in capsys.readouterr().out
 
 
 def test_autoware_engage(boundary, monkeypatch):
