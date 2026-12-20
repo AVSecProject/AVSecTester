@@ -2,7 +2,7 @@
 dataset: dataset.yaml
 simulator: simulator.yaml
 selector:
-  type: avsectester.selection.stop_sign:StopSignSelector
+  type: avsectester.selections.implemented.stop_sign:StopSignSelector
   options:
     approach_m: 100
     min_approach_m: 60

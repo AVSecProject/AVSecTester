@@ -23,7 +23,7 @@ from avsectester.experiment import (
     Experiment, ExperimentConfiguration, load_configuration, load_selection_configuration,
 )
 from avsectester.segments import SegmentFile
-from avsectester.selection.builtin import WindowSelector
+from avsectester.selections.implemented.builtin import WindowSelector
 from avsectester.type_paths import configuration_value
 from tests.fakes import (
     ConstantAVStack, MemoryDataset, MemorySimulator, MinimalAttack, actor_state,

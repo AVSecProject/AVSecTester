@@ -78,7 +78,7 @@
         "placement_relative_to_ego_origin": true,
         "sensor": "camera_front_wide_120fov"
       },
-      "type": "avsectester.selection.builtin:VisibleInsertionSelector"
+      "type": "avsectester.selections.implemented.builtin:VisibleInsertionSelector"
     },
     "simulator": "../simulator/nurec_scene_surround.yaml"
   },

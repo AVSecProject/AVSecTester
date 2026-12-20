@@ -74,7 +74,7 @@
         "sensor": "camera_front_wide_120fov",
         "width_m": 1.0
       },
-      "type": "avsectester.selection.builtin:VisibleHostSelector"
+      "type": "avsectester.selections.implemented.builtin:VisibleHostSelector"
     },
     "simulator": "../simulator/nurec_scene_surround.yaml"
   },

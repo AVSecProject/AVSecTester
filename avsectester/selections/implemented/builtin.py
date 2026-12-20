@@ -29,8 +29,8 @@ from avsectester.validation import (
     require_nonnegative_number, require_positive_integer, require_positive_number,
 )
 
-from .base import SegmentSelector, SelectionView
-from .split import split_segments, validate_segment_options
+from ..base import SegmentSelector, SelectionView
+from ..split import split_segments, validate_segment_options
 from .stop_sign import StopSignSelector
 
 

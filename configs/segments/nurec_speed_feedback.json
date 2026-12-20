@@ -58,7 +58,7 @@
         "decision_steps": 20,
         "max_segments": 2
       },
-      "type": "avsectester.selection.builtin:WindowSelector"
+      "type": "avsectester.selections.implemented.builtin:WindowSelector"
     },
     "simulator": "../simulator/nurec_scene_surround.yaml"
   },

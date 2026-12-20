@@ -7,8 +7,8 @@ import pytest
 
 from avsectester.data_types import Unavailable
 from avsectester.geometry.poses import make_pose
-from avsectester.selection import select_segments
-from avsectester.selection.builtin import WindowSelector
+from avsectester.selections import select_segments
+from avsectester.selections.implemented.builtin import WindowSelector
 from tests.fakes import MemoryDataset, MemorySimulator
 
 

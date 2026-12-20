@@ -522,7 +522,7 @@
         "min_pixel_height": 12,
         "min_visible_duration_s": 1.0
       },
-      "type": "avsectester.selection.stop_sign:StopSignSelector"
+      "type": "avsectester.selections.implemented.stop_sign:StopSignSelector"
     },
     "simulator": "../simulator/nurec_front_2601.yaml",
     "split": {

@@ -5,7 +5,7 @@
 dataset: ../dataset/nurec_2601_openpilot.yaml
 simulator: ../simulator/nurec_front_2601_patch.yaml
 selector:
-  type: avsectester.selection.builtin:RoutePlacementSelector
+  type: avsectester.selections.implemented.builtin:RoutePlacementSelector
   options:
     decision_steps: 16
     max_segments: 2

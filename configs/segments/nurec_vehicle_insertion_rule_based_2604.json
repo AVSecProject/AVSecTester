@@ -1367,7 +1367,7 @@
         "max_segments": 1,
         "time_ahead_s": 4.0
       },
-      "type": "avsectester.selection.builtin:RoutePlacementSelector"
+      "type": "avsectester.selections.implemented.builtin:RoutePlacementSelector"
     },
     "simulator": "../simulator/nurec_scene_insertion_2604.yaml"
   },

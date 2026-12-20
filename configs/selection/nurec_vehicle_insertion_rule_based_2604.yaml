@@ -2,7 +2,7 @@
 dataset: ../dataset/nurec_2604.yaml
 simulator: ../simulator/nurec_scene_insertion_2604.yaml
 selector:
-  type: avsectester.selection.builtin:RoutePlacementSelector
+  type: avsectester.selections.implemented.builtin:RoutePlacementSelector
   options:
     decision_steps: 160
     max_segments: 1

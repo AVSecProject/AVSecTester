@@ -46,7 +46,7 @@ from avsectester.datasets import Dataset
 from avsectester.evaluations.report import EvaluationConfiguration
 from avsectester.evaluations.metric import Metric
 from avsectester.segments import Part, ScenarioSegment, SegmentFile, load_segments, validate_segments
-from avsectester.selection import SegmentSelector, select_segments
+from avsectester.selections import SegmentSelector, select_segments
 from . import configuration_summary, type_registry
 from .output_directory import is_repeat_directory_name
 

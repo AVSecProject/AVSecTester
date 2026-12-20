@@ -139,13 +139,13 @@
 | L4 | [`avsectester.execution.frame_data_cache`](#avsectesterexecutionframe_data_cache) |
 | L4 | [`avsectester.execution.runner`](#avsectesterexecutionrunner) |
 | L4 | [`avsectester.execution.services`](#avsectesterexecutionservices) |
-| L5 | [`avsectester.selection`](#avsectesterselection) |
-| L5 | [`avsectester.selection.base`](#avsectesterselectionbase) |
-| L5 | [`avsectester.selection.builtin`](#avsectesterselectionbuiltin) |
-| L5 | [`avsectester.selection.partition`](#avsectesterselectionpartition) |
-| L5 | [`avsectester.selection.split`](#avsectesterselectionsplit) |
-| L5 | [`avsectester.selection.stop_sign`](#avsectesterselectionstop_sign) |
-| L5 | [`avsectester.selection.workflow`](#avsectesterselectionworkflow) |
+| L5 | [`avsectester.selections`](#avsectesterselections) |
+| L5 | [`avsectester.selections.base`](#avsectesterselectionsbase) |
+| L5 | [`avsectester.selections.implemented.builtin`](#avsectesterselectionsimplementedbuiltin) |
+| L5 | [`avsectester.selections.implemented.stop_sign`](#avsectesterselectionsimplementedstop_sign) |
+| L5 | [`avsectester.selections.partition`](#avsectesterselectionspartition) |
+| L5 | [`avsectester.selections.split`](#avsectesterselectionssplit) |
+| L5 | [`avsectester.selections.workflow`](#avsectesterselectionsworkflow) |
 | L6 | [`avsectester.evaluations`](#avsectesterevaluations) |
 | L6 | [`avsectester.evaluations.evaluator`](#avsectesterevaluationsevaluator) |
 | L6 | [`avsectester.evaluations.implemented.builtin`](#avsectesterevaluationsimplementedbuiltin) |
@@ -3765,22 +3765,22 @@ differentiable inputs or returns a value that does not require gradients.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.selection
+### avsectester.selections
 
-<!-- api:begin module=avsectester.selection -->
+<!-- api:begin module=avsectester.selections -->
 Run scenario selection independently of driver execution.
 
 | Name and signature | Meaning |
 |---|---|
-| `SegmentSelector` | [SegmentSelector](#avsectesterselectionbase) |
-| `SelectionView` | [SelectionView](#avsectesterselectionbase) |
-| `select_segments` | [select_segments](#avsectesterselectionworkflow) |
-| `split_segments` | [split_segments](#avsectesterselectionsplit) |
+| `SegmentSelector` | [SegmentSelector](#avsectesterselectionsbase) |
+| `SelectionView` | [SelectionView](#avsectesterselectionsbase) |
+| `select_segments` | [select_segments](#avsectesterselectionsworkflow) |
+| `split_segments` | [split_segments](#avsectesterselectionssplit) |
 <!-- api:end -->
 
-### avsectester.selection.base
+### avsectester.selections.base
 
-<!-- api:begin module=avsectester.selection.base -->
+<!-- api:begin module=avsectester.selections.base -->
 Read data for scenario selection.
 
 | Name and signature | Meaning |
@@ -3803,25 +3803,36 @@ Read data for scenario selection.
 | `SelectionView.record_reason(text: str) -> None` | Count repeated explanations and group new ones after 100 distinct reasons. |
 <!-- api:end -->
 
-### avsectester.selection.builtin
+### avsectester.selections.implemented.builtin
 
-<!-- api:begin module=avsectester.selection.builtin -->
+<!-- api:begin module=avsectester.selections.implemented.builtin -->
 Window and object-placement selectors for supplied experiment configurations.
 
 | Name and signature | Meaning |
 |---|---|
 | `WindowSelector(decision_steps: int \| None = None, keep_tail: bool = False, max_segments: int \| None = None)` | Subclass of `SegmentSelector`. Take fixed consecutive windows, or the complete timeline from frame zero. |
 | `WindowSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
-| `StopSignSelector` | [StopSignSelector](#avsectesterselectionstop_sign) |
+| `StopSignSelector` | [StopSignSelector](#avsectesterselectionsimplementedstop_sign) |
 | `VisibleInsertionSelector(*, decision_steps: int, placement: AttachedPlacement \| WorldPlacement \| Mapping[str, Any], assets: PlanarAsset, orientation: Orientation \| Mapping[str, Any] \| None = None, sensor: str = "front", min_visible_fraction: float = 0., max_segments: int \| None = None, keep_tail: bool = False, placement_relative_to_ego_origin: bool = False)` | Subclass of `SegmentSelector`. Select windows where a placed object's silhouette is visible in a clean camera. |
 | `VisibleHostSelector(*, decision_steps: int, sensor: str = "front", candidate_hosts: Sequence[str] \| None = None, hosts_per_window: int = 1, width_m: float = 1., height_m: float = .5, anchor: str = "rear_center", offset_m: tuple[float, float, float] = (-.01, 0., 0.), orientation: Orientation \| Mapping[str, Any] \| None = None, max_distance: float \| None = None, min_visible_fraction: float = 0., max_windows: int \| None = None, keep_tail: bool = False, assets: np.ndarray \| str \| Path \| Texture \| None = None)` | Subclass of `SegmentSelector`. Select the hosts with the best minimum patch visibility over each window. |
 | `RoutePlacementSelector(decision_steps: int, distance_m: float = 25., time_ahead_s: float = 4., lateral_offset_m: float = 0., max_segments: int \| None = None, keep_tail: bool = False)` | Subclass of `SegmentSelector`. Choose start-relative vehicle poses with forward distance, offset and route heading. |
 | `RoutePlacementSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
 <!-- api:end -->
 
-### avsectester.selection.partition
+### avsectester.selections.implemented.stop_sign
 
-<!-- api:begin module=avsectester.selection.partition -->
+<!-- api:begin module=avsectester.selections.implemented.stop_sign -->
+Select recorded stops at map signs that pass geometric camera screening.
+
+| Name and signature | Meaning |
+|---|---|
+| `StopSignSelector(camera: str, max_view_angle_deg: float, min_pixel_height: float, min_visible_duration_s: float, approach_m: float = 50., hold_steps: int \| None = 20, min_approach_m: float = 20., route_tolerance_m: float = 3., max_sign_distance_m: float = 20., stop_distance_m: float = 15., stop_speed_mps: float = .5, max_approach_angle_deg: float = 60., max_heading_change_deg: float = 30.)` | Subclass of `SegmentSelector`. Select one map stop sign whose recorded approach came to a stop before its line. |
+| `StopSignSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
+<!-- api:end -->
+
+### avsectester.selections.partition
+
+<!-- api:begin module=avsectester.selections.partition -->
 Assign complete scenarios to parts and keep scenarios recorded at one place together.
 
 | Name and signature | Meaning |
@@ -3834,9 +3845,9 @@ Assign complete scenarios to parts and keep scenarios recorded at one place toge
 | `parse_split(value: Any, scenarios: Collection[str]) -> ManualSplit \| RandomSplit` | Validate the `split` setting of a selection configuration for the dataset's scenarios. |
 <!-- api:end -->
 
-### avsectester.selection.split
+### avsectester.selections.split
 
-<!-- api:begin module=avsectester.selection.split -->
+<!-- api:begin module=avsectester.selections.split -->
 Cut eligible decision windows while keeping the terminal frame.
 
 | Name and signature | Meaning |
@@ -3844,20 +3855,9 @@ Cut eligible decision windows while keeping the terminal frame.
 | `split_segments(frames: Sequence[FrameReference], eligible: Callable[[FrameReference], bool], *, decision_steps: int, keep_tail: bool = False, can_start: Callable[[FrameReference], bool] \| None = None) -> tuple[ScenarioSegment, ...]` | Cut each run of consecutive eligible decision frames into segments of `decision_steps`. |
 <!-- api:end -->
 
-### avsectester.selection.stop_sign
+### avsectester.selections.workflow
 
-<!-- api:begin module=avsectester.selection.stop_sign -->
-Select recorded stops at map signs that pass geometric camera screening.
-
-| Name and signature | Meaning |
-|---|---|
-| `StopSignSelector(camera: str, max_view_angle_deg: float, min_pixel_height: float, min_visible_duration_s: float, approach_m: float = 50., hold_steps: int \| None = 20, min_approach_m: float = 20., route_tolerance_m: float = 3., max_sign_distance_m: float = 20., stop_distance_m: float = 15., stop_speed_mps: float = .5, max_approach_angle_deg: float = 60., max_heading_change_deg: float = 30.)` | Subclass of `SegmentSelector`. Select one map stop sign whose recorded approach came to a stop before its line. |
-| `StopSignSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
-<!-- api:end -->
-
-### avsectester.selection.workflow
-
-<!-- api:begin module=avsectester.selection.workflow -->
+<!-- api:begin module=avsectester.selections.workflow -->
 Run a selector, partition complete scenarios and save the result.
 
 | Name and signature | Meaning |

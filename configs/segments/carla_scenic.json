@@ -122,7 +122,7 @@
         "decision_steps": 150,
         "max_segments": 1
       },
-      "type": "avsectester.selection.builtin:WindowSelector"
+      "type": "avsectester.selections.implemented.builtin:WindowSelector"
     },
     "simulator": "../simulator/carla_navigation.yaml"
   },

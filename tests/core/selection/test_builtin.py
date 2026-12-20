@@ -13,8 +13,8 @@ from avsectester.datasets import FrameData
 from avsectester.geometry.cameras import BODY_FROM_OPTICAL, CameraCalibration
 from avsectester.geometry.poses import make_pose, rotation_matrix
 from avsectester.segments import StopSignTarget, WorldPoseTarget
-from avsectester.selection import select_segments
-from avsectester.selection.builtin import (
+from avsectester.selections import select_segments
+from avsectester.selections.implemented.builtin import (
     RoutePlacementSelector, StopSignSelector, VisibleHostSelector, VisibleInsertionSelector,
     WindowSelector,
 )

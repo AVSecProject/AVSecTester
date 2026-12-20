@@ -1,7 +1,7 @@
 """Split eligible decision windows through the public selection helper."""
 import pytest
 
-from avsectester.selection import split_segments
+from avsectester.selections import split_segments
 from avsectester.datasets import FrameReference
 
 

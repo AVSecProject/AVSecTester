@@ -19,7 +19,7 @@ from avsectester.validation import (
     require_nonnegative_integer, require_nonnegative_number, require_positive_number,
 )
 
-from .base import SegmentSelector, SelectionView
+from ..base import SegmentSelector, SelectionView
 
 
 @dataclass(frozen=True)

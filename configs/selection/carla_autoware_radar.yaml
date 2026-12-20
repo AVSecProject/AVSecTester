@@ -2,7 +2,7 @@
 dataset: ../dataset/carla_autoware_radar_town10.yaml
 simulator: ../simulator/carla_autoware_radar.yaml
 selector:
-  type: avsectester.selection.builtin:WindowSelector
+  type: avsectester.selections.implemented.builtin:WindowSelector
 timing:
   sensors:
     camera-0-0:
