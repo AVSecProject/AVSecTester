@@ -50,7 +50,6 @@ def test_carla_scenario_start_exposes_recorded_ego_trajectory():
 @pytest.fixture(params=[
     pytest.param(("carla_dataset", Unavailable, Unavailable, "recipe_only", CarlaRecipe), id="carla"),
     pytest.param(("nurec_dataset", ScenarioMap, FrameData, None, dict), id="nurec"),
-    pytest.param(("nuscenes_dataset", Unavailable, FrameData, None, dict), id="nuscenes"),
 ])
 def dataset_case(request):
     name, map_type, frame_type, reason, native_type = request.param
@@ -80,7 +79,7 @@ def test_dataset_contract(dataset_case):
         dataset.scenario_start(scenario.id, replace(frames[1], timestamp=99.))
 
 
-@pytest.mark.parametrize("dataset_fixture", ["nurec_dataset", "nuscenes_dataset"])
+@pytest.mark.parametrize("dataset_fixture", ["nurec_dataset"])
 def test_recorded_frame_data(dataset_fixture, request):
     dataset = request.getfixturevalue(dataset_fixture)
     scenario = next(dataset.scenarios())
@@ -385,13 +384,6 @@ def test_carla_cameras_use_explicit_recipe_mounts():
     )
     unavailable = dataset.cameras("unspecified")
     assert isinstance(unavailable, Unavailable) and "reference" in unavailable.reason
-
-
-def test_nuscenes_sensor_references(nuscenes_dataset):
-    frame = nuscenes_dataset.frames("scene")[0]
-    data = nuscenes_dataset.frame_data("scene", frame)
-    assert set(data.sensor_references) == {"CAM_FRONT"}
-    assert data.sensor_references["CAM_FRONT"].sensor == "CAM_FRONT"
 
 
 def test_carla_recipe():

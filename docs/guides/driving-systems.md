@@ -344,7 +344,7 @@ stack.close()
 | Model | Role |
 |---|---|
 | CARLA PointPillars | Modular 3D perception |
-| CARLA/nuScenes image detector | Camera forward-collision policy and bound scorers |
+| CARLA image detector | Camera forward-collision policy and bound scorers |
 | COCO YOLOX-m | COCO detection and its bound scorer. The rule-based stack selects stop signs and optional vehicles |
 | Alpamayo-1.5-10B | Camera/history/navigation policy |
 | PCTNet | Optional image harmonization |

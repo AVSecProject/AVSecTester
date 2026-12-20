@@ -9,7 +9,7 @@
 ## Commands
 
 Use `avsec` for routine runs. It chooses the Compose service from the configuration, so the
-commands are the same for CARLA, NuRec and recorded playback:
+commands are the same for CARLA and NuRec:
 
 ```bash
 avsec run CONFIG                  # prepare, execute and evaluate an experiment

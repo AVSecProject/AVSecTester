@@ -55,8 +55,8 @@ The [documentation index](docs/README.md) lists the full reading paths.
 ## Status
 
 Choose a [simulation option](docs/concepts/architecture.md#simulation-options): AlpaSim + NuRec,
-CARLA + CARLA scenarios or CARLA + NuRec. The framework supplies CARLA closed-loop simulation,
-NuRec closed-loop reconstruction with optional reactive traffic, and recorded nuScenes playback.
+CARLA + CARLA scenarios or CARLA + NuRec. The framework supplies CARLA closed-loop simulation
+and NuRec closed-loop reconstruction with optional reactive traffic.
 Driving systems include `ModularAVStack`, `CameraForwardCollisionAVStack`, `AlpamayoAVStack` and
 `RuleBasedAVStack`.
 CARLA experiments can [host Autoware](docs/examples/hosted-autoware.md) in LiDAR mode with native

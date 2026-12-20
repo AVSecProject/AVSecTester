@@ -1,7 +1,7 @@
 """Camera lens models shared by datasets and simulators.
 
 Both models use optical axes: X right, Y down, Z forward. ``PinholeCamera``
-represents calibrated CARLA and nuScenes cameras. ``FThetaCamera`` represents
+represents calibrated CARLA cameras. ``FThetaCamera`` represents
 NuRec wide-angle lenses using angle-to-pixel polynomials, optionally seen through a
 ``WindshieldDistortion``. Per-pixel ray casting supports distorted lenses whose projection
 cannot be described by a homography.

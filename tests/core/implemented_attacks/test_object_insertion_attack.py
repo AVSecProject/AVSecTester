@@ -1,22 +1,11 @@
-"""Object-only behavior: concrete assets and recorded nuScenes image insertion."""
-
-from dataclasses import replace
+"""Object-only behavior: concrete assets and image insertion."""
 
 import numpy as np
 import pytest
 
-from avsectester.attack import OfflineContext
-from avsectester.implemented_attacks.object_insertion_attack import ObjectInsertionAttack
 from avsectester.implemented_attacks.object_insertion_attack.assets import (
     PersonAsset, SignAsset, TrafficLightAsset,
 )
-from avsectester.attack.insertion import PatchCompositor, PlaneAsset
-from avsectester.attack.insertion.placement import InsertionTarget, WorldPlacement
-from avsectester.execution.runner import ClosedLoopRunner, RecordingPolicy, RunRequest
-from avsectester.execution.services import ClosedLoopServices
-from avsectester.closed_loop.simulators.recorded import RecordedReplaySimulator
-from avsectester.segments import ScenarioSegment
-from tests.fakes import ConstantAVStack
 
 
 @pytest.mark.parametrize("make_asset,plane_count,width_m", [
@@ -33,31 +22,6 @@ def test_assets(make_asset, plane_count, width_m):
     assert all(plane.texture.shape[2] == 4 and plane.texture.dtype == np.uint8 for plane in planes)
     assert np.linalg.norm(planes[-1].corners[1] - planes[-1].corners[0]) == pytest.approx(width_m)
     assert np.min(planes[-1].corners[:, 2]) >= 0.
-
-
-def test_nuscenes_replay(nuscenes_dataset):
-    dataset, simulator = nuscenes_dataset, RecordedReplaySimulator(camera_aliases={"CAM_FRONT": "front"})
-    attack = ObjectInsertionAttack(
-        assets=PlaneAsset(np.full((8, 8, 4), [240, 20, 20, 255], np.uint8), 1., 1.),
-        compositor=PatchCompositor())
-    frames = tuple(dataset.frames("scene"))
-    target = InsertionTarget(WorldPlacement((5., 0., 1.)))
-    segment = ScenarioSegment("scene", frames[0], frames[2], target)
-    scenario_map = dataset.scenario_map("scene")
-    with ClosedLoopServices(dataset, simulator) as services:
-        artifacts = attack.run_offline(OfflineContext(services, (segment,)))
-    with pytest.raises(ValueError, match="requires an InsertionTarget"):
-        attack.create_runtime(replace(segment, target=None), artifacts, scenario_map)
-    with simulator.create_runtime() as simulator_runtime:
-        log = ClosedLoopRunner().run(simulator_runtime, ConstantAVStack(), RunRequest(
-            2, start=dataset.scenario_start("scene", segment.start),
-            attacks=(attack.create_runtime(segment, artifacts, scenario_map),),
-            recording=RecordingPolicy(("front",), ("raw", "model_input")),
-        ))
-    first, second = log.steps
-    for row in (first, second):
-        assert not np.array_equal(row.raw_observation.sensor_data["front"],
-                                  row.model_observation.sensor_data["front"])
 
 
 def test_sign_asset():

@@ -34,11 +34,6 @@ RUNS = ROOT / "configs" / "runs"
         "mode": "run", "up_services": ["carla-server"], "needs_nre": True,
         "uses_carla_gpu": True, "uses_nurec_gpu": True,
     }, id="carla_nurec"),
-    pytest.param("nuscenes_object_insertion", {
-        "simulator": "RecordedReplaySimulator", "experiment_service": "carla-experiment",
-        "mode": "exec", "up_services": ["carla-experiment"], "no_deps": True,
-        "needs_nre": False,
-    }, id="recorded"),
     pytest.param("carla_autoware", {
         "simulator": "CarlaSimulator", "experiment_service": "carla-experiment",
         "mode": "exec", "autoware_overlays": True,

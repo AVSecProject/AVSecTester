@@ -1,4 +1,4 @@
-"""Project FrameData actor boxes onto recorded NuRec or nuScenes camera images."""
+"""Project FrameData actor boxes onto recorded NuRec camera images."""
 
 from __future__ import annotations
 
@@ -8,9 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from avsectester.closed_loop.simulators.base import SensorView
-from avsectester.closed_loop.simulators.recorded import RecordedReplaySimulator
 from avsectester.datasets.nurec import NuRecDataset
-from avsectester.datasets.nuscenes import NuScenesDataset
 from avsectester.evaluation.visualization import draw_boxes3d, filmstrip, save_image
 from avsectester.geometry.cameras import BODY_FROM_OPTICAL
 
@@ -59,43 +57,19 @@ def nurec_examples(usdz: Path, video: Path, output: Path, *, camera_id: str, sam
     save_image(filmstrip(images, cols=4), output / "labels_nurec.png")
 
 
-def nuscenes_examples(dataroot: Path, output: Path, *, version: str, samples: int) -> None:
-    dataset = NuScenesDataset(str(dataroot), version=version)
-    scenario = next(dataset.scenarios())
-    timeline = dataset.frames(scenario.id)
-    positions = np.unique(np.linspace(0, len(timeline) - 1, samples).astype(int))
-    images = []
-    simulator = RecordedReplaySimulator(camera_aliases={"CAM_FRONT": "front"})
-    with simulator.create_runtime() as simulator_runtime:
-        for position in positions:
-            frame = timeline[int(position)]
-            data = dataset.frame_data(scenario.id, frame)
-            simulator_runtime.reset(dataset.scenario_start(scenario.id, frame))
-            view = simulator_runtime.sensor_view("front")
-            images.append(draw_boxes3d(view.data, view, actors=data.actors, max_distance=40.))
-    save_image(filmstrip(images, cols=4), output / "labels_nuscenes.png")
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--usdz", type=Path, help="NuRec reconstruction archive")
+    parser.add_argument("--usdz", type=Path, required=True, help="NuRec reconstruction archive")
     parser.add_argument("--video", type=Path, help="Matching recorded NuRec camera video")
     parser.add_argument("--camera", default="camera_front_wide_120fov")
-    parser.add_argument("--nuscenes", type=Path, help="nuScenes dataroot")
-    parser.add_argument("--version", default="v1.0-trainval")
     parser.add_argument("--samples", type=int, default=8)
     parser.add_argument("--output", type=Path, default=Path("tmp/compare"))
     args = parser.parse_args()
     if args.samples < 1:
         parser.error("--samples must be positive")
-    if args.usdz is None and args.nuscenes is None:
-        parser.error("Provide --usdz with --video, or --nuscenes")
-    if args.usdz is not None:
-        if args.video is None:
-            parser.error("--usdz requires --video from the same scene and camera")
-        nurec_examples(args.usdz, args.video, args.output, camera_id=args.camera, samples=args.samples)
-    if args.nuscenes is not None:
-        nuscenes_examples(args.nuscenes, args.output, version=args.version, samples=args.samples)
+    if args.video is None:
+        parser.error("--usdz requires --video from the same scene and camera")
+    nurec_examples(args.usdz, args.video, args.output, camera_id=args.camera, samples=args.samples)
 
 
 if __name__ == "__main__":

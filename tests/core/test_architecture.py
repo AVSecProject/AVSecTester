@@ -39,7 +39,6 @@ OPTIONAL_DEPENDENCY_OWNERS = {
     "huggingface_hub": ("rendering.harmonizers",),
     "mmdet": (CAMERA_COLLISION, SCORERS),
     "mmdet3d": (MODULAR_STACK,),
-    "nuscenes": ("datasets.nuscenes",),
     "scenic": ("datasets.scenic_scenarios",),
     "torch": (
         "attack.optimization", ALPAMAYO, ALPAMAYO_REASONING, OPENPILOT, DETECTOR,

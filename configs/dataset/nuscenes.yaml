@@ -1,5 +1,0 @@
-# Component config (dataset). Referenced by run configs under configs/.
-type: NuScenesDataset
-options:
-  dataroot: ../../data/nuscenes
-  version: v1.0-trainval
