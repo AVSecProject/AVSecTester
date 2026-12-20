@@ -1,0 +1,57 @@
+# Component config (dataset). CARLA recipe for the openpilot lane patch attack.
+# WORK IN PROGRESS: this recipe uses constant_control motion, so scenario_start().recorded_ego
+# is EMPTY and RoutePlacementSelector (in the matching selection config) rejects it with
+# "Vehicle placement requires a complete recorded ego trajectory". RoutePlacement + openpilot's
+# history frames need an explicit prescribed trajectory (N+1 ActorStates), which on CARLA is
+# produced by Scenic (see configs/dataset/carla_scenic_town10hd.yaml). Replace the motion below
+# with a Scenic-generated straight-lane trajectory before selecting segments.
+# A single forward-facing wide camera drives the ego straight down a Town10HD road so a
+# road patch can be placed ahead. The camera is sized and widened for openpilot's reprojection:
+# openpilot's wide (ECAM) virtual camera spans ~119 deg horizontally, so the CARLA source fov
+# must cover it (120 deg here) and the resolution matches openpilot's 1928x1208 model input.
+# decision_steps is long enough to provide openpilot's 5 s recorded history before the first
+# selectable segment (see configs/selection/carla_openpilot_lane.yaml).
+type: CarlaDataset
+options:
+  recipes:
+    town10hd_openpilot:
+      type: avsectester.datasets.carla:CarlaRecipe
+      options:
+        time_step: 0.05
+        decision_steps: 80
+        scenario:
+          client:
+            map_name: Town10HD_Opt
+          ego:
+            type: CarlaMobileActor
+            spawn: 22
+            vehicle: vehicle.tesla.model3
+            autopilot: false
+            destination: null
+            sensors:
+            - type: CarlaRgbCamera
+              name: camera-0
+              source_ID: 0
+              image_size_x: 1928
+              image_size_y: 1208
+              fov: 120
+              sensor_tick: 0.0
+          lead:
+            gap: 40.0
+            vehicle: vehicle.tesla.model3
+          npcs: []
+        motion:
+          ego:
+            type: avsectester.datasets.carla:PrescribedMotion
+            options:
+              constant_control:
+                type: avsectester.data_types:Control
+                options:
+                  throttle: 0.35
+          lead:
+            type: avsectester.datasets.carla:PrescribedMotion
+            options:
+              constant_control:
+                type: avsectester.data_types:Control
+                options:
+                  throttle: 0.35

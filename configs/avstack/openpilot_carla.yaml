@@ -1,0 +1,12 @@
+# Component config (avstack). openpilot lateral planning on CARLA pinhole camera frames.
+# Same OpenpilotAVStack as the NuRec example; only the camera id differs. The stack's
+# camera mapping is calibration-general (PinholeCamera or FThetaCamera), so CARLA's
+# forward RGB camera feeds openpilot's road and wide virtual cameras unchanged.
+type: OpenpilotAVStack
+bindings:
+  type: avsectester.closed_loop.avstacks.implemented.openpilot:openpilot_driving_adapter
+options:
+  camera_id: camera-0-0
+  device: cuda:0
+  models_dir: ../../models/openpilot
+  cruise_speed_mps: null
