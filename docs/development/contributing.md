@@ -33,9 +33,28 @@ The framework package layout and import direction are defined in
 
 ## Add a component
 
-Implement the public interface in a user-owned package and reference it through a type path. See
-[attacks](../guides/attacks.md), [simulators](../guides/simulators.md),
-[driving systems](../guides/driving-systems.md) and [datasets](../guides/datasets.md).
+Every component module keeps its stable contracts (base classes and shared machinery) at its top
+level and its concrete instances in an `implemented/` subpackage. A new built-in implementation is
+added and edited only under `implemented/`; the core files outside it define the interfaces and do
+not change to admit a new implementation. This keeps the contribution surface small and checkable.
+
+| Component | Add implementations under |
+|---|---|
+| Attacks | `avsectester/attacks/implemented/` |
+| Datasets | `avsectester/datasets/implemented/` |
+| Simulators | `avsectester/closed_loop/simulators/implemented/` |
+| Driving systems | `avsectester/closed_loop/avstacks/implemented/` |
+| Metrics | `avsectester/evaluations/implemented/` |
+| Selectors | `avsectester/selections/implemented/` |
+
+Implement the component's public interface in its own module there and reference it from a
+configuration through a type path, registering a short name in the type registry when it helps.
+The [dependency layers](../concepts/architecture.md#dependency-layers) place each `implemented/`
+package at its component's layer, so an implementation may use the framework services its
+interface allows. For an out-of-tree component, implement the same interface in a user-owned
+package and reference it the same way. See [attacks](../guides/attacks.md),
+[simulators](../guides/simulators.md), [driving systems](../guides/driving-systems.md) and
+[datasets](../guides/datasets.md).
 
 ## Tests and CI
 
@@ -73,7 +92,7 @@ document. Elsewhere use one sentence and a link.
 | Offline Scenic generation and generated CARLA recipe workflow | [Scenic scenarios](../examples/scenic-scenarios.md) |
 | Supplied attack workflows and treatment names | [Stop-sign patch attack](../examples/stop-sign-patch.md), [Physical patch](../examples/physical-patch.md), [Image object insertion](../examples/image-insertion.md), [Vehicle insertion](../examples/vehicle-insertion.md), [Phantom injection](../examples/phantom-injection.md), [Speed-feedback attack](../examples/speed-feedback-attack.md) |
 | Leaderboard games, submission format and evaluation of submissions | [Leaderboard](../../leaderboard/README.md) |
-| Implemented-attack directory rules | [Attack implementations](../../avsectester/implemented_attacks/README.md) |
+| Implemented-attack directory rules | [Attack implementations](../../avsectester/attacks/implemented/README.md) |
 | Unfinished work and Not yet implemented targets | [TODO](TODO.md) |
 | Defense status | [Defenses](../guides/defenses.md) |
 | Test commands, prerequisites and CI | [Tests](../../tests/README.md) |

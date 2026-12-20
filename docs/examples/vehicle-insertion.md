@@ -29,7 +29,7 @@ attacks:
       asset:
         type: avsectester.rendering:load_mesh_asset
         options:
-          path: ../../avsectester/implemented_attacks/vehicle_insertion_attack/models/real_car_painted.ply
+          path: ../../avsectester/attacks/implemented/vehicle_insertion_attack/models/real_car_painted.ply
           category: vehicle
           scale: 1.0
           forward_axis: "+x"

@@ -37,7 +37,7 @@ attacks:
 ```
 
 A supplied attack uses the
-[implemented-attacks layout](../../avsectester/implemented_attacks/README.md). Keep explicit
+[implemented-attacks layout](../../avsectester/attacks/implemented/README.md). Keep explicit
 constructor parameters as attributes with the same names, or override
 `configuration_parameters()` to describe the configured inputs. Filesystem options follow
 [Path resolution](../reference/configuration.md#constructor-filesystem-parameters).
@@ -373,7 +373,7 @@ Return artifacts explicitly from `run_offline`. Pass them to each runtime. Overr
 `save_artifacts` and `load_artifacts` together when a custom storage format is needed.
 Returning `None` creates no artifact files, and the runtime receives `None` after loading.
 Persistence must not change the attack's configured inputs. See the
-[Attack API](../reference/python-api.md#avsectesterattackattack) for the storage contract.
+[Attack API](../reference/python-api.md#avsectesterattacksattack) for the storage contract.
 
 ## Next steps
 

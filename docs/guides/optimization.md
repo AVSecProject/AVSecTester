@@ -205,7 +205,7 @@ report.set_image("initial_texture", initial_texture, description="Initial textur
 Read structured entries through `report.values[name].value`, `report.series[name].y`,
 `report.tables[name].rows` and `report.images[name].pixels`. `report.directory` is the workspace for
 additional files. It is `None` for in-memory output. The
-[`OfflineReport` API](../reference/python-api.md#avsectesterattackoffline_report) defines supported
+[`OfflineReport` API](../reference/python-api.md#avsectesterattacksoffline_report) defines supported
 values and name validation.
 
 The framework persists partial reports on failure and restores completed reports during resume.

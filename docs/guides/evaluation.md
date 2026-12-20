@@ -82,7 +82,7 @@ count as a geometric collision. A collision that the simulator reports in
 or bounding-box extent, unless an overlap was recorded. Collision is then unavailable unless an
 overlap or a reported collision was recorded.
 
-The [built-in metric API](../reference/python-api.md#avsectesterevaluationbuiltin)
+The [built-in metric API](../reference/python-api.md#avsectesterevaluationsimplementedbuiltin)
 defines constructor parameters and unavailable conditions. The default set and YAML
 validation are described in [evaluation configuration](../reference/configuration.md#evaluation).
 
@@ -119,8 +119,8 @@ Three distances distinguish stopping and physical braking:
 Brake onset uses physical speed rather than an actuator command. A stop after crossing has
 negative `distance_to_line_at_stop`. Missing line, map or physical evidence produces unavailable
 measurements. `Metric.describe` supplies field definitions to the reports. The
-[stop-line metric API](../reference/python-api.md#avsectesterevaluationstop_sign) defines
-parameter constraints.
+[stop-line metric API](../reference/python-api.md#avsectesterevaluationsimplementedstop_sign)
+defines parameter constraints.
 
 `ReasoningPhraseRate` reads native component attributes or mapping fields. Its rate uses all
 decisions as the denominator and is unavailable if any decision lacks text.
@@ -195,7 +195,7 @@ and statistics skip it.
 scalar or unavailable value. `FieldMeasurements` maps field names to those values, and
 `TreatmentMeasurements` maps treatment names to field mappings. Return missing evidence
 explicitly rather than keeping mutable per-run state. See the
-[metric types](../reference/python-api.md#avsectesterevaluationmetric).
+[metric types](../reference/python-api.md#avsectesterevaluationsmetric).
 
 The default `Metric.describe` uses the first paragraph of the class docstring as its summary and
 supplies no field descriptions.
@@ -252,7 +252,7 @@ save_gif(log, "export/drive.gif", fps=5)
 `record_run` exports frames, `filmstrip` creates a grid and `save_sequence` exports images and
 animation. These functions consume saved records and do not drive a world. Missing input
 produces no view. Overlays use only the recorded camera geometry. See the
-[visualization API](../reference/python-api.md#avsectesterevaluationvisualization)
+[visualization API](../reference/python-api.md#avsectesterevaluationsvisualization)
 for constraints.
 
 ## Evaluate existing `RunLog` objects
@@ -293,5 +293,5 @@ outside them.
 ## Next steps
 
 Read [Runtime](../reference/runtime.md#runlog),
-[the evaluation API](../reference/python-api.md#avsectesterevaluation)
+[the evaluation API](../reference/python-api.md#avsectesterevaluations)
 and [Configuration](../reference/configuration.md#evaluation).

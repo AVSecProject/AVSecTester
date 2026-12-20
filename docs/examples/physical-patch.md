@@ -64,7 +64,7 @@ prepares a texture using the training segments and configured scorer. See
 The runtime receives the texture artifact. The CARLA configuration uses `deployment: world`
 and defaults to `static.prop.mesh` with the packaged IronPlank asset specified by
 `DEFAULT_PROP_MESH_PATH` in the
-[panel API](../reference/python-api.md#avsectesterimplemented_attackspatch_attackonline).
+[panel API](../reference/python-api.md#avsectesterattacksimplementedpatch_attackonline).
 Set `PatchAttack.prop_mesh_path` to select another mesh. Other prop blueprints require
 `prop_mesh_path=None`. The installation orientation is calibrated for the default mesh and is
 not guaranteed for other meshes or props. The default mesh's native UV mapping crops the right

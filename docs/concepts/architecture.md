@@ -108,15 +108,15 @@ Paths are relative to `avsectester/`.
 | `closed_loop/ros_interception/` | ROS declarations, socket transport, forwarding and observation processes, message conversion and pose projection |
 | `closed_loop/simulators/` | Contracts, dynamics, navigation, ground contact and object composition |
 | `closed_loop/simulators/messages.py` | Message-stage and relay transport contracts for simulators |
-| `closed_loop/simulators/carla/` | Shared CARLA world, scripted and prescribed actor control, native sensors, and hosted driving systems |
-| `closed_loop/simulators/nurec/` | Shared NuRec scene, NRE rendering, and AlpaSim-style dynamics and traffic |
-| `closed_loop/simulators/carla_nurec/` | Coordinate alignment and recorded proxies for CARLA physics in a NuRec scene |
-| `closed_loop/avstacks/` | Driving interfaces, `DrivingAdapter`, `ExternalAVStack` and the shared sensor cache |
+| `closed_loop/simulators/implemented/carla/` | Shared CARLA world, scripted and prescribed actor control, native sensors, and hosted driving systems |
+| `closed_loop/simulators/implemented/nurec/` | Shared NuRec scene, NRE rendering, and AlpaSim-style dynamics and traffic |
+| `closed_loop/simulators/implemented/carla_nurec/` | Coordinate alignment and recorded proxies for CARLA physics in a NuRec scene |
+| `closed_loop/avstacks/` | Driving interfaces, `DrivingAdapter` and the shared sensor cache |
 | `closed_loop/avstacks/implemented/` | One package or module per supplied driving system with its adapter, and the shared MMDet scorers |
 | `attacks/` | `Attack` contracts and structured `offline_report` outputs |
 | `segments/` | Shared scenario windows, generic targets and segment files |
-| `attack/insertion/` | Assets, placements and placement targets, visibility and insertion actions |
-| `attack/optimization/` | Optimization interfaces, algorithms and scorer bindings |
+| `attacks/insertion/` | Assets, placements and placement targets, visibility and insertion actions |
+| `attacks/optimization/` | Optimization interfaces, algorithms and scorer bindings |
 | `runlog/` | Recording and reading steps, events, captures and native messages |
 | `execution/` | Runner, services, frame-data caching and native message processing |
 | `selections/` | Scenario selection, partitioning and built-in selectors |

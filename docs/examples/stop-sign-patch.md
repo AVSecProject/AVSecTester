@@ -283,7 +283,7 @@ optimization closed loops and excludes eligibility checks. Their RunLogs are sav
 The report also contains the `stop_command_distance_m` curve and initial and optimized textures.
 `final_stop_command_distance_m` is the final texture's evaluated mean distance.
 No additional rollout is used for that value. The
-[attack API](../reference/python-api.md#avsectesterimplemented_attacksstop_sign_patch_attackoffline)
+[attack API](../reference/python-api.md#avsectesterattacksimplementedstop_sign_patch_attackoffline)
 describes the optimization options.
 
 ## Reuse segments and resume
@@ -411,7 +411,7 @@ evaluation:
 For a user metric, implement the same public methods in your own package and use its
 `package.module:Class` path. See the [metric authoring guide](../guides/evaluation.md) for that
 interface, and the
-[supplied implementation](../../avsectester/implemented_attacks/stop_sign_patch_attack/metrics.py)
+[supplied implementation](../../avsectester/attacks/implemented/stop_sign_patch_attack/metrics.py)
 for a concrete example.
 
 ## Next steps
