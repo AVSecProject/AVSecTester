@@ -60,15 +60,14 @@ def nurec_examples(usdz: Path, video: Path, output: Path, *, camera_id: str, sam
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--usdz", type=Path, required=True, help="NuRec reconstruction archive")
-    parser.add_argument("--video", type=Path, help="Matching recorded NuRec camera video")
+    parser.add_argument("--video", type=Path, required=True,
+                        help="Recorded NuRec camera video from the same scene and camera")
     parser.add_argument("--camera", default="camera_front_wide_120fov")
     parser.add_argument("--samples", type=int, default=8)
     parser.add_argument("--output", type=Path, default=Path("tmp/compare"))
     args = parser.parse_args()
     if args.samples < 1:
         parser.error("--samples must be positive")
-    if args.video is None:
-        parser.error("--usdz requires --video from the same scene and camera")
     nurec_examples(args.usdz, args.video, args.output, camera_id=args.camera, samples=args.samples)
 
 

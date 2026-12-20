@@ -348,7 +348,6 @@ stack.close()
 | COCO YOLOX-m | COCO detection and its bound scorer. The rule-based stack selects stop signs and optional vehicles |
 | Alpamayo-1.5-10B | Camera/history/navigation policy |
 | PCTNet | Optional image harmonization |
-| SAM | Extraction of insertion assets |
 
 [Installation](../getting-started/installation.md) describes sources and weight setup.
 

@@ -141,7 +141,6 @@ if 'services' in sys.argv:
         'experiment_service': 'carla-experiment' if carla else 'nurec-experiment',
         'mode': 'exec' if carla else 'run',
         'up_services': ['carla-server', 'carla-experiment'] if carla else [],
-        'no_deps': False,
         'autoware_overlays': 'carla_autoware' in config,
         'needs_nre': not carla,
         'needs_traffic': os.environ.get('FAKE_TRAFFIC') == '1',

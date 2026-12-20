@@ -61,7 +61,7 @@ load_plan() { # <config-rel> [--selection]
   parsed="$(PLAN_JSON="$plan_json" python3 -c '
 import json, os
 plan = json.loads(os.environ["PLAN_JSON"])
-for key in ("simulator", "experiment_service", "mode", "no_deps", "autoware_overlays",
+for key in ("simulator", "experiment_service", "mode", "autoware_overlays",
             "needs_nre", "needs_traffic", "uses_carla_gpu", "uses_nurec_gpu"):
     print(plan[key] if plan[key] is not None else "")
 print(",".join(plan["up_services"]))
@@ -72,15 +72,14 @@ for key in ("nre_container_name", "traffic_container_name"):
   SIM_TYPE="${PLAN[0]}"
   SERVICE="${PLAN[1]}"
   RUN_MODE="${PLAN[2]}"
-  NO_DEPS="${PLAN[3]}"
-  AUTOWARE="${PLAN[4]}"
-  NEEDS_NRE="${PLAN[5]}"
-  TRAFFIC="${PLAN[6]}"
-  USES_CARLA_GPU="${PLAN[7]}"
-  USES_NUREC_GPU="${PLAN[8]}"
-  UP_SERVICES="${PLAN[9]:-}"
-  NRE_DEFAULT_NAME="${PLAN[10]:-}"
-  TRAFFIC_DEFAULT_NAME="${PLAN[11]:-}"
+  AUTOWARE="${PLAN[3]}"
+  NEEDS_NRE="${PLAN[4]}"
+  TRAFFIC="${PLAN[5]}"
+  USES_CARLA_GPU="${PLAN[6]}"
+  USES_NUREC_GPU="${PLAN[7]}"
+  UP_SERVICES="${PLAN[8]:-}"
+  NRE_DEFAULT_NAME="${PLAN[9]:-}"
+  TRAFFIC_DEFAULT_NAME="${PLAN[10]:-}"
 }
 
 service_image() { # <service> -> image name from the loaded Compose configuration
@@ -150,11 +149,10 @@ call() {
 
 ensure_up() {
   [ -n "${UP_SERVICES:-}" ] || return 0
-  local deps=(); [ "${NO_DEPS:-False}" = True ] && deps=(--no-deps)
   local services=()
   IFS=, read -r -a services <<< "$UP_SERVICES"
   note "starting services: ${UP_SERVICES}"
-  call "${COMPOSE[@]}" up -d "${deps[@]}" "${services[@]}"
+  call "${COMPOSE[@]}" up -d "${services[@]}"
 }
 
 dispatch_cli() { # <verb> <config-rel> [passthrough...]

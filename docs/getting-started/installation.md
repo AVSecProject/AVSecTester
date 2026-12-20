@@ -508,18 +508,6 @@ the NRE image at a fixed digest and starts only when the checkpoint matches the 
 `checkpoint_sha256`, which defaults to this download. See
 [Image harmonization](../guides/simulators.md#image-harmonization) for configuration.
 
-### SAM person cutouts
-
-SAM person-cutout preparation accepts a model ID or local model/processor directory. Run it in
-`nurec-experiment`:
-
-```bash
-docker compose run --rm --entrypoint python nurec-experiment \
-  -m scripts.preparation.extract_person_cutouts --help
-```
-
-Existing cutouts can be deployed without SAM.
-
 ## Verify the installation
 
 Use the corresponding Compose service's version command, then follow the offline checks in

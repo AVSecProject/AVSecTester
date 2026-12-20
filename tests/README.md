@@ -90,7 +90,6 @@ tests/
         test_ground_contact.py
         test_messages.py
         test_navigation.py
-        test_recorded.py
         test_simulators.py
       test_docker_containers.py
       test_environment.py

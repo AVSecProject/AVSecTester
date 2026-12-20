@@ -49,7 +49,6 @@ def describe_services(
         "experiment_service": experiment_service,
         "mode": mode,
         "up_services": up_services,
-        "no_deps": False,
         "autoware_overlays": autoware,
         "needs_nre": isinstance(renderer, NuRecRenderer),
         "needs_traffic": isinstance(traffic, AlpaSimTraffic),

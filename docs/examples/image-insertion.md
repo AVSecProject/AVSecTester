@@ -85,17 +85,6 @@ assert action.insertion.asset.planes()[0].texture.shape == (16, 32, 4)
 
 Return the action from an attack runtime as described in [Writing attacks](../guides/attacks.md).
 
-## Prepare person assets
-
-```bash
-docker compose run --rm --entrypoint python nurec-experiment \
-  -m scripts.preparation.extract_person_cutouts --help
-```
-
-The script lists its dataset and segmentation-model inputs. Asset preparation is separate from
-experiment execution. See [Installation](../getting-started/installation.md) for
-prerequisites.
-
 ## Evidence
 
 The NuRec configuration records the front-wide camera's `model_input` representation.
