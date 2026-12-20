@@ -7,6 +7,13 @@ AVSecTester runs closed-loop security experiments on driving systems under unifi
 that attacks and their treatments stay comparable. Start every task from the
 [documentation index](docs/README.md).
 
+## Skills
+
+The [`skills/`](skills/README.md) directory holds vetted, repo-specific procedures for common
+tasks — running the CI gate, selecting segments, adding a built-in attack, driving system or
+metric, and checking a reduced config before a full run. When a task matches a skill, follow its
+`SKILL.md` instead of improvising; the skill encodes the project's own rules and failure modes.
+
 ## Use the framework without changing it
 
 Unless the task explicitly asks you to change AVSecTester itself:
