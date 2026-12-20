@@ -566,7 +566,7 @@ def scenic_generate(
     output: Path = typer.Option(..., dir_okay=False),
 ) -> None:
     """Sample Scenic programs and write a reusable CarlaDataset component."""
-    from avsectester.datasets.scenic_scenarios import generate_carla_recipes
+    from avsectester.datasets.implemented.scenic_scenarios import generate_carla_recipes
 
     try:
         if output.exists():

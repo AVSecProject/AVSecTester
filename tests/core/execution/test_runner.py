@@ -21,7 +21,7 @@ from avsectester.closed_loop.simulators.messages import MessageStage
 from avsectester.closed_loop.simulators.ego_dynamics import PlanarEgoState, TrajectoryFollower
 from avsectester.closed_loop.simulators.nurec import NuRecSimulator
 from avsectester.closed_loop.simulators.carla import CarlaSimulator
-from avsectester.datasets.carla import CarlaDataset
+from avsectester.datasets.implemented.carla import CarlaDataset
 from avsectester.execution.runner import ClosedLoopRunner, RecordingPolicy, RunRequest
 from avsectester.execution.services import ClosedLoopServices, SensorRequest
 from avsectester.runlog import Recorder, RunLog

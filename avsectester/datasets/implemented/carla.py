@@ -14,7 +14,7 @@ import numpy as np
 
 from avsectester.data_types import ActorState, Control, Unavailable
 from avsectester.datasets.base import Dataset, FrameReference, ScenarioDescriptor, ScenarioStart
-from avsectester.datasets.scripted_driving import ScriptedDriving
+from avsectester.datasets.implemented.scripted_driving import ScriptedDriving
 from avsectester.geometry.cameras import BODY_FROM_OPTICAL, CameraCalibration, PinholeCamera
 from avsectester.geometry.poses import make_pose, rotation_matrix, validated_vector
 from avsectester.validation import require_nonnegative_integer, require_positive_integer

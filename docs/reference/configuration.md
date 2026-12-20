@@ -149,24 +149,24 @@ This example shows fields inside a `CarlaRecipe`:
 ```yaml
 motion:
   ego:
-    type: avsectester.datasets.carla:PrescribedMotion
+    type: avsectester.datasets.implemented.carla:PrescribedMotion
     options:
       constant_control:
         type: avsectester.data_types:Control
         options: {throttle: 0.35}
   "npc:0":
-    type: avsectester.datasets.scripted_driving:ScriptedDriving
+    type: avsectester.datasets.implemented.scripted_driving:ScriptedDriving
     options:
       route: [[0, 0, 0], [60, 0, 0]]
       speed_mps: 8
       maneuvers:
-        - type: avsectester.datasets.scripted_driving:Maneuver
+        - type: avsectester.datasets.implemented.scripted_driving:Maneuver
           options:
             when:
-              type: avsectester.datasets.scripted_driving:AheadOfEgo
+              type: avsectester.datasets.implemented.scripted_driving:AheadOfEgo
               options: {distance_m: 10}
             then:
-              - type: avsectester.datasets.scripted_driving:SetSpeed
+              - type: avsectester.datasets.implemented.scripted_driving:SetSpeed
                 options: {speed_mps: 5}
 ```
 

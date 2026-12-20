@@ -8,7 +8,7 @@ from typing import Any
 
 import numpy as np
 
-from avsectester.datasets.carla import sensor_source_id
+from avsectester.datasets.implemented.carla import sensor_source_id
 from avsectester.geometry.poses import mirror_y_transform
 
 from .sensors import _set_blueprint_attributes, _verify_blueprint_attributes

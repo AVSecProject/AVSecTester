@@ -13,7 +13,7 @@ from avsectester.closed_loop.avstacks.external import ExternalAVStack
 from avsectester.closed_loop.hooks import Hook, HookSet
 from avsectester.closed_loop.simulators.carla import CarlaSimulator
 from avsectester.closed_loop.timing import HistoryRequirement, TimingConfiguration
-from avsectester.datasets.carla import CarlaDataset
+from avsectester.datasets.implemented.carla import CarlaDataset
 from avsectester.experiment import (
     ConfigurationMismatchError, Experiment, ExperimentConfiguration, ExperimentResult, PreparedExperiment,
     RunsConfiguration, TreatmentConfiguration, evaluate,

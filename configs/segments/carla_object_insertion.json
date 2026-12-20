@@ -3,7 +3,7 @@
     "component": "../dataset/carla_lead_camera_gap25.yaml",
     "sha256": "eef8d113b9af0e1abe0c7f59a724d226749dd78a29544fbe963cf2a5c4c4300e"
   },
-  "dataset_type": "avsectester.datasets.carla:CarlaDataset",
+  "dataset_type": "avsectester.datasets.implemented.carla:CarlaDataset",
   "format": "avsectester.segments",
   "parts": {
     "all": {

@@ -15,7 +15,7 @@ from avsectester.closed_loop.simulators import UnsupportedStartError
 from avsectester.closed_loop.simulators.ego_dynamics import AlpaSimController, TrajectoryFollower
 from avsectester.closed_loop.simulators.nurec import AlpaSimTraffic, NuRecRenderer, NuRecSimulator
 from avsectester.closed_loop.timing import SensorTiming, TimingConfiguration
-from avsectester.datasets.nurec import NuRecDataset
+from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.geometry.cameras import FThetaCamera, PinholeCamera
 from avsectester.geometry.lidars import LidarCalibration
 from avsectester.geometry.poses import interpolate_transform, rotation_matrix

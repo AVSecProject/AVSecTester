@@ -16,8 +16,8 @@ from avsectester.closed_loop.avstacks import DrivingAdapter
 from avsectester.closed_loop.hooks import HookSet
 from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, TimingConfiguration
 from avsectester.data_types import Observation
-from avsectester.datasets.carla import CarlaRecipe, PrescribedMotion
-from avsectester.datasets.scripted_driving import AheadOfEgo, Maneuver, ScriptedDriving, SetSpeed
+from avsectester.datasets.implemented.carla import CarlaRecipe, PrescribedMotion
+from avsectester.datasets.implemented.scripted_driving import AheadOfEgo, Maneuver, ScriptedDriving, SetSpeed
 from avsectester.evaluation import DrivingMetrics
 from avsectester.experiment import (
     Experiment, ExperimentConfiguration, load_configuration, load_selection_configuration,

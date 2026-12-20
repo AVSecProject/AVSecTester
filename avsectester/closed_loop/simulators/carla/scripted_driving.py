@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 
 from avsectester.data_types import ActorState, WorldSnapshot
-from avsectester.datasets.scripted_driving import DrivingTarget, ManeuverContext, ScriptedDriving
+from avsectester.datasets.implemented.scripted_driving import DrivingTarget, ManeuverContext, ScriptedDriving
 from avsectester.geometry.polylines import project_to_polyline
 from avsectester.validation import require_positive_number
 

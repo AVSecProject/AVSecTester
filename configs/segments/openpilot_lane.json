@@ -3,7 +3,7 @@
     "component": "../dataset/nurec_2601_openpilot.yaml",
     "sha256": "e4d8f9604a0c0c70d53454ae47308799943361f434bbdd319033988f58b51a9d"
   },
-  "dataset_type": "avsectester.datasets.nurec:NuRecDataset",
+  "dataset_type": "avsectester.datasets.implemented.nurec:NuRecDataset",
   "format": "avsectester.segments",
   "parts": {
     "test": {

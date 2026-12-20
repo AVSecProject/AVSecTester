@@ -29,10 +29,10 @@
 | L0′ | [`avsectester.data_types`](#avsectesterdata_types) |
 | L1 | [`avsectester.datasets`](#avsectesterdatasets) |
 | L1 | [`avsectester.datasets.base`](#avsectesterdatasetsbase) |
-| L1 | [`avsectester.datasets.carla`](#avsectesterdatasetscarla) |
-| L1 | [`avsectester.datasets.nurec`](#avsectesterdatasetsnurec) |
-| L1 | [`avsectester.datasets.scenic_scenarios`](#avsectesterdatasetsscenic_scenarios) |
-| L1 | [`avsectester.datasets.scripted_driving`](#avsectesterdatasetsscripted_driving) |
+| L1 | [`avsectester.datasets.implemented.carla`](#avsectesterdatasetsimplementedcarla) |
+| L1 | [`avsectester.datasets.implemented.nurec`](#avsectesterdatasetsimplementednurec) |
+| L1 | [`avsectester.datasets.implemented.scenic_scenarios`](#avsectesterdatasetsimplementedscenic_scenarios) |
+| L1 | [`avsectester.datasets.implemented.scripted_driving`](#avsectesterdatasetsimplementedscripted_driving) |
 | L1 | [`avsectester.maps`](#avsectestermaps) |
 | L1 | [`avsectester.maps.clipgt`](#avsectestermapsclipgt) |
 | L1 | [`avsectester.maps.opendrive`](#avsectestermapsopendrive) |
@@ -577,9 +577,9 @@ results are independent copies of cached records. `FrameData.actors` never conta
 
 [Datasets and semantic maps](../guides/datasets.md).
 
-### avsectester.datasets.carla
+### avsectester.datasets.implemented.carla
 
-<!-- api:begin module=avsectester.datasets.carla -->
+<!-- api:begin module=avsectester.datasets.implemented.carla -->
 CARLA scenario recipes and semantic-map-backed dataset access.
 
 | Name and signature | Meaning |
@@ -609,9 +609,9 @@ exactly N+1 states with velocity.
 
 [Datasets and semantic maps](../guides/datasets.md).
 
-### avsectester.datasets.nurec
+### avsectester.datasets.implemented.nurec
 
-<!-- api:begin module=avsectester.datasets.nurec -->
+<!-- api:begin module=avsectester.datasets.implemented.nurec -->
 Read NuRec USDZ annotations and recorded initial sequences without a rendering service.
 
 | Name and signature | Meaning |
@@ -653,9 +653,9 @@ pairs, boolean `controllable`, native `label_class`, full `extent` and `category
 
 [Datasets and semantic maps](../guides/datasets.md).
 
-### avsectester.datasets.scenic_scenarios
+### avsectester.datasets.implemented.scenic_scenarios
 
-<!-- api:begin module=avsectester.datasets.scenic_scenarios -->
+<!-- api:begin module=avsectester.datasets.implemented.scenic_scenarios -->
 Sample Scenic driving programs into CARLA recipes without starting a simulator.
 
 | Name and signature | Meaning |
@@ -666,9 +666,9 @@ Sample Scenic driving programs into CARLA recipes without starting a simulator.
 | `extend_straight(lanes: Sequence[Any], position: Sequence[float], distance_m: float) -> tuple[Any, ...]` | Extend a lane sequence to cover the given distance ahead of the position. |
 <!-- api:end -->
 
-### avsectester.datasets.scripted_driving
+### avsectester.datasets.implemented.scripted_driving
 
-<!-- api:begin module=avsectester.datasets.scripted_driving -->
+<!-- api:begin module=avsectester.datasets.implemented.scripted_driving -->
 Serializable driving targets and conditional maneuvers for CARLA recipe vehicles.
 
 | Name and signature | Meaning |

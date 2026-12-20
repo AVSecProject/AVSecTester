@@ -5,8 +5,8 @@ from dataclasses import replace
 
 import numpy as np
 
-from avsectester.datasets.carla import PrescribedMotion
-from avsectester.datasets.scripted_driving import ScriptedDriving
+from avsectester.datasets.implemented.carla import PrescribedMotion
+from avsectester.datasets.implemented.scripted_driving import ScriptedDriving
 from avsectester.geometry.poses import interpolate_transform, mirror_y_points, mirror_y_transform
 from avsectester.data_types import ActorState, Control
 

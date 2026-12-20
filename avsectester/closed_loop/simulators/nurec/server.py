@@ -8,7 +8,7 @@ from typing import Any
 from avsectester.closed_loop.docker_containers import (
     local_port, start_container,
 )
-from avsectester.datasets.nurec import NuRecDataset
+from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.validation import require_positive_integer
 
 from .renderer import NuRecRenderer

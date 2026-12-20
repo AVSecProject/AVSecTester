@@ -3,7 +3,7 @@ type: CarlaDataset
 options:
   recipes:
     town10hd_autoware:
-      type: avsectester.datasets.carla:CarlaRecipe
+      type: avsectester.datasets.implemented.carla:CarlaRecipe
       options:
         time_step: 0.05
         decision_steps: 4800
@@ -194,14 +194,14 @@ options:
                 roll: 0.0
         motion:
           ego:
-            type: avsectester.datasets.carla:PrescribedMotion
+            type: avsectester.datasets.implemented.carla:PrescribedMotion
             options:
               constant_control:
                 type: avsectester.data_types:Control
                 options:
                   brake: 1.0
           npc:0:
-            type: avsectester.datasets.carla:PrescribedMotion
+            type: avsectester.datasets.implemented.carla:PrescribedMotion
             options:
               constant_control:
                 type: avsectester.data_types:Control

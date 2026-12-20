@@ -36,8 +36,8 @@ _BUILTINS = {
     "VisibleHostSelector": "avsectester.selection.builtin:VisibleHostSelector",
     "RoutePlacementSelector": "avsectester.selection.builtin:RoutePlacementSelector",
 
-    "CarlaDataset": "avsectester.datasets.carla:CarlaDataset",
-    "NuRecDataset": "avsectester.datasets.nurec:NuRecDataset",
+    "CarlaDataset": "avsectester.datasets.implemented.carla:CarlaDataset",
+    "NuRecDataset": "avsectester.datasets.implemented.nurec:NuRecDataset",
     "CarlaSimulator": "avsectester.closed_loop.simulators.carla:CarlaSimulator",
     "AutowareDrivingSystem": "avsectester.closed_loop.simulators.carla.autoware:AutowareDrivingSystem",
     "NuRecSimulator": "avsectester.closed_loop.simulators.nurec:NuRecSimulator",

@@ -3,7 +3,7 @@
     "component": "../dataset/carla_lead_lidar.yaml",
     "sha256": "e21b032fb66c3109788278bcb77cdc51c2b16a5262aca9c31267afb8cb6b3aad"
   },
-  "dataset_type": "avsectester.datasets.carla:CarlaDataset",
+  "dataset_type": "avsectester.datasets.implemented.carla:CarlaDataset",
   "format": "avsectester.segments",
   "parts": {
     "all": {

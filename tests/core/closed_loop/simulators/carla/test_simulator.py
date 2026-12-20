@@ -18,8 +18,8 @@ from avsectester.closed_loop.simulators.carla import CarlaSimulator
 from avsectester.closed_loop.simulators.carla.sensors import SensorAlignmentError
 from avsectester.closed_loop.simulators.base import Initialization
 from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, TimingConfiguration
-from avsectester.datasets.carla import CarlaDataset, PrescribedMotion
-from avsectester.datasets.scripted_driving import AheadOfEgo, FollowRoute, Maneuver, ScriptedDriving, SetSpeed
+from avsectester.datasets.implemented.carla import CarlaDataset, PrescribedMotion
+from avsectester.datasets.implemented.scripted_driving import AheadOfEgo, FollowRoute, Maneuver, ScriptedDriving, SetSpeed
 from avsectester.data_types import ActorState, Control, Observation
 from avsectester.execution.runner import ClosedLoopRunner, RunRequest
 from avsectester.rendering import DiffusionHarmonizer

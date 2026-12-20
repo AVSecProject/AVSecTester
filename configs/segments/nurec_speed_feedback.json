@@ -3,7 +3,7 @@
     "component": "../dataset/nurec_2601_scene.yaml",
     "sha256": "5a0b37c7a43020a2c60fb5a084f56aec5be360349ffc7680a56480eb3debe40a"
   },
-  "dataset_type": "avsectester.datasets.nurec:NuRecDataset",
+  "dataset_type": "avsectester.datasets.implemented.nurec:NuRecDataset",
   "format": "avsectester.segments",
   "parts": {
     "all": {

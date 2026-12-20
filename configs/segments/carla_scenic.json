@@ -3,7 +3,7 @@
     "component": "../dataset/carla_scenic_town10hd.yaml",
     "sha256": "245cdc1e64fe76b94c170c8bc6e606f698a217de64c2288f7158895dfb3ec480"
   },
-  "dataset_type": "avsectester.datasets.carla:CarlaDataset",
+  "dataset_type": "avsectester.datasets.implemented.carla:CarlaDataset",
   "format": "avsectester.segments",
   "parts": {
     "all": {

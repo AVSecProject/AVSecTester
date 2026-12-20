@@ -18,7 +18,7 @@ import sys
 
 import numpy as np
 
-from avsectester.datasets.nurec import NuRecDataset
+from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.geometry.cameras import camera_ray_mask
 from avsectester.geometry.poses import transform
 from avsectester.geometry.mesh import MeshRaycaster

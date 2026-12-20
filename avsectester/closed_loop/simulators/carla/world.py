@@ -11,7 +11,7 @@ from typing import Any
 from numpy.typing import ArrayLike
 
 from avsectester.closed_loop.timing import seconds_to_microseconds
-from avsectester.datasets.carla import CARLA_CLIENT_RUNTIME_SETTINGS, CARLA_CLIENT_SUBSTEP_SETTINGS
+from avsectester.datasets.implemented.carla import CARLA_CLIENT_RUNTIME_SETTINGS, CARLA_CLIENT_SUBSTEP_SETTINGS
 from avsectester.validation import (
     require_nonnegative_integer, require_nonnegative_number, require_positive_integer,
     require_positive_number,

@@ -3,7 +3,7 @@
     "component": "../dataset/carla_autoware_radar_town10.yaml",
     "sha256": "14ed7b2d002f5369109cd131e41b1080869b21e79ed82b9bae5bb51f8e437614"
   },
-  "dataset_type": "avsectester.datasets.carla:CarlaDataset",
+  "dataset_type": "avsectester.datasets.implemented.carla:CarlaDataset",
   "format": "avsectester.segments",
   "parts": {
     "all": {

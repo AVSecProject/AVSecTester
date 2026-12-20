@@ -15,8 +15,8 @@ import numpy as np
 import yaml
 
 from avsectester.data_types import ActorState, Unavailable
-from avsectester.datasets.carla import CarlaRecipe, PrescribedMotion
-from avsectester.datasets.scripted_driving import ScriptedDriving
+from avsectester.datasets.implemented.carla import CarlaRecipe, PrescribedMotion
+from avsectester.datasets.implemented.scripted_driving import ScriptedDriving
 from avsectester.geometry.polylines import project_to_polyline
 from avsectester.geometry.poses import make_pose, rotation_matrix
 from avsectester.maps import ScenarioMap, read_opendrive

@@ -390,7 +390,7 @@ class NuRecSceneRuntime(SimulatorRuntime):
                               yaw_rate=float(yaw_rate), acceleration=float(acceleration))
 
     def _tracks(self):
-        from avsectester.datasets.nurec import NuRecDataset
+        from avsectester.datasets.implemented.nurec import NuRecDataset
 
         payload = self._start.payload
         key = (payload["usdz_path"], payload["camera_id"], payload["time_step"])

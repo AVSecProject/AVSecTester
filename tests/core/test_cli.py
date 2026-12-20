@@ -18,8 +18,8 @@ from typer.testing import CliRunner
 import yaml
 
 from avsectester import __version__
-from avsectester.datasets.carla import CarlaDataset
-from avsectester.datasets.nurec import NuRecDataset
+from avsectester.datasets.implemented.carla import CarlaDataset
+from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.experiment import ExperimentResult, PreparedExperiment, load_configuration
 from avsectester.logging_config import configure_logging
 from avsectester.segments import ScenarioSegment, load_segments
@@ -614,7 +614,7 @@ def scenic_generate_args(tmp_path):
     program.write_text(
         """
 model scenic.domains.driving.model
-from avsectester.datasets.scenic_scenarios import extend_straight, route_points
+from avsectester.datasets.implemented.scenic_scenarios import extend_straight, route_points
 
 param scenario_map = None
 param duration_s = 0

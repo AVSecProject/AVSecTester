@@ -13,7 +13,7 @@ from avsectester.closed_loop.simulators.base import UnsupportedStartError
 from avsectester.closed_loop.timing import SensorTiming, TimingCapabilities, seconds_to_microseconds
 from avsectester.data_types import ActorState, Control, Unavailable
 from avsectester.datasets.base import ScenarioStart
-from avsectester.datasets.nurec import NuRecDataset
+from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.maps.opendrive import check_opendrive, opendrive_geo_origin
 from avsectester.validation import require_positive_number, timestamp_to_microseconds
 

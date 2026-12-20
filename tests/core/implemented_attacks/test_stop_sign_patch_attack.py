@@ -14,7 +14,7 @@ from PIL import Image
 from avsectester.attack import OfflineContext, OfflineReport
 from avsectester.attack.insertion import InsertObject
 from avsectester.attack.optimization import HideBelowThreshold, NES, PGD, SessionScorer
-from avsectester.datasets.nurec import NuRecDataset
+from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.data_types import Control, TargetSpec, read_camera_rgb
 from avsectester.execution.services import ClosedLoopServices, RenderRequest
 from avsectester.execution.runner import ClosedLoopRunner, RunRequest

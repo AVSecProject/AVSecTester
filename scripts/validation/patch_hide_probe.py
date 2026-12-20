@@ -15,7 +15,7 @@ from avsectester.attack.insertion.placement import AttachedPlacement, Orientatio
 from avsectester.closed_loop.avstacks.implemented.camera_forward_collision import CameraForwardCollisionAVStack
 from avsectester.data_types import Control
 from avsectester.closed_loop.simulators.carla import CarlaSimulator
-from avsectester.datasets.carla import CarlaDataset
+from avsectester.datasets.implemented.carla import CarlaDataset
 from avsectester.evaluation.visualization import save_image
 from avsectester.experiment import load_configuration
 from scripts import REPO_ROOT

@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 @lru_cache(maxsize=2)
 def _cached_scene_raycaster(path: str, modified_ns: int, size: int) -> MeshRaycaster:
-    from avsectester.datasets.nurec import read_scene_mesh
+    from avsectester.datasets.implemented.nurec import read_scene_mesh
     from avsectester.geometry.mesh import MeshRaycaster
 
     return MeshRaycaster(*read_scene_mesh(path))
