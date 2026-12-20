@@ -20,7 +20,7 @@ def resolve_type(value: Any) -> Callable[..., Any]:
 
 
 _BUILTINS = {
-    "ExternalAVStack": "avsectester.closed_loop.avstacks.external:ExternalAVStack",
+    "ExternalAVStack": "avsectester.closed_loop.avstacks.implemented.external:ExternalAVStack",
     "RuleBasedAVStack": "avsectester.closed_loop.avstacks.implemented.rule_based:RuleBasedAVStack",
     "CameraForwardCollisionAVStack": "avsectester.closed_loop.avstacks.implemented.camera_forward_collision:CameraForwardCollisionAVStack",
     "DrivingMetrics": "avsectester.evaluations.implemented.builtin:DrivingMetrics",

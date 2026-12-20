@@ -15,7 +15,7 @@ from avsectester.implemented_attacks.patch_attack.online import (
 from avsectester.attack.insertion import PatchCompositor
 from avsectester.data_types import Control
 from avsectester.closed_loop.hooks import Hook, HookSet
-from avsectester.closed_loop.avstacks.external import ExternalAVStack
+from avsectester.closed_loop.avstacks.implemented.external import ExternalAVStack
 from avsectester.execution.runner import ClosedLoopRunner, RunRequest
 from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter, ScorerDescriptor
 from avsectester.execution.services import ClosedLoopServices, RenderRequest

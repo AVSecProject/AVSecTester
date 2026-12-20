@@ -49,12 +49,12 @@
 | L2 | [`avsectester.closed_loop.avstacks`](#avsectesterclosed_loopavstacks) |
 | L2 | [`avsectester.closed_loop.avstacks.base`](#avsectesterclosed_loopavstacksbase) |
 | L2 | [`avsectester.closed_loop.avstacks.driving_adapter`](#avsectesterclosed_loopavstacksdriving_adapter) |
-| L2 | [`avsectester.closed_loop.avstacks.external`](#avsectesterclosed_loopavstacksexternal) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented`](#avsectesterclosed_loopavstacksimplemented) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo`](#avsectesterclosed_loopavstacksimplementedalpamayo) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo.reasoning`](#avsectesterclosed_loopavstacksimplementedalpamayoreasoning) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo.stack`](#avsectesterclosed_loopavstacksimplementedalpamayostack) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.camera_forward_collision`](#avsectesterclosed_loopavstacksimplementedcamera_forward_collision) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.external`](#avsectesterclosed_loopavstacksimplementedexternal) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.mmdet_scorers`](#avsectesterclosed_loopavstacksimplementedmmdet_scorers) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.modular`](#avsectesterclosed_loopavstacksimplementedmodular) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot`](#avsectesterclosed_loopavstacksimplementedopenpilot) |
@@ -1142,7 +1142,7 @@ Driving-system interfaces, whose implementations are imported from their own mod
 | Name and signature | Meaning |
 |---|---|
 | `AVStack` | [AVStack](#avsectesterclosed_loopavstacksbase) |
-| `ExternalAVStack` | [ExternalAVStack](#avsectesterclosed_loopavstacksexternal) |
+| `ExternalAVStack` | [ExternalAVStack](#avsectesterclosed_loopavstacksimplementedexternal) |
 | `ObservationPipeline` | [ObservationPipeline](#avsectesterclosed_loopavstacksbase) |
 | `CommandCompatibilityError` | [CommandCompatibilityError](#avsectesterclosed_loopavstacksbase) |
 | `validate_command_compatibility` | [validate_command_compatibility](#avsectesterclosed_loopavstacksbase) |
@@ -1254,19 +1254,6 @@ differentiable inputs or the returned value does not require gradients.
 
 [Driving systems](../guides/driving-systems.md).
 
-### avsectester.closed_loop.avstacks.external
-
-<!-- api:begin module=avsectester.closed_loop.avstacks.external -->
-A driving-system placeholder for a simulator controlled by an external process.
-
-| Name and signature | Meaning |
-|---|---|
-| `ExternalAVStack()` | Subclass of `AVStack`. Represent a driving system that controls ego through the simulator from outside the framework. |
-| `ExternalAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
-| `ExternalAVStack.command_modes = frozenset()` | Possible command representations, empty for external control, or None if undeclared. |
-| `ExternalAVStack.__call__(observation: Observation) -> None` | Accept the decision input without producing a driving command. |
-<!-- api:end -->
-
 ### avsectester.closed_loop.avstacks.implemented
 
 <!-- api:begin module=avsectester.closed_loop.avstacks.implemented -->
@@ -1370,6 +1357,19 @@ Camera detection with the box-area forward-collision braking rule.
 #### See also
 
 [Driving systems](../guides/driving-systems.md).
+
+### avsectester.closed_loop.avstacks.implemented.external
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.external -->
+A driving-system placeholder for a simulator controlled by an external process.
+
+| Name and signature | Meaning |
+|---|---|
+| `ExternalAVStack()` | Subclass of `AVStack`. Represent a driving system that controls ego through the simulator from outside the framework. |
+| `ExternalAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
+| `ExternalAVStack.command_modes = frozenset()` | Possible command representations, empty for external control, or None if undeclared. |
+| `ExternalAVStack.__call__(observation: Observation) -> None` | Accept the decision input without producing a driving command. |
+<!-- api:end -->
 
 ### avsectester.closed_loop.avstacks.implemented.mmdet_scorers
 

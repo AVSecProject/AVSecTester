@@ -4,7 +4,7 @@ from .base import (
     AVStack, CommandCompatibilityError, ObservationPipeline, validate_command_compatibility,
 )
 from .driving_adapter import ComponentDescriptor, DrivingAdapter, ScorerDescriptor
-from .external import ExternalAVStack
+from .implemented.external import ExternalAVStack
 
 
 __all__ = [
