@@ -36,7 +36,7 @@ docker compose run --rm --entrypoint python nurec-experiment -m scripts.validati
 ```
 
 Run the Albumentations visualization in `carla-experiment`. Run
-`visualize_scene_labels --usdz ARCHIVE` in `nurec-experiment`.
+`visualize_scene_labels --usdz ARCHIVE --video VIDEO` in `nurec-experiment`.
 
 ```bash
 docker compose run --rm --entrypoint python nurec-experiment \

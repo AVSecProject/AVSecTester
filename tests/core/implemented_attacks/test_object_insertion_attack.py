@@ -1,11 +1,17 @@
 """Object-only behavior: concrete assets and image insertion."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
+from avsectester.attacks.insertion.placement import InsertionTarget, WorldPlacement
+from avsectester.attacks.implemented.object_insertion_attack import ObjectInsertionAttack
 from avsectester.attacks.implemented.object_insertion_attack.assets import (
     PersonAsset, SignAsset, TrafficLightAsset,
 )
+from avsectester.segments import ScenarioSegment
+from tests.fakes import MemoryDataset
 
 
 @pytest.mark.parametrize("make_asset,plane_count,width_m", [
@@ -34,3 +40,18 @@ def test_sign_asset():
     assert len(face_only.planes()) == 1
     with pytest.raises(ValueError, match="post_count must be a nonnegative integer"):
         SignAsset(face=face_only.face, post_count=-1)
+
+
+def test_runtime_requires_an_insertion_target_and_artifacts():
+    dataset = MemoryDataset()
+    frames = dataset.frames("scene")
+    attack = ObjectInsertionAttack()
+    segment = ScenarioSegment(
+        "scene", frames[0], frames[2], InsertionTarget(WorldPlacement((5., 0., 1.))),
+    )
+    scenario_map = dataset.scenario_map("scene")
+    assert attack.create_runtime(segment, attack.assets, scenario_map) is not None
+    with pytest.raises(ValueError, match="requires an InsertionTarget"):
+        attack.create_runtime(replace(segment, target=None), attack.assets, scenario_map)
+    with pytest.raises(ValueError, match="requires explicit artifacts"):
+        attack.create_runtime(segment, None, scenario_map)

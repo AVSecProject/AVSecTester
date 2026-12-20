@@ -37,3 +37,9 @@ def test_camera_braking(camera_detector_boundary):
         avstack(empty)
     with pytest.raises(ValueError, match="area_brake"):
         CameraForwardCollisionAVStack(area_brake=2.)
+
+
+def test_camera_policy_accepts_only_the_carla_vehicle_detector():
+    assert CameraForwardCollisionAVStack().detector_dataset == "carla-vehicle"
+    with pytest.raises(ValueError, match="detector_dataset must be carla-vehicle"):
+        CameraForwardCollisionAVStack(detector_dataset="coco-person")
