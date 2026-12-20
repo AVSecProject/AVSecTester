@@ -283,13 +283,13 @@ class NuRecDataset(Dataset):
             return read_clipgt(archive)
 
     def scenarios(self):
-        from .base import ScenarioDescriptor
+        from ..base import ScenarioDescriptor
 
         for scene_id, path in self._paths().items():
             yield ScenarioDescriptor(scene_id, "NuRecDataset", {"usdz_path": path})
 
     def frames(self, scenario_id):
-        from .base import FrameReference
+        from ..base import FrameReference
 
         *_, timestamps, _ = self._camera_data(self._path(scenario_id))
         first, last = int(timestamps[0, 0]), int(timestamps[-1, 0])
@@ -297,7 +297,7 @@ class NuRecDataset(Dataset):
                      for i, t in enumerate(range(first, last + 1, self._step_us)))
 
     def frame_data(self, scenario_id, frame):
-        from .base import FrameData
+        from ..base import FrameData
 
         self.checked_frame(scenario_id, frame)
         path = self._path(scenario_id)
@@ -314,7 +314,7 @@ class NuRecDataset(Dataset):
         return self.raw_metadata(scenario_id)
 
     def scenario_start(self, scenario_id, frame):
-        from .base import ScenarioStart
+        from ..base import ScenarioStart
 
         self.checked_frame(scenario_id, frame)
         path = self._path(scenario_id)
