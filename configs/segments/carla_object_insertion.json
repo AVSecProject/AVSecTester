@@ -107,7 +107,7 @@
         "placement_relative_to_ego_origin": true,
         "sensor": "camera-0-0"
       },
-      "type": "avsectester.selections.implemented.builtin:VisibleInsertionSelector"
+      "type": "avsectester.selection.implemented.builtin:VisibleInsertionSelector"
     },
     "simulator": "../simulator/carla_depth.yaml"
   },

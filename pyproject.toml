@@ -109,7 +109,7 @@ path = "avsectester/__init__.py"
 [tool.mypy]
 files = [
     "avsectester/attacks/attack.py", "avsectester/attacks/runtime.py",
-    "avsectester/segments/", "avsectester/selections/",
+    "avsectester/segments/", "avsectester/selection/",
     "avsectester/attacks/insertion/placement.py", "avsectester/cli.py",
     "avsectester/experiment/__init__.py", "avsectester/experiment/config.py",
     "avsectester/experiment/engine.py", "avsectester/experiment/models.py",
@@ -127,7 +127,7 @@ files = [
     "avsectester/closed_loop/simulators/ground_contact.py",
     "avsectester/closed_loop/simulators/base.py", "avsectester/execution/",
     "avsectester/runlog/log.py",
-    "avsectester/datasets/base.py", "avsectester/evaluations/",
+    "avsectester/datasets/base.py", "avsectester/evaluation/",
     "avsectester/closed_loop/environment.py", "avsectester/geometry/",
     "leaderboard/",
 ]

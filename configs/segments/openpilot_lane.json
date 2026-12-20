@@ -223,7 +223,7 @@
         "max_segments": 2,
         "time_ahead_s": 0.0
       },
-      "type": "avsectester.selections.implemented.builtin:RoutePlacementSelector"
+      "type": "avsectester.selection.implemented.builtin:RoutePlacementSelector"
     },
     "simulator": "../simulator/nurec_front_2601_patch.yaml",
     "split": {

@@ -5,7 +5,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from avsectester.evaluations import (
+from avsectester.evaluation import (
     DrivingMetrics, Metric, PairMetric, RunGroup, StopImpact, TrajectoryDeviation,
     UnavailableMetricValue, evaluate_groups,
 )

@@ -23,7 +23,7 @@ from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.experiment import ExperimentResult, PreparedExperiment, load_configuration
 from avsectester.logging_config import configure_logging
 from avsectester.segments import ScenarioSegment, load_segments
-from avsectester.selections import SegmentSelector
+from avsectester.selection import SegmentSelector
 from avsectester.type_paths import configuration_value
 import avsectester.cli as cli
 from tests.fakes import (

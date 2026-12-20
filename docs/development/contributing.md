@@ -52,8 +52,8 @@ do not change to admit a new implementation.
 | Datasets | `avsectester/datasets/implemented/` |
 | Simulators | `avsectester/closed_loop/simulators/implemented/` |
 | Driving systems | `avsectester/closed_loop/avstacks/implemented/` |
-| General metrics | `avsectester/evaluations/implemented/` |
-| Selectors | `avsectester/selections/implemented/` |
+| General metrics | `avsectester/evaluation/implemented/` |
+| Selectors | `avsectester/selection/implemented/` |
 
 Implement the component's public interface in its own module there and reference it from a
 configuration through a type path. The
@@ -63,9 +63,9 @@ interface allows. See [attacks](../guides/attacks.md), [simulators](../guides/si
 [driving systems](../guides/driving-systems.md) and [datasets](../guides/datasets.md).
 
 Metrics have two homes by scope. A metric that is useful across experiments is a general metric
-under `evaluations/implemented/`. A metric that only interprets one attack's result lives with that
+under `evaluation/implemented/`. A metric that only interprets one attack's result lives with that
 attack under `attacks/implemented/<attack>/`, referenced from a configuration by its type path.
-Attack-specific metrics never go in `evaluations/`.
+Attack-specific metrics never go in `evaluation/`.
 
 ### What a built-in may change outside `implemented/`
 

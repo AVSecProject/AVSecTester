@@ -2,7 +2,7 @@
 dataset: ../dataset/carla_lead_camera_gap25.yaml
 simulator: ../simulator/carla_depth.yaml
 selector:
-  type: avsectester.selections.implemented.builtin:VisibleInsertionSelector
+  type: avsectester.selection.implemented.builtin:VisibleInsertionSelector
   options:
     decision_steps: 20
     max_segments: 1

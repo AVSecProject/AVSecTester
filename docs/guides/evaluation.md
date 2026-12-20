@@ -82,7 +82,7 @@ count as a geometric collision. A collision that the simulator reports in
 or bounding-box extent, unless an overlap was recorded. Collision is then unavailable unless an
 overlap or a reported collision was recorded.
 
-The [built-in metric API](../reference/python-api.md#avsectesterevaluationsimplementedbuiltin)
+The [built-in metric API](../reference/python-api.md#avsectesterevaluationimplementedbuiltin)
 defines constructor parameters and unavailable conditions. The default set and YAML
 validation are described in [evaluation configuration](../reference/configuration.md#evaluation).
 
@@ -119,7 +119,7 @@ Three distances distinguish stopping and physical braking:
 Brake onset uses physical speed rather than an actuator command. A stop after crossing has
 negative `distance_to_line_at_stop`. Missing line, map or physical evidence produces unavailable
 measurements. `Metric.describe` supplies field definitions to the reports. The
-[stop-line metric API](../reference/python-api.md#avsectesterevaluationsimplementedstop_sign)
+[stop-line metric API](../reference/python-api.md#avsectesterevaluationimplementedstop_sign)
 defines parameter constraints.
 
 `ReasoningPhraseRate` reads native component attributes or mapping fields. Its rate uses all
@@ -195,7 +195,7 @@ and statistics skip it.
 scalar or unavailable value. `FieldMeasurements` maps field names to those values, and
 `TreatmentMeasurements` maps treatment names to field mappings. Return missing evidence
 explicitly rather than keeping mutable per-run state. See the
-[metric types](../reference/python-api.md#avsectesterevaluationsmetric).
+[metric types](../reference/python-api.md#avsectesterevaluationmetric).
 
 The default `Metric.describe` uses the first paragraph of the class docstring as its summary and
 supplies no field descriptions.
@@ -207,7 +207,7 @@ description provided".
 
 <!-- runnable -->
 ```python
-from avsectester.evaluations import Metric, MetricDescription, MetricField
+from avsectester.evaluation import Metric, MetricDescription, MetricField
 
 class DecisionCount(Metric):
     def describe(self):
@@ -242,7 +242,7 @@ The following example requires retained camera payloads in a saved run:
 
 ```python
 from avsectester.runlog import RunLog
-from avsectester.evaluations.visualization import camera_view, record_run, save_gif
+from avsectester.evaluation.visualization import camera_view, record_run, save_gif
 
 log = RunLog.read("results/experiment/runs/segment-00000/seed-0/clean")
 record_run(log, "export/frames", visualize=camera_view)
@@ -252,7 +252,7 @@ save_gif(log, "export/drive.gif", fps=5)
 `record_run` exports frames, `filmstrip` creates a grid and `save_sequence` exports images and
 animation. These functions consume saved records and do not drive a world. Missing input
 produces no view. Overlays use only the recorded camera geometry. See the
-[visualization API](../reference/python-api.md#avsectesterevaluationsvisualization)
+[visualization API](../reference/python-api.md#avsectesterevaluationvisualization)
 for constraints.
 
 ## Evaluate existing `RunLog` objects
@@ -266,7 +266,7 @@ For repeated runs, pass `repeats` and give each group its zero-based `repeat`.
 import numpy as np
 from avsectester.datasets import FrameReference
 from avsectester.data_types import ActorState, Control, WorldSnapshot
-from avsectester.evaluations import DrivingMetrics, RunGroup, evaluate_groups
+from avsectester.evaluation import DrivingMetrics, RunGroup, evaluate_groups
 from avsectester.runlog import RunLog, StepRecord
 from avsectester.segments import ScenarioSegment
 
@@ -293,5 +293,5 @@ outside them.
 ## Next steps
 
 Read [Runtime](../reference/runtime.md#runlog),
-[the evaluation API](../reference/python-api.md#avsectesterevaluations)
+[the evaluation API](../reference/python-api.md#avsectesterevaluation)
 and [Configuration](../reference/configuration.md#evaluation).

@@ -9,10 +9,10 @@
   own the simulator/runtime and AVStack/ObservationPipeline contracts. ``closed_loop`` also provides
   hooks, environments, Docker lifecycle, timing and ROS transport. Configure driving
   components and scorers through ``closed_loop.avstacks.driving_adapter``.
-* ``attack`` defines attack interfaces and reusable insertion and optimization tools.
+* ``attacks`` defines attack interfaces and reusable insertion and optimization tools.
 * ``runlog`` records and reads closed-loop traces.
 * ``execution`` owns the runner, isolated services, attack dispatch and frame-data cache.
-* ``implemented_attacks`` composes those interfaces and tools into concrete attacks.
+* ``attacks.implemented`` composes those interfaces and tools into concrete attacks.
 * ``evaluation`` computes metrics and formats reports and visualizations from recorded data.
 * ``experiment`` loads configuration, prepares attacks and executes treatment comparisons.
 * ``cli`` exposes experiment execution and analysis commands.

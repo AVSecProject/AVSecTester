@@ -2,7 +2,7 @@
 
 Every subcommand reads one experiment output directory (the configured ``runs.output``) through
 the documented output layout ``runs/segment-<NNNNN>/seed-<S>/<treatment>/`` and the public
-``avsectester.runlog`` and ``avsectester.evaluations.visualization`` APIs. ``stop-line`` loads it
+``avsectester.runlog`` and ``avsectester.evaluation.visualization`` APIs. ``stop-line`` loads it
 with ``ExperimentResult`` from its configuration to read the saved stop line. Nothing is simulated
 or inferred again. Run it from the repository root, in the experiment environment
 (for example the ``nurec-experiment`` Compose service with ``--entrypoint python``), with
@@ -36,7 +36,7 @@ from typing import Any
 
 import numpy as np
 
-from avsectester.evaluations.visualization import annotate, camera_view
+from avsectester.evaluation.visualization import annotate, camera_view
 from avsectester.geometry import FThetaCamera, PinholeCamera
 from avsectester.runlog import RunLog, StepRecord
 
@@ -404,7 +404,7 @@ def lidar(arguments: argparse.Namespace) -> None:
 def stop_line(arguments: argparse.Namespace) -> None:
     """Speed against signed distance to the stop line for the clean and attacked runs of one segment."""
     from avsectester.data_types import Unavailable
-    from avsectester.evaluations import signed_stop_line_distances
+    from avsectester.evaluation import signed_stop_line_distances
     from avsectester.segments.targets import resolve_stop_sign
     from avsectester.experiment import ExperimentResult, load_configuration
 

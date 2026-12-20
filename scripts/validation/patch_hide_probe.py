@@ -16,7 +16,7 @@ from avsectester.closed_loop.avstacks.implemented.camera_forward_collision impor
 from avsectester.data_types import Control
 from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
 from avsectester.datasets.implemented.carla import CarlaDataset
-from avsectester.evaluations.visualization import save_image
+from avsectester.evaluation.visualization import save_image
 from avsectester.experiment import load_configuration
 from scripts import REPO_ROOT
 

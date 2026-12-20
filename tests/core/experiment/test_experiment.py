@@ -18,7 +18,7 @@ from avsectester.experiment import (
     ConfigurationMismatchError, Experiment, ExperimentConfiguration, ExperimentResult, PreparedExperiment,
     RunsConfiguration, TreatmentConfiguration, evaluate,
 )
-from avsectester.evaluations import EvaluationConfiguration, StopLineMetrics
+from avsectester.evaluation import EvaluationConfiguration, StopLineMetrics
 from avsectester.maps import ScenarioMap
 from avsectester.segments import (
     ScenarioSegment, SelectionRecord, StopSignTarget, encode_segment, load_segments, save_segments,

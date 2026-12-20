@@ -5,7 +5,7 @@ import json
 import pytest
 import yaml
 
-from avsectester.evaluations.report import EvaluationReport
+from avsectester.evaluation.report import EvaluationReport
 from leaderboard.__main__ import main
 from leaderboard.entries import Score, load_entries
 from leaderboard.runs import configure

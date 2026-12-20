@@ -18,12 +18,12 @@ from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, Tim
 from avsectester.data_types import Observation
 from avsectester.datasets.implemented.carla import CarlaRecipe, PrescribedMotion
 from avsectester.datasets.implemented.scripted_driving import AheadOfEgo, Maneuver, ScriptedDriving, SetSpeed
-from avsectester.evaluations import DrivingMetrics
+from avsectester.evaluation import DrivingMetrics
 from avsectester.experiment import (
     Experiment, ExperimentConfiguration, load_configuration, load_selection_configuration,
 )
 from avsectester.segments import SegmentFile
-from avsectester.selections.implemented.builtin import WindowSelector
+from avsectester.selection.implemented.builtin import WindowSelector
 from avsectester.type_paths import configuration_value
 from tests.fakes import (
     ConstantAVStack, MemoryDataset, MemorySimulator, MinimalAttack, actor_state,

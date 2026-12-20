@@ -106,7 +106,7 @@
         "sensor": "camera-0-0",
         "width_m": 1.4
       },
-      "type": "avsectester.selections.implemented.builtin:VisibleHostSelector"
+      "type": "avsectester.selection.implemented.builtin:VisibleHostSelector"
     },
     "simulator": "../simulator/carla_depth.yaml"
   },

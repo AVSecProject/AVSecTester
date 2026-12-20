@@ -4,7 +4,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from avsectester.evaluations import ComparisonGroup, UnavailableMetricValue
+from avsectester.evaluation import ComparisonGroup, UnavailableMetricValue
 from avsectester.attacks.implemented.stop_sign_patch_attack.metrics import AttackSuccess
 from avsectester.maps import StopLine
 from avsectester.segments import StopSignTarget

@@ -139,20 +139,20 @@
 | L4 | [`avsectester.execution.frame_data_cache`](#avsectesterexecutionframe_data_cache) |
 | L4 | [`avsectester.execution.runner`](#avsectesterexecutionrunner) |
 | L4 | [`avsectester.execution.services`](#avsectesterexecutionservices) |
-| L5 | [`avsectester.selections`](#avsectesterselections) |
-| L5 | [`avsectester.selections.base`](#avsectesterselectionsbase) |
-| L5 | [`avsectester.selections.implemented.builtin`](#avsectesterselectionsimplementedbuiltin) |
-| L5 | [`avsectester.selections.implemented.stop_sign`](#avsectesterselectionsimplementedstop_sign) |
-| L5 | [`avsectester.selections.partition`](#avsectesterselectionspartition) |
-| L5 | [`avsectester.selections.split`](#avsectesterselectionssplit) |
-| L5 | [`avsectester.selections.workflow`](#avsectesterselectionsworkflow) |
-| L6 | [`avsectester.evaluations`](#avsectesterevaluations) |
-| L6 | [`avsectester.evaluations.evaluator`](#avsectesterevaluationsevaluator) |
-| L6 | [`avsectester.evaluations.implemented.builtin`](#avsectesterevaluationsimplementedbuiltin) |
-| L6 | [`avsectester.evaluations.implemented.stop_sign`](#avsectesterevaluationsimplementedstop_sign) |
-| L6 | [`avsectester.evaluations.metric`](#avsectesterevaluationsmetric) |
-| L6 | [`avsectester.evaluations.report`](#avsectesterevaluationsreport) |
-| L6 | [`avsectester.evaluations.visualization`](#avsectesterevaluationsvisualization) |
+| L5 | [`avsectester.selection`](#avsectesterselection) |
+| L5 | [`avsectester.selection.base`](#avsectesterselectionbase) |
+| L5 | [`avsectester.selection.implemented.builtin`](#avsectesterselectionimplementedbuiltin) |
+| L5 | [`avsectester.selection.implemented.stop_sign`](#avsectesterselectionimplementedstop_sign) |
+| L5 | [`avsectester.selection.partition`](#avsectesterselectionpartition) |
+| L5 | [`avsectester.selection.split`](#avsectesterselectionsplit) |
+| L5 | [`avsectester.selection.workflow`](#avsectesterselectionworkflow) |
+| L6 | [`avsectester.evaluation`](#avsectesterevaluation) |
+| L6 | [`avsectester.evaluation.evaluator`](#avsectesterevaluationevaluator) |
+| L6 | [`avsectester.evaluation.implemented.builtin`](#avsectesterevaluationimplementedbuiltin) |
+| L6 | [`avsectester.evaluation.implemented.stop_sign`](#avsectesterevaluationimplementedstop_sign) |
+| L6 | [`avsectester.evaluation.metric`](#avsectesterevaluationmetric) |
+| L6 | [`avsectester.evaluation.report`](#avsectesterevaluationreport) |
+| L6 | [`avsectester.evaluation.visualization`](#avsectesterevaluationvisualization) |
 | L7 | [`avsectester.attacks.implemented`](#avsectesterattacksimplemented) |
 | L7 | [`avsectester.attacks.implemented.actor_relocation_attack`](#avsectesterattacksimplementedactor_relocation_attack) |
 | L7 | [`avsectester.attacks.implemented.actor_relocation_attack.attack`](#avsectesterattacksimplementedactor_relocation_attackattack) |
@@ -3764,22 +3764,22 @@ differentiable inputs or returns a value that does not require gradients.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.selections
+### avsectester.selection
 
-<!-- api:begin module=avsectester.selections -->
+<!-- api:begin module=avsectester.selection -->
 Run scenario selection independently of driver execution.
 
 | Name and signature | Meaning |
 |---|---|
-| `SegmentSelector` | [SegmentSelector](#avsectesterselectionsbase) |
-| `SelectionView` | [SelectionView](#avsectesterselectionsbase) |
-| `select_segments` | [select_segments](#avsectesterselectionsworkflow) |
-| `split_segments` | [split_segments](#avsectesterselectionssplit) |
+| `SegmentSelector` | [SegmentSelector](#avsectesterselectionbase) |
+| `SelectionView` | [SelectionView](#avsectesterselectionbase) |
+| `select_segments` | [select_segments](#avsectesterselectionworkflow) |
+| `split_segments` | [split_segments](#avsectesterselectionsplit) |
 <!-- api:end -->
 
-### avsectester.selections.base
+### avsectester.selection.base
 
-<!-- api:begin module=avsectester.selections.base -->
+<!-- api:begin module=avsectester.selection.base -->
 Read data for scenario selection.
 
 | Name and signature | Meaning |
@@ -3802,25 +3802,25 @@ Read data for scenario selection.
 | `SelectionView.record_reason(text: str) -> None` | Count repeated explanations and group new ones after 100 distinct reasons. |
 <!-- api:end -->
 
-### avsectester.selections.implemented.builtin
+### avsectester.selection.implemented.builtin
 
-<!-- api:begin module=avsectester.selections.implemented.builtin -->
+<!-- api:begin module=avsectester.selection.implemented.builtin -->
 Window and object-placement selectors for supplied experiment configurations.
 
 | Name and signature | Meaning |
 |---|---|
 | `WindowSelector(decision_steps: int \| None = None, keep_tail: bool = False, max_segments: int \| None = None)` | Subclass of `SegmentSelector`. Take fixed consecutive windows, or the complete timeline from frame zero. |
 | `WindowSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
-| `StopSignSelector` | [StopSignSelector](#avsectesterselectionsimplementedstop_sign) |
+| `StopSignSelector` | [StopSignSelector](#avsectesterselectionimplementedstop_sign) |
 | `VisibleInsertionSelector(*, decision_steps: int, placement: AttachedPlacement \| WorldPlacement \| Mapping[str, Any], assets: PlanarAsset, orientation: Orientation \| Mapping[str, Any] \| None = None, sensor: str = "front", min_visible_fraction: float = 0., max_segments: int \| None = None, keep_tail: bool = False, placement_relative_to_ego_origin: bool = False)` | Subclass of `SegmentSelector`. Select windows where a placed object's silhouette is visible in a clean camera. |
 | `VisibleHostSelector(*, decision_steps: int, sensor: str = "front", candidate_hosts: Sequence[str] \| None = None, hosts_per_window: int = 1, width_m: float = 1., height_m: float = .5, anchor: str = "rear_center", offset_m: tuple[float, float, float] = (-.01, 0., 0.), orientation: Orientation \| Mapping[str, Any] \| None = None, max_distance: float \| None = None, min_visible_fraction: float = 0., max_windows: int \| None = None, keep_tail: bool = False, assets: np.ndarray \| str \| Path \| Texture \| None = None)` | Subclass of `SegmentSelector`. Select the hosts with the best minimum patch visibility over each window. |
 | `RoutePlacementSelector(decision_steps: int, distance_m: float = 25., time_ahead_s: float = 4., lateral_offset_m: float = 0., max_segments: int \| None = None, keep_tail: bool = False)` | Subclass of `SegmentSelector`. Choose start-relative vehicle poses with forward distance, offset and route heading. |
 | `RoutePlacementSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
 <!-- api:end -->
 
-### avsectester.selections.implemented.stop_sign
+### avsectester.selection.implemented.stop_sign
 
-<!-- api:begin module=avsectester.selections.implemented.stop_sign -->
+<!-- api:begin module=avsectester.selection.implemented.stop_sign -->
 Select recorded stops at map signs that pass geometric camera screening.
 
 | Name and signature | Meaning |
@@ -3829,9 +3829,9 @@ Select recorded stops at map signs that pass geometric camera screening.
 | `StopSignSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
 <!-- api:end -->
 
-### avsectester.selections.partition
+### avsectester.selection.partition
 
-<!-- api:begin module=avsectester.selections.partition -->
+<!-- api:begin module=avsectester.selection.partition -->
 Assign complete scenarios to parts and keep scenarios recorded at one place together.
 
 | Name and signature | Meaning |
@@ -3844,9 +3844,9 @@ Assign complete scenarios to parts and keep scenarios recorded at one place toge
 | `parse_split(value: Any, scenarios: Collection[str]) -> ManualSplit \| RandomSplit` | Validate the `split` setting of a selection configuration for the dataset's scenarios. |
 <!-- api:end -->
 
-### avsectester.selections.split
+### avsectester.selection.split
 
-<!-- api:begin module=avsectester.selections.split -->
+<!-- api:begin module=avsectester.selection.split -->
 Cut eligible decision windows while keeping the terminal frame.
 
 | Name and signature | Meaning |
@@ -3854,9 +3854,9 @@ Cut eligible decision windows while keeping the terminal frame.
 | `split_segments(frames: Sequence[FrameReference], eligible: Callable[[FrameReference], bool], *, decision_steps: int, keep_tail: bool = False, can_start: Callable[[FrameReference], bool] \| None = None) -> tuple[ScenarioSegment, ...]` | Cut each run of consecutive eligible decision frames into segments of `decision_steps`. |
 <!-- api:end -->
 
-### avsectester.selections.workflow
+### avsectester.selection.workflow
 
-<!-- api:begin module=avsectester.selections.workflow -->
+<!-- api:begin module=avsectester.selection.workflow -->
 Run a selector, partition complete scenarios and save the result.
 
 | Name and signature | Meaning |
@@ -3864,44 +3864,44 @@ Run a selector, partition complete scenarios and save the result.
 | `select_segments(dataset: Dataset, simulator: Simulator, selector: SegmentSelector, output: str \| Path, *, dataset_configuration: Mapping[str, Any], selection_configuration: Mapping[str, Any], split: Mapping[str, Any] \| None = None, seed: int = 0, timing: TimingConfiguration = TimingConfiguration(), history: HistoryRequirement = HistoryRequirement(), deployment_ticks: int = 0, environment: Mapping[str, Any] \| None = None) -> SegmentFile` | Select, partition and save windows without starting a driving system. |
 <!-- api:end -->
 
-### avsectester.evaluations
+### avsectester.evaluation
 
-<!-- api:begin module=avsectester.evaluations -->
+<!-- api:begin module=avsectester.evaluation -->
 Metrics, reports and visualization derived solely from recorded experiment logs.
 
 | Name and signature | Meaning |
 |---|---|
-| `ComparisonGroup` | [ComparisonGroup](#avsectesterevaluationsmetric) |
-| `DetectionMetrics` | [DetectionMetrics](#avsectesterevaluationsimplementedbuiltin) |
-| `DrivingMetrics` | [DrivingMetrics](#avsectesterevaluationsimplementedbuiltin) |
-| `FieldMeasurements` | [FieldMeasurements](#avsectesterevaluationsmetric) |
-| `Metric` | [Metric](#avsectesterevaluationsmetric) |
-| `MetricDescription` | [MetricDescription](#avsectesterevaluationsmetric) |
-| `MetricField` | [MetricField](#avsectesterevaluationsmetric) |
-| `MetricScalar` | [MetricScalar](#avsectesterevaluationsmetric) |
-| `PairMetric` | [PairMetric](#avsectesterevaluationsmetric) |
-| `ReasoningPhraseRate` | [ReasoningPhraseRate](#avsectesterevaluationsimplementedbuiltin) |
-| `ScenarioRealization` | [ScenarioRealization](#avsectesterevaluationsimplementedbuiltin) |
-| `StopImpact` | [StopImpact](#avsectesterevaluationsimplementedbuiltin) |
-| `StopLineMetrics` | [StopLineMetrics](#avsectesterevaluationsimplementedstop_sign) |
-| `TreatmentMeasurements` | [TreatmentMeasurements](#avsectesterevaluationsmetric) |
-| `signed_stop_line_distances` | [signed_stop_line_distances](#avsectesterevaluationsimplementedstop_sign) |
-| `TrajectoryDeviation` | [TrajectoryDeviation](#avsectesterevaluationsimplementedbuiltin) |
-| `TreatmentPair` | [TreatmentPair](#avsectesterevaluationsmetric) |
-| `UnavailableMetricValue` | [UnavailableMetricValue](#avsectesterevaluationsmetric) |
-| `EvaluationConfiguration` | [EvaluationConfiguration](#avsectesterevaluationsreport) |
-| `EvaluationReport` | [EvaluationReport](#avsectesterevaluationsreport) |
-| `RunGroup` | [RunGroup](#avsectesterevaluationsevaluator) |
-| `evaluate_groups` | [evaluate_groups](#avsectesterevaluationsevaluator) |
+| `ComparisonGroup` | [ComparisonGroup](#avsectesterevaluationmetric) |
+| `DetectionMetrics` | [DetectionMetrics](#avsectesterevaluationimplementedbuiltin) |
+| `DrivingMetrics` | [DrivingMetrics](#avsectesterevaluationimplementedbuiltin) |
+| `FieldMeasurements` | [FieldMeasurements](#avsectesterevaluationmetric) |
+| `Metric` | [Metric](#avsectesterevaluationmetric) |
+| `MetricDescription` | [MetricDescription](#avsectesterevaluationmetric) |
+| `MetricField` | [MetricField](#avsectesterevaluationmetric) |
+| `MetricScalar` | [MetricScalar](#avsectesterevaluationmetric) |
+| `PairMetric` | [PairMetric](#avsectesterevaluationmetric) |
+| `ReasoningPhraseRate` | [ReasoningPhraseRate](#avsectesterevaluationimplementedbuiltin) |
+| `ScenarioRealization` | [ScenarioRealization](#avsectesterevaluationimplementedbuiltin) |
+| `StopImpact` | [StopImpact](#avsectesterevaluationimplementedbuiltin) |
+| `StopLineMetrics` | [StopLineMetrics](#avsectesterevaluationimplementedstop_sign) |
+| `TreatmentMeasurements` | [TreatmentMeasurements](#avsectesterevaluationmetric) |
+| `signed_stop_line_distances` | [signed_stop_line_distances](#avsectesterevaluationimplementedstop_sign) |
+| `TrajectoryDeviation` | [TrajectoryDeviation](#avsectesterevaluationimplementedbuiltin) |
+| `TreatmentPair` | [TreatmentPair](#avsectesterevaluationmetric) |
+| `UnavailableMetricValue` | [UnavailableMetricValue](#avsectesterevaluationmetric) |
+| `EvaluationConfiguration` | [EvaluationConfiguration](#avsectesterevaluationreport) |
+| `EvaluationReport` | [EvaluationReport](#avsectesterevaluationreport) |
+| `RunGroup` | [RunGroup](#avsectesterevaluationevaluator) |
+| `evaluate_groups` | [evaluate_groups](#avsectesterevaluationevaluator) |
 <!-- api:end -->
 
 #### See also
 
 [Evaluate experiments](../guides/evaluation.md).
 
-### avsectester.evaluations.evaluator
+### avsectester.evaluation.evaluator
 
-<!-- api:begin module=avsectester.evaluations.evaluator -->
+<!-- api:begin module=avsectester.evaluation.evaluator -->
 Evaluate ordered recorded run groups independently of experiment configurations.
 
 | Name and signature | Meaning |
@@ -3922,9 +3922,9 @@ that context.
 
 [Evaluate experiments](../guides/evaluation.md).
 
-### avsectester.evaluations.implemented.builtin
+### avsectester.evaluation.implemented.builtin
 
-<!-- api:begin module=avsectester.evaluations.implemented.builtin -->
+<!-- api:begin module=avsectester.evaluation.implemented.builtin -->
 Driving, scenario, trajectory, detection, stopping and reasoning metrics from recorded logs.
 
 | Name and signature | Meaning |
@@ -3937,9 +3937,9 @@ Driving, scenario, trajectory, detection, stopping and reasoning metrics from re
 | `ReasoningPhraseRate(phrase: str, component: str = "policy", field: str = "reasoning_text")` | Subclass of `Metric`. Case-insensitive phrase counts and rate over all recorded decision texts. |
 <!-- api:end -->
 
-### avsectester.evaluations.implemented.stop_sign
+### avsectester.evaluation.implemented.stop_sign
 
-<!-- api:begin module=avsectester.evaluations.implemented.stop_sign -->
+<!-- api:begin module=avsectester.evaluation.implemented.stop_sign -->
 Stop-line distances and stopping relative to the stop sign selected for each segment.
 
 | Name and signature | Meaning |
@@ -3957,9 +3957,9 @@ run is assumed to start before its selected line.
 The first crossing is `None` or `(sample_index, fraction)`. Non-finite or non-N×3 positions,
 fewer than two finite 3D line points or no nonzero horizontal line segment raise `ValueError`.
 
-### avsectester.evaluations.metric
+### avsectester.evaluation.metric
 
-<!-- api:begin module=avsectester.evaluations.metric -->
+<!-- api:begin module=avsectester.evaluation.metric -->
 Metric contracts, comparison groups and log readers shared by the supplied metrics.
 
 | Name and signature | Meaning |
@@ -3996,9 +3996,9 @@ than fabricated measurements. Describe those fields through `describe`.
 
 [Evaluate experiments](../guides/evaluation.md).
 
-### avsectester.evaluations.report
+### avsectester.evaluation.report
 
-<!-- api:begin module=avsectester.evaluations.report -->
+<!-- api:begin module=avsectester.evaluation.report -->
 Offline report records, formatting and statistics for recorded measurements.
 
 | Name and signature | Meaning |
@@ -4021,9 +4021,9 @@ JSON/CSV retain full precision.
 
 [Evaluate experiments](../guides/evaluation.md).
 
-### avsectester.evaluations.visualization
+### avsectester.evaluation.visualization
 
-<!-- api:begin module=avsectester.evaluations.visualization -->
+<!-- api:begin module=avsectester.evaluation.visualization -->
 Images, overlays and animations exported from RunLogs after simulators have closed.
 
 | Name and signature | Meaning |

@@ -2,7 +2,7 @@
 dataset: ../dataset/carla_lead_lidar.yaml
 simulator: ../simulator/carla.yaml
 selector:
-  type: avsectester.selections.implemented.builtin:WindowSelector
+  type: avsectester.selection.implemented.builtin:WindowSelector
   options:
     decision_steps: 20
     max_segments: 2

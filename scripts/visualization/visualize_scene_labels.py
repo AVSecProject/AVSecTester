@@ -9,7 +9,7 @@ import numpy as np
 
 from avsectester.closed_loop.simulators.base import SensorView
 from avsectester.datasets.implemented.nurec import NuRecDataset
-from avsectester.evaluations.visualization import draw_boxes3d, filmstrip, save_image
+from avsectester.evaluation.visualization import draw_boxes3d, filmstrip, save_image
 from avsectester.geometry.cameras import BODY_FROM_OPTICAL
 
 

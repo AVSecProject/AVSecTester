@@ -2,7 +2,7 @@
 dataset: ../dataset/nurec_2601_scene.yaml
 simulator: ../simulator/nurec_scene_surround.yaml
 selector:
-  type: avsectester.selections.implemented.builtin:WindowSelector
+  type: avsectester.selection.implemented.builtin:WindowSelector
   options:
     decision_steps: 20
     max_segments: 2

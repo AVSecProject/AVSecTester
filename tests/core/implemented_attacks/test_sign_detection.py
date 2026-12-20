@@ -1,7 +1,7 @@
 """SignDetection separates undetected runs from runs whose replica is never visible."""
 import pytest
 
-from avsectester.evaluations import ComparisonGroup, UnavailableMetricValue
+from avsectester.evaluation import ComparisonGroup, UnavailableMetricValue
 from avsectester.attacks.implemented.stop_sign_patch_attack.metrics import SignDetection
 from avsectester.rendering import ObjectVisibility
 from avsectester.runlog import RunLog, StepRecord

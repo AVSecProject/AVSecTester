@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from avsectester.data_types import Detection
-from avsectester.evaluations import (
+from avsectester.evaluation import (
     ComparisonGroup, DetectionMetrics, DrivingMetrics, ReasoningPhraseRate, ScenarioRealization, StopImpact,
     StopLineMetrics, TreatmentPair,
     TrajectoryDeviation, UnavailableMetricValue, signed_stop_line_distances,

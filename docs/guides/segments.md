@@ -102,7 +102,7 @@ Stop-sign visibility uses the named camera's calibration and recorded ego poses.
 interval within the selected approach through the recorded stop. The whole face must project
 into the frame. The geometric check does not test occlusion. The supplied selections use the
 front-wide camera, 45 degrees, 12 pixels and one second. See the
-[`StopSignSelector` API](../reference/python-api.md#avsectesterselectionsimplementedstop_sign)
+[`StopSignSelector` API](../reference/python-api.md#avsectesterselectionimplementedstop_sign)
 for approach and window options.
 
 ## Implement a selector

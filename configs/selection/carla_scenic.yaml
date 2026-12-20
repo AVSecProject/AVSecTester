@@ -2,7 +2,7 @@
 dataset: ../dataset/carla_scenic_town10hd.yaml
 simulator: ../simulator/carla_navigation.yaml
 selector:
-  type: avsectester.selections.implemented.builtin:WindowSelector
+  type: avsectester.selection.implemented.builtin:WindowSelector
   options:
     decision_steps: 150
     max_segments: 1

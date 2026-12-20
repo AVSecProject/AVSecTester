@@ -33,7 +33,7 @@
   "selection_configuration": {
     "dataset": "../dataset/carla_autoware_town10.yaml",
     "selector": {
-      "type": "avsectester.selections.implemented.builtin:WindowSelector"
+      "type": "avsectester.selection.implemented.builtin:WindowSelector"
     },
     "simulator": "../simulator/carla_autoware.yaml",
     "timing": {
