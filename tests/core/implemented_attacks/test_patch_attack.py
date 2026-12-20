@@ -4,15 +4,15 @@ import numpy as np
 import pytest
 from dataclasses import replace
 
-from avsectester.attack import OfflineContext, OnlineContext
-from avsectester.attack.insertion.placement import AttachedPlacement, InsertionTarget
-from avsectester.attack.optimization import PGD, NES
-from avsectester.implemented_attacks.patch_attack import PatchAttack
-from avsectester.implemented_attacks.patch_attack.offline import PatchOptimization
-from avsectester.implemented_attacks.patch_attack.online import (
+from avsectester.attacks import OfflineContext, OnlineContext
+from avsectester.attacks.insertion.placement import AttachedPlacement, InsertionTarget
+from avsectester.attacks.optimization import PGD, NES
+from avsectester.attacks.implemented.patch_attack import PatchAttack
+from avsectester.attacks.implemented.patch_attack.offline import PatchOptimization
+from avsectester.attacks.implemented.patch_attack.online import (
     CarlaPatchPanel, DEFAULT_PROP_MESH_PATH, MESH_PROP,
 )
-from avsectester.attack.insertion import PatchCompositor
+from avsectester.attacks.insertion import PatchCompositor
 from avsectester.data_types import Control
 from avsectester.closed_loop.hooks import Hook, HookSet
 from avsectester.closed_loop.avstacks.implemented.external import ExternalAVStack

@@ -2,12 +2,12 @@
 import numpy as np
 import torch
 
-from avsectester.attack.optimization import AdversarialSample
+from avsectester.attacks.optimization import AdversarialSample
 from avsectester.data_types import TargetSpec
 
 
 def test_linf_image_perturbation():
-    from avsectester.attack.optimization import LinfImage
+    from avsectester.attacks.optimization import LinfImage
 
     image = torch.full((3, 4, 5), .25)
     perturbation = LinfImage(epsilon=.1, image_hw=(4, 5), device="cpu")
@@ -18,7 +18,7 @@ def test_linf_image_perturbation():
 
 
 def test_patch_perturbation():
-    from avsectester.attack.optimization import PatchPerturbation
+    from avsectester.attacks.optimization import PatchPerturbation
 
     image = torch.full((3, 4, 5), .25)
     perturbation = PatchPerturbation(size=(2, 2), device="cpu")
@@ -37,7 +37,7 @@ def test_patch_perturbation():
 
 
 def test_patch_perturbation_matches_deployment(camera):
-    from avsectester.attack.optimization import PatchPerturbation
+    from avsectester.attacks.optimization import PatchPerturbation
     from avsectester.rendering import PlaneSurface, blend_rgba, render_surfaces
     from avsectester.rendering.surfaces import plane_sampling, prepare_surface
 

@@ -7,15 +7,15 @@ import warnings
 import numpy as np
 import pytest
 
-from avsectester.attack import OfflineContext
-from avsectester.attack.insertion import PatchCompositor, PlaneAsset
+from avsectester.attacks import OfflineContext
+from avsectester.attacks.insertion import PatchCompositor, PlaneAsset
 from avsectester.rendering.textures import CheckerboardTexture
-from avsectester.attack.insertion.placement import AttachedPlacement, InsertionTarget, WorldPlacement
+from avsectester.attacks.insertion.placement import AttachedPlacement, InsertionTarget, WorldPlacement
 from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, NuRecSimulator
 from avsectester.execution.runner import ClosedLoopRunner, RecordingPolicy, RunRequest
 from avsectester.execution.services import ClosedLoopServices
 from avsectester.experiment import load_configuration
-from avsectester.implemented_attacks.actor_relocation_attack import ActorRelocationAttack
+from avsectester.attacks.implemented.actor_relocation_attack import ActorRelocationAttack
 from avsectester.rendering import MeshAsset, MeshPart
 from avsectester.segments import ScenarioSegment, StopSignTarget, WorldPoseTarget
 

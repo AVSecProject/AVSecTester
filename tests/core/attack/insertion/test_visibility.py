@@ -1,9 +1,9 @@
 """Visibility fractions retain their full silhouette denominator and explicit evidence."""
 import numpy as np
 import pytest
-from avsectester.attack.insertion import (CuboidVisibilityEstimator, DepthVisibilityEstimator,
+from avsectester.attacks.insertion import (CuboidVisibilityEstimator, DepthVisibilityEstimator,
     Insertion, PlaneAsset, resolve_insertion, visibility_from_depth, visibility_from_masks)
-from avsectester.attack.insertion.placement import Orientation, WorldPlacement
+from avsectester.attacks.insertion.placement import Orientation, WorldPlacement
 from avsectester.data_types import ActorState
 from avsectester.rendering import ObjectAsset, PlacedObject, PlaneSurface
 

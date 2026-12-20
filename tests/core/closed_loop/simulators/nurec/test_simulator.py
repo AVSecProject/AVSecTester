@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from avsectester.attack.insertion import InsertObject
+from avsectester.attacks.insertion import InsertObject
 from avsectester.closed_loop.simulators import UnsupportedStartError
 from avsectester.closed_loop.simulators.ego_dynamics import AlpaSimController, TrajectoryFollower
 from avsectester.closed_loop.simulators.implemented.nurec import AlpaSimTraffic, NuRecRenderer, NuRecSimulator

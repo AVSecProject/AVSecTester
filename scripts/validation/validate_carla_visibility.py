@@ -17,7 +17,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from avsectester.attack.insertion.visibility import visibility_from_depth
+from avsectester.attacks.insertion.visibility import visibility_from_depth
 from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
 from avsectester.closed_loop.simulators.implemented.carla.conversions import rotation_to_carla
 from avsectester.data_types import ActorState, Control
@@ -176,7 +176,7 @@ def main():
     args = parser.parse_args()
     import carla
 
-    from avsectester.implemented_attacks.patch_attack.online import (
+    from avsectester.attacks.implemented.patch_attack.online import (
         CarlaPatchPanel, DEFAULT_PROP_MESH_PATH,
     )
 

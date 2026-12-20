@@ -2,10 +2,10 @@
 from dataclasses import replace
 import numpy as np
 import pytest
-from avsectester.attack.insertion import (CuboidVisibilityEstimator,
+from avsectester.attacks.insertion import (CuboidVisibilityEstimator,
     DepthVisibilityEstimator, Insertion, PatchCompositor, PlaneAsset,
     render_resolved, resolve_insertion)
-from avsectester.attack.insertion.placement import Orientation, WorldPlacement
+from avsectester.attacks.insertion.placement import Orientation, WorldPlacement
 from avsectester.data_types import ActorState
 
 

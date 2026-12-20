@@ -11,9 +11,9 @@ import pytest
 import torch
 from PIL import Image
 
-from avsectester.attack import OfflineContext, OfflineReport
-from avsectester.attack.insertion import InsertObject
-from avsectester.attack.optimization import HideBelowThreshold, NES, PGD, SessionScorer
+from avsectester.attacks import OfflineContext, OfflineReport
+from avsectester.attacks.insertion import InsertObject
+from avsectester.attacks.optimization import HideBelowThreshold, NES, PGD, SessionScorer
 from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.data_types import Control, TargetSpec, read_camera_rgb
 from avsectester.execution.services import ClosedLoopServices, RenderRequest
@@ -34,8 +34,8 @@ from tests.fakes import (
     CAMERA, CAM_FROM_WORLD, ConstantAVStack, DeceleratingAVStack, MemoryDataset, MemoryImageRenderer,
     MemorySimulator, MemorySimulatorRuntime, StopApproachDataset, StopCommandAVStack, stop_approach_map,
 )
-from avsectester.implemented_attacks.stop_sign_patch_attack import StopSignPatchAttack
-from avsectester.implemented_attacks.stop_sign_patch_attack.offline import (
+from avsectester.attacks.implemented.stop_sign_patch_attack import StopSignPatchAttack
+from avsectester.attacks.implemented.stop_sign_patch_attack.offline import (
     DetectorPatchOptimization, ReasoningPatchOptimization, RolloutPatchOptimization,
 )
 from avsectester.rendering import ExposureHarmonizer, Harmonizer

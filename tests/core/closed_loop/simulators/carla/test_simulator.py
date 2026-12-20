@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from avsectester.attack.runtime import AttackRuntime, SensorAttackAction
+from avsectester.attacks.runtime import AttackRuntime, SensorAttackAction
 from avsectester.closed_loop.avstacks.implemented.external import ExternalAVStack
 from avsectester.closed_loop.hooks import Hook, HookSet
 from avsectester.closed_loop.ros_interception.declaration import InterceptedTopic, InterceptionDeclaration

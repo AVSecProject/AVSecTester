@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import torch
 
-from avsectester.attack.optimization import SessionScorer
+from avsectester.attacks.optimization import SessionScorer
 from avsectester.closed_loop.avstacks import DrivingAdapter, ScorerDescriptor
 from avsectester.data_types import TargetSpec
 from avsectester.execution.services import ClosedLoopServices

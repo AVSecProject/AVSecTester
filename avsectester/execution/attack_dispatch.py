@@ -12,7 +12,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from avsectester.validation import require_nonnegative_integer, timestamp_to_microseconds
-from avsectester.attack.runtime import (
+from avsectester.attacks.runtime import (
     AttackAction, AttackRuntime, AVStackAttackAction, OnlineContext, ResultSubscription,
     SensorAttackAction, WorldAttackAction,
 )

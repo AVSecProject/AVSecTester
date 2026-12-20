@@ -41,10 +41,10 @@
                 0.0
               ]
             },
-            "type": "avsectester.attack.insertion.placement:AttachedPlacement"
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
           }
         },
-        "type": "avsectester.attack.insertion.placement:InsertionTarget"
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
       }
     },
     {
@@ -76,10 +76,10 @@
                 0.0
               ]
             },
-            "type": "avsectester.attack.insertion.placement:AttachedPlacement"
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
           }
         },
-        "type": "avsectester.attack.insertion.placement:InsertionTarget"
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
       }
     }
   ],

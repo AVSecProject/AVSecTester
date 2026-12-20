@@ -8,7 +8,7 @@ import re
 import numpy as np
 from PIL import Image
 
-from avsectester.attack import OfflineReport
+from avsectester.attacks import OfflineReport
 from avsectester.closed_loop.avstacks import DrivingAdapter
 from avsectester.evaluations import EvaluationReport, StopImpact
 from avsectester.experiment import Experiment, ExperimentConfiguration, RunsConfiguration

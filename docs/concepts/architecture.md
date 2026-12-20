@@ -113,7 +113,7 @@ Paths are relative to `avsectester/`.
 | `closed_loop/simulators/carla_nurec/` | Coordinate alignment and recorded proxies for CARLA physics in a NuRec scene |
 | `closed_loop/avstacks/` | Driving interfaces, `DrivingAdapter`, `ExternalAVStack` and the shared sensor cache |
 | `closed_loop/avstacks/implemented/` | One package or module per supplied driving system with its adapter, and the shared MMDet scorers |
-| `attack/` | `Attack` contracts and structured `offline_report` outputs |
+| `attacks/` | `Attack` contracts and structured `offline_report` outputs |
 | `segments/` | Shared scenario windows, generic targets and segment files |
 | `attack/insertion/` | Assets, placements and placement targets, visibility and insertion actions |
 | `attack/optimization/` | Optimization interfaces, algorithms and scorer bindings |
@@ -121,7 +121,7 @@ Paths are relative to `avsectester/`.
 | `execution/` | Runner, services, frame-data caching and native message processing |
 | `selections/` | Scenario selection, partitioning and built-in selectors |
 | `evaluations/` | Metrics, comparison groups, reports and plots |
-| `implemented_attacks/` | One concrete attack per `snake_case` class directory |
+| `attacks/implemented/` | One concrete attack per `snake_case` class directory |
 | `experiment/` | Configuration, preparation, execution and saved outputs |
 
 `Simulator` and `AVStack` package initializers expose interfaces. Import implementations from
@@ -140,17 +140,17 @@ The declared type-only exception below permits annotations without a runtime dep
 | L1 | `datasets/`, `maps/`, `rendering/` | L0–L1 |
 | L2 | `closed_loop/` | L0–L2 |
 | L3 | `segments/` | L0–L3 |
-| L3′ | `attack/`, `runlog/` | L0–L3′ |
+| L3′ | `attacks/`, `runlog/` | L0–L3′ |
 | L4 | `execution/` | L0–L4 |
 | L5 | `selections/` | L0–L5 |
 | L6 | `evaluations/` | L0–L6 |
-| L7 | `implemented_attacks/` | L0–L7 |
+| L7 | `attacks/implemented/` | L0–L7 |
 | L8 | `experiment/` | L0–L8 |
 | L9 | `cli.py` | L0–L9 |
 
 | Importer | Imported module | Condition |
 |---|---|---|
-| `avsectester.attack.attack` | `avsectester.execution.services` | `TYPE_CHECKING` |
+| `avsectester.attacks.attack` | `avsectester.execution.services` | `TYPE_CHECKING` |
 
 Map readers do not depend on datasets. Rendering does not depend on simulators or attacks.
 Within L2, the ROS socket transport implements the simulator's message channel contract.

@@ -5,8 +5,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from avsectester.attack.insertion.assets import PlaneAsset
-from avsectester.attack.insertion.placement import AttachedPlacement, InsertionTarget, WorldPlacement
+from avsectester.attacks.insertion.assets import PlaneAsset
+from avsectester.attacks.insertion.placement import AttachedPlacement, InsertionTarget, WorldPlacement
 from avsectester.closed_loop.simulators.base import UnsupportedStartError
 from avsectester.closed_loop.timing import HistoryRequirement, TimingConfiguration
 from avsectester.datasets import FrameData

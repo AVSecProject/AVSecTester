@@ -44,7 +44,7 @@ Python texture object can provide RGBA pixels directly:
 <!-- runnable -->
 ```python
 import numpy as np
-from avsectester.implemented_attacks.patch_attack import PatchAttack
+from avsectester.attacks.implemented.patch_attack import PatchAttack
 
 class SolidTexture:
     def rgba(self):

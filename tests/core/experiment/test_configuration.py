@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 import yaml
 
-from avsectester.attack import Attack
+from avsectester.attacks import Attack
 from avsectester.closed_loop.avstacks import DrivingAdapter
 from avsectester.closed_loop.hooks import HookSet
 from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, TimingConfiguration

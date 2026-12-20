@@ -2,8 +2,8 @@
 
 import pytest
 
-from avsectester.attack import OfflineContext
-from avsectester.implemented_attacks.speed_feedback_attack import SpeedFeedbackAttack
+from avsectester.attacks import OfflineContext
+from avsectester.attacks.implemented.speed_feedback_attack import SpeedFeedbackAttack
 from avsectester.execution.runner import ClosedLoopRunner, RunRequest
 from avsectester.execution.services import ClosedLoopServices
 from avsectester.segments import ScenarioSegment

@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from avsectester.attack import Attack
+from avsectester.attacks import Attack
 from avsectester.type_paths import import_type_path
 
 
@@ -69,7 +69,7 @@ def _exported_attack(module: Any, name: str, folder: str) -> type[Attack] | None
 
 
 def _implemented_attack(value: str) -> Callable[..., Any] | None:
-    package = import_module("avsectester.implemented_attacks")
+    package = import_module("avsectester.attacks.implemented")
     if not _attack_class_name(value):
         return None
     folder = attack_directory_name(value)
@@ -84,7 +84,7 @@ def _implemented_attack(value: str) -> Callable[..., Any] | None:
 
 def _discover_attacks() -> tuple[tuple[str, ...], dict[str, str]]:
     """Return accepted attack class names and the folders that failed to import."""
-    package = import_module("avsectester.implemented_attacks")
+    package = import_module("avsectester.attacks.implemented")
     names: set[str] = set()
     failures: dict[str, str] = {}
     for root in package.__path__:

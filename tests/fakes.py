@@ -20,8 +20,8 @@ from pathlib import Path
 
 import numpy as np
 
-from avsectester.attack import Attack
-from avsectester.attack.runtime import AttackRuntime
+from avsectester.attacks import Attack
+from avsectester.attacks.runtime import AttackRuntime
 from avsectester.closed_loop.avstacks.base import AVStack
 from avsectester.closed_loop.simulators.ego_dynamics import PlanarEgoState
 from avsectester.closed_loop.simulators.messages import MessageChannel

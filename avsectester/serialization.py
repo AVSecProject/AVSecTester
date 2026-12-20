@@ -367,7 +367,7 @@ for _module, _names in (
     ("avsectester.rendering.compositing", ("ObjectVisibility",)),
     ("avsectester.geometry.cameras", ("CameraCalibration", "PinholeCamera", "FThetaCamera", "WindshieldDistortion")),
     ("avsectester.geometry.lidars", ("LidarCalibration",)),
-    ("avsectester.attack.insertion.placement", ("AttachedPlacement", "WorldPlacement")),
+    ("avsectester.attacks.insertion.placement", ("AttachedPlacement", "WorldPlacement")),
     ("avsectester.maps.scenario_map", ("ScenarioMap", "Lane", "TrafficControl", "StopLine")),
 ):
     for _name in _names:

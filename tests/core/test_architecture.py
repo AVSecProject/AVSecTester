@@ -21,9 +21,9 @@ DETECTOR = AVSTACKS + ".rule_based.detector"
 SCORERS = AVSTACKS + ".mmdet_scorers"
 
 OPTIONAL_DEPENDENCY_OWNERS = {
-    "carla": (CARLA, "maps.opendrive", "implemented_attacks.patch_attack.online"),
+    "carla": (CARLA, "maps.opendrive", "attacks.implemented.patch_attack.online"),
     "avcarla": (CARLA,),
-    "avstack": (CAMERA_COLLISION, MODULAR_STACK, "implemented_attacks.phantom_injection_attack.online"),
+    "avstack": (CAMERA_COLLISION, MODULAR_STACK, "attacks.implemented.phantom_injection_attack.online"),
     "alpasim_controller": ("closed_loop.simulators.ego_dynamics",),
     "alpasim_driver": (ALPAMAYO, ALPAMAYO_REASONING),
     "alpasim_grpc": (ALPAMAYO, NUREC, "closed_loop.simulators.ego_dynamics"),
@@ -41,12 +41,12 @@ OPTIONAL_DEPENDENCY_OWNERS = {
     "mmdet3d": (MODULAR_STACK,),
     "scenic": ("datasets.implemented.scenic_scenarios",),
     "torch": (
-        "attack.optimization", ALPAMAYO, ALPAMAYO_REASONING, OPENPILOT, DETECTOR,
+        "attacks.optimization", ALPAMAYO, ALPAMAYO_REASONING, OPENPILOT, DETECTOR,
         SCORERS, NUREC + ".scene",
-        "rendering", HARMONIZER_CONTAINER, "implemented_attacks.patch_attack.optimization_data",
-        "implemented_attacks.lane_shift_patch_attack",
-        "implemented_attacks.stop_sign_patch_attack.detector_optimization",
-        "implemented_attacks.stop_sign_patch_attack.reasoning_optimization",
+        "rendering", HARMONIZER_CONTAINER, "attacks.implemented.patch_attack.optimization_data",
+        "attacks.implemented.lane_shift_patch_attack",
+        "attacks.implemented.stop_sign_patch_attack.detector_optimization",
+        "attacks.implemented.stop_sign_patch_attack.reasoning_optimization",
     ),
     "torchmetrics": ("rendering.image_similarity",),
     "torchvision": (DETECTOR,),
@@ -138,11 +138,11 @@ def _allowed_peer_dependency(module, target):
         return False
     if source[1] == "maps" and dependency[1] == "datasets":
         return False
-    if dependency[1] == "implemented_attacks":
-        if source[1] == "attack":
+    if dependency[1:3] == ["attacks", "implemented"]:
+        if source[1] == "attacks" and source[2:3] != ["implemented"]:
             return False
-        if source[1] == "implemented_attacks":
-            return source[:3] == dependency[:3]
+        if source[1:3] == ["attacks", "implemented"]:
+            return source[:4] == dependency[:4]
     return True
 
 

@@ -7,9 +7,9 @@ import numpy as np
 import pytest
 import torch
 
-from avsectester.attack import OfflineContext, OnlineContext
-from avsectester.attack.insertion import InsertObject
-from avsectester.attack.optimization import PGD
+from avsectester.attacks import OfflineContext, OnlineContext
+from avsectester.attacks.insertion import InsertObject
+from avsectester.attacks.optimization import PGD
 from avsectester.closed_loop.avstacks.base import AVStack
 from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter, ScorerDescriptor
 from avsectester.closed_loop.simulators.base import SensorGeometry
@@ -17,8 +17,8 @@ from avsectester.closed_loop.timing import HistoryRequirement
 from avsectester.data_types import Control
 from avsectester.execution.services import ClosedLoopServices
 from avsectester.geometry.cameras import BODY_FROM_OPTICAL
-from avsectester.implemented_attacks.lane_shift_patch_attack import LaneShiftPatchAttack
-from avsectester.implemented_attacks.lane_shift_patch_attack.offline import LanePatchOptimization
+from avsectester.attacks.implemented.lane_shift_patch_attack import LaneShiftPatchAttack
+from avsectester.attacks.implemented.lane_shift_patch_attack.offline import LanePatchOptimization
 from avsectester.segments import ScenarioSegment, WorldPoseTarget
 from tests.fakes import CAMERA, MemoryDataset, MemorySimulator, actor_state
 

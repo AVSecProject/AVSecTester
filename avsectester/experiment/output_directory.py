@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
-from avsectester.attack import OfflineReport
+from avsectester.attacks import OfflineReport
 from avsectester.segments import ScenarioSegment, SegmentFile, SelectionRecord, encode_segment, decode_segment, validate_segments
 from avsectester.data_types import Unavailable
 from avsectester.serialization import DEFAULT_REGISTRY

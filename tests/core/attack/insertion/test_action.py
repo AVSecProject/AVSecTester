@@ -5,8 +5,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from avsectester.attack.insertion import InsertObject, Insertion, InsertionAttackAction, PlaneAsset
-from avsectester.attack.insertion.placement import Orientation, WorldPlacement
+from avsectester.attacks.insertion import InsertObject, Insertion, InsertionAttackAction, PlaneAsset
+from avsectester.attacks.insertion.placement import Orientation, WorldPlacement
 from avsectester.closed_loop.simulators.base import SensorView
 from avsectester.data_types import ActorState
 from tests.fakes import MemorySimulator

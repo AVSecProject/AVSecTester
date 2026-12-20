@@ -16,7 +16,7 @@ from threading import Lock
 from typing import Any, TYPE_CHECKING
 
 from avsectester.segments import ScenarioSegment, encode_segment
-from avsectester.attack.runtime import AttackAction, AttackRuntime, OnlineContext, SensorAttackAction, WorldAttackAction
+from avsectester.attacks.runtime import AttackAction, AttackRuntime, OnlineContext, SensorAttackAction, WorldAttackAction
 from avsectester.execution.attack_dispatch import chain_sensor_actions
 from avsectester.closed_loop.avstacks.base import AVStack
 from avsectester.closed_loop.avstacks import driving_adapter

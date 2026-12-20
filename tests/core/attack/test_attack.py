@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from avsectester.attack import Attack, OfflineContext, OnlineContext
+from avsectester.attacks import Attack, OfflineContext, OnlineContext
 from avsectester.data_types import Unavailable
 
 

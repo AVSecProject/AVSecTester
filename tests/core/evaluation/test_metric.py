@@ -18,7 +18,7 @@ from avsectester.runlog import CaptureRecord, EventRecord, RunLog
 from avsectester.maps import StopLine
 from avsectester.rendering import ObjectVisibility
 from avsectester.segments import StopSignTarget
-from avsectester.implemented_attacks.stop_sign_patch_attack.metrics import (
+from avsectester.attacks.implemented.stop_sign_patch_attack.metrics import (
     AttackSuccess, ReplicaVisibility, SignDetection,
 )
 from tests.fakes import stop_approach_map

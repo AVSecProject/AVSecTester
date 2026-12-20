@@ -1,8 +1,8 @@
 """Asset geometry and texture units are checked numerically through public APIs."""
 import numpy as np
 import pytest
-from avsectester.attack.insertion import Insertion, PlaneAsset, resolve_insertion
-from avsectester.attack.insertion.placement import AttachedPlacement, Orientation, WorldPlacement
+from avsectester.attacks.insertion import Insertion, PlaneAsset, resolve_insertion
+from avsectester.attacks.insertion.placement import AttachedPlacement, Orientation, WorldPlacement
 from avsectester.data_types import ActorState
 from avsectester.geometry.poses import rotation_matrix
 

@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from avsectester.implemented_attacks.object_insertion_attack.assets import (
+from avsectester.attacks.implemented.object_insertion_attack.assets import (
     PersonAsset, SignAsset, TrafficLightAsset,
 )
 

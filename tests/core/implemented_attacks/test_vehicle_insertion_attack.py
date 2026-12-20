@@ -3,9 +3,9 @@
 import numpy as np
 import pytest
 
-from avsectester.attack import OnlineContext
-from avsectester.attack.insertion import InsertObject
-from avsectester.implemented_attacks.vehicle_insertion_attack import VehicleInsertionAttack
+from avsectester.attacks import OnlineContext
+from avsectester.attacks.insertion import InsertObject
+from avsectester.attacks.implemented.vehicle_insertion_attack import VehicleInsertionAttack
 from avsectester.rendering import ExposureHarmonizer, MeshAsset, MeshPart
 from avsectester.segments import ScenarioSegment, WorldPoseTarget
 from tests.fakes import MemoryDataset

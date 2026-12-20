@@ -12,12 +12,12 @@ from typing import Any
 
 import numpy as np
 
-from avsectester.attack.insertion.assets import Insertion, PlanarAsset, PlaneAsset, resolve_insertion
-from avsectester.attack.insertion.placement import (
+from avsectester.attacks.insertion.assets import Insertion, PlanarAsset, PlaneAsset, resolve_insertion
+from avsectester.attacks.insertion.placement import (
     AttachedPlacement, InsertionTarget, Orientation, WorldPlacement, orientation_from_spec, placement_from_spec,
     validate_attached_mount,
 )
-from avsectester.attack.insertion.visibility import estimate_insertion_visibility
+from avsectester.attacks.insertion.visibility import estimate_insertion_visibility
 from avsectester.closed_loop.simulators.base import SensorView
 from avsectester.closed_loop.simulators.navigation import pose_along_route
 from avsectester.datasets import FrameReference

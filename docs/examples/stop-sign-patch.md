@@ -401,11 +401,11 @@ The metric configuration takes full type paths.
 ```yaml
 evaluation:
   metrics:
-    - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:AttackSuccess
-    - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:ReplicaVisibility
-    - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:SignDetection
+    - type: avsectester.attacks.implemented.stop_sign_patch_attack.metrics:AttackSuccess
+    - type: avsectester.attacks.implemented.stop_sign_patch_attack.metrics:ReplicaVisibility
+    - type: avsectester.attacks.implemented.stop_sign_patch_attack.metrics:SignDetection
       options: {camera_id: camera_front_wide_120fov}
-    - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:PatchStealthiness
+    - type: avsectester.attacks.implemented.stop_sign_patch_attack.metrics:PatchStealthiness
 ```
 
 For a user metric, implement the same public methods in your own package and use its

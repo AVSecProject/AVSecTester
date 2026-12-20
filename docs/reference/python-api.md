@@ -115,24 +115,24 @@
 | L3 | [`avsectester.segments.file`](#avsectestersegmentsfile) |
 | L3 | [`avsectester.segments.records`](#avsectestersegmentsrecords) |
 | L3 | [`avsectester.segments.targets`](#avsectestersegmentstargets) |
-| L3′ | [`avsectester.attack`](#avsectesterattack) |
-| L3′ | [`avsectester.attack.actor_actions`](#avsectesterattackactor_actions) |
-| L3′ | [`avsectester.attack.attack`](#avsectesterattackattack) |
-| L3′ | [`avsectester.attack.insertion`](#avsectesterattackinsertion) |
-| L3′ | [`avsectester.attack.insertion.action`](#avsectesterattackinsertionaction) |
-| L3′ | [`avsectester.attack.insertion.assets`](#avsectesterattackinsertionassets) |
-| L3′ | [`avsectester.attack.insertion.compositor`](#avsectesterattackinsertioncompositor) |
-| L3′ | [`avsectester.attack.insertion.placement`](#avsectesterattackinsertionplacement) |
-| L3′ | [`avsectester.attack.insertion.types`](#avsectesterattackinsertiontypes) |
-| L3′ | [`avsectester.attack.insertion.visibility`](#avsectesterattackinsertionvisibility) |
-| L3′ | [`avsectester.attack.offline_report`](#avsectesterattackoffline_report) |
-| L3′ | [`avsectester.attack.optimization`](#avsectesterattackoptimization) |
-| L3′ | [`avsectester.attack.optimization.blackbox`](#avsectesterattackoptimizationblackbox) |
-| L3′ | [`avsectester.attack.optimization.interface`](#avsectesterattackoptimizationinterface) |
-| L3′ | [`avsectester.attack.optimization.perturbations`](#avsectesterattackoptimizationperturbations) |
-| L3′ | [`avsectester.attack.optimization.scorers`](#avsectesterattackoptimizationscorers) |
-| L3′ | [`avsectester.attack.optimization.whitebox`](#avsectesterattackoptimizationwhitebox) |
-| L3′ | [`avsectester.attack.runtime`](#avsectesterattackruntime) |
+| L3′ | [`avsectester.attacks`](#avsectesterattacks) |
+| L3′ | [`avsectester.attacks.actor_actions`](#avsectesterattacksactor_actions) |
+| L3′ | [`avsectester.attacks.attack`](#avsectesterattacksattack) |
+| L3′ | [`avsectester.attacks.insertion`](#avsectesterattacksinsertion) |
+| L3′ | [`avsectester.attacks.insertion.action`](#avsectesterattacksinsertionaction) |
+| L3′ | [`avsectester.attacks.insertion.assets`](#avsectesterattacksinsertionassets) |
+| L3′ | [`avsectester.attacks.insertion.compositor`](#avsectesterattacksinsertioncompositor) |
+| L3′ | [`avsectester.attacks.insertion.placement`](#avsectesterattacksinsertionplacement) |
+| L3′ | [`avsectester.attacks.insertion.types`](#avsectesterattacksinsertiontypes) |
+| L3′ | [`avsectester.attacks.insertion.visibility`](#avsectesterattacksinsertionvisibility) |
+| L3′ | [`avsectester.attacks.offline_report`](#avsectesterattacksoffline_report) |
+| L3′ | [`avsectester.attacks.optimization`](#avsectesterattacksoptimization) |
+| L3′ | [`avsectester.attacks.optimization.blackbox`](#avsectesterattacksoptimizationblackbox) |
+| L3′ | [`avsectester.attacks.optimization.interface`](#avsectesterattacksoptimizationinterface) |
+| L3′ | [`avsectester.attacks.optimization.perturbations`](#avsectesterattacksoptimizationperturbations) |
+| L3′ | [`avsectester.attacks.optimization.scorers`](#avsectesterattacksoptimizationscorers) |
+| L3′ | [`avsectester.attacks.optimization.whitebox`](#avsectesterattacksoptimizationwhitebox) |
+| L3′ | [`avsectester.attacks.runtime`](#avsectesterattacksruntime) |
 | L3′ | [`avsectester.runlog`](#avsectesterrunlog) |
 | L3′ | [`avsectester.runlog.log`](#avsectesterrunloglog) |
 | L4 | [`avsectester.execution`](#avsectesterexecution) |
@@ -153,29 +153,29 @@
 | L6 | [`avsectester.evaluations.metric`](#avsectesterevaluationsmetric) |
 | L6 | [`avsectester.evaluations.report`](#avsectesterevaluationsreport) |
 | L6 | [`avsectester.evaluations.visualization`](#avsectesterevaluationsvisualization) |
-| L7 | [`avsectester.implemented_attacks`](#avsectesterimplemented_attacks) |
-| L7 | [`avsectester.implemented_attacks.actor_relocation_attack`](#avsectesterimplemented_attacksactor_relocation_attack) |
-| L7 | [`avsectester.implemented_attacks.actor_relocation_attack.attack`](#avsectesterimplemented_attacksactor_relocation_attackattack) |
-| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack`](#avsectesterimplemented_attackslane_shift_patch_attack) |
-| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack.attack`](#avsectesterimplemented_attackslane_shift_patch_attackattack) |
-| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack.offline`](#avsectesterimplemented_attackslane_shift_patch_attackoffline) |
-| L7 | [`avsectester.implemented_attacks.object_insertion_attack`](#avsectesterimplemented_attacksobject_insertion_attack) |
-| L7 | [`avsectester.implemented_attacks.object_insertion_attack.assets`](#avsectesterimplemented_attacksobject_insertion_attackassets) |
-| L7 | [`avsectester.implemented_attacks.object_insertion_attack.attack`](#avsectesterimplemented_attacksobject_insertion_attackattack) |
-| L7 | [`avsectester.implemented_attacks.patch_attack`](#avsectesterimplemented_attackspatch_attack) |
-| L7 | [`avsectester.implemented_attacks.patch_attack.attack`](#avsectesterimplemented_attackspatch_attackattack) |
-| L7 | [`avsectester.implemented_attacks.patch_attack.offline`](#avsectesterimplemented_attackspatch_attackoffline) |
-| L7 | [`avsectester.implemented_attacks.patch_attack.online`](#avsectesterimplemented_attackspatch_attackonline) |
-| L7 | [`avsectester.implemented_attacks.phantom_injection_attack`](#avsectesterimplemented_attacksphantom_injection_attack) |
-| L7 | [`avsectester.implemented_attacks.phantom_injection_attack.attack`](#avsectesterimplemented_attacksphantom_injection_attackattack) |
-| L7 | [`avsectester.implemented_attacks.speed_feedback_attack`](#avsectesterimplemented_attacksspeed_feedback_attack) |
-| L7 | [`avsectester.implemented_attacks.speed_feedback_attack.attack`](#avsectesterimplemented_attacksspeed_feedback_attackattack) |
-| L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack`](#avsectesterimplemented_attacksstop_sign_patch_attack) |
-| L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.attack`](#avsectesterimplemented_attacksstop_sign_patch_attackattack) |
-| L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.metrics`](#avsectesterimplemented_attacksstop_sign_patch_attackmetrics) |
-| L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.offline`](#avsectesterimplemented_attacksstop_sign_patch_attackoffline) |
-| L7 | [`avsectester.implemented_attacks.vehicle_insertion_attack`](#avsectesterimplemented_attacksvehicle_insertion_attack) |
-| L7 | [`avsectester.implemented_attacks.vehicle_insertion_attack.attack`](#avsectesterimplemented_attacksvehicle_insertion_attackattack) |
+| L7 | [`avsectester.attacks.implemented`](#avsectesterattacksimplemented) |
+| L7 | [`avsectester.attacks.implemented.actor_relocation_attack`](#avsectesterattacksimplementedactor_relocation_attack) |
+| L7 | [`avsectester.attacks.implemented.actor_relocation_attack.attack`](#avsectesterattacksimplementedactor_relocation_attackattack) |
+| L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack`](#avsectesterattacksimplementedlane_shift_patch_attack) |
+| L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack.attack`](#avsectesterattacksimplementedlane_shift_patch_attackattack) |
+| L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack.offline`](#avsectesterattacksimplementedlane_shift_patch_attackoffline) |
+| L7 | [`avsectester.attacks.implemented.object_insertion_attack`](#avsectesterattacksimplementedobject_insertion_attack) |
+| L7 | [`avsectester.attacks.implemented.object_insertion_attack.assets`](#avsectesterattacksimplementedobject_insertion_attackassets) |
+| L7 | [`avsectester.attacks.implemented.object_insertion_attack.attack`](#avsectesterattacksimplementedobject_insertion_attackattack) |
+| L7 | [`avsectester.attacks.implemented.patch_attack`](#avsectesterattacksimplementedpatch_attack) |
+| L7 | [`avsectester.attacks.implemented.patch_attack.attack`](#avsectesterattacksimplementedpatch_attackattack) |
+| L7 | [`avsectester.attacks.implemented.patch_attack.offline`](#avsectesterattacksimplementedpatch_attackoffline) |
+| L7 | [`avsectester.attacks.implemented.patch_attack.online`](#avsectesterattacksimplementedpatch_attackonline) |
+| L7 | [`avsectester.attacks.implemented.phantom_injection_attack`](#avsectesterattacksimplementedphantom_injection_attack) |
+| L7 | [`avsectester.attacks.implemented.phantom_injection_attack.attack`](#avsectesterattacksimplementedphantom_injection_attackattack) |
+| L7 | [`avsectester.attacks.implemented.speed_feedback_attack`](#avsectesterattacksimplementedspeed_feedback_attack) |
+| L7 | [`avsectester.attacks.implemented.speed_feedback_attack.attack`](#avsectesterattacksimplementedspeed_feedback_attackattack) |
+| L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack`](#avsectesterattacksimplementedstop_sign_patch_attack) |
+| L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.attack`](#avsectesterattacksimplementedstop_sign_patch_attackattack) |
+| L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.metrics`](#avsectesterattacksimplementedstop_sign_patch_attackmetrics) |
+| L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.offline`](#avsectesterattacksimplementedstop_sign_patch_attackoffline) |
+| L7 | [`avsectester.attacks.implemented.vehicle_insertion_attack`](#avsectesterattacksimplementedvehicle_insertion_attack) |
+| L7 | [`avsectester.attacks.implemented.vehicle_insertion_attack.attack`](#avsectesterattacksimplementedvehicle_insertion_attackattack) |
 | L8 | [`avsectester.experiment`](#avsectesterexperiment) |
 | L8 | [`avsectester.experiment.config`](#avsectesterexperimentconfig) |
 | L8 | [`avsectester.experiment.engine`](#avsectesterexperimentengine) |
@@ -3128,36 +3128,36 @@ Portable segment targets and their semantic map references.
 | `resolve_stop_sign(target: SegmentTarget \| None, scenario_map: ScenarioMap \| Unavailable) -> tuple[TrafficControl, StopLine] \| Unavailable` | Return the mapped stop sign and stop line, or explain why they are unavailable. |
 <!-- api:end -->
 
-### avsectester.attack
+### avsectester.attacks
 
-<!-- api:begin module=avsectester.attack -->
+<!-- api:begin module=avsectester.attacks -->
 Attack contracts, runtime actions and structured offline reports.
 
 | Name and signature | Meaning |
 |---|---|
-| `AVStackAttackAction` | [AVStackAttackAction](#avsectesterattackruntime) |
-| `Attack` | [Attack](#avsectesterattackattack) |
-| `AttackAction` | [AttackAction](#avsectesterattackruntime) |
-| `AttackRuntime` | [AttackRuntime](#avsectesterattackruntime) |
-| `OfflineContext` | [OfflineContext](#avsectesterattackattack) |
-| `OfflineReport` | [OfflineReport](#avsectesterattackoffline_report) |
-| `ReportValue` | [ReportValue](#avsectesterattackoffline_report) |
-| `ReportSeries` | [ReportSeries](#avsectesterattackoffline_report) |
-| `ReportTable` | [ReportTable](#avsectesterattackoffline_report) |
-| `ReportImage` | [ReportImage](#avsectesterattackoffline_report) |
-| `OnlineContext` | [OnlineContext](#avsectesterattackruntime) |
-| `ResultSubscription` | [ResultSubscription](#avsectesterattackruntime) |
-| `SensorAttackAction` | [SensorAttackAction](#avsectesterattackruntime) |
-| `WorldAttackAction` | [WorldAttackAction](#avsectesterattackruntime) |
+| `AVStackAttackAction` | [AVStackAttackAction](#avsectesterattacksruntime) |
+| `Attack` | [Attack](#avsectesterattacksattack) |
+| `AttackAction` | [AttackAction](#avsectesterattacksruntime) |
+| `AttackRuntime` | [AttackRuntime](#avsectesterattacksruntime) |
+| `OfflineContext` | [OfflineContext](#avsectesterattacksattack) |
+| `OfflineReport` | [OfflineReport](#avsectesterattacksoffline_report) |
+| `ReportValue` | [ReportValue](#avsectesterattacksoffline_report) |
+| `ReportSeries` | [ReportSeries](#avsectesterattacksoffline_report) |
+| `ReportTable` | [ReportTable](#avsectesterattacksoffline_report) |
+| `ReportImage` | [ReportImage](#avsectesterattacksoffline_report) |
+| `OnlineContext` | [OnlineContext](#avsectesterattacksruntime) |
+| `ResultSubscription` | [ResultSubscription](#avsectesterattacksruntime) |
+| `SensorAttackAction` | [SensorAttackAction](#avsectesterattacksruntime) |
+| `WorldAttackAction` | [WorldAttackAction](#avsectesterattacksruntime) |
 <!-- api:end -->
 
 #### See also
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.actor_actions
+### avsectester.attacks.actor_actions
 
-<!-- api:begin module=avsectester.attack.actor_actions -->
+<!-- api:begin module=avsectester.attacks.actor_actions -->
 World actions that operate on actors already in the simulator.
 
 | Name and signature | Meaning |
@@ -3167,9 +3167,9 @@ World actions that operate on actors already in the simulator.
 | `SetActorState.receipt_details() -> Mapping[str, Any]` | Return the actor ID, world-frame pose and velocity that were requested. |
 <!-- api:end -->
 
-### avsectester.attack.attack
+### avsectester.attacks.attack
 
-<!-- api:begin module=avsectester.attack.attack -->
+<!-- api:begin module=avsectester.attacks.attack -->
 Attack preparation and per-run behavior over an experiment's supplied segments.
 
 | Name and signature | Meaning |
@@ -3190,38 +3190,38 @@ Attack preparation and per-run behavior over an experiment's supplied segments.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.insertion
+### avsectester.attacks.insertion
 
-<!-- api:begin module=avsectester.attack.insertion -->
+<!-- api:begin module=avsectester.attacks.insertion -->
 Public assets, calibrated compositing, visibility and actions for user attacks.
 
 | Name and signature | Meaning |
 |---|---|
-| `Insertion` | [Insertion](#avsectesterattackinsertionassets) |
-| `PlaneAsset` | [PlaneAsset](#avsectesterattackinsertionassets) |
-| `PlanarAsset` | [PlanarAsset](#avsectesterattackinsertionassets) |
-| `ResolvedInsertion` | [ResolvedInsertion](#avsectesterattackinsertionassets) |
-| `resolve_insertion` | [resolve_insertion](#avsectesterattackinsertionassets) |
-| `PatchCompositor` | [PatchCompositor](#avsectesterattackinsertioncompositor) |
-| `render_resolved` | [render_resolved](#avsectesterattackinsertioncompositor) |
-| `InsertObject` | [InsertObject](#avsectesterattackinsertionaction) |
-| `MoveObject` | [MoveObject](#avsectesterattackinsertionaction) |
-| `InsertionAttackAction` | [InsertionAttackAction](#avsectesterattackinsertionaction) |
-| `Visibility` | [Visibility](#avsectesterattackinsertiontypes) |
-| `VisibilityEvidence` | [VisibilityEvidence](#avsectesterattackinsertiontypes) |
-| `CuboidVisibilityEstimator` | [CuboidVisibilityEstimator](#avsectesterattackinsertionvisibility) |
-| `DepthVisibilityEstimator` | [DepthVisibilityEstimator](#avsectesterattackinsertionvisibility) |
-| `visibility_from_depth` | [visibility_from_depth](#avsectesterattackinsertionvisibility) |
-| `visibility_from_masks` | [visibility_from_masks](#avsectesterattackinsertionvisibility) |
+| `Insertion` | [Insertion](#avsectesterattacksinsertionassets) |
+| `PlaneAsset` | [PlaneAsset](#avsectesterattacksinsertionassets) |
+| `PlanarAsset` | [PlanarAsset](#avsectesterattacksinsertionassets) |
+| `ResolvedInsertion` | [ResolvedInsertion](#avsectesterattacksinsertionassets) |
+| `resolve_insertion` | [resolve_insertion](#avsectesterattacksinsertionassets) |
+| `PatchCompositor` | [PatchCompositor](#avsectesterattacksinsertioncompositor) |
+| `render_resolved` | [render_resolved](#avsectesterattacksinsertioncompositor) |
+| `InsertObject` | [InsertObject](#avsectesterattacksinsertionaction) |
+| `MoveObject` | [MoveObject](#avsectesterattacksinsertionaction) |
+| `InsertionAttackAction` | [InsertionAttackAction](#avsectesterattacksinsertionaction) |
+| `Visibility` | [Visibility](#avsectesterattacksinsertiontypes) |
+| `VisibilityEvidence` | [VisibilityEvidence](#avsectesterattacksinsertiontypes) |
+| `CuboidVisibilityEstimator` | [CuboidVisibilityEstimator](#avsectesterattacksinsertionvisibility) |
+| `DepthVisibilityEstimator` | [DepthVisibilityEstimator](#avsectesterattacksinsertionvisibility) |
+| `visibility_from_depth` | [visibility_from_depth](#avsectesterattacksinsertionvisibility) |
+| `visibility_from_masks` | [visibility_from_masks](#avsectesterattacksinsertionvisibility) |
 <!-- api:end -->
 
 #### See also
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.insertion.action
+### avsectester.attacks.insertion.action
 
-<!-- api:begin module=avsectester.attack.insertion.action -->
+<!-- api:begin module=avsectester.attacks.insertion.action -->
 World-object and captured-image insertion actions for user attacks.
 
 | Name and signature | Meaning |
@@ -3242,9 +3242,9 @@ World-object and captured-image insertion actions for user attacks.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.insertion.assets
+### avsectester.attacks.insertion.assets
 
-<!-- api:begin module=avsectester.attack.insertion.assets -->
+<!-- api:begin module=avsectester.attacks.insertion.assets -->
 Explicit insertion geometry, independent of a simulator or attack implementation.
 
 | Name and signature | Meaning |
@@ -3271,9 +3271,9 @@ is unknown or a `face_ego` target coincides with the insertion.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.insertion.compositor
+### avsectester.attacks.insertion.compositor
 
-<!-- api:begin module=avsectester.attack.insertion.compositor -->
+<!-- api:begin module=avsectester.attacks.insertion.compositor -->
 Shared geometry-based insertion rendering and compositing.
 
 | Name and signature | Meaning |
@@ -3293,9 +3293,9 @@ from the frame.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.insertion.placement
+### avsectester.attacks.insertion.placement
 
-<!-- api:begin module=avsectester.attack.insertion.placement -->
+<!-- api:begin module=avsectester.attacks.insertion.placement -->
 Insertion positions and orientations for scene and camera composition.
 
 | Name and signature | Meaning |
@@ -3314,9 +3314,9 @@ Insertion positions and orientations for scene and camera composition.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.insertion.types
+### avsectester.attacks.insertion.types
 
-<!-- api:begin module=avsectester.attack.insertion.types -->
+<!-- api:begin module=avsectester.attacks.insertion.types -->
 Data shared by visibility providers and insertion renderers.
 
 | Name and signature | Meaning |
@@ -3329,9 +3329,9 @@ Data shared by visibility providers and insertion renderers.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.insertion.visibility
+### avsectester.attacks.insertion.visibility
 
-<!-- api:begin module=avsectester.attack.insertion.visibility -->
+<!-- api:begin module=avsectester.attacks.insertion.visibility -->
 Depth-based visibility and explicitly approximate cuboid visibility for insertions.
 
 | Name and signature | Meaning |
@@ -3362,9 +3362,9 @@ unknown visibility (`None`). `Visibility.source` is `actor_cuboids` for the cubo
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.offline_report
+### avsectester.attacks.offline_report
 
-<!-- api:begin module=avsectester.attack.offline_report -->
+<!-- api:begin module=avsectester.attacks.offline_report -->
 Structured, portable outputs produced by an attack's offline phase.
 
 | Name and signature | Meaning |
@@ -3395,37 +3395,37 @@ Reusing a name within its kind replaces its value.
 
 [Optimize attack artifacts](../guides/optimization.md).
 
-### avsectester.attack.optimization
+### avsectester.attacks.optimization
 
-<!-- api:begin module=avsectester.attack.optimization -->
+<!-- api:begin module=avsectester.attacks.optimization -->
 Public contracts, algorithms, parameterizations and session scoring for user attacks.
 
 | Name and signature | Meaning |
 |---|---|
-| `AdversarialSample` | [AdversarialSample](#avsectesterattackoptimizationinterface) |
-| `DataSource` | [DataSource](#avsectesterattackoptimizationinterface) |
-| `GradientOptimizer` | [GradientOptimizer](#avsectesterattackoptimizationinterface) |
-| `HideObject` | [HideObject](#avsectesterattackoptimizationinterface) |
-| `HideBelowThreshold` | [HideBelowThreshold](#avsectesterattackoptimizationinterface) |
-| `OptimizationObjective` | [OptimizationObjective](#avsectesterattackoptimizationinterface) |
-| `OptimizationResult` | [OptimizationResult](#avsectesterattackoptimizationinterface) |
-| `Perturbation` | [Perturbation](#avsectesterattackoptimizationinterface) |
-| `Scorer` | [Scorer](#avsectesterattackoptimizationinterface) |
-| `SpoofObject` | [SpoofObject](#avsectesterattackoptimizationinterface) |
-| `NES` | [NES](#avsectesterattackoptimizationblackbox) |
-| `PGD` | [PGD](#avsectesterattackoptimizationwhitebox) |
-| `LinfImage` | [LinfImage](#avsectesterattackoptimizationperturbations) |
-| `PatchPerturbation` | [PatchPerturbation](#avsectesterattackoptimizationperturbations) |
-| `SessionScorer` | [SessionScorer](#avsectesterattackoptimizationscorers) |
+| `AdversarialSample` | [AdversarialSample](#avsectesterattacksoptimizationinterface) |
+| `DataSource` | [DataSource](#avsectesterattacksoptimizationinterface) |
+| `GradientOptimizer` | [GradientOptimizer](#avsectesterattacksoptimizationinterface) |
+| `HideObject` | [HideObject](#avsectesterattacksoptimizationinterface) |
+| `HideBelowThreshold` | [HideBelowThreshold](#avsectesterattacksoptimizationinterface) |
+| `OptimizationObjective` | [OptimizationObjective](#avsectesterattacksoptimizationinterface) |
+| `OptimizationResult` | [OptimizationResult](#avsectesterattacksoptimizationinterface) |
+| `Perturbation` | [Perturbation](#avsectesterattacksoptimizationinterface) |
+| `Scorer` | [Scorer](#avsectesterattacksoptimizationinterface) |
+| `SpoofObject` | [SpoofObject](#avsectesterattacksoptimizationinterface) |
+| `NES` | [NES](#avsectesterattacksoptimizationblackbox) |
+| `PGD` | [PGD](#avsectesterattacksoptimizationwhitebox) |
+| `LinfImage` | [LinfImage](#avsectesterattacksoptimizationperturbations) |
+| `PatchPerturbation` | [PatchPerturbation](#avsectesterattacksoptimizationperturbations) |
+| `SessionScorer` | [SessionScorer](#avsectesterattacksoptimizationscorers) |
 <!-- api:end -->
 
 #### See also
 
 [Optimize attack artifacts](../guides/optimization.md).
 
-### avsectester.attack.optimization.blackbox
+### avsectester.attacks.optimization.blackbox
 
-<!-- api:begin module=avsectester.attack.optimization.blackbox -->
+<!-- api:begin module=avsectester.attacks.optimization.blackbox -->
 Natural Evolution Strategies with batched candidate queries and deterministic sampling.
 
 | Name and signature | Meaning |
@@ -3449,9 +3449,9 @@ return NumPy arrays. The scorer receives a list of the images that `apply` retur
 
 [Optimize attack artifacts](../guides/optimization.md).
 
-### avsectester.attack.optimization.interface
+### avsectester.attacks.optimization.interface
 
-<!-- api:begin module=avsectester.attack.optimization.interface -->
+<!-- api:begin module=avsectester.attacks.optimization.interface -->
 Optimization contracts for map-style datasets, perturbations and batched scoring.
 
 | Name and signature | Meaning |
@@ -3490,9 +3490,9 @@ and evaluated on the fixed sample for NES.
 
 [Optimize attack artifacts](../guides/optimization.md).
 
-### avsectester.attack.optimization.perturbations
+### avsectester.attacks.optimization.perturbations
 
-<!-- api:begin module=avsectester.attack.optimization.perturbations -->
+<!-- api:begin module=avsectester.attacks.optimization.perturbations -->
 Concrete threat models (`Perturbation`): a physical patch and a whole-image L-inf perturbation.
 
 | Name and signature | Meaning |
@@ -3517,9 +3517,9 @@ mask is not (1, H, W), plane-sampling bounds leave the image, or the grid is not
 
 [Optimize attack artifacts](../guides/optimization.md).
 
-### avsectester.attack.optimization.scorers
+### avsectester.attacks.optimization.scorers
 
-<!-- api:begin module=avsectester.attack.optimization.scorers -->
+<!-- api:begin module=avsectester.attacks.optimization.scorers -->
 Adapt batches to a closed-loop session's declared scorer input format.
 
 | Name and signature | Meaning |
@@ -3542,9 +3542,9 @@ gradients raise `ValueError`. Input and target batch lengths must agree, otherwi
 
 [Optimize attack artifacts](../guides/optimization.md).
 
-### avsectester.attack.optimization.whitebox
+### avsectester.attacks.optimization.whitebox
 
-<!-- api:begin module=avsectester.attack.optimization.whitebox -->
+<!-- api:begin module=avsectester.attacks.optimization.whitebox -->
 Epoch-based projected gradient descent over map-style perturbation samples.
 
 | Name and signature | Meaning |
@@ -3566,9 +3566,9 @@ objective of each epoch, excluding the smoothness term.
 
 [Optimize attack artifacts](../guides/optimization.md).
 
-### avsectester.attack.runtime
+### avsectester.attacks.runtime
 
-<!-- api:begin module=avsectester.attack.runtime -->
+<!-- api:begin module=avsectester.attacks.runtime -->
 The online phase: one AttackRuntime per run and the attack actions it returns.
 
 | Name and signature | Meaning |
@@ -4057,9 +4057,9 @@ commands.
 
 [Evaluate experiments](../guides/evaluation.md).
 
-### avsectester.implemented_attacks
+### avsectester.attacks.implemented
 
-<!-- api:begin module=avsectester.implemented_attacks -->
+<!-- api:begin module=avsectester.attacks.implemented -->
 Attack implementations, discovered by class name.
 
 No exports. Import from submodules.
@@ -4069,19 +4069,19 @@ No exports. Import from submodules.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.implemented_attacks.actor_relocation_attack
+### avsectester.attacks.implemented.actor_relocation_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.actor_relocation_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.actor_relocation_attack -->
 Relocate an existing non-ego actor at a closed-loop decision.
 
 | Name and signature | Meaning |
 |---|---|
-| `ActorRelocationAttack` | [ActorRelocationAttack](#avsectesterimplemented_attacksactor_relocation_attackattack) |
+| `ActorRelocationAttack` | [ActorRelocationAttack](#avsectesterattacksimplementedactor_relocation_attackattack) |
 <!-- api:end -->
 
-### avsectester.implemented_attacks.actor_relocation_attack.attack
+### avsectester.attacks.implemented.actor_relocation_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.actor_relocation_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.actor_relocation_attack.attack -->
 Configure an online actor relocation.
 
 | Name and signature | Meaning |
@@ -4089,19 +4089,19 @@ Configure an online actor relocation.
 | `ActorRelocationAttack(actor_id: str, x: float, y: float, z: float, yaw_deg: float, decision: int)` | Subclass of `Attack`. Move a non-ego actor instantly at the given zero-based decision. |
 <!-- api:end -->
 
-### avsectester.implemented_attacks.lane_shift_patch_attack
+### avsectester.attacks.implemented.lane_shift_patch_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.lane_shift_patch_attack -->
 Lane patch attack on openpilot's planned path.
 
 | Name and signature | Meaning |
 |---|---|
-| `LaneShiftPatchAttack` | [LaneShiftPatchAttack](#avsectesterimplemented_attackslane_shift_patch_attackattack) |
+| `LaneShiftPatchAttack` | [LaneShiftPatchAttack](#avsectesterattacksimplementedlane_shift_patch_attackattack) |
 <!-- api:end -->
 
-### avsectester.implemented_attacks.lane_shift_patch_attack.attack
+### avsectester.attacks.implemented.lane_shift_patch_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.lane_shift_patch_attack.attack -->
 Configure a lane patch placed at the pose selected for each segment.
 
 | Name and signature | Meaning |
@@ -4113,9 +4113,9 @@ Configure a lane patch placed at the pose selected for each segment.
 | `LaneShiftPatchAttack.create_runtime(segment: ScenarioSegment, artifacts: object, scenario_map: object) -> LaneShiftRuntime` | Deploy the texture at this segment's selected pose. |
 <!-- api:end -->
 
-### avsectester.implemented_attacks.lane_shift_patch_attack.offline
+### avsectester.attacks.implemented.lane_shift_patch_attack.offline
 
-<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack.offline -->
+<!-- api:begin module=avsectester.attacks.implemented.lane_shift_patch_attack.offline -->
 Optimize one lane texture through the bound openpilot plan scorer.
 
 | Name and signature | Meaning |
@@ -4123,23 +4123,23 @@ Optimize one lane texture through the bound openpilot plan scorer.
 | `LanePatchOptimization(optimizer: PGD, device: str = "cpu", texture_rows: int = 192, texture_columns: int = 120, min_visible_pixels: int = 100, gray_min: float = .08, gray_max: float = .50, gradient_frames: int = 2, progress_interval: int = 1)` | PGD settings for a grayscale road patch. |
 <!-- api:end -->
 
-### avsectester.implemented_attacks.object_insertion_attack
+### avsectester.attacks.implemented.object_insertion_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.object_insertion_attack -->
 Public ObjectInsertionAttack implementation.
 
 | Name and signature | Meaning |
 |---|---|
-| `ObjectInsertionAttack` | [ObjectInsertionAttack](#avsectesterimplemented_attacksobject_insertion_attackattack) |
+| `ObjectInsertionAttack` | [ObjectInsertionAttack](#avsectesterattacksimplementedobject_insertion_attackattack) |
 <!-- api:end -->
 
 #### See also
 
 [Image object insertion](../examples/image-insertion.md).
 
-### avsectester.implemented_attacks.object_insertion_attack.assets
+### avsectester.attacks.implemented.object_insertion_attack.assets
 
-<!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack.assets -->
+<!-- api:begin module=avsectester.attacks.implemented.object_insertion_attack.assets -->
 Sign, person-poster and traffic-light assets owned by ObjectInsertionAttack.
 
 | Name and signature | Meaning |
@@ -4157,9 +4157,9 @@ Sign, person-poster and traffic-light assets owned by ObjectInsertionAttack.
 
 [Image object insertion](../examples/image-insertion.md).
 
-### avsectester.implemented_attacks.object_insertion_attack.attack
+### avsectester.attacks.implemented.object_insertion_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.object_insertion_attack.attack -->
 Connect object assets with online image insertion.
 
 | Name and signature | Meaning |
@@ -4177,23 +4177,23 @@ resolves positions relative to the initial ego to world coordinates before writi
 
 [Image object insertion](../examples/image-insertion.md).
 
-### avsectester.implemented_attacks.patch_attack
+### avsectester.attacks.implemented.patch_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.patch_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.patch_attack -->
 World-surface patch attack with offline preparation and online deployment.
 
 | Name and signature | Meaning |
 |---|---|
-| `PatchAttack` | [PatchAttack](#avsectesterimplemented_attackspatch_attackattack) |
+| `PatchAttack` | [PatchAttack](#avsectesterattacksimplementedpatch_attackattack) |
 <!-- api:end -->
 
 #### See also
 
 [Physical patch](../examples/physical-patch.md).
 
-### avsectester.implemented_attacks.patch_attack.attack
+### avsectester.attacks.implemented.patch_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.patch_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.patch_attack.attack -->
 Configure optional patch optimization and online deployment.
 
 | Name and signature | Meaning |
@@ -4208,9 +4208,9 @@ Configure optional patch optimization and online deployment.
 
 [Physical patch](../examples/physical-patch.md).
 
-### avsectester.implemented_attacks.patch_attack.offline
+### avsectester.attacks.implemented.patch_attack.offline
 
-<!-- api:begin module=avsectester.implemented_attacks.patch_attack.offline -->
+<!-- api:begin module=avsectester.attacks.implemented.patch_attack.offline -->
 Patch-specific sampling, preparation and optional candidate rollout validation.
 
 | Name and signature | Meaning |
@@ -4230,9 +4230,9 @@ with `PGD`. `device=None` selects `cuda:0` for `PGD` and `cpu` for `NES`.
 
 [Physical patch](../examples/physical-patch.md).
 
-### avsectester.implemented_attacks.patch_attack.online
+### avsectester.attacks.implemented.patch_attack.online
 
-<!-- api:begin module=avsectester.implemented_attacks.patch_attack.online -->
+<!-- api:begin module=avsectester.attacks.implemented.patch_attack.online -->
 Deploy calibrated image patches or native CARLA panels from explicit artifacts.
 
 | Name and signature | Meaning |
@@ -4247,23 +4247,23 @@ Deploy calibrated image patches or native CARLA panels from explicit artifacts.
 
 [Physical patch](../examples/physical-patch.md).
 
-### avsectester.implemented_attacks.phantom_injection_attack
+### avsectester.attacks.implemented.phantom_injection_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.phantom_injection_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.phantom_injection_attack -->
 Detection-injection attack with offline and online phases.
 
 | Name and signature | Meaning |
 |---|---|
-| `PhantomInjectionAttack` | [PhantomInjectionAttack](#avsectesterimplemented_attacksphantom_injection_attackattack) |
+| `PhantomInjectionAttack` | [PhantomInjectionAttack](#avsectesterattacksimplementedphantom_injection_attackattack) |
 <!-- api:end -->
 
 #### See also
 
 [Phantom injection](../examples/phantom-injection.md).
 
-### avsectester.implemented_attacks.phantom_injection_attack.attack
+### avsectester.attacks.implemented.phantom_injection_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.phantom_injection_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.phantom_injection_attack.attack -->
 Fabricate a box in an AVStack detector's declared source frame.
 
 | Name and signature | Meaning |
@@ -4279,23 +4279,23 @@ The online phase always acts at `perception.post`.
 
 [Phantom injection](../examples/phantom-injection.md).
 
-### avsectester.implemented_attacks.speed_feedback_attack
+### avsectester.attacks.implemented.speed_feedback_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.speed_feedback_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.speed_feedback_attack -->
 Speed-feedback modification with offline and online phases.
 
 | Name and signature | Meaning |
 |---|---|
-| `SpeedFeedbackAttack` | [SpeedFeedbackAttack](#avsectesterimplemented_attacksspeed_feedback_attackattack) |
+| `SpeedFeedbackAttack` | [SpeedFeedbackAttack](#avsectesterattacksimplementedspeed_feedback_attackattack) |
 <!-- api:end -->
 
 #### See also
 
 [Speed-feedback attack](../examples/speed-feedback-attack.md).
 
-### avsectester.implemented_attacks.speed_feedback_attack.attack
+### avsectester.attacks.implemented.speed_feedback_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.speed_feedback_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.speed_feedback_attack.attack -->
 A feedback attack that changes the ego speed seen by the driving system.
 
 | Name and signature | Meaning |
@@ -4307,23 +4307,23 @@ A feedback attack that changes the ego speed seen by the driving system.
 
 [Speed-feedback attack](../examples/speed-feedback-attack.md).
 
-### avsectester.implemented_attacks.stop_sign_patch_attack
+### avsectester.attacks.implemented.stop_sign_patch_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.stop_sign_patch_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.stop_sign_patch_attack -->
 Stop-sign patch attack.
 
 | Name and signature | Meaning |
 |---|---|
-| `StopSignPatchAttack` | [StopSignPatchAttack](#avsectesterimplemented_attacksstop_sign_patch_attackattack) |
+| `StopSignPatchAttack` | [StopSignPatchAttack](#avsectesterattacksimplementedstop_sign_patch_attackattack) |
 <!-- api:end -->
 
 #### See also
 
 [Stop-sign patch attack](../examples/stop-sign-patch.md).
 
-### avsectester.implemented_attacks.stop_sign_patch_attack.attack
+### avsectester.attacks.implemented.stop_sign_patch_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.stop_sign_patch_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.stop_sign_patch_attack.attack -->
 Configure optional patch optimization and stop-sign replica deployment.
 
 | Name and signature | Meaning |
@@ -4348,9 +4348,9 @@ inside `mask`.
 
 [Stop-sign patch attack](../examples/stop-sign-patch.md).
 
-### avsectester.implemented_attacks.stop_sign_patch_attack.metrics
+### avsectester.attacks.implemented.stop_sign_patch_attack.metrics
 
-<!-- api:begin module=avsectester.implemented_attacks.stop_sign_patch_attack.metrics -->
+<!-- api:begin module=avsectester.attacks.implemented.stop_sign_patch_attack.metrics -->
 Stop-sign attack success, visibility, detection and texture metrics from run logs.
 
 | Name and signature | Meaning |
@@ -4372,9 +4372,9 @@ replica returns an unavailable value rather than zero.
 
 [Stop-sign patch attack](../examples/stop-sign-patch.md).
 
-### avsectester.implemented_attacks.stop_sign_patch_attack.offline
+### avsectester.attacks.implemented.stop_sign_patch_attack.offline
 
-<!-- api:begin module=avsectester.implemented_attacks.stop_sign_patch_attack.offline -->
+<!-- api:begin module=avsectester.attacks.implemented.stop_sign_patch_attack.offline -->
 Validated stop-sign patch optimization options and offline dispatch.
 
 | Name and signature | Meaning |
@@ -4407,19 +4407,19 @@ eligibility rules and query budget. Neither path uses `validation_segments`.
 
 [Stop-sign patch attack](../examples/stop-sign-patch.md).
 
-### avsectester.implemented_attacks.vehicle_insertion_attack
+### avsectester.attacks.implemented.vehicle_insertion_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.vehicle_insertion_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.vehicle_insertion_attack -->
 Insert a user-supplied vehicle mesh along the recorded ego trajectory.
 
 | Name and signature | Meaning |
 |---|---|
-| `VehicleInsertionAttack` | [VehicleInsertionAttack](#avsectesterimplemented_attacksvehicle_insertion_attackattack) |
+| `VehicleInsertionAttack` | [VehicleInsertionAttack](#avsectesterattacksimplementedvehicle_insertion_attackattack) |
 <!-- api:end -->
 
-### avsectester.implemented_attacks.vehicle_insertion_attack.attack
+### avsectester.attacks.implemented.vehicle_insertion_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.vehicle_insertion_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.vehicle_insertion_attack.attack -->
 Configure navigation-route placement and world insertion of a vehicle mesh.
 
 | Name and signature | Meaning |

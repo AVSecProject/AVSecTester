@@ -39,10 +39,10 @@
                 0.00306533526588737
               ]
             },
-            "type": "avsectester.attack.insertion.placement:WorldPlacement"
+            "type": "avsectester.attacks.insertion.placement:WorldPlacement"
           }
         },
-        "type": "avsectester.attack.insertion.placement:InsertionTarget"
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
       }
     },
     {
@@ -72,10 +72,10 @@
                 0.02746428456157446
               ]
             },
-            "type": "avsectester.attack.insertion.placement:WorldPlacement"
+            "type": "avsectester.attacks.insertion.placement:WorldPlacement"
           }
         },
-        "type": "avsectester.attack.insertion.placement:InsertionTarget"
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
       }
     }
   ],
@@ -84,7 +84,7 @@
     "selector": {
       "options": {
         "assets": {
-          "type": "avsectester.implemented_attacks.object_insertion_attack.assets:SignAsset"
+          "type": "avsectester.attacks.implemented.object_insertion_attack.assets:SignAsset"
         },
         "decision_steps": 20,
         "max_segments": 1,
@@ -92,7 +92,7 @@
           "options": {
             "mode": "face_ego"
           },
-          "type": "avsectester.attack.insertion.placement:Orientation"
+          "type": "avsectester.attacks.insertion.placement:Orientation"
         },
         "placement": {
           "options": {
@@ -102,7 +102,7 @@
               0.0
             ]
           },
-          "type": "avsectester.attack.insertion.placement:WorldPlacement"
+          "type": "avsectester.attacks.insertion.placement:WorldPlacement"
         },
         "placement_relative_to_ego_origin": true,
         "sensor": "camera-0-0"

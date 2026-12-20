@@ -1,7 +1,7 @@
 """Online-phase records validate subscriptions, actions and callback output access."""
 import pytest
 
-from avsectester.attack import AVStackAttackAction, OnlineContext, ResultSubscription
+from avsectester.attacks import AVStackAttackAction, OnlineContext, ResultSubscription
 
 
 def test_result_subscription():

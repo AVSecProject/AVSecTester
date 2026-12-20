@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
 from avsectester.validation import require_nonnegative_integer
-from avsectester.attack import OfflineReport
+from avsectester.attacks import OfflineReport
 from avsectester.segments import Part, ScenarioSegment, SelectionRecord, encode_segment
 from avsectester.closed_loop.environment import merge_environments, normalize_environment
 from avsectester.data_types import Unavailable

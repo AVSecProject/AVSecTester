@@ -7,10 +7,10 @@ from time import time_ns
 import numpy as np
 import pytest
 
-from avsectester.attack.runtime import (
+from avsectester.attacks.runtime import (
     AttackRuntime, AVStackAttackAction, ResultSubscription, SensorAttackAction, WorldAttackAction,
 )
-from avsectester.attack.insertion import InsertObject, MoveObject
+from avsectester.attacks.insertion import InsertObject, MoveObject
 from avsectester.data_types import Control, Detection, Observation, StateEstimate
 from avsectester.closed_loop.avstacks.base import ObservationPipeline
 from avsectester.closed_loop.avstacks.implemented.external import ExternalAVStack

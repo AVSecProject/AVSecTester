@@ -44,7 +44,7 @@ This self-contained example uses a local scorer and needs no model weights:
 <!-- runnable -->
 ```python
 import torch
-from avsectester.attack.optimization import (
+from avsectester.attacks.optimization import (
     AdversarialSample, DataSource, HideObject, LinfImage, PGD, Scorer,
 )
 from avsectester.data_types import TargetSpec
@@ -89,7 +89,7 @@ Create a session inside the offline phase, select a declared scorer, and keep th
 for calibration, updates and evaluation:
 
 ```python
-from avsectester.attack.optimization import HideObject, PGD, SessionScorer
+from avsectester.attacks.optimization import HideObject, PGD, SessionScorer
 
 # Requires OfflineContext context, a user DataSource and a Perturbation.
 with context.services.session(context.seed) as session:

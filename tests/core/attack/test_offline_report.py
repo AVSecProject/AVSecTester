@@ -5,7 +5,7 @@ import json
 import numpy as np
 import pytest
 
-from avsectester.attack import OfflineReport, ReportImage, ReportSeries, ReportTable, ReportValue
+from avsectester.attacks import OfflineReport, ReportImage, ReportSeries, ReportTable, ReportValue
 
 
 def test_offline_report(tmp_path):

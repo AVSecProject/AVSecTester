@@ -2,9 +2,9 @@
 
 import pytest
 
-from avsectester.attack import Attack
+from avsectester.attacks import Attack
 from avsectester.closed_loop.avstacks.implemented.external import ExternalAVStack
-from avsectester.attack.insertion.placement import WorldPlacement
+from avsectester.attacks.insertion.placement import WorldPlacement
 from avsectester.experiment.type_registry import (
     available_attacks, resolve_type,
 )
@@ -12,7 +12,7 @@ from tests.fakes import ConstantAVStack
 
 
 def test_resolve_type():
-    assert resolve_type("avsectester.attack.insertion.placement:WorldPlacement") is WorldPlacement
+    assert resolve_type("avsectester.attacks.insertion.placement:WorldPlacement") is WorldPlacement
     assert resolve_type("tests.fakes:ConstantAVStack") is ConstantAVStack
     assert resolve_type("PatchAttack").__name__ == "PatchAttack"
     assert resolve_type("ExternalAVStack") is ExternalAVStack

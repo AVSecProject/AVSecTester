@@ -7,7 +7,7 @@ import json
 import numpy as np
 import pytest
 
-from avsectester.attack.insertion.placement import AttachedPlacement, InsertionTarget
+from avsectester.attacks.insertion.placement import AttachedPlacement, InsertionTarget
 from avsectester.data_types import Unavailable
 from avsectester.segments import (
     SelectionRecord, SegmentTarget, StopSignTarget, WorldPoseTarget, load_segments, resolve_stop_sign, save_segments,

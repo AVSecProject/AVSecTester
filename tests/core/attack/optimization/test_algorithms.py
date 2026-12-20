@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import torch
 
-from avsectester.attack.optimization import (
+from avsectester.attacks.optimization import (
     AdversarialSample, DataSource, HideBelowThreshold, HideObject, NES, PGD, Perturbation, Scorer,
     SpoofObject,
 )

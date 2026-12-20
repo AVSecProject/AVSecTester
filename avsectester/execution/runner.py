@@ -35,7 +35,7 @@ from avsectester.execution.scheduler import EventQueue
 from avsectester.execution.acquisitions import AcquisitionBuffer
 
 if TYPE_CHECKING:
-    from avsectester.attack.runtime import OnlineContext
+    from avsectester.attacks.runtime import OnlineContext
     from avsectester.closed_loop.simulators.messages import MessageStage
     from avsectester.execution.message_processor import MessageProcessor
 
@@ -466,7 +466,7 @@ class _ClosedLoopRun:
 
     def _context(self, stage: str, observation: Observation | None = None, *,
                  step: int | None = None) -> OnlineContext:
-        from avsectester.attack.runtime import OnlineContext
+        from avsectester.attacks.runtime import OnlineContext
 
         clock = self.sim.clock
         step = max(self.current_step, 0) if step is None else step
@@ -865,7 +865,7 @@ class ClosedLoopRunner:
             recorder: Recorder | None = None,
             release_owned_resources: Callable[[], None] | None = None) -> RunLog:
         """Execute the requested treatment, record its decisions and close all run resources."""
-        from avsectester.attack.runtime import OnlineContext
+        from avsectester.attacks.runtime import OnlineContext
 
         run = _ClosedLoopRun(simulator_runtime, avstack, request, recorder, release_owned_resources)
         try:

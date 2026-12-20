@@ -175,7 +175,7 @@ Use an `Attack` with empty offline and online phases to satisfy the attack confi
 
 <!-- runnable -->
 ```python
-from avsectester.attack import Attack
+from avsectester.attacks import Attack
 
 
 class EnvironmentOnlyAttack(Attack):
