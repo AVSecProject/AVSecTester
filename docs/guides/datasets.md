@@ -116,16 +116,6 @@ The public `read_scene_mesh` function reads world-coordinate mesh vertices and t
 without selecting a camera. `NuRecDataset.scene_mesh` and the simulator share that reader. Depth
 and ground contact are [simulator behavior](simulators.md#mesh-depth).
 
-## nuScenes recordings
-
-`NuScenesDataset` exposes scene tokens, recorded keyframe timelines and stable actor instance
-IDs. It retains annotated categories and full extents. Sensor references use the configured
-native camera name, such as `CAM_FRONT`.
-
-`RecordedReplaySimulator` reads these references. Driving commands do not change recorded
-motion. Configure its model-visible sensor names through [simulator aliases](simulators.md). The
-[nuScenes API](../reference/python-api.md#avsectesterdatasetsnuscenes) defines source options.
-
 ## Camera calibrations
 
 `Dataset.cameras` returns a mapping from camera names to calibrations, or `Unavailable` with a
@@ -147,7 +137,6 @@ selection. A selector that requires map evidence can record why a scenario was e
 |---|---|
 | NuRec | Aligned clipgt geometry from the scene archive |
 | CARLA | Exported OpenDRIVE when `map_directory` is set, through the CARLA client package |
-| nuScenes | None |
 
 Maps contain lanes, drivable polygons, road boundaries, crosswalks, intersections, controls and
 stop lines. Inspect `unavailable_layers` for missing layer evidence. An empty known layer and an

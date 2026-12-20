@@ -23,8 +23,8 @@ Type paths and hook imports execute Python code. Use only trusted sources.
 
 | Category and location | Accepted names |
 |---|---|
-| `dataset.type` | `CarlaDataset`, `NuRecDataset`, `NuScenesDataset` |
-| `simulator.type` | `CarlaSimulator`, `NuRecSimulator`, `CarlaNuRecSimulator`, `RecordedReplaySimulator` |
+| `dataset.type` | `CarlaDataset`, `NuRecDataset` |
+| `simulator.type` | `CarlaSimulator`, `NuRecSimulator`, `CarlaNuRecSimulator` |
 | `simulator.options.external_driving_system.type` | `AutowareDrivingSystem` |
 | `avstack.type` | `ModularAVStack`, `CameraForwardCollisionAVStack`, `AlpamayoAVStack`, `OpenpilotAVStack`, `RuleBasedAVStack`, `ExternalAVStack` |
 | `evaluation.metrics[].type` | `DrivingMetrics`, `DetectionMetrics`, `TrajectoryDeviation`, `StopImpact`, `StopLineMetrics`, `ReasoningPhraseRate` |
@@ -123,9 +123,6 @@ mutually exclusive. Dataset behavior and semantic maps are described in
 | `NuRecDataset` | `time_step` | `0.1` seconds |
 | `NuRecDataset` | `camera_id` | `camera_front_wide_120fov` |
 | `NuRecDataset` | `vehicle_labels` | `[automobile, car, truck, bus, trailer, van, vehicle]` |
-| `NuScenesDataset` | `dataroot` | Required dataset root |
-| `NuScenesDataset` | `version` | `v1.0-trainval` |
-| `NuScenesDataset` | `camera` | `CAM_FRONT` |
 | `CarlaDataset` | `recipes` | Required mapping from names to `CarlaRecipe` |
 | `CarlaDataset` | `map_directory` | `null` |
 
@@ -725,8 +722,7 @@ and assigning `Attack.environment` retains that mapping. Do not modify either af
 attack environments are copied when loaded.
 
 CARLA world settings accept `weather` as a preset name or parameter mapping, `lighting`,
-`map_layers` and `road_friction`. NuRec and recorded playback reject every nonempty
-world setting.
+`map_layers` and `road_friction`. NuRec rejects every nonempty world setting.
 
 `road_friction` requires a positive `friction_force_multiplier` and accepts an optional `actors`
 list of stable actor IDs. The multiplier sets each selected vehicle wheel's native friction

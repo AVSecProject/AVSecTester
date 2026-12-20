@@ -31,7 +31,6 @@
 | L1 | [`avsectester.datasets.base`](#avsectesterdatasetsbase) |
 | L1 | [`avsectester.datasets.carla`](#avsectesterdatasetscarla) |
 | L1 | [`avsectester.datasets.nurec`](#avsectesterdatasetsnurec) |
-| L1 | [`avsectester.datasets.nuscenes`](#avsectesterdatasetsnuscenes) |
 | L1 | [`avsectester.datasets.scenic_scenarios`](#avsectesterdatasetsscenic_scenarios) |
 | L1 | [`avsectester.datasets.scripted_driving`](#avsectesterdatasetsscripted_driving) |
 | L1 | [`avsectester.maps`](#avsectestermaps) |
@@ -111,7 +110,6 @@
 | L2 | [`avsectester.closed_loop.simulators.nurec.server`](#avsectesterclosed_loopsimulatorsnurecserver) |
 | L2 | [`avsectester.closed_loop.simulators.nurec.simulator`](#avsectesterclosed_loopsimulatorsnurecsimulator) |
 | L2 | [`avsectester.closed_loop.simulators.nurec.traffic`](#avsectesterclosed_loopsimulatorsnurectraffic) |
-| L2 | [`avsectester.closed_loop.simulators.recorded`](#avsectesterclosed_loopsimulatorsrecorded) |
 | L2 | [`avsectester.closed_loop.timing`](#avsectesterclosed_looptiming) |
 | L3 | [`avsectester.segments`](#avsectestersegments) |
 | L3 | [`avsectester.segments.file`](#avsectestersegmentsfile) |
@@ -650,25 +648,6 @@ coordinates is unconfirmed.
 
 Each `track_trajectories` entry contains `trajectory` as timestamp-microsecond/world-from-box
 pairs, boolean `controllable`, native `label_class`, full `extent` and `category`.
-
-#### See also
-
-[Datasets and semantic maps](../guides/datasets.md).
-
-### avsectester.datasets.nuscenes
-
-<!-- api:begin module=avsectester.datasets.nuscenes -->
-Read nuScenes records without simulator dependencies.
-
-| Name and signature | Meaning |
-|---|---|
-| `NuScenesDataset(dataroot: str \| Path, version: str = "v1.0-trainval", camera: str = "CAM_FRONT")` | Subclass of `Dataset`. nuScenes scenes as scenario timelines of linked keyframes. |
-<!-- api:end -->
-
-#### Constraints and errors
-
-Construction does not import the nuScenes SDK. The first data access raises `ImportError` when
-it is missing. Sensor names are native nuScenes names.
 
 #### See also
 
@@ -3058,36 +3037,6 @@ Unknown override tracks or override keys differing from the recorded override se
 `ValueError`. Returned poses exclude static, overridden and unknown tracks.
 Missing requested timestamps raise `RuntimeError`. RPC failures raise `RuntimeError` with
 status code and details. Any simulation failure closes the session before propagating.
-
-#### See also
-
-[Simulators](../guides/simulators.md).
-
-### avsectester.closed_loop.simulators.recorded
-
-<!-- api:begin module=avsectester.closed_loop.simulators.recorded -->
-Bounded open-loop replay of recorded frames.
-
-| Name and signature | Meaning |
-|---|---|
-| `RecordedReplaySimulator(start: ScenarioStart \| None = None, *, camera_aliases: Mapping[str, str] = {}, occlusion_tolerance_m: float = 0.1)` | Subclass of `Simulator`. Open-loop replay with native camera names or explicitly configured output aliases. |
-| `RecordedReplaySimulator.dataset_kinds = ("NuScenesDataset",)` | Dataset kinds supported by this simulator. |
-| `RecordedReplaySimulator.can_render = True` | Whether arbitrary-view rendering is supported. |
-| `RecordedReplaySimulator.can_replay = True` | Whether recorded-tick replay is supported. |
-| `RecordedReplaySimulator.can_insert_objects = True` | Whether world objects can be inserted into sensor rendering. |
-| `RecordedReplaySimulator.create_runtime(seed: int \| None = None) -> RecordedReplaySimulatorRuntime` | A new replay. Recorded frames are fixed, so `seed` is unused. |
-| `RecordedReplaySimulator.validate_timing(timing: TimingConfiguration) -> None` | Require the nominal keyframe decision grid before allocating a replay. |
-| `RecordedReplaySimulatorRuntime(simulator: RecordedReplaySimulator)` | Subclass of `SimulatorRuntime`. One replay of recorded frames. |
-| `RecordedReplaySimulatorRuntime.decision_period_us: int` | Nominal nuScenes keyframe interval, independent of recorded timestamp jitter. |
-<!-- api:end -->
-
-#### Constraints and errors
-
-Reset raises `ValueError` without a nuScenes `ScenarioStart`, with environment overrides or
-CARLA replay initialization, or when frames do not begin at the requested start, are not
-contiguous or lack ego state. Duplicate aliased sensor names, unknown or uncalibrated cameras,
-absent RGB captures and steps beyond terminal support raise `ValueError`. State or geometry
-access before reset raises `RuntimeError`.
 
 #### See also
 

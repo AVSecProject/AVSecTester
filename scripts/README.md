@@ -18,12 +18,9 @@
 -  [download_autoware_artifacts.py](preparation/download_autoware_artifacts.py) downloads and
   verifies the Autoware model artifacts on the host. Follow
   [Hosted Autoware](../docs/getting-started/installation.md#hosted-autoware).
--  [fetch_models.sh](preparation/fetch_models.sh) downloads avstack's CARLA and
-  nuScenes checkpoints.
+-  [fetch_models.sh](preparation/fetch_models.sh) downloads avstack's CARLA checkpoints.
 -  [export_carla_maps.py](preparation/export_carla_maps.py) exports OpenDRIVE maps. Follow
   [CARLA semantic maps](../docs/getting-started/installation.md#carla-semantic-maps).
--  [extract_person_cutouts.py](preparation/extract_person_cutouts.py) prepares RGBA person
-  assets. Follow [Optional assets](../docs/getting-started/installation.md#optional-assets).
 -  [paint_demo_vehicle.py](preparation/paint_demo_vehicle.py) regenerates the painted car of the
   [vehicle insertion demo](../docs/examples/vehicle-insertion.md) from its white source mesh.
 
@@ -38,11 +35,10 @@ docker compose run --rm --entrypoint python nurec-experiment -m scripts.validati
   --usdz data/nurec/26.01_release/023b7fcc-671c-40e3-9bd2-c66b0b073fbc/023b7fcc-671c-40e3-9bd2-c66b0b073fbc.usdz --output results/nurec-depth-validation
 ```
 
-Run `visualize_scene_labels --nuscenes DATAROOT` and the Albumentations visualization in
-`carla-experiment`. Run `visualize_scene_labels --usdz ARCHIVE` in `nurec-experiment`.
+Run the Albumentations visualization in `carla-experiment`. Run
+`visualize_scene_labels --usdz ARCHIVE` in `nurec-experiment`.
 
 ```bash
-docker compose exec carla-experiment python -m scripts.visualization.visualize_scene_labels --help
 docker compose run --rm --entrypoint python nurec-experiment \
   -m scripts.visualization.visualize_scene_labels --help
 docker compose exec carla-experiment python -m scripts.visualization.visualize_augmentations --implementation albumentations --help

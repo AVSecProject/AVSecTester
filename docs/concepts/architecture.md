@@ -106,7 +106,7 @@ Paths are relative to `avsectester/`.
 | `rendering/` | Assets, surfaces, textures, harmonizers and composition |
 | `closed_loop/` | Hooks, clocks, environments, sensor corruptions, Docker lifecycle, local services and the harmonizer service |
 | `closed_loop/ros_interception/` | ROS declarations, socket transport, forwarding and observation processes, message conversion and pose projection |
-| `closed_loop/simulators/` | Contracts, recorded playback, dynamics, navigation, ground contact and object composition |
+| `closed_loop/simulators/` | Contracts, dynamics, navigation, ground contact and object composition |
 | `closed_loop/simulators/messages.py` | Message-stage and relay transport contracts for simulators |
 | `closed_loop/simulators/carla/` | Shared CARLA world, scripted and prescribed actor control, native sensors, and hosted driving systems |
 | `closed_loop/simulators/nurec/` | Shared NuRec scene, NRE rendering, and AlpaSim-style dynamics and traffic |
@@ -173,7 +173,6 @@ The supplied [configuration list](../examples/README.md) contains these combinat
 | `NuRecDataset` | `NuRecSimulator` | `RuleBasedAVStack` |
 | `NuRecDataset` | `CarlaNuRecSimulator` | `AlpamayoAVStack` |
 | `NuRecDataset` | `CarlaNuRecSimulator` | `RuleBasedAVStack` |
-| `NuScenesDataset` | `RecordedReplaySimulator` | `CameraForwardCollisionAVStack` |
 
 NuRec can collect LiDAR alongside cameras without changing the selected driving system. See
 [NuRec LiDAR](../guides/simulators.md#lidar).

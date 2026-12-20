@@ -15,7 +15,6 @@ from avsectester.closed_loop.simulators.ego_dynamics import PlanarEgoState
 from avsectester.geometry.poses import rotation_matrix
 from avsectester.closed_loop.timing import TimingConfiguration
 from avsectester.closed_loop.simulators.nurec import NuRecRenderer, NuRecSimulator
-from avsectester.closed_loop.simulators.recorded import RecordedReplaySimulator
 from tests.fakes import (
     CAMERA, CAM_FROM_WORLD, ConstantAVStack, ExternallyControlledMemorySimulator, MemoryDataset,
     MemorySimulator, actor_state,
@@ -622,7 +621,6 @@ def test_observe_recorded_at(make_object_in_front):
 @pytest.mark.parametrize(("constructor", "options"), [
     (NuRecSimulator, {"renderer": NuRecRenderer(cameras=["front"]), "time_step": .1,
                       "depth": "none", "physics_update_mode": "none"}),
-    (RecordedReplaySimulator, {}),
 ])
 def test_camera_alias_validation(constructor, options):
     with pytest.raises(ValueError, match="nonempty native camera names"):

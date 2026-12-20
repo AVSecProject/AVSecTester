@@ -13,59 +13,6 @@ from avsectester.runlog import RunLog, StepRecord
 
 
 @pytest.fixture
-def nuscenes_root(tmp_path):
-    """Three linked samples read by the real nuScenes SDK, including a moving host."""
-    pytest.importorskip("nuscenes")
-    from PIL import Image
-    root = tmp_path / "nuscenes"
-    version = root / "v1.0-mini"
-    version.mkdir(parents=True)
-    tables = {name: [] for name in (
-        "category", "attribute", "visibility", "instance", "sensor", "calibrated_sensor",
-        "ego_pose", "log", "scene", "sample", "sample_data", "sample_annotation", "map")}
-    tables["category"] = [{"token": "car-category", "name": "vehicle.car", "description": "car"}]
-    tables["sensor"] = [{"token": "front-sensor", "channel": "CAM_FRONT", "modality": "camera"}]
-    tables["calibrated_sensor"] = [{"token": "front-calibration", "sensor_token": "front-sensor",
-        "translation": [0., 0., 1.5], "rotation": [.5, -.5, .5, -.5],
-        "camera_intrinsic": [[50., 0., 50.], [0., 50., 40.], [0., 0., 1.]]}]
-    tables["instance"] = [{"token": "host", "category_token": "car-category",
-        "nbr_annotations": 3, "first_annotation_token": "host-0", "last_annotation_token": "host-2"}]
-    tables["log"] = [{"token": "log", "logfile": "synthetic", "vehicle": "test", "date_captured": "2020-01-01",
-                       "location": "boston-seaport"}]
-    tables["scene"] = [{"token": "scene", "name": "synthetic-road", "description": "tiny road",
-        "log_token": "log", "nbr_samples": 3, "first_sample_token": "sample-0", "last_sample_token": "sample-2"}]
-    for position in range(3):
-        previous = lambda prefix: f"{prefix}-{position - 1}" if position else ""
-        following = lambda prefix: f"{prefix}-{position + 1}" if position < 2 else ""
-        tables["sample"].append({"token": f"sample-{position}", "scene_token": "scene",
-            "timestamp": position * 100000, "prev": previous("sample"), "next": following("sample")})
-        filename = f"front-{position}.png"
-        Image.fromarray(np.full((80, 100, 3), 50 + position, np.uint8)).save(root / filename)
-        tables["sample_data"].append({"token": f"image-{position}", "sample_token": f"sample-{position}",
-            "ego_pose_token": f"ego-{position}", "calibrated_sensor_token": "front-calibration",
-            "timestamp": position * 100000, "fileformat": "png", "is_key_frame": True,
-            "filename": filename, "width": 100, "height": 80,
-            "prev": previous("image"), "next": following("image")})
-        tables["ego_pose"].append({"token": f"ego-{position}", "timestamp": position * 100000,
-                                   "translation": [position * .1, 0., 0.], "rotation": [1., 0., 0., 0.]})
-        tables["sample_annotation"].append({"token": f"host-{position}", "sample_token": f"sample-{position}",
-            "instance_token": "host", "attribute_tokens": [], "visibility_token": "",
-            "translation": [8. + position * .2, 0., 1.], "size": [2., 4., 2.], "rotation": [1., 0., 0., 0.],
-            "num_lidar_pts": 1, "num_radar_pts": 0, "prev": previous("host"), "next": following("host")})
-    Image.fromarray(np.zeros((2, 2), np.uint8)).save(root / "map.png")
-    tables["map"] = [{"token": "map", "filename": "map.png", "log_tokens": ["log"]}]
-    for name, records in tables.items():
-        (version / f"{name}.json").write_text(json.dumps(records))
-    return str(root)
-
-
-@pytest.fixture
-def nuscenes_dataset(nuscenes_root):
-    from avsectester.datasets.nuscenes import NuScenesDataset
-    return NuScenesDataset(nuscenes_root, version="v1.0-mini")
-
-
-@pytest.fixture
 def carla_dataset():
     from avsectester.datasets.carla import CarlaDataset, CarlaRecipe, PrescribedMotion
 

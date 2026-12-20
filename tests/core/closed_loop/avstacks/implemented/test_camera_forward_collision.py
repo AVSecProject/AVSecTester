@@ -1,4 +1,4 @@
-"""The camera policy's area filter, vehicle labels and braking rule."""
+"""The camera policy's area filter and braking rule."""
 import numpy as np
 import pytest
 
@@ -7,7 +7,7 @@ from avsectester.data_types import Observation
 
 
 def test_camera_braking(camera_detector_boundary):
-    avstack = CameraForwardCollisionAVStack(detector_dataset="nuscenes")
+    avstack = CameraForwardCollisionAVStack()
     observation = Observation(0., 0, {"front": np.zeros((100, 100, 3), np.uint8)})
     avstack.reset(observation)
     vehicle = [[20., 20., 60., 50.]]
@@ -15,7 +15,6 @@ def test_camera_braking(camera_detector_boundary):
         ([], [], (0., .55, False)),
         (vehicle, [0], (1., 0., True)),
         ([[0., 0., 100., 100.]], [0], (0., .55, False)),
-        (vehicle, [6], (0., .55, False)),
     ):
         camera_detector_boundary.boxes, camera_detector_boundary.labels = boxes, labels
         command = avstack(observation)

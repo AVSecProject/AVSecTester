@@ -397,8 +397,7 @@ cmd_prep() {
     autoware-models) call python3 scripts/preparation/download_autoware_artifacts.py "$@" ;;
     openpilot)       call python3 -m scripts.preparation.openpilot.prepare "$@" ;;
     maps)            run_module carla-experiment scripts.preparation.export_carla_maps "$@" ;;
-    persons)         run_module carla-experiment scripts.preparation.extract_person_cutouts "$@" ;;
-    *) die "usage: avsec prep <models|compose-env|ros2|autoware-assets|autoware-models|openpilot|maps|persons> [args]" ;;
+    *) die "usage: avsec prep <models|compose-env|ros2|autoware-assets|autoware-models|openpilot|maps> [args]" ;;
   esac
 }
 
@@ -493,7 +492,7 @@ Simulators and renderers (CARLA, the NuRec renderer, CATK traffic):
   Add --dry-run to print planned service and experiment commands.
 
 Setup and helper tasks:
-  avsec prep     <models|compose-env|ros2|autoware-assets|autoware-models|openpilot|maps|persons>
+  avsec prep     <models|compose-env|ros2|autoware-assets|autoware-models|openpilot|maps>
 EOF
 }
 

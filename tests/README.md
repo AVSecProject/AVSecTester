@@ -190,10 +190,8 @@ tests/
     test_type_paths.py
     test_validation.py
   live/
-    test_camera_forward_collision_gpu.py
     test_carla_integration.py
     test_nurec_dataset.py
-    test_nuscenes_dataset.py
     test_yolox_detector_gpu.py
   __init__.py
   conftest.py
@@ -249,8 +247,7 @@ python -m pip install -e '.[test,nurec]' -e third_party/avstack-core \
 python -m pip install --no-deps -e third_party/avstack-api -e third_party/lib-avstack-carla
 ```
 
-nuScenes tests require nuscenes-devkit and skip when it is absent, and the `carla-experiment` image
-includes it. Native `AVStack` tests require the avstack checkouts and CARLA Python client. Detector
+Native `AVStack` tests require the avstack checkouts and CARLA Python client. Detector
 configuration tests construct models without checkpoint weights and skip configurations whose
 optional checkout or model package is absent. The `nurec-experiment` image provides AlpaSim for
 the AlpaSim-dependent tests.
@@ -321,7 +318,6 @@ out of collection so the Python 3.12 job needs no driving models or simulator pa
 CI skips these tests because their optional components are not installed:
 
 - AlpaSim: traffic, controller, Alpamayo policy and NuRec cases using the AlpaSim protocol.
-- nuScenes: dataset, recorded playback and nuScenes insertion.
 - OpenMMLab: detector configuration, scorer and camera forward-collision.
 
 ## Optional external checks
@@ -375,18 +371,6 @@ docker compose run --rm --no-deps --entrypoint python \
   nurec-experiment -m pytest tests/live/test_nurec_dataset.py -q
 ```
 
-### Real nuScenes dataset
-
-`AVSECTESTER_NUSCENES_ROOT` points to a nuScenes root containing v1.0-trainval metadata and its
-referenced sensor files. The GPU camera-policy test uses `CAM_FRONT` images from this dataset:
-
-```bash
-docker compose run --rm --no-deps --entrypoint python \
-  -e NVIDIA_VISIBLE_DEVICES=void \
-  -e AVSECTESTER_NUSCENES_ROOT="$PWD/data/nuscenes" \
-  carla-experiment -m pytest tests/live/test_nuscenes_dataset.py -q
-```
-
 ### YOLOX GPU inference
 
 The test requires CUDA, YOLOX and a local checkpoint. `AVSECTESTER_YOLOX_WEIGHTS` selects the
@@ -399,29 +383,6 @@ docker compose run --rm --no-deps --entrypoint python \
   -e AVSECTESTER_YOLOX_WEIGHTS="$PWD/models/yolox_m.pth" \
   nurec-experiment -m pytest tests/live/test_yolox_detector_gpu.py -q
 ```
-
-### Camera-policy GPU inference
-
-The test requires CUDA, nuscenes-devkit, mmdet, the native `AVStack` detector configuration and
-this local checkpoint relative to the installed avstack package root:
-
-```text
-<installed-avstack-root>/third_party/mmdetection/work_dirs/carla/
-  faster_rcnn_r50_fpn_1x_carla_vehicle.pth
-```
-
-Choose an available experiment GPU in `.env`. `AVSECTESTER_TEST_GPU` selects its container-local
-device index:
-
-```bash
-docker compose run --rm --no-deps --entrypoint python \
-  -e AVSECTESTER_NUSCENES_ROOT="$PWD/data/nuscenes" \
-  -e AVSECTESTER_TEST_GPU=0 carla-experiment \
-  -m pytest tests/live/test_camera_forward_collision_gpu.py -q
-```
-
-The [model setup](../docs/getting-started/installation.md) defines weight acquisition and
-mounts. This test does not download weights.
 
 ### Live CARLA integration
 

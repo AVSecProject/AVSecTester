@@ -9,7 +9,7 @@
 # MUST stay separate or a LiDAR config would misroute into the 2D branch. We therefore keep:
 #   mm3d_root/work_dirs   -> models/work_dirs      (LiDAR only)
 #   mm2d_root/work_dirs   -> models/work_dirs_2d   (2D only)
-#   both     /checkpoints -> models/checkpoints    (stock KITTI/nuScenes/COCO)
+#   both     /checkpoints -> models/checkpoints    (stock KITTI/COCO)
 #
 # All avstack-lab CARLA-trained weights live on a public Globus mirror (no auth). Only the
 # checkpoints that actually exist upstream are fetched (carla-joint/pedestrian LiDAR and
@@ -25,9 +25,8 @@ MM2D="$ROOT/third_party/avstack-core/third_party/mmdetection"
 
 MMDET3D_BASE="https://g-b0ef78.1d0d8d.03c0.data.globus.org/models/mmdet3d/work_dirs/carla"
 MMDET_BASE="https://g-b0ef78.1d0d8d.03c0.data.globus.org/models/mmdet/work_dirs/carla"
-NUSCENES_BASE="https://g-b0ef78.1d0d8d.03c0.data.globus.org/models/mmdet/work_dirs/nuscenes"
 
-mkdir -p "$MODELS/checkpoints/kitti" "$MODELS/checkpoints/nuscenes" "$WD3" "$WD2/carla"
+mkdir -p "$MODELS/checkpoints/kitti" "$WD3" "$WD2/carla"
 
 fetch() {  # url dest
   local url="$1" dest="$2"
@@ -81,10 +80,6 @@ fetch_pair "$MMDET_BASE" "faster_rcnn_r50_fpn_1x_carla_infrastructure" "$WD2"
 # faster carla-joint -> work_dirs/<name>/{<name>.py, latest.pth via last_checkpoint}
 NJ="faster_rcnn_r50_fpn_1x_carla_joint"
 fetch_pair "$MMDET_BASE" "$NJ" "$WD2/$NJ" latest
-
-echo "== avstack nuScenes-trained 2D Faster R-CNN (mmdet) =="
-fetch "$NUSCENES_BASE/faster_rcnn_r50_fpn_1x_nuscenes.pth" \
-      "$WD2/nuscenes/faster_rcnn_r50_fpn_1x_nuscenes.pth"
 
 echo "== expose ./models where avstack resolves paths =="
 if [[ -d "$MM3D" ]]; then

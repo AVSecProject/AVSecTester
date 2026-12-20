@@ -166,7 +166,7 @@ RUN python -m pip install --no-cache-dir -e third_party/avstack-core -c constrai
  && python -m pip install --no-cache-dir -e third_party/avstack-api  --no-deps \
  && python -m pip install --no-cache-dir -e third_party/lib-avstack-carla --no-deps \
  && python -m pip install --no-cache-dir --no-deps /tmp/carla-1.0-cp311-cp311-linux_x86_64.whl \
- && python -m pip install --no-cache-dir pygame ipywidgets nuscenes-devkit lyft-dataset-sdk==0.0.8 six==1.17.0 -c constraints.txt \
+ && python -m pip install --no-cache-dir pygame ipywidgets lyft-dataset-sdk==0.0.8 six==1.17.0 -c constraints.txt \
  && rm /tmp/carla-1.0-cp311-cp311-linux_x86_64.whl
 # 5. AVSecTester (includes the pinned Parquet dependency from pyproject.toml;
 # plots are part of reports; augment adds Albumentations and nurec adds mesh ray casting).

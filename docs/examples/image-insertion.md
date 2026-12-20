@@ -14,7 +14,6 @@ For a first run, [check a reduced configuration](README.md#check-a-reduced-confi
 ```bash
 avsec run configs/runs/carla_object_insertion.yaml
 avsec run configs/runs/nurec_object_insertion.yaml
-avsec run configs/runs/nuscenes_object_insertion.yaml
 ```
 
 ## Select segments
@@ -52,7 +51,7 @@ for each phase's responsibilities.
 
 Each runtime composites the asset into the selected captured image. This does not create a
 collidable actor. [Simulators](../guides/simulators.md) describes insertion and occlusion
-behavior. nuScenes uses recorded playback rather than a reactive driving world.
+behavior.
 
 Supplied image insertion attacks set `active_for_us` to `OnlineContext.decision_period_us`, so
 the insertion covers every due frame in the issuing decision's interval. See
@@ -100,7 +99,7 @@ prerequisites.
 ## Evidence
 
 The NuRec configuration records the front-wide camera's `model_input` representation.
-The NuRec and nuScenes configurations use the default metrics, `DrivingMetrics` and
+The NuRec configuration uses the default metrics, `DrivingMetrics` and
 `TrajectoryDeviation`. The evaluator adds `DetectionMetrics` when every completed run provides
 detections at every step. The CARLA configuration sets `evaluation.metrics` to `DrivingMetrics`
 and `StopImpact`.

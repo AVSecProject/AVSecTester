@@ -297,7 +297,7 @@ def test_documentation_format(path):
         if heading and number > 1 and source_lines[number - 2].strip():
             errors.append(f"{number}: heading must follow a blank line")
         if heading and re.match(r"[a-z]", heading[1]) and not heading[1].startswith(
-            ("avsectester", "nuScenes", "ros_interception")
+            ("avsectester", "ros_interception")
         ):
             errors.append(f"{number}: heading must begin with a capital letter")
         if line.lstrip().startswith("|") and number < len(source_lines):
