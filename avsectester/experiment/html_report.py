@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from avsectester import __version__
-from avsectester.evaluation.report import format_number, format_statistic
+from avsectester.evaluations.report import format_number, format_statistic
 
 from .output_directory import evaluation_plot_filename, offline_report_directory
 

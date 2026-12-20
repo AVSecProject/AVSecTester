@@ -6,7 +6,7 @@ import argparse
 from pathlib import Path
 
 from avsectester.closed_loop.sensor_corruptions import CORRUPTIONS, AlbumentationsCorruption
-from avsectester.evaluation.visualization import filmstrip, save_image
+from avsectester.evaluations.visualization import filmstrip, save_image
 
 
 def _label(rgb, text):

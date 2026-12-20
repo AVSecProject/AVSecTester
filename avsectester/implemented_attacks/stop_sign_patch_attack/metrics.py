@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 import numpy as np
 from PIL import Image
 
-from avsectester.evaluation import (
+from avsectester.evaluations import (
     ComparisonGroup, Metric, MetricDescription, MetricField, MetricScalar, StopLineMetrics,
     TreatmentMeasurements, UnavailableMetricValue, signed_stop_line_distances,
 )

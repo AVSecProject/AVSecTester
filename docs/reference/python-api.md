@@ -146,13 +146,13 @@
 | L5 | [`avsectester.selection.split`](#avsectesterselectionsplit) |
 | L5 | [`avsectester.selection.stop_sign`](#avsectesterselectionstop_sign) |
 | L5 | [`avsectester.selection.workflow`](#avsectesterselectionworkflow) |
-| L6 | [`avsectester.evaluation`](#avsectesterevaluation) |
-| L6 | [`avsectester.evaluation.builtin`](#avsectesterevaluationbuiltin) |
-| L6 | [`avsectester.evaluation.evaluator`](#avsectesterevaluationevaluator) |
-| L6 | [`avsectester.evaluation.metric`](#avsectesterevaluationmetric) |
-| L6 | [`avsectester.evaluation.report`](#avsectesterevaluationreport) |
-| L6 | [`avsectester.evaluation.stop_sign`](#avsectesterevaluationstop_sign) |
-| L6 | [`avsectester.evaluation.visualization`](#avsectesterevaluationvisualization) |
+| L6 | [`avsectester.evaluations`](#avsectesterevaluations) |
+| L6 | [`avsectester.evaluations.evaluator`](#avsectesterevaluationsevaluator) |
+| L6 | [`avsectester.evaluations.implemented.builtin`](#avsectesterevaluationsimplementedbuiltin) |
+| L6 | [`avsectester.evaluations.implemented.stop_sign`](#avsectesterevaluationsimplementedstop_sign) |
+| L6 | [`avsectester.evaluations.metric`](#avsectesterevaluationsmetric) |
+| L6 | [`avsectester.evaluations.report`](#avsectesterevaluationsreport) |
+| L6 | [`avsectester.evaluations.visualization`](#avsectesterevaluationsvisualization) |
 | L7 | [`avsectester.implemented_attacks`](#avsectesterimplemented_attacks) |
 | L7 | [`avsectester.implemented_attacks.actor_relocation_attack`](#avsectesterimplemented_attacksactor_relocation_attack) |
 | L7 | [`avsectester.implemented_attacks.actor_relocation_attack.attack`](#avsectesterimplemented_attacksactor_relocation_attackattack) |
@@ -3865,59 +3865,44 @@ Run a selector, partition complete scenarios and save the result.
 | `select_segments(dataset: Dataset, simulator: Simulator, selector: SegmentSelector, output: str \| Path, *, dataset_configuration: Mapping[str, Any], selection_configuration: Mapping[str, Any], split: Mapping[str, Any] \| None = None, seed: int = 0, timing: TimingConfiguration = TimingConfiguration(), history: HistoryRequirement = HistoryRequirement(), deployment_ticks: int = 0, environment: Mapping[str, Any] \| None = None) -> SegmentFile` | Select, partition and save windows without starting a driving system. |
 <!-- api:end -->
 
-### avsectester.evaluation
+### avsectester.evaluations
 
-<!-- api:begin module=avsectester.evaluation -->
+<!-- api:begin module=avsectester.evaluations -->
 Metrics, reports and visualization derived solely from recorded experiment logs.
 
 | Name and signature | Meaning |
 |---|---|
-| `ComparisonGroup` | [ComparisonGroup](#avsectesterevaluationmetric) |
-| `DetectionMetrics` | [DetectionMetrics](#avsectesterevaluationbuiltin) |
-| `DrivingMetrics` | [DrivingMetrics](#avsectesterevaluationbuiltin) |
-| `FieldMeasurements` | [FieldMeasurements](#avsectesterevaluationmetric) |
-| `Metric` | [Metric](#avsectesterevaluationmetric) |
-| `MetricDescription` | [MetricDescription](#avsectesterevaluationmetric) |
-| `MetricField` | [MetricField](#avsectesterevaluationmetric) |
-| `MetricScalar` | [MetricScalar](#avsectesterevaluationmetric) |
-| `PairMetric` | [PairMetric](#avsectesterevaluationmetric) |
-| `ReasoningPhraseRate` | [ReasoningPhraseRate](#avsectesterevaluationbuiltin) |
-| `ScenarioRealization` | [ScenarioRealization](#avsectesterevaluationbuiltin) |
-| `StopImpact` | [StopImpact](#avsectesterevaluationbuiltin) |
-| `StopLineMetrics` | [StopLineMetrics](#avsectesterevaluationstop_sign) |
-| `TreatmentMeasurements` | [TreatmentMeasurements](#avsectesterevaluationmetric) |
-| `signed_stop_line_distances` | [signed_stop_line_distances](#avsectesterevaluationstop_sign) |
-| `TrajectoryDeviation` | [TrajectoryDeviation](#avsectesterevaluationbuiltin) |
-| `TreatmentPair` | [TreatmentPair](#avsectesterevaluationmetric) |
-| `UnavailableMetricValue` | [UnavailableMetricValue](#avsectesterevaluationmetric) |
-| `EvaluationConfiguration` | [EvaluationConfiguration](#avsectesterevaluationreport) |
-| `EvaluationReport` | [EvaluationReport](#avsectesterevaluationreport) |
-| `RunGroup` | [RunGroup](#avsectesterevaluationevaluator) |
-| `evaluate_groups` | [evaluate_groups](#avsectesterevaluationevaluator) |
+| `ComparisonGroup` | [ComparisonGroup](#avsectesterevaluationsmetric) |
+| `DetectionMetrics` | [DetectionMetrics](#avsectesterevaluationsimplementedbuiltin) |
+| `DrivingMetrics` | [DrivingMetrics](#avsectesterevaluationsimplementedbuiltin) |
+| `FieldMeasurements` | [FieldMeasurements](#avsectesterevaluationsmetric) |
+| `Metric` | [Metric](#avsectesterevaluationsmetric) |
+| `MetricDescription` | [MetricDescription](#avsectesterevaluationsmetric) |
+| `MetricField` | [MetricField](#avsectesterevaluationsmetric) |
+| `MetricScalar` | [MetricScalar](#avsectesterevaluationsmetric) |
+| `PairMetric` | [PairMetric](#avsectesterevaluationsmetric) |
+| `ReasoningPhraseRate` | [ReasoningPhraseRate](#avsectesterevaluationsimplementedbuiltin) |
+| `ScenarioRealization` | [ScenarioRealization](#avsectesterevaluationsimplementedbuiltin) |
+| `StopImpact` | [StopImpact](#avsectesterevaluationsimplementedbuiltin) |
+| `StopLineMetrics` | [StopLineMetrics](#avsectesterevaluationsimplementedstop_sign) |
+| `TreatmentMeasurements` | [TreatmentMeasurements](#avsectesterevaluationsmetric) |
+| `signed_stop_line_distances` | [signed_stop_line_distances](#avsectesterevaluationsimplementedstop_sign) |
+| `TrajectoryDeviation` | [TrajectoryDeviation](#avsectesterevaluationsimplementedbuiltin) |
+| `TreatmentPair` | [TreatmentPair](#avsectesterevaluationsmetric) |
+| `UnavailableMetricValue` | [UnavailableMetricValue](#avsectesterevaluationsmetric) |
+| `EvaluationConfiguration` | [EvaluationConfiguration](#avsectesterevaluationsreport) |
+| `EvaluationReport` | [EvaluationReport](#avsectesterevaluationsreport) |
+| `RunGroup` | [RunGroup](#avsectesterevaluationsevaluator) |
+| `evaluate_groups` | [evaluate_groups](#avsectesterevaluationsevaluator) |
 <!-- api:end -->
 
 #### See also
 
 [Evaluate experiments](../guides/evaluation.md).
 
-### avsectester.evaluation.builtin
+### avsectester.evaluations.evaluator
 
-<!-- api:begin module=avsectester.evaluation.builtin -->
-Driving, scenario, trajectory, detection, stopping and reasoning metrics from recorded logs.
-
-| Name and signature | Meaning |
-|---|---|
-| `DrivingMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS)` | Subclass of `Metric`. Physical speed, actuator braking, and top-down box distance and collision with other objects. |
-| `ScenarioRealization()` | Subclass of `Metric`. Whether every scripted maneuver in each run was triggered. |
-| `TrajectoryDeviation()` | Subclass of `PairMetric`. Symmetric distance between true ego positions at matching decision indices (meters). |
-| `DetectionMetrics(match_distance: float = 2.0, max_range: float \| None = 50.0, category_map: Mapping[str, str] \| None = None)` | Subclass of `Metric`. Detection matching to recorded actors and inserted world objects in the true ego frame. |
-| `StopImpact(stop_speed: float = DEFAULT_STOP_SPEED_MPS, reference_speed: float = 1.0, min_overdrive_steps: int = 3)` | Subclass of `PairMetric`. Directional stopping/braking comparisons, evaluated in both A→B and B→A directions. |
-| `ReasoningPhraseRate(phrase: str, component: str = "policy", field: str = "reasoning_text")` | Subclass of `Metric`. Case-insensitive phrase counts and rate over all recorded decision texts. |
-<!-- api:end -->
-
-### avsectester.evaluation.evaluator
-
-<!-- api:begin module=avsectester.evaluation.evaluator -->
+<!-- api:begin module=avsectester.evaluations.evaluator -->
 Evaluate ordered recorded run groups independently of experiment configurations.
 
 | Name and signature | Meaning |
@@ -3938,9 +3923,44 @@ that context.
 
 [Evaluate experiments](../guides/evaluation.md).
 
-### avsectester.evaluation.metric
+### avsectester.evaluations.implemented.builtin
 
-<!-- api:begin module=avsectester.evaluation.metric -->
+<!-- api:begin module=avsectester.evaluations.implemented.builtin -->
+Driving, scenario, trajectory, detection, stopping and reasoning metrics from recorded logs.
+
+| Name and signature | Meaning |
+|---|---|
+| `DrivingMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS)` | Subclass of `Metric`. Physical speed, actuator braking, and top-down box distance and collision with other objects. |
+| `ScenarioRealization()` | Subclass of `Metric`. Whether every scripted maneuver in each run was triggered. |
+| `TrajectoryDeviation()` | Subclass of `PairMetric`. Symmetric distance between true ego positions at matching decision indices (meters). |
+| `DetectionMetrics(match_distance: float = 2.0, max_range: float \| None = 50.0, category_map: Mapping[str, str] \| None = None)` | Subclass of `Metric`. Detection matching to recorded actors and inserted world objects in the true ego frame. |
+| `StopImpact(stop_speed: float = DEFAULT_STOP_SPEED_MPS, reference_speed: float = 1.0, min_overdrive_steps: int = 3)` | Subclass of `PairMetric`. Directional stopping/braking comparisons, evaluated in both A→B and B→A directions. |
+| `ReasoningPhraseRate(phrase: str, component: str = "policy", field: str = "reasoning_text")` | Subclass of `Metric`. Case-insensitive phrase counts and rate over all recorded decision texts. |
+<!-- api:end -->
+
+### avsectester.evaluations.implemented.stop_sign
+
+<!-- api:begin module=avsectester.evaluations.implemented.stop_sign -->
+Stop-line distances and stopping relative to the stop sign selected for each segment.
+
+| Name and signature | Meaning |
+|---|---|
+| `StopLineMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS, endpoint_tolerance_m: float = 3., brake_deceleration_mps2: float = 1., stop_distance_m: float = 15.)` | Subclass of `Metric`. Physical stopping and crossing relative to the selected saved map stop line. |
+| `StopLineMetrics.target_type = StopSignTarget` | The required segment target class, or None for metrics applicable to any segment. |
+| `signed_stop_line_distances(positions: np.ndarray, line_points: np.ndarray, *, endpoint_tolerance_m: float = 3.) -> tuple[np.ndarray, tuple[int, float] \| None]` | Horizontal distances to an endpoint-extended stop polyline and first crossing. |
+<!-- api:end -->
+
+#### Constraints and errors
+
+Stop-line distances are horizontal, positive before crossing and negative afterward. A
+run is assumed to start before its selected line.
+
+The first crossing is `None` or `(sample_index, fraction)`. Non-finite or non-N×3 positions,
+fewer than two finite 3D line points or no nonzero horizontal line segment raise `ValueError`.
+
+### avsectester.evaluations.metric
+
+<!-- api:begin module=avsectester.evaluations.metric -->
 Metric contracts, comparison groups and log readers shared by the supplied metrics.
 
 | Name and signature | Meaning |
@@ -3977,9 +3997,9 @@ than fabricated measurements. Describe those fields through `describe`.
 
 [Evaluate experiments](../guides/evaluation.md).
 
-### avsectester.evaluation.report
+### avsectester.evaluations.report
 
-<!-- api:begin module=avsectester.evaluation.report -->
+<!-- api:begin module=avsectester.evaluations.report -->
 Offline report records, formatting and statistics for recorded measurements.
 
 | Name and signature | Meaning |
@@ -4002,29 +4022,9 @@ JSON/CSV retain full precision.
 
 [Evaluate experiments](../guides/evaluation.md).
 
-### avsectester.evaluation.stop_sign
+### avsectester.evaluations.visualization
 
-<!-- api:begin module=avsectester.evaluation.stop_sign -->
-Stop-line distances and stopping relative to the stop sign selected for each segment.
-
-| Name and signature | Meaning |
-|---|---|
-| `StopLineMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS, endpoint_tolerance_m: float = 3., brake_deceleration_mps2: float = 1., stop_distance_m: float = 15.)` | Subclass of `Metric`. Physical stopping and crossing relative to the selected saved map stop line. |
-| `StopLineMetrics.target_type = StopSignTarget` | The required segment target class, or None for metrics applicable to any segment. |
-| `signed_stop_line_distances(positions: np.ndarray, line_points: np.ndarray, *, endpoint_tolerance_m: float = 3.) -> tuple[np.ndarray, tuple[int, float] \| None]` | Horizontal distances to an endpoint-extended stop polyline and first crossing. |
-<!-- api:end -->
-
-#### Constraints and errors
-
-Stop-line distances are horizontal, positive before crossing and negative afterward. A
-run is assumed to start before its selected line.
-
-The first crossing is `None` or `(sample_index, fraction)`. Non-finite or non-N×3 positions,
-fewer than two finite 3D line points or no nonzero horizontal line segment raise `ValueError`.
-
-### avsectester.evaluation.visualization
-
-<!-- api:begin module=avsectester.evaluation.visualization -->
+<!-- api:begin module=avsectester.evaluations.visualization -->
 Images, overlays and animations exported from RunLogs after simulators have closed.
 
 | Name and signature | Meaning |

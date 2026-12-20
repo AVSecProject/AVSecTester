@@ -4,11 +4,11 @@ from .metric import (
     ComparisonGroup, FieldMeasurements, Metric, MetricDescription, MetricField, MetricScalar,
     PairMetric, TreatmentMeasurements, TreatmentPair, UnavailableMetricValue,
 )
-from .builtin import (
+from .implemented.builtin import (
     DetectionMetrics, DrivingMetrics, ReasoningPhraseRate, ScenarioRealization, StopImpact,
     TrajectoryDeviation,
 )
-from .stop_sign import StopLineMetrics, signed_stop_line_distances
+from .implemented.stop_sign import StopLineMetrics, signed_stop_line_distances
 from .report import EvaluationConfiguration, EvaluationReport
 from .evaluator import RunGroup, evaluate_groups
 

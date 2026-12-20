@@ -6,7 +6,7 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from avsectester.evaluation.visualization import model_output_view, save_sequence
+from avsectester.evaluations.visualization import model_output_view, save_sequence
 from avsectester.logging_config import configure_logging
 from avsectester.runlog import RunLog
 

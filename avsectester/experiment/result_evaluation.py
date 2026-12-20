@@ -9,11 +9,11 @@ from pathlib import Path
 import shutil
 from typing import TYPE_CHECKING
 
-from avsectester.evaluation.evaluator import RunGroup, evaluate_groups
-from avsectester.evaluation.builtin import DetectionMetrics, DrivingMetrics, TrajectoryDeviation
-from avsectester.evaluation.metric import Metric
-from avsectester.evaluation.report import EvaluationReport
-from avsectester.evaluation.visualization import plot_group
+from avsectester.evaluations.evaluator import RunGroup, evaluate_groups
+from avsectester.evaluations.implemented.builtin import DetectionMetrics, DrivingMetrics, TrajectoryDeviation
+from avsectester.evaluations.metric import Metric
+from avsectester.evaluations.report import EvaluationReport
+from avsectester.evaluations.visualization import plot_group
 from avsectester.data_types import Unavailable
 
 from .configuration_summary import type_name

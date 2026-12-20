@@ -207,7 +207,7 @@ description provided".
 
 <!-- runnable -->
 ```python
-from avsectester.evaluation import Metric, MetricDescription, MetricField
+from avsectester.evaluations import Metric, MetricDescription, MetricField
 
 class DecisionCount(Metric):
     def describe(self):
@@ -242,7 +242,7 @@ The following example requires retained camera payloads in a saved run:
 
 ```python
 from avsectester.runlog import RunLog
-from avsectester.evaluation.visualization import camera_view, record_run, save_gif
+from avsectester.evaluations.visualization import camera_view, record_run, save_gif
 
 log = RunLog.read("results/experiment/runs/segment-00000/seed-0/clean")
 record_run(log, "export/frames", visualize=camera_view)
@@ -266,7 +266,7 @@ For repeated runs, pass `repeats` and give each group its zero-based `repeat`.
 import numpy as np
 from avsectester.datasets import FrameReference
 from avsectester.data_types import ActorState, Control, WorldSnapshot
-from avsectester.evaluation import DrivingMetrics, RunGroup, evaluate_groups
+from avsectester.evaluations import DrivingMetrics, RunGroup, evaluate_groups
 from avsectester.runlog import RunLog, StepRecord
 from avsectester.segments import ScenarioSegment
 

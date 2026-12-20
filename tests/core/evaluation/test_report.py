@@ -8,7 +8,7 @@ import re
 import numpy as np
 import pytest
 
-from avsectester.evaluation import (
+from avsectester.evaluations import (
     DrivingMetrics, EvaluationConfiguration, EvaluationReport,
 )
 

@@ -85,7 +85,7 @@ on its leaderboard page.
 
 [make_media.py](website/make_media.py) turns saved experiment outputs into the homepage media in
 `website/content/assets/media/`. It reads runs through the documented output layout and the public
-`avsectester.runlog` and `avsectester.evaluation.visualization` interfaces. Each media file
+`avsectester.runlog` and `avsectester.evaluations.visualization` interfaces. Each media file
 comes from a supplied configuration with the changes listed below. The derived YAML files are
 not tracked.
 

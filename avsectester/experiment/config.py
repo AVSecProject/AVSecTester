@@ -43,8 +43,8 @@ from avsectester.closed_loop.timing import (
     HistoryRequirement, SensorTiming, TimingConfiguration, seconds_to_microseconds, validate_decision_period,
 )
 from avsectester.datasets import Dataset
-from avsectester.evaluation.report import EvaluationConfiguration
-from avsectester.evaluation.metric import Metric
+from avsectester.evaluations.report import EvaluationConfiguration
+from avsectester.evaluations.metric import Metric
 from avsectester.segments import Part, ScenarioSegment, SegmentFile, load_segments, validate_segments
 from avsectester.selection import SegmentSelector, select_segments
 from . import configuration_summary, type_registry
@@ -490,7 +490,7 @@ def _require_attacks(attacks: Mapping[str, Any]) -> None:
 
 
 def _validate_metric_configuration(configuration: ExperimentConfiguration) -> None:
-    from avsectester.evaluation.builtin import DetectionMetrics
+    from avsectester.evaluations.implemented.builtin import DetectionMetrics
 
     metrics = configuration.evaluation.metrics
     if metrics is None:

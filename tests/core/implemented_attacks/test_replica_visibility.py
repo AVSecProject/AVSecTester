@@ -3,7 +3,7 @@ from dataclasses import replace
 
 import pytest
 
-from avsectester.evaluation import ComparisonGroup, UnavailableMetricValue
+from avsectester.evaluations import ComparisonGroup, UnavailableMetricValue
 from avsectester.implemented_attacks.stop_sign_patch_attack.metrics import ReplicaVisibility
 from avsectester.rendering import ObjectVisibility
 from avsectester.runlog import CaptureRecord, RunLog, StepRecord

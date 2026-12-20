@@ -14,7 +14,7 @@ from avsectester.validation import (
     require_nonnegative_number, require_positive_integer, require_positive_number,
 )
 
-from .metric import (
+from ..metric import (
     DEFAULT_STOP_SPEED_MPS, ComparisonGroup, FieldMeasurements, Metric, MetricDescription,
     MetricField, MetricScalar, PairMetric, TreatmentMeasurements, TreatmentPair,
     UnavailableMetricValue, actors_and_inserted_objects, brake_steps, recorded_pose_is_available,

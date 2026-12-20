@@ -120,7 +120,7 @@ Paths are relative to `avsectester/`.
 | `runlog/` | Recording and reading steps, events, captures and native messages |
 | `execution/` | Runner, services, frame-data caching and native message processing |
 | `selection/` | Scenario selection, partitioning and built-in selectors |
-| `evaluation/` | Metrics, comparison groups, reports and plots |
+| `evaluations/` | Metrics, comparison groups, reports and plots |
 | `implemented_attacks/` | One concrete attack per `snake_case` class directory |
 | `experiment/` | Configuration, preparation, execution and saved outputs |
 
@@ -143,7 +143,7 @@ The declared type-only exception below permits annotations without a runtime dep
 | L3′ | `attack/`, `runlog/` | L0–L3′ |
 | L4 | `execution/` | L0–L4 |
 | L5 | `selection/` | L0–L5 |
-| L6 | `evaluation/` | L0–L6 |
+| L6 | `evaluations/` | L0–L6 |
 | L7 | `implemented_attacks/` | L0–L7 |
 | L8 | `experiment/` | L0–L8 |
 | L9 | `cli.py` | L0–L9 |

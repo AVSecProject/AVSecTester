@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from avsectester.data_types import RecordedOutput
-from avsectester.evaluation import ComparisonGroup, UnavailableMetricValue
+from avsectester.evaluations import ComparisonGroup, UnavailableMetricValue
 from avsectester.implemented_attacks.stop_sign_patch_attack.metrics import PatchStealthiness
 from avsectester.rendering import STOP_SIGN_FACE, load_rgba_image
 from avsectester.runlog import EventRecord, RunLog

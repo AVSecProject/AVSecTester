@@ -12,7 +12,7 @@ from avsectester.runlog import RunLog
 from avsectester.geometry.boxes import oriented_boxes_distance
 from avsectester.validation import require_nonnegative_number
 
-from .metric import (
+from ..metric import (
     DEFAULT_STOP_SPEED_MPS, ComparisonGroup, Metric, MetricDescription, MetricField, MetricScalar,
     TreatmentMeasurements, UnavailableMetricValue, actors_and_inserted_objects,
     recorded_pose_is_available,

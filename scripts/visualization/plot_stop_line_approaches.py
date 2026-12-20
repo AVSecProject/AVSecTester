@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from avsectester.evaluation import signed_stop_line_distances
+from avsectester.evaluations import signed_stop_line_distances
 from avsectester.data_types import Unavailable
 from avsectester.segments.targets import resolve_stop_sign
 
