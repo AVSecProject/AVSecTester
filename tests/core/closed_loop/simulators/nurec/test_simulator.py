@@ -13,7 +13,7 @@ import pytest
 from avsectester.attack.insertion import InsertObject
 from avsectester.closed_loop.simulators import UnsupportedStartError
 from avsectester.closed_loop.simulators.ego_dynamics import AlpaSimController, TrajectoryFollower
-from avsectester.closed_loop.simulators.nurec import AlpaSimTraffic, NuRecRenderer, NuRecSimulator
+from avsectester.closed_loop.simulators.implemented.nurec import AlpaSimTraffic, NuRecRenderer, NuRecSimulator
 from avsectester.closed_loop.timing import SensorTiming, TimingConfiguration
 from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.geometry.cameras import FThetaCamera, PinholeCamera

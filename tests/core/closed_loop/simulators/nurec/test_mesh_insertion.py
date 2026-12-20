@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 import pytest
 
-from avsectester.closed_loop.simulators.nurec import NuRecRenderer, NuRecSimulator
+from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, NuRecSimulator
 from avsectester.data_types import Control
 from avsectester.geometry.cameras import camera_ray_mask
 from avsectester.rendering import Harmonizer, MeshAsset, MeshPart, ObjectAsset

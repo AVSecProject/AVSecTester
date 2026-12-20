@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from avsectester.closed_loop.simulators.nurec import NuRecRenderer
+from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer
 from avsectester.rendering import MeshAsset, MeshPart, PlacedObject
 from tests.fakes import TRACK_FROM_PLY, NuRecRpcBoundary, decode_gaussian_ply
 

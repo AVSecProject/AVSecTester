@@ -22,7 +22,7 @@ from ..carla.trajectory_tracking import TrajectoryTracker
 from ..carla.vehicles import BlueprintGeometry, best_fit_blueprint, probe_blueprints
 from ..carla.world import (CarlaWorldSession, carla_world_key, ticks_for_duration,
                            validated_client_settings)
-from ..ego_dynamics import EgoMotion, PlanarEgoState
+from ...ego_dynamics import EgoMotion, PlanarEgoState
 from ..nurec.scene import EgoPropagation, NuRecSceneRuntime, NuRecSceneSimulator
 from .alignment import SceneAlignment
 from .proxies import RecordedTrackProxies

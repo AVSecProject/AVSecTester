@@ -14,7 +14,7 @@ from uuid import uuid4
 
 from avsectester.closed_loop.docker_containers import launch_container, owned_container
 from avsectester.closed_loop.harmonizer_service import DEFAULT_HARMONIZER_CHECKPOINT, start_harmonizer
-from avsectester.closed_loop.simulators.nurec.server import start_renderer
+from avsectester.closed_loop.simulators.implemented.nurec.server import start_renderer
 from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.experiment import ExperimentConfiguration, load_configuration
 from avsectester.rendering.harmonizers import DiffusionHarmonizer

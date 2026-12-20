@@ -5,12 +5,12 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from avsectester.closed_loop.simulators.carla.conversions import carla_transform
-from avsectester.closed_loop.simulators.carla.ego_vehicle import CarlaEgoVehicle
-from avsectester.closed_loop.simulators.carla.vehicles import (
+from avsectester.closed_loop.simulators.implemented.carla.conversions import carla_transform
+from avsectester.closed_loop.simulators.implemented.carla.ego_vehicle import CarlaEgoVehicle
+from avsectester.closed_loop.simulators.implemented.carla.vehicles import (
     BlueprintGeometry, best_fit_blueprint, probe_blueprints,
 )
-from avsectester.closed_loop.simulators.carla.world import (
+from avsectester.closed_loop.simulators.implemented.carla.world import (
     CarlaWorldSession, NativeCommands, validated_client_settings,
 )
 from avsectester.geometry.poses import make_pose, mirror_y_transform, rotation_matrix

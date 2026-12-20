@@ -24,7 +24,7 @@ from avsectester.closed_loop.docker_containers import (
 )
 from avsectester.closed_loop.harmonizer_service import DEFAULT_HARMONIZER_CHECKPOINT
 from avsectester.closed_loop.local_services import local_services
-from avsectester.closed_loop.simulators.nurec.server import DEFAULT_NRE_IMAGE, DEFAULT_TRAFFIC_IMAGE
+from avsectester.closed_loop.simulators.implemented.nurec.server import DEFAULT_NRE_IMAGE, DEFAULT_TRAFFIC_IMAGE
 from avsectester.experiment import (
     ConfigurationMismatchError, Experiment, ExperimentConfiguration, ExperimentResult,
     PreparedExperiment, SelectionConfiguration, load_configuration, load_selection_configuration,
@@ -35,7 +35,7 @@ from avsectester.validation import require_positive_number
 
 if TYPE_CHECKING:
     from avsectester.closed_loop.simulators.base import Simulator
-    from avsectester.closed_loop.simulators.nurec import AlpaSimTraffic, NuRecRenderer
+    from avsectester.closed_loop.simulators.implemented.nurec import AlpaSimTraffic, NuRecRenderer
     from avsectester.datasets import Dataset
 
 logger = logging.getLogger(__name__)
@@ -90,7 +90,7 @@ class _ServiceOptions:
             return configuration
         simulator = copy(configuration.simulator)
         if self.nre_port is not None:
-            from avsectester.closed_loop.simulators.nurec import NuRecRenderer
+            from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer
 
             renderer = getattr(simulator, "renderer", None)
             if not isinstance(renderer, NuRecRenderer):
@@ -386,7 +386,7 @@ def evaluate(
 
 
 def _nre_configuration(config: Path) -> tuple[ExperimentConfiguration, NuRecRenderer]:
-    from avsectester.closed_loop.simulators.nurec import NuRecRenderer
+    from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer
 
     try:
         configuration = load_configuration(config)
@@ -400,7 +400,7 @@ def _nre_configuration(config: Path) -> tuple[ExperimentConfiguration, NuRecRend
 
 def _nre_launch_spec(config: Path, gpu: str, name: str | None, image: str, cache_size: int,
                      network: str) -> tuple[ExperimentConfiguration, list[str], str]:
-    from avsectester.closed_loop.simulators.nurec.server import (
+    from avsectester.closed_loop.simulators.implemented.nurec.server import (
         default_renderer_container_name, renderer_command,
     )
 
@@ -485,7 +485,7 @@ def nre_stop(
     name: str | None = typer.Option(None),
 ) -> None:
     """Stop and remove the local renderer container selected by this configuration."""
-    from avsectester.closed_loop.simulators.nurec.server import default_renderer_container_name
+    from avsectester.closed_loop.simulators.implemented.nurec.server import default_renderer_container_name
 
     _, renderer = _nre_configuration(config)
     try:
@@ -588,7 +588,7 @@ def scenic_generate(
 
 
 def _traffic_configuration(config: Path) -> tuple[ExperimentConfiguration, AlpaSimTraffic]:
-    from avsectester.closed_loop.simulators.nurec import AlpaSimTraffic
+    from avsectester.closed_loop.simulators.implemented.nurec import AlpaSimTraffic
 
     try:
         configuration = load_configuration(config)
@@ -611,7 +611,7 @@ def trafficsim_serve(
     dry_run: bool = typer.Option(False, help="Print the command without creating files or containers."),
 ) -> None:
     """Start CATK traffic and wait for its startup log and successful metadata RPC."""
-    from avsectester.closed_loop.simulators.nurec.server import (
+    from avsectester.closed_loop.simulators.implemented.nurec.server import (
         default_traffic_container_name, traffic_command,
     )
 
@@ -643,7 +643,7 @@ def trafficsim_stop(
     name: str | None = typer.Option(None),
 ) -> None:
     """Stop the configured traffic container without scanning the dataset or model paths."""
-    from avsectester.closed_loop.simulators.nurec.server import default_traffic_container_name
+    from avsectester.closed_loop.simulators.implemented.nurec.server import default_traffic_container_name
 
     _, traffic = _traffic_configuration(config)
     try:

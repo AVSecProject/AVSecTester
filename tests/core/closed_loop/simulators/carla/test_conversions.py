@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from avsectester.closed_loop.simulators.carla.conversions import rotation_to_carla
+from avsectester.closed_loop.simulators.implemented.carla.conversions import rotation_to_carla
 from avsectester.geometry.poses import rotation_matrix
 
 

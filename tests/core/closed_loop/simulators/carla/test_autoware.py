@@ -6,10 +6,10 @@ import subprocess
 import numpy as np
 import pytest
 
-from avsectester.closed_loop.simulators.carla import ExternalDrivingContext
-from avsectester.closed_loop.simulators.carla.autoware import AutowareDrivingSystem
-from avsectester.closed_loop.simulators.carla.autoware.driving_system import DEFAULT_AUTOWARE_IMAGE
-from avsectester.closed_loop.simulators.carla.autoware.container.apply_interception import apply_rewrites
+from avsectester.closed_loop.simulators.implemented.carla import ExternalDrivingContext
+from avsectester.closed_loop.simulators.implemented.carla.autoware import AutowareDrivingSystem
+from avsectester.closed_loop.simulators.implemented.carla.autoware.driving_system import DEFAULT_AUTOWARE_IMAGE
+from avsectester.closed_loop.simulators.implemented.carla.autoware.container.apply_interception import apply_rewrites
 from tests.fakes import ControllableClock, docker_process_boundary, wait_until
 
 

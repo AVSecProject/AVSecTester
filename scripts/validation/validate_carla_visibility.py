@@ -18,8 +18,8 @@ import cv2
 import numpy as np
 
 from avsectester.attack.insertion.visibility import visibility_from_depth
-from avsectester.closed_loop.simulators.carla import CarlaSimulator
-from avsectester.closed_loop.simulators.carla.conversions import rotation_to_carla
+from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
+from avsectester.closed_loop.simulators.implemented.carla.conversions import rotation_to_carla
 from avsectester.data_types import ActorState, Control
 from avsectester.datasets.implemented.carla import CarlaDataset, PrescribedMotion
 from avsectester.experiment import load_configuration

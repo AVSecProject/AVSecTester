@@ -6,10 +6,10 @@ from pathlib import Path
 from scripts.development import write_api_reference as api_reference
 
 ROOT = Path(__file__).resolve().parents[2]
-CARLA = "closed_loop.simulators.carla"
+CARLA = "closed_loop.simulators.implemented.carla"
 AUTOWARE_CONTAINER = CARLA + ".autoware.container"
 AVSTACKS = "closed_loop.avstacks.implemented"
-NUREC = "closed_loop.simulators.nurec"
+NUREC = "closed_loop.simulators.implemented.nurec"
 ROS_INTERCEPTION = "closed_loop.ros_interception"
 HARMONIZER_CONTAINER = "closed_loop.harmonizer_service.container"
 ALPAMAYO = AVSTACKS + ".alpamayo.stack"
@@ -132,9 +132,9 @@ def test_dependency_layers():
 def _allowed_peer_dependency(module, target):
     source, dependency = module.split("."), target.split(".")
     peers = {"carla", "nurec"}
-    if (source[1:3] == dependency[1:3] == ["closed_loop", "simulators"]
-            and len(source) > 3 and len(dependency) > 3
-            and source[3] in peers and dependency[3] in peers and source[3] != dependency[3]):
+    if (source[1:4] == dependency[1:4] == ["closed_loop", "simulators", "implemented"]
+            and len(source) > 4 and len(dependency) > 4
+            and source[4] in peers and dependency[4] in peers and source[4] != dependency[4]):
         return False
     if source[1] == "maps" and dependency[1] == "datasets":
         return False

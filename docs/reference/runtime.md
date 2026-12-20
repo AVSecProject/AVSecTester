@@ -316,7 +316,7 @@ This action shifts the points one meter forward:
 ```python
 import numpy as np
 from avsectester.attack.runtime import SensorAttackAction
-from avsectester.closed_loop.simulators.carla.sensors import SensorCapture
+from avsectester.closed_loop.simulators.implemented.carla.sensors import SensorCapture
 
 class ShiftLidarPointsAction(SensorAttackAction):
     sensor = "lidar"

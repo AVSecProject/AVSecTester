@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from avsectester.closed_loop.simulators.nurec import AlpaSimTraffic, TrafficSession, TrafficTrack
+from avsectester.closed_loop.simulators.implemented.nurec import AlpaSimTraffic, TrafficSession, TrafficTrack
 from avsectester.geometry.poses import make_pose, rotation_matrix
 from tests.fakes import TrafficServiceBoundary, proto_world_pose
 

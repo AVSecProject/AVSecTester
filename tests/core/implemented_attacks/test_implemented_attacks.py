@@ -11,7 +11,7 @@ from avsectester.attack import OfflineContext
 from avsectester.attack.insertion import PatchCompositor, PlaneAsset
 from avsectester.rendering.textures import CheckerboardTexture
 from avsectester.attack.insertion.placement import AttachedPlacement, InsertionTarget, WorldPlacement
-from avsectester.closed_loop.simulators.nurec import NuRecRenderer, NuRecSimulator
+from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, NuRecSimulator
 from avsectester.execution.runner import ClosedLoopRunner, RecordingPolicy, RunRequest
 from avsectester.execution.services import ClosedLoopServices
 from avsectester.experiment import load_configuration

@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from avsectester.closed_loop.simulators.carla import CarlaSimulator
-from avsectester.closed_loop.simulators.carla.sensors import SensorCapture, decode_carla_depth
+from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
+from avsectester.closed_loop.simulators.implemented.carla.sensors import SensorCapture, decode_carla_depth
 from avsectester.datasets.implemented.carla import CarlaDataset
 from avsectester.serialization import DEFAULT_REGISTRY
 from tests.fakes import CarlaNativeBoundary

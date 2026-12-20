@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from avsectester.closed_loop.simulators.carla.trajectory_tracking import TrajectoryTracker
+from avsectester.closed_loop.simulators.implemented.carla.trajectory_tracking import TrajectoryTracker
 
 
 def test_trajectory_tracker_commands():

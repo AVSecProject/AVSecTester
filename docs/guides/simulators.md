@@ -404,7 +404,7 @@ Construction does not connect to NRE:
 <!-- runnable -->
 ```python
 from avsectester.closed_loop.simulators.ego_dynamics import AlpaSimController
-from avsectester.closed_loop.simulators.nurec import NuRecRenderer, NuRecSimulator
+from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, NuRecSimulator
 
 simulator = NuRecSimulator(
     NuRecRenderer(endpoint="127.0.0.1:50051"),

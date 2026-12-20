@@ -12,7 +12,7 @@ from avsectester.rendering.textures import load_rgba_image
 from avsectester.attack.insertion.action import InsertionAttackAction
 from avsectester.attack.insertion.placement import AttachedPlacement
 from avsectester.geometry.poses import rotation_matrix
-from avsectester.closed_loop.simulators.carla.conversions import rotation_to_carla
+from avsectester.closed_loop.simulators.implemented.carla.conversions import rotation_to_carla
 
 MESH_PROP = "static.prop.mesh"
 """Native CARLA blueprint for a mesh selected by path."""

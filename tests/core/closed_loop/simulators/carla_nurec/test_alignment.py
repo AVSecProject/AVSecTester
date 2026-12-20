@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from avsectester.closed_loop.simulators.carla_nurec.alignment import SceneAlignment
+from avsectester.closed_loop.simulators.implemented.carla_nurec.alignment import SceneAlignment
 from avsectester.geometry.poses import make_pose
 
 

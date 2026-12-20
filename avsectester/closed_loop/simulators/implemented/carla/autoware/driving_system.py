@@ -22,7 +22,7 @@ import avsectester
 from avsectester.closed_loop.docker_containers import launch_container, stop_container
 from avsectester.closed_loop.ros_interception.channel import RelayChannel
 from avsectester.closed_loop.ros_interception.declaration import InterceptionDeclaration, private_topic
-from avsectester.closed_loop.simulators.carla.external_driving_system import (
+from avsectester.closed_loop.simulators.implemented.carla.external_driving_system import (
     ExternalDrivingContext,
     ExternalDrivingSession,
 )

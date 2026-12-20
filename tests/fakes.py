@@ -28,7 +28,7 @@ from avsectester.closed_loop.simulators.messages import MessageChannel
 from avsectester.closed_loop.timing import HistoryRequirement, TimingCapabilities
 from avsectester.data_types import ActorState, Control, Detection, Observation, WorldSnapshot
 from avsectester.closed_loop.simulators.base import SensorGeometry, SensorView, Simulator, SimulatorRuntime
-from avsectester.closed_loop.simulators.nurec.renderer import Renderer
+from avsectester.closed_loop.simulators.implemented.nurec.renderer import Renderer
 from avsectester.datasets import Dataset, FrameData, FrameReference, ScenarioDescriptor, ScenarioStart
 from avsectester.geometry.cameras import BODY_FROM_OPTICAL, PinholeCamera
 from avsectester.geometry.poses import interpolate_transform

@@ -14,8 +14,8 @@ from avsectester.attack.runtime import AttackRuntime, SensorAttackAction
 from avsectester.closed_loop.avstacks.external import ExternalAVStack
 from avsectester.closed_loop.hooks import Hook, HookSet
 from avsectester.closed_loop.ros_interception.declaration import InterceptedTopic, InterceptionDeclaration
-from avsectester.closed_loop.simulators.carla import CarlaSimulator
-from avsectester.closed_loop.simulators.carla.sensors import SensorAlignmentError
+from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
+from avsectester.closed_loop.simulators.implemented.carla.sensors import SensorAlignmentError
 from avsectester.closed_loop.simulators.base import Initialization
 from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, TimingConfiguration
 from avsectester.datasets.implemented.carla import CarlaDataset, PrescribedMotion

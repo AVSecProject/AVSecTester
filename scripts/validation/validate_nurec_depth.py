@@ -222,7 +222,7 @@ def ground_heights(timestamps, origins, raycaster):
 
 def depth_overlays(dataset, scenario_id, frames, endpoint, output, edge_threshold):
     """Use the actual simulator's mesh-plus-actor depth and NRE-rendered RGB images."""
-    from avsectester.closed_loop.simulators.nurec import NuRecRenderer, NuRecSimulator
+    from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, NuRecSimulator
     from avsectester.evaluations.visualization import save_image
 
     renderer = NuRecRenderer(endpoint=endpoint, cameras=[dataset.camera_id])

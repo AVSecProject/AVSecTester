@@ -28,7 +28,7 @@ from avsectester.closed_loop.avstacks.implemented.rule_based import (
 )
 from avsectester.closed_loop.simulators.ego_dynamics import TrajectoryFollower
 from avsectester.closed_loop.simulators.base import SensorGeometry
-from avsectester.closed_loop.simulators.nurec import NuRecSimulator
+from avsectester.closed_loop.simulators.implemented.nurec import NuRecSimulator
 from avsectester.closed_loop.timing import HistoryRequirement, TimingConfiguration
 from tests.fakes import (
     CAMERA, CAM_FROM_WORLD, ConstantAVStack, DeceleratingAVStack, MemoryDataset, MemoryImageRenderer,

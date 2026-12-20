@@ -339,7 +339,7 @@ docker compose run --rm --entrypoint python nurec-experiment -m my_module
 ## Optional reactive traffic
 
 Add `simulator.options.traffic` with type
-`avsectester.closed_loop.simulators.nurec:AlpaSimTraffic` and pass
+`avsectester.closed_loop.simulators.implemented.nurec:AlpaSimTraffic` and pass
 `--trafficsim-models models/alpasim-trafficsim` to `run`. It manages the local traffic service
 alongside NRE. The [Simulator guide](../guides/simulators.md) defines behavior and restrictions.
 Prepare the traffic image and weights following

@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from avsectester.closed_loop.simulators.nurec import NuRecRenderer
+from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer
 from avsectester.geometry import CameraCalibration, FThetaCamera
 from avsectester.geometry.lidars import LidarCalibration
 from avsectester.geometry.poses import make_pose, rotation_matrix

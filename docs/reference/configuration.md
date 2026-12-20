@@ -477,7 +477,7 @@ simulator:
     physics_update_mode: ego_only
     ground_mesh: mesh_ground
     renderer:
-      type: avsectester.closed_loop.simulators.nurec:NuRecRenderer
+      type: avsectester.closed_loop.simulators.implemented.nurec:NuRecRenderer
       options:
         endpoint: 127.0.0.1:50051
         cameras: [camera_front_wide_120fov]
@@ -516,7 +516,7 @@ Add the following under `simulator.options`:
 
 ```yaml
 traffic:
-  type: avsectester.closed_loop.simulators.nurec:AlpaSimTraffic
+  type: avsectester.closed_loop.simulators.implemented.nurec:AlpaSimTraffic
   options:
     endpoint: 127.0.0.1:6200
     history_steps: 16

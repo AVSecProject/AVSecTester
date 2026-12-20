@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from avsectester.closed_loop.simulators.carla import CarlaSimulator
-from avsectester.closed_loop.simulators.carla.autoware import AutowareDrivingSystem
-from avsectester.closed_loop.simulators.carla_nurec import CarlaNuRecSimulator
-from avsectester.closed_loop.simulators.nurec import AlpaSimTraffic, NuRecRenderer, NuRecSimulator
-from avsectester.closed_loop.simulators.nurec.server import (
+from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
+from avsectester.closed_loop.simulators.implemented.carla.autoware import AutowareDrivingSystem
+from avsectester.closed_loop.simulators.implemented.carla_nurec import CarlaNuRecSimulator
+from avsectester.closed_loop.simulators.implemented.nurec import AlpaSimTraffic, NuRecRenderer, NuRecSimulator
+from avsectester.closed_loop.simulators.implemented.nurec.server import (
     default_renderer_container_name, default_traffic_container_name,
 )
 from .config import ExperimentConfiguration, SelectionConfiguration

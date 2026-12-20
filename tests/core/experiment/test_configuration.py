@@ -274,7 +274,7 @@ def test_configuration_device():
 def test_constructor_paths(tmp_path):
     nurec = specification()
     nurec["simulator"] = {"type": "NuRecSimulator", "options": {"time_step": .1, "renderer": {
-        "type": "avsectester.closed_loop.simulators.nurec:NuRecRenderer", "options": {
+        "type": "avsectester.closed_loop.simulators.implemented.nurec:NuRecRenderer", "options": {
             "asset_directory": "../assets", "server_asset_directory": "../server-assets"}}}}
     yaml_path = tmp_path / "probe.yaml"
     yaml_path.write_text(yaml.safe_dump(nurec))

@@ -2,10 +2,10 @@
 
 import numpy as np
 
-from avsectester.closed_loop.simulators.carla.vehicles import BlueprintGeometry
-from avsectester.closed_loop.simulators.carla.world import CarlaWorldSession, validated_client_settings
-from avsectester.closed_loop.simulators.carla_nurec.alignment import SceneAlignment
-from avsectester.closed_loop.simulators.carla_nurec.proxies import RecordedTrackProxies
+from avsectester.closed_loop.simulators.implemented.carla.vehicles import BlueprintGeometry
+from avsectester.closed_loop.simulators.implemented.carla.world import CarlaWorldSession, validated_client_settings
+from avsectester.closed_loop.simulators.implemented.carla_nurec.alignment import SceneAlignment
+from avsectester.closed_loop.simulators.implemented.carla_nurec.proxies import RecordedTrackProxies
 from avsectester.data_types import ActorState
 from avsectester.geometry.geodesy import enu_from_ecef
 from tests.fakes import CarlaNativeBoundary

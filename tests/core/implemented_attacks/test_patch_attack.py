@@ -19,7 +19,7 @@ from avsectester.closed_loop.avstacks.external import ExternalAVStack
 from avsectester.execution.runner import ClosedLoopRunner, RunRequest
 from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter, ScorerDescriptor
 from avsectester.execution.services import ClosedLoopServices, RenderRequest
-from avsectester.closed_loop.simulators.carla import CarlaSimulator
+from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
 from avsectester.datasets.implemented.carla import CarlaDataset, CarlaRecipe, PrescribedMotion
 from avsectester.geometry.projection import project_box
 from avsectester.rendering import DiffusionHarmonizer

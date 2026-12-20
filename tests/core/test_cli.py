@@ -328,7 +328,7 @@ def nre_configuration(directory):
     specification["segments"] = "nurec-segments.json"
     specification["simulator"] = {"type": "NuRecSimulator", "options": {
         "depth": "none", "physics_update_mode": "none", "route_generator": "none",
-        "renderer": {"type": "avsectester.closed_loop.simulators.nurec:NuRecRenderer", "options": {
+        "renderer": {"type": "avsectester.closed_loop.simulators.implemented.nurec:NuRecRenderer", "options": {
             "endpoint": "127.0.0.1:50152", "asset_directory": str(directory / "assets"),
         }},
     }}
@@ -402,7 +402,7 @@ def traffic_configuration(directory, endpoint="127.0.0.1:6200"):
     path = nre_configuration(directory)
     specification = yaml.safe_load(path.read_text())
     specification["simulator"]["options"]["traffic"] = {
-        "type": "avsectester.closed_loop.simulators.nurec:AlpaSimTraffic",
+        "type": "avsectester.closed_loop.simulators.implemented.nurec:AlpaSimTraffic",
         "options": {"endpoint": endpoint},
     }
     path.write_text(yaml.safe_dump(specification))
