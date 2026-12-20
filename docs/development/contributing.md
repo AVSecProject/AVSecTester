@@ -33,10 +33,18 @@ The framework package layout and import direction are defined in
 
 ## Add a component
 
-Every component module keeps its stable contracts (base classes and shared machinery) at its top
-level and its concrete instances in an `implemented/` subpackage. A new built-in implementation is
-added and edited only under `implemented/`; the core files outside it define the interfaces and do
-not change to admit a new implementation. This keeps the contribution surface small and checkable.
+There are two isolated places to add an implementation, and neither requires editing a core file.
+Choose by whether the implementation ships with the framework.
+
+**Out of tree (preferred for user work).** Implement the component's public interface in your own
+package below the checkout root and reference it from a configuration as `package.module:Name`.
+You edit nothing in `avsectester/`. See
+[User packages](../getting-started/installation.md#user-packages).
+
+**In tree (a new built-in).** Every component module keeps its stable contracts (base classes and
+shared machinery) at its top level and its concrete instances in an `implemented/` subpackage. Add
+and edit a built-in only under `implemented/`; the core files outside it define the interfaces and
+do not change to admit a new implementation.
 
 | Component | Add implementations under |
 |---|---|
@@ -44,17 +52,37 @@ not change to admit a new implementation. This keeps the contribution surface sm
 | Datasets | `avsectester/datasets/implemented/` |
 | Simulators | `avsectester/closed_loop/simulators/implemented/` |
 | Driving systems | `avsectester/closed_loop/avstacks/implemented/` |
-| Metrics | `avsectester/evaluations/implemented/` |
+| General metrics | `avsectester/evaluations/implemented/` |
 | Selectors | `avsectester/selections/implemented/` |
 
 Implement the component's public interface in its own module there and reference it from a
-configuration through a type path, registering a short name in the type registry when it helps.
-The [dependency layers](../concepts/architecture.md#dependency-layers) place each `implemented/`
+configuration through a type path. The
+[dependency layers](../concepts/architecture.md#dependency-layers) place each `implemented/`
 package at its component's layer, so an implementation may use the framework services its
-interface allows. For an out-of-tree component, implement the same interface in a user-owned
-package and reference it the same way. See [attacks](../guides/attacks.md),
-[simulators](../guides/simulators.md), [driving systems](../guides/driving-systems.md) and
-[datasets](../guides/datasets.md).
+interface allows. See [attacks](../guides/attacks.md), [simulators](../guides/simulators.md),
+[driving systems](../guides/driving-systems.md) and [datasets](../guides/datasets.md).
+
+Metrics have two homes by scope. A metric that is useful across experiments is a general metric
+under `evaluations/implemented/`. A metric that only interprets one attack's result lives with that
+attack under `attacks/implemented/<attack>/`, referenced from a configuration by its type path.
+Attack-specific metrics never go in `evaluations/`.
+
+### What a built-in may change outside `implemented/`
+
+The boundary is a built-in adds files under `implemented/` and nothing else, with exactly two
+sanctioned exceptions, both optional and both narrow:
+
+- A **short type name**. Reference by full path `avsectester....implemented.foo:Foo` needs no edit.
+  To also allow the short `type: Foo`, add one line to `_BUILTINS` in
+  `avsectester/experiment/type_registry.py`. Attacks skip even this: they are discovered by folder.
+- An **optional dependency**. If the implementation imports an optional SDK, model or GPU package
+  (CARLA, Torch, Scenic and the like), register its module prefix in `OPTIONAL_DEPENDENCY_OWNERS`
+  in `tests/core/test_architecture.py`, or the architecture test rejects the import.
+
+Core `__init__.py` files do not re-export concrete built-ins of the config-instantiated families
+(datasets, simulators, driving systems, selectors); reach those by type path. The `evaluations`
+package additionally re-exports its shipped metric classes as public API, but a new metric still
+needs no edit there.
 
 ## Tests and CI
 

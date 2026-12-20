@@ -1142,7 +1142,6 @@ Driving-system interfaces, whose implementations are imported from their own mod
 | Name and signature | Meaning |
 |---|---|
 | `AVStack` | [AVStack](#avsectesterclosed_loopavstacksbase) |
-| `ExternalAVStack` | [ExternalAVStack](#avsectesterclosed_loopavstacksimplementedexternal) |
 | `ObservationPipeline` | [ObservationPipeline](#avsectesterclosed_loopavstacksbase) |
 | `CommandCompatibilityError` | [CommandCompatibilityError](#avsectesterclosed_loopavstacksbase) |
 | `validate_command_compatibility` | [validate_command_compatibility](#avsectesterclosed_loopavstacksbase) |
