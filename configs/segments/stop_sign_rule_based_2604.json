@@ -3,7 +3,7 @@
     "component": "../dataset/nurec_2604.yaml",
     "sha256": "f0fa62a6587ec54488592ee069c807eb1ee20ac4c8f157fe716cb4f2c651b003"
   },
-  "dataset_type": "avsectester.datasets.nurec:NuRecDataset",
+  "dataset_type": "avsectester.datasets.implemented.nurec:NuRecDataset",
   "format": "avsectester.segments",
   "parts": {
     "test": {
@@ -392,7 +392,7 @@
         "min_pixel_height": 12,
         "min_visible_duration_s": 1.0
       },
-      "type": "avsectester.selection.stop_sign:StopSignSelector"
+      "type": "avsectester.selection.implemented.stop_sign:StopSignSelector"
     },
     "simulator": "../simulator/nurec_front_2604.yaml",
     "split": {

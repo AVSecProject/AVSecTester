@@ -4,15 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from avsectester.closed_loop.simulators.carla import CarlaSimulator
-from avsectester.closed_loop.simulators.carla.autoware import AutowareDrivingSystem
-from avsectester.closed_loop.simulators.carla_nurec import CarlaNuRecSimulator
-from avsectester.closed_loop.simulators.nurec import AlpaSimTraffic, NuRecRenderer, NuRecSimulator
-from avsectester.closed_loop.simulators.nurec.server import (
+from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
+from avsectester.closed_loop.simulators.implemented.carla.autoware import AutowareDrivingSystem
+from avsectester.closed_loop.simulators.implemented.carla_nurec import CarlaNuRecSimulator
+from avsectester.closed_loop.simulators.implemented.nurec import AlpaSimTraffic, NuRecRenderer, NuRecSimulator
+from avsectester.closed_loop.simulators.implemented.nurec.server import (
     default_renderer_container_name, default_traffic_container_name,
 )
-from avsectester.closed_loop.simulators.recorded import RecordedReplaySimulator
-
 from .config import ExperimentConfiguration, SelectionConfiguration
 
 
@@ -32,18 +30,13 @@ def describe_services(
     simulator = configuration.simulator
     carla = isinstance(simulator, (CarlaSimulator, CarlaNuRecSimulator))
     nurec = isinstance(simulator, (NuRecSimulator, CarlaNuRecSimulator))
-    replay = isinstance(simulator, RecordedReplaySimulator)
-    if not (carla or nurec or replay):
+    if not (carla or nurec):
         raise ValueError(f"Unsupported simulator for avsec services: {type(simulator).__name__}")
     hosted = getattr(simulator, "external_driving_system", None)
     autoware = isinstance(hosted, AutowareDrivingSystem)
     renderer = getattr(simulator, "renderer", None)
     traffic = getattr(simulator, "traffic", None)
-    if replay:
-        experiment_service = "carla-experiment"
-        mode = "exec"
-        up_services = ["carla-experiment"]
-    elif isinstance(simulator, CarlaSimulator):
+    if isinstance(simulator, CarlaSimulator):
         experiment_service = "carla-experiment"
         mode = "exec"
         up_services = ["carla-server", "carla-experiment"]
@@ -56,7 +49,6 @@ def describe_services(
         "experiment_service": experiment_service,
         "mode": mode,
         "up_services": up_services,
-        "no_deps": replay,
         "autoware_overlays": autoware,
         "needs_nre": isinstance(renderer, NuRecRenderer),
         "needs_traffic": isinstance(traffic, AlpaSimTraffic),

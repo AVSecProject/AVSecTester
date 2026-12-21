@@ -101,31 +101,34 @@ Paths are relative to `avsectester/`.
 |---|---|
 | `./` | Shared records, validation, serialization, array copies, type paths and CLI entry points |
 | `geometry/` | Camera models, LiDAR calibration, poses, polylines, projection and ray/mesh geometry |
-| `datasets/` | Stateless recordings, recipes, scripted maneuver specifications and offline Scenic generation |
+| `datasets/` | Dataset contracts, frame references and scenario starts |
+| `datasets/implemented/` | CARLA recipes with scripted maneuver specifications and offline Scenic generation, and NuRec recordings |
 | `maps/` | Semantic records and map readers |
 | `rendering/` | Assets, surfaces, textures, harmonizers and composition |
 | `closed_loop/` | Hooks, clocks, environments, sensor corruptions, Docker lifecycle, local services and the harmonizer service |
 | `closed_loop/ros_interception/` | ROS declarations, socket transport, forwarding and observation processes, message conversion and pose projection |
-| `closed_loop/simulators/` | Contracts, recorded playback, dynamics, navigation, ground contact and object composition |
+| `closed_loop/simulators/` | Contracts, dynamics, navigation, ground contact and object composition |
 | `closed_loop/simulators/messages.py` | Message-stage and relay transport contracts for simulators |
-| `closed_loop/simulators/carla/` | Shared CARLA world, scripted and prescribed actor control, native sensors, and hosted driving systems |
-| `closed_loop/simulators/nurec/` | Shared NuRec scene, NRE rendering, and AlpaSim-style dynamics and traffic |
-| `closed_loop/simulators/carla_nurec/` | Coordinate alignment and recorded proxies for CARLA physics in a NuRec scene |
-| `closed_loop/avstacks/` | Driving interfaces, `DrivingAdapter`, `ExternalAVStack` and the shared sensor cache |
+| `closed_loop/simulators/implemented/carla/` | Shared CARLA world, scripted and prescribed actor control, native sensors, and hosted driving systems |
+| `closed_loop/simulators/implemented/nurec/` | Shared NuRec scene, NRE rendering, and AlpaSim-style dynamics and traffic |
+| `closed_loop/simulators/implemented/carla_nurec/` | Coordinate alignment and recorded proxies for CARLA physics in a NuRec scene |
+| `closed_loop/avstacks/` | Driving interfaces, `DrivingAdapter` and the shared sensor cache |
 | `closed_loop/avstacks/implemented/` | One package or module per supplied driving system with its adapter, and the shared MMDet scorers |
-| `attack/` | `Attack` contracts and structured `offline_report` outputs |
+| `attacks/` | `Attack` contracts and structured `offline_report` outputs |
 | `segments/` | Shared scenario windows, generic targets and segment files |
-| `attack/insertion/` | Assets, placements and placement targets, visibility and insertion actions |
-| `attack/optimization/` | Optimization interfaces, algorithms and scorer bindings |
+| `attacks/insertion/` | Assets, placements and placement targets, visibility and insertion actions |
+| `attacks/optimization/` | Optimization interfaces, algorithms and scorer bindings |
 | `runlog/` | Recording and reading steps, events, captures and native messages |
 | `execution/` | Runner, services, frame-data caching and native message processing |
-| `selection/` | Scenario selection, partitioning and built-in selectors |
-| `evaluation/` | Metrics, comparison groups, reports and plots |
-| `implemented_attacks/` | One concrete attack per `snake_case` class directory |
+| `selection/` | Selector contracts, the selection workflow, partitioning and splits |
+| `selection/implemented/` | Window, placement and stop-sign selectors |
+| `evaluation/` | Metric contracts, comparison groups, reports and plots |
+| `evaluation/implemented/` | General and stop-line metrics |
+| `attacks/implemented/` | One concrete attack per `snake_case` class directory |
 | `experiment/` | Configuration, preparation, execution and saved outputs |
 
-`Simulator` and `AVStack` package initializers expose interfaces. Import implementations from
-their own modules. User implementations live in their own packages. See
+Component package initializers expose contracts only. Import implementations from their modules
+under `implemented/`. User implementations live in their own packages. See
 [driving systems](../guides/driving-systems.md) and [attacks](../guides/attacks.md).
 
 ### Dependency layers
@@ -140,17 +143,17 @@ The declared type-only exception below permits annotations without a runtime dep
 | L1 | `datasets/`, `maps/`, `rendering/` | L0–L1 |
 | L2 | `closed_loop/` | L0–L2 |
 | L3 | `segments/` | L0–L3 |
-| L3′ | `attack/`, `runlog/` | L0–L3′ |
+| L3′ | `attacks/`, `runlog/` | L0–L3′ |
 | L4 | `execution/` | L0–L4 |
 | L5 | `selection/` | L0–L5 |
 | L6 | `evaluation/` | L0–L6 |
-| L7 | `implemented_attacks/` | L0–L7 |
+| L7 | `attacks/implemented/` | L0–L7 |
 | L8 | `experiment/` | L0–L8 |
 | L9 | `cli.py` | L0–L9 |
 
 | Importer | Imported module | Condition |
 |---|---|---|
-| `avsectester.attack.attack` | `avsectester.execution.services` | `TYPE_CHECKING` |
+| `avsectester.attacks.attack` | `avsectester.execution.services` | `TYPE_CHECKING` |
 
 Map readers do not depend on datasets. Rendering does not depend on simulators or attacks.
 Within L2, the ROS socket transport implements the simulator's message channel contract.
@@ -173,7 +176,6 @@ The supplied [configuration list](../examples/README.md) contains these combinat
 | `NuRecDataset` | `NuRecSimulator` | `RuleBasedAVStack` |
 | `NuRecDataset` | `CarlaNuRecSimulator` | `AlpamayoAVStack` |
 | `NuRecDataset` | `CarlaNuRecSimulator` | `RuleBasedAVStack` |
-| `NuScenesDataset` | `RecordedReplaySimulator` | `CameraForwardCollisionAVStack` |
 
 NuRec can collect LiDAR alongside cameras without changing the selected driving system. See
 [NuRec LiDAR](../guides/simulators.md#lidar).

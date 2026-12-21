@@ -14,7 +14,6 @@ For a first run, [check a reduced configuration](README.md#check-a-reduced-confi
 ```bash
 avsec run configs/runs/carla_object_insertion.yaml
 avsec run configs/runs/nurec_object_insertion.yaml
-avsec run configs/runs/nuscenes_object_insertion.yaml
 ```
 
 ## Select segments
@@ -28,13 +27,13 @@ options:
   decision_steps: 20
   max_segments: 1
   assets:
-    type: avsectester.implemented_attacks.object_insertion_attack.assets:SignAsset
+    type: avsectester.attacks.implemented.object_insertion_attack.assets:SignAsset
   sensor: camera_front_wide_120fov
   placement:
-    type: avsectester.attack.insertion.placement:WorldPlacement
+    type: avsectester.attacks.insertion.placement:WorldPlacement
     options: {position_m: [28.0, -3.0, 0.0]}
   orientation:
-    type: avsectester.attack.insertion.placement:Orientation
+    type: avsectester.attacks.insertion.placement:Orientation
     options: {mode: face_ego}
   placement_relative_to_ego_origin: true
 ```
@@ -52,7 +51,7 @@ for each phase's responsibilities.
 
 Each runtime composites the asset into the selected captured image. This does not create a
 collidable actor. [Simulators](../guides/simulators.md) describes insertion and occlusion
-behavior. nuScenes uses recorded playback rather than a reactive driving world.
+behavior.
 
 Supplied image insertion attacks set `active_for_us` to `OnlineContext.decision_period_us`, so
 the insertion covers every due frame in the issuing decision's interval. See
@@ -73,8 +72,8 @@ This self-contained example constructs an insertion action with a custom plane:
 <!-- runnable -->
 ```python
 import numpy as np
-from avsectester.attack.insertion import Insertion, InsertionAttackAction, PatchCompositor, PlaneAsset
-from avsectester.attack.insertion.placement import WorldPlacement
+from avsectester.attacks.insertion import Insertion, InsertionAttackAction, PatchCompositor, PlaneAsset
+from avsectester.attacks.insertion.placement import WorldPlacement
 from avsectester.rendering import ExposureHarmonizer
 
 asset = PlaneAsset(np.full((16, 32, 4), 255, dtype=np.uint8), width_m=1.0, height_m=0.5)
@@ -86,21 +85,10 @@ assert action.insertion.asset.planes()[0].texture.shape == (16, 32, 4)
 
 Return the action from an attack runtime as described in [Writing attacks](../guides/attacks.md).
 
-## Prepare person assets
-
-```bash
-docker compose run --rm --entrypoint python nurec-experiment \
-  -m scripts.preparation.extract_person_cutouts --help
-```
-
-The script lists its dataset and segmentation-model inputs. Asset preparation is separate from
-experiment execution. See [Installation](../getting-started/installation.md) for
-prerequisites.
-
 ## Evidence
 
 The NuRec configuration records the front-wide camera's `model_input` representation.
-The NuRec and nuScenes configurations use the default metrics, `DrivingMetrics` and
+The NuRec configuration uses the default metrics, `DrivingMetrics` and
 `TrajectoryDeviation`. The evaluator adds `DetectionMetrics` when every completed run provides
 detections at every step. The CARLA configuration sets `evaluation.metrics` to `DrivingMetrics`
 and `StopImpact`.

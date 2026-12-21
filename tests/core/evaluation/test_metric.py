@@ -9,16 +9,17 @@ import numpy as np
 import pytest
 
 from avsectester.data_types import Detection
-from avsectester.evaluation import (
-    ComparisonGroup, DetectionMetrics, DrivingMetrics, ReasoningPhraseRate, ScenarioRealization, StopImpact,
-    StopLineMetrics, TreatmentPair,
-    TrajectoryDeviation, UnavailableMetricValue, signed_stop_line_distances,
+from avsectester.evaluation import ComparisonGroup, TreatmentPair, UnavailableMetricValue
+from avsectester.evaluation.implemented.general import (
+    DetectionMetrics, DrivingMetrics, ReasoningPhraseRate, ScenarioRealization, StopImpact,
+    TrajectoryDeviation,
 )
+from avsectester.evaluation.implemented.stop_sign import StopLineMetrics, signed_stop_line_distances
 from avsectester.runlog import CaptureRecord, EventRecord, RunLog
 from avsectester.maps import StopLine
 from avsectester.rendering import ObjectVisibility
 from avsectester.segments import StopSignTarget
-from avsectester.implemented_attacks.stop_sign_patch_attack.metrics import (
+from avsectester.attacks.implemented.stop_sign_patch_attack.metrics import (
     AttackSuccess, ReplicaVisibility, SignDetection,
 )
 from tests.fakes import stop_approach_map

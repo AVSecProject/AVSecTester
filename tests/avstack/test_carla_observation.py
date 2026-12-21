@@ -13,7 +13,7 @@ from avcarla.geometry import CarlaReferenceFrame
 from avstack.geometry import GlobalOrigin3D
 
 from avsectester.data_types import Observation
-from avsectester.closed_loop.simulators.carla import CarlaSimulator
+from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
 
 
 def test_copy_observation(native_sensor_case, make_ego):

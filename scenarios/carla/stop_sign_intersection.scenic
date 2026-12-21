@@ -1,6 +1,6 @@
 model scenic.domains.driving.model
 
-from avsectester.datasets.scenic_scenarios import extend_straight, lane_orientation, route_points, sampled
+from avsectester.datasets.implemented.carla.scenic_scenarios import extend_straight, lane_orientation, route_points, sampled
 from avsectester.geometry.polylines import project_to_polyline, route_crossing_distances
 from scenic.core.distributions import RejectionException
 import numpy as np

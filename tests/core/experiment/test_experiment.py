@@ -9,16 +9,17 @@ import numpy as np
 import pytest
 
 from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter
-from avsectester.closed_loop.avstacks.external import ExternalAVStack
+from avsectester.closed_loop.avstacks.implemented.external import ExternalAVStack
 from avsectester.closed_loop.hooks import Hook, HookSet
-from avsectester.closed_loop.simulators.carla import CarlaSimulator
+from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
 from avsectester.closed_loop.timing import HistoryRequirement, TimingConfiguration
-from avsectester.datasets.carla import CarlaDataset
+from avsectester.datasets.implemented.carla import CarlaDataset
 from avsectester.experiment import (
     ConfigurationMismatchError, Experiment, ExperimentConfiguration, ExperimentResult, PreparedExperiment,
     RunsConfiguration, TreatmentConfiguration, evaluate,
 )
-from avsectester.evaluation import EvaluationConfiguration, StopLineMetrics
+from avsectester.evaluation import EvaluationConfiguration
+from avsectester.evaluation.implemented.stop_sign import StopLineMetrics
 from avsectester.maps import ScenarioMap
 from avsectester.segments import (
     ScenarioSegment, SelectionRecord, StopSignTarget, encode_segment, load_segments, save_segments,

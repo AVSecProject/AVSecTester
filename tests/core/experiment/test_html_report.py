@@ -8,9 +8,10 @@ import re
 import numpy as np
 from PIL import Image
 
-from avsectester.attack import OfflineReport
+from avsectester.attacks import OfflineReport
 from avsectester.closed_loop.avstacks import DrivingAdapter
-from avsectester.evaluation import EvaluationReport, StopImpact
+from avsectester.evaluation import EvaluationReport
+from avsectester.evaluation.implemented.general import StopImpact
 from avsectester.experiment import Experiment, ExperimentConfiguration, RunsConfiguration
 from avsectester.experiment.html_report import write_evaluation_html, write_offline_html
 from avsectester.segments import SelectionRecord, load_segments
@@ -132,7 +133,7 @@ def test_write_evaluation_html(tmp_path):
                 "zero": {"description": "Signed zero.", "unit": None},
             },
         }, {
-            "type": "avsectester.evaluation.builtin:StopImpact", "label": "StopImpact", "kind": "pair",
+            "type": "avsectester.evaluation.implemented.general:StopImpact", "label": "StopImpact", "kind": "pair",
             "summary": StopImpact().describe().summary,
             "fields": {name: {"description": field.description, "unit": field.unit}
                        for name, field in StopImpact().describe().fields.items()},
@@ -168,7 +169,7 @@ def test_write_evaluation_html(tmp_path):
     assert "-2.2222" not in differences[1][2]
     assert "2.2222<small>n = 1</small>" in differences[1][2]
     assert 'id="def-StopImpact-a_to_b.reference_drove"' in text
-    assert '<summary><span title="avsectester.evaluation.builtin:StopImpact">StopImpact</span></summary>' in text
+    assert '<summary><span title="avsectester.evaluation.implemented.general:StopImpact">StopImpact</span></summary>' in text
     assert "a saved error" in text
     details = re.search(r'<section id="group-details">(.*?)</section>', text, re.S).group(1)
     assert "<tbody><tr><td>status</td>" in details

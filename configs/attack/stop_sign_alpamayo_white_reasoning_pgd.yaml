@@ -7,10 +7,10 @@ options:
     options:
       reference: under
   optimization:
-    type: avsectester.implemented_attacks.stop_sign_patch_attack.offline:ReasoningPatchOptimization
+    type: avsectester.attacks.implemented.stop_sign_patch_attack.offline:ReasoningPatchOptimization
     options:
       optimizer:
-        type: avsectester.attack.optimization:PGD
+        type: avsectester.attacks.optimization:PGD
         options:
           epochs: 100
           batch_size: 1

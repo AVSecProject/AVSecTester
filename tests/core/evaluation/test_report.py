@@ -8,9 +8,8 @@ import re
 import numpy as np
 import pytest
 
-from avsectester.evaluation import (
-    DrivingMetrics, EvaluationConfiguration, EvaluationReport,
-)
+from avsectester.evaluation import EvaluationConfiguration, EvaluationReport
+from avsectester.evaluation.implemented.general import DrivingMetrics
 
 
 @pytest.fixture

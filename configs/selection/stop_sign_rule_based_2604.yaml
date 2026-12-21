@@ -2,7 +2,7 @@
 dataset: ../dataset/nurec_2604.yaml
 simulator: ../simulator/nurec_front_2604.yaml
 selector:
-  type: avsectester.selection.stop_sign:StopSignSelector
+  type: avsectester.selection.implemented.stop_sign:StopSignSelector
   options:
     approach_m: 50
     min_approach_m: 20

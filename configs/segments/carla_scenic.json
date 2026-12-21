@@ -1,9 +1,9 @@
 {
   "dataset_configuration": {
     "component": "../dataset/carla_scenic_town10hd.yaml",
-    "sha256": "245cdc1e64fe76b94c170c8bc6e606f698a217de64c2288f7158895dfb3ec480"
+    "sha256": "4ad0ae026bf728c65e8ae47977775f106f12fd0f5d3ac73f3a07bd1a3d0b6d28"
   },
-  "dataset_type": "avsectester.datasets.carla:CarlaDataset",
+  "dataset_type": "avsectester.datasets.implemented.carla.dataset:CarlaDataset",
   "format": "avsectester.segments",
   "parts": {
     "all": {
@@ -122,7 +122,7 @@
         "decision_steps": 150,
         "max_segments": 1
       },
-      "type": "avsectester.selection.builtin:WindowSelector"
+      "type": "avsectester.selection.implemented.general:WindowSelector"
     },
     "simulator": "../simulator/carla_navigation.yaml"
   },

@@ -9,11 +9,10 @@ import numpy as np
 import pytest
 
 from avsectester.closed_loop.simulators.base import Initialization, UnsupportedStartError
-from avsectester.closed_loop.simulators.carla import CarlaSimulator
-from avsectester.closed_loop.simulators.carla.trajectory_tracking import TrajectoryTracker
-from avsectester.closed_loop.simulators.carla_nurec import CarlaNuRecSimulator
-from avsectester.closed_loop.simulators.nurec import NuRecRenderer, NuRecSimulator
-from avsectester.closed_loop.simulators.recorded import RecordedReplaySimulator
+from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
+from avsectester.closed_loop.simulators.implemented.carla.trajectory_tracking import TrajectoryTracker
+from avsectester.closed_loop.simulators.implemented.carla_nurec import CarlaNuRecSimulator
+from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, NuRecSimulator
 from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, TimingConfiguration
 from avsectester.data_types import Control, read_camera_rgb
 from avsectester.execution.services import ClosedLoopServices, RenderRequest, SensorRequest
@@ -70,16 +69,7 @@ def carla_nurec_case(nurec_dataset, monkeypatch):
                            initial=initial, initial_state=None)
 
 
-@pytest.fixture
-def recorded_case(nuscenes_dataset):
-    simulator = RecordedReplaySimulator(camera_aliases={"CAM_FRONT": "front"})
-    start = nuscenes_dataset.scenario_start("scene", nuscenes_dataset.frames("scene")[1])
-    initial = nuscenes_dataset.scenario_start("scene", nuscenes_dataset.frames("scene")[0])
-    return SimpleNamespace(dataset=nuscenes_dataset, simulator=simulator, start=start,
-                           initialization=None, shape=(80, 100, 3), initial=initial, initial_state=None)
-
-
-@pytest.fixture(params=["carla_case", "nurec_case", "recorded_case", "carla_nurec_case"])
+@pytest.fixture(params=["carla_case", "nurec_case", "carla_nurec_case"])
 def simulator_case(request):
     return request.getfixturevalue(request.param)
 
@@ -449,7 +439,7 @@ def test_simulator_harmonizer(simulator_case, make_object_in_front):
             runtime.insert_object("fixed", fixed, pose, harmonizer=ExposureHarmonizer())
 
 
-@pytest.mark.parametrize("simulator_case", ["carla_case", "recorded_case"], indirect=True)
+@pytest.mark.parametrize("simulator_case", ["carla_case"], indirect=True)
 def test_insert_object(simulator_case, assert_inserted_world_object):
     simulator, initial, initial_state = simulator_case.simulator, simulator_case.initial, simulator_case.initial_state
     with simulator.create_runtime(seed=3) as runtime:
@@ -475,14 +465,8 @@ def nurec_alias_case(nurec_dataset, monkeypatch):
     }
 
 
-@pytest.fixture
-def recorded_alias_case(nuscenes_dataset):
-    return nuscenes_dataset, "CAM_FRONT", RecordedReplaySimulator, {}
-
-
 @pytest.fixture(params=(
     pytest.param("nurec_alias_case", id="nurec"),
-    pytest.param("recorded_alias_case", id="recorded"),
 ))
 def alias_case(request):
     return request.getfixturevalue(request.param)

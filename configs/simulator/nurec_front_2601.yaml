@@ -8,7 +8,7 @@ options:
   physics_update_mode: ego_only
   route_generator: map
   renderer:
-    type: avsectester.closed_loop.simulators.nurec:NuRecRenderer
+    type: avsectester.closed_loop.simulators.implemented.nurec:NuRecRenderer
     options:
       endpoint: 127.0.0.1:50051
       cameras:

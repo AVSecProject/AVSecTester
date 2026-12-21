@@ -10,9 +10,9 @@ from threading import Thread
 import pytest
 
 from avsectester.closed_loop.local_services import local_services
-from avsectester.closed_loop.simulators.carla import CarlaSimulator
-from avsectester.closed_loop.simulators.nurec import AlpaSimTraffic, NuRecRenderer, NuRecSimulator
-from avsectester.datasets.nurec import NuRecDataset
+from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
+from avsectester.closed_loop.simulators.implemented.nurec import AlpaSimTraffic, NuRecRenderer, NuRecSimulator
+from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.rendering import DiffusionHarmonizer
 from tests.fakes import MemoryDataset, NuRecRpcBoundary, TrafficServiceBoundary, docker_process_boundary
 

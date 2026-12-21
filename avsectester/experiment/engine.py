@@ -12,12 +12,12 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from avsectester.attack import OfflineContext, OfflineReport
+from avsectester.attacks import OfflineContext, OfflineReport
 from avsectester.segments import ScenarioSegment, SegmentFile, SegmentTarget, encode_segment
 from avsectester.datasets import ScenarioStart
 from avsectester.data_types import Unavailable, is_external_control
 from avsectester.validation import require_nonnegative_integer
-from avsectester.attack.runtime import AttackRuntime
+from avsectester.attacks.runtime import AttackRuntime
 from avsectester.closed_loop.environment import merge_environments, validate_environment
 from avsectester.execution.frame_data_cache import FrameDataCache, frame_data_source_key
 from avsectester.closed_loop.hooks import HookSet

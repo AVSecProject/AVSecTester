@@ -151,7 +151,7 @@ the mounted packs, while `data/carla_maps` contains exported OpenDRIVE files. Se
 
 ### Build and start CARLA
 
-Fetch the avstack CARLA and nuScenes perception checkpoints, then build the experiment image.
+Fetch the avstack CARLA perception checkpoints, then build the experiment image.
 Hosted Autoware does not use these checkpoints, and the image builds without them. On a shared
 host, choose free ports and GPUs as described after the commands before starting the server.
 
@@ -345,9 +345,7 @@ docker compose run --rm -e HF_TOKEN --entrypoint hf nurec-experiment \
 Use the corresponding local release directory for each archive. Stop-sign configurations use
 either release. The rule-based vehicle insertion configuration uses 26.04. The physical patch,
 NuRec image insertion and speed-feedback configurations use scene
-`023b7fcc-671c-40e3-9bd2-c66b0b073fbc` from the 26.01 release.
-Place the nuScenes v1.0-trainval release under `data/nuscenes`, containing `samples/`,
-`sweeps/`, `maps/` and `v1.0-trainval/`. The
+`023b7fcc-671c-40e3-9bd2-c66b0b073fbc` from the 26.01 release. The
 [configuration data column](../examples/README.md#configurations) lists data and weights for
 each workflow. `dataroot` or `usdz_paths` can select other locations.
 
@@ -509,18 +507,6 @@ The CLI starts the service when a simulator configures `DiffusionHarmonizer`. Th
 the NRE image at a fixed digest and starts only when the checkpoint matches the harmonizer's
 `checkpoint_sha256`, which defaults to this download. See
 [Image harmonization](../guides/simulators.md#image-harmonization) for configuration.
-
-### SAM person cutouts
-
-SAM person-cutout preparation accepts a model ID or local model/processor directory. Run it in
-`nurec-experiment`:
-
-```bash
-docker compose run --rm --entrypoint python nurec-experiment \
-  -m scripts.preparation.extract_person_cutouts --help
-```
-
-Existing cutouts can be deployed without SAM.
 
 ## Verify the installation
 

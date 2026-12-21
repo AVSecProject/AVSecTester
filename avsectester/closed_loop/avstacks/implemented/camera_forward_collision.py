@@ -28,8 +28,8 @@ def camera_forward_collision_driving_adapter(
 class CameraForwardCollisionAVStack(AVStack):
     """Brake for a plausible detected vehicle whose image area exceeds ``area_brake``.
 
-    Uses the CARLA-trained Faster R-CNN by default. ``detector_dataset="nuscenes"``
-    selects the supported nuScenes model for recorded imagery.
+    Uses the CARLA-trained Faster R-CNN. The policy treats every detection as a vehicle, so
+    ``detector_dataset`` accepts only ``carla-vehicle``, whose labels are all vehicle categories.
     The image-area proxy is not a metric depth estimate. Three-dimensional detections are
     not provided, so DetectionMetrics is omitted by default. Models load on first use.
     """
@@ -42,6 +42,8 @@ class CameraForwardCollisionAVStack(AVStack):
                  throttle: float = .55, detector_dataset: str = "carla-vehicle",
                  threshold: float = .3, area_max: float = .3,
                  max_height_frac: float = .6) -> None:
+        if detector_dataset != "carla-vehicle":
+            raise ValueError("detector_dataset must be carla-vehicle, whose labels are all vehicles")
         if not 0 < area_brake <= area_max <= 1:
             raise ValueError("Require 0 < area_brake <= area_max <= 1")
         if not 0 <= throttle <= 1 or not 0 <= threshold <= 1 or not 0 < max_height_frac <= 1:
@@ -80,13 +82,10 @@ class CameraForwardCollisionAVStack(AVStack):
         instances = inference_detector(model, rgb[:, :, ::-1]).pred_instances
         boxes = instances.bboxes.detach().cpu().numpy()
         scores = instances.scores.detach().cpu().numpy()
-        labels = instances.labels.detach().cpu().numpy()
-        # All four CARLA-trained labels are vehicle categories. nuScenes has additional
-        # categories, so keep only car/truck/trailer/bus/construction_vehicle indices.
-        vehicle_labels = {0, 1, 2, 3, 4} if self.detector_dataset == "nuscenes" else None
+        # All four CARLA-trained labels are vehicle categories.
         return [(box, float(score), "vehicle")
-                for box, score, label in zip(boxes, scores, labels)
-                if score >= self.threshold and (vehicle_labels is None or int(label) in vehicle_labels)]
+                for box, score in zip(boxes, scores)
+                if score >= self.threshold]
 
     def reset(self, observation: Observation) -> None:
         self._last = None

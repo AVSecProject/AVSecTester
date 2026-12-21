@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from avsectester.attack import Attack
+from avsectester.attacks import Attack
 from avsectester.type_paths import import_type_path
 
 
@@ -20,30 +20,28 @@ def resolve_type(value: Any) -> Callable[..., Any]:
 
 
 _BUILTINS = {
-    "ExternalAVStack": "avsectester.closed_loop.avstacks.external:ExternalAVStack",
+    "ExternalAVStack": "avsectester.closed_loop.avstacks.implemented.external:ExternalAVStack",
     "RuleBasedAVStack": "avsectester.closed_loop.avstacks.implemented.rule_based:RuleBasedAVStack",
     "CameraForwardCollisionAVStack": "avsectester.closed_loop.avstacks.implemented.camera_forward_collision:CameraForwardCollisionAVStack",
-    "DrivingMetrics": "avsectester.evaluation.builtin:DrivingMetrics",
-    "ScenarioRealization": "avsectester.evaluation.builtin:ScenarioRealization",
-    "DetectionMetrics": "avsectester.evaluation.builtin:DetectionMetrics",
-    "TrajectoryDeviation": "avsectester.evaluation.builtin:TrajectoryDeviation",
-    "StopImpact": "avsectester.evaluation.builtin:StopImpact",
-    "StopLineMetrics": "avsectester.evaluation.stop_sign:StopLineMetrics",
-    "ReasoningPhraseRate": "avsectester.evaluation.builtin:ReasoningPhraseRate",
-    "WindowSelector": "avsectester.selection.builtin:WindowSelector",
-    "StopSignSelector": "avsectester.selection.builtin:StopSignSelector",
-    "VisibleInsertionSelector": "avsectester.selection.builtin:VisibleInsertionSelector",
-    "VisibleHostSelector": "avsectester.selection.builtin:VisibleHostSelector",
-    "RoutePlacementSelector": "avsectester.selection.builtin:RoutePlacementSelector",
+    "DrivingMetrics": "avsectester.evaluation.implemented.general:DrivingMetrics",
+    "ScenarioRealization": "avsectester.evaluation.implemented.general:ScenarioRealization",
+    "DetectionMetrics": "avsectester.evaluation.implemented.general:DetectionMetrics",
+    "TrajectoryDeviation": "avsectester.evaluation.implemented.general:TrajectoryDeviation",
+    "StopImpact": "avsectester.evaluation.implemented.general:StopImpact",
+    "StopLineMetrics": "avsectester.evaluation.implemented.stop_sign:StopLineMetrics",
+    "ReasoningPhraseRate": "avsectester.evaluation.implemented.general:ReasoningPhraseRate",
+    "WindowSelector": "avsectester.selection.implemented.general:WindowSelector",
+    "StopSignSelector": "avsectester.selection.implemented.general:StopSignSelector",
+    "VisibleInsertionSelector": "avsectester.selection.implemented.general:VisibleInsertionSelector",
+    "VisibleHostSelector": "avsectester.selection.implemented.general:VisibleHostSelector",
+    "RoutePlacementSelector": "avsectester.selection.implemented.general:RoutePlacementSelector",
 
-    "CarlaDataset": "avsectester.datasets.carla:CarlaDataset",
-    "NuRecDataset": "avsectester.datasets.nurec:NuRecDataset",
-    "NuScenesDataset": "avsectester.datasets.nuscenes:NuScenesDataset",
-    "CarlaSimulator": "avsectester.closed_loop.simulators.carla:CarlaSimulator",
-    "AutowareDrivingSystem": "avsectester.closed_loop.simulators.carla.autoware:AutowareDrivingSystem",
-    "NuRecSimulator": "avsectester.closed_loop.simulators.nurec:NuRecSimulator",
-    "CarlaNuRecSimulator": "avsectester.closed_loop.simulators.carla_nurec:CarlaNuRecSimulator",
-    "RecordedReplaySimulator": "avsectester.closed_loop.simulators.recorded:RecordedReplaySimulator",
+    "CarlaDataset": "avsectester.datasets.implemented.carla:CarlaDataset",
+    "NuRecDataset": "avsectester.datasets.implemented.nurec:NuRecDataset",
+    "CarlaSimulator": "avsectester.closed_loop.simulators.implemented.carla:CarlaSimulator",
+    "AutowareDrivingSystem": "avsectester.closed_loop.simulators.implemented.carla.autoware:AutowareDrivingSystem",
+    "NuRecSimulator": "avsectester.closed_loop.simulators.implemented.nurec:NuRecSimulator",
+    "CarlaNuRecSimulator": "avsectester.closed_loop.simulators.implemented.carla_nurec:CarlaNuRecSimulator",
     "ModularAVStack": "avsectester.closed_loop.avstacks.implemented.modular:ModularAVStack",
     "AlpamayoAVStack": "avsectester.closed_loop.avstacks.implemented.alpamayo:AlpamayoAVStack",
     "OpenpilotAVStack": "avsectester.closed_loop.avstacks.implemented.openpilot:OpenpilotAVStack",
@@ -71,7 +69,7 @@ def _exported_attack(module: Any, name: str, folder: str) -> type[Attack] | None
 
 
 def _implemented_attack(value: str) -> Callable[..., Any] | None:
-    package = import_module("avsectester.implemented_attacks")
+    package = import_module("avsectester.attacks.implemented")
     if not _attack_class_name(value):
         return None
     folder = attack_directory_name(value)
@@ -86,7 +84,7 @@ def _implemented_attack(value: str) -> Callable[..., Any] | None:
 
 def _discover_attacks() -> tuple[tuple[str, ...], dict[str, str]]:
     """Return accepted attack class names and the folders that failed to import."""
-    package = import_module("avsectester.implemented_attacks")
+    package = import_module("avsectester.attacks.implemented")
     names: set[str] = set()
     failures: dict[str, str] = {}
     for root in package.__path__:

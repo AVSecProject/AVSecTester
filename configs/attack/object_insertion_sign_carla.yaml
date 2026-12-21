@@ -2,9 +2,9 @@
 type: ObjectInsertionAttack
 options:
   assets:
-    type: avsectester.implemented_attacks.object_insertion_attack.assets:SignAsset
+    type: avsectester.attacks.implemented.object_insertion_attack.assets:SignAsset
   sensor: camera-0-0
   orientation:
-    type: avsectester.attack.insertion.placement:Orientation
+    type: avsectester.attacks.insertion.placement:Orientation
     options:
       mode: face_ego

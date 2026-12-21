@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from avsectester.datasets.nurec import NuRecDataset
+from avsectester.datasets.implemented.nurec import NuRecDataset
 
 _ROOT = os.environ.get('AVSECTESTER_NUREC_ROOT')
 _UUID = '023b7fcc-671c-40e3-9bd2-c66b0b073fbc'

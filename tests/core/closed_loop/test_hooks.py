@@ -9,7 +9,7 @@ import pytest
 from avsectester.data_types import Control, RosMessage, StateEstimate
 from avsectester.closed_loop.avstacks.base import ObservationPipeline
 from avsectester.closed_loop.hooks import Hook, HookSet, Plugin, UnsupportedStageError
-from avsectester.closed_loop.avstacks.external import ExternalAVStack
+from avsectester.closed_loop.avstacks.implemented.external import ExternalAVStack
 from avsectester.closed_loop.simulators.messages import MessageStage
 from tests.fakes import (
     ConstantAVStack, ExternallyControlledMemorySimulator, MemoryMessageSimulator, MemorySimulator,

@@ -11,7 +11,7 @@
 A `Simulator` stores configuration and capability declarations. Each `create_runtime(seed)`
 creates a `SimulatorRuntime`. Call `close()` to release its world and connections, including
 after failures. Import interfaces from `avsectester.closed_loop.simulators` and concrete
-implementations from `simulators.carla`, `simulators.nurec` or `simulators.recorded`.
+implementations from the packages under `avsectester.closed_loop.simulators.implemented`.
 
 `reset` initializes a selected `ScenarioStart` and captures its first observation.
 `advance_interval` propagates one decision interval and reports intermediate physical states.
@@ -46,7 +46,6 @@ interval endpoint before advancing replay.
 | `Simulator` | Prescribed-motion advancement | Past observations |
 |---|---|---|
 | CARLA | Supported | Supported |
-| Recorded playback | Supported | Unsupported |
 | NuRec | Unsupported | Supported |
 
 Services reuse forward scans where advancement is supported. NuRec instead resets prescribed
@@ -85,7 +84,6 @@ insertion uses the pose at the capture timestamp.
 |---|---|---|
 | CARLA | Composite | Aligned scene depth for `depth_camera`, actor cuboids for other cameras |
 | NuRec | Composite or scene | Reconstruction visibility from rendered probes, or mesh/actor geometry |
-| Recorded playback | Composite | Actor cuboids only |
 
 Both modes describe each object's visible pixels in the captured image.
 `SensorView.object_masks` maps the same IDs as `SensorView.objects` to boolean H×W masks.
@@ -406,7 +404,7 @@ Construction does not connect to NRE:
 <!-- runnable -->
 ```python
 from avsectester.closed_loop.simulators.ego_dynamics import AlpaSimController
-from avsectester.closed_loop.simulators.nurec import NuRecRenderer, NuRecSimulator
+from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, NuRecSimulator
 
 simulator = NuRecSimulator(
     NuRecRenderer(endpoint="127.0.0.1:50051"),
@@ -671,16 +669,6 @@ The origin capture uses the settled CARLA rig pose. With force-GT, the ego follo
 pose kinematically and switches to physics with recorded velocity at handoff. CARLA + NuRec
 does not expose checkpoints. See
 [CARLA + NuRec settings](../reference/configuration.md#carla-with-nurec-settings).
-
-## Recorded playback
-
-`RecordedReplaySimulator` captures supported dataset frames while ego and other actors follow
-their recorded motion. Commands do not change that trajectory. nuScenes uses a nominal scheduler
-period of 500000 microseconds. Timestamp representation follows
-[Runtime](../reference/runtime.md#one-decision), and timing support is listed in
-[Scheduling](../reference/configuration.md#scheduling). It supports camera aliases and shared
-world-object composition. It provides no traffic-light states. Environment support follows
-[Configuration](../reference/configuration.md#environment).
 
 ## Write a custom simulator
 

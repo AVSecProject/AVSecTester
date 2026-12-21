@@ -282,7 +282,7 @@ This action shifts a framework point cloud one meter forward without changing it
 
 <!-- runnable -->
 ```python
-from avsectester.attack.runtime import SensorAttackAction
+from avsectester.attacks.runtime import SensorAttackAction
 from avsectester.data_types import PointCloud
 
 
@@ -315,8 +315,8 @@ This action shifts the points one meter forward:
 <!-- runnable -->
 ```python
 import numpy as np
-from avsectester.attack.runtime import SensorAttackAction
-from avsectester.closed_loop.simulators.carla.sensors import SensorCapture
+from avsectester.attacks.runtime import SensorAttackAction
+from avsectester.closed_loop.simulators.implemented.carla.sensors import SensorCapture
 
 class ShiftLidarPointsAction(SensorAttackAction):
     sensor = "lidar"

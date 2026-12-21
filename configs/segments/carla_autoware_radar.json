@@ -1,9 +1,9 @@
 {
   "dataset_configuration": {
     "component": "../dataset/carla_autoware_radar_town10.yaml",
-    "sha256": "14ed7b2d002f5369109cd131e41b1080869b21e79ed82b9bae5bb51f8e437614"
+    "sha256": "7dc5700c9059ba2dfce78397f64a1493c51e9b2a15f62628fabd5f2aab02554a"
   },
-  "dataset_type": "avsectester.datasets.carla:CarlaDataset",
+  "dataset_type": "avsectester.datasets.implemented.carla.dataset:CarlaDataset",
   "format": "avsectester.segments",
   "parts": {
     "all": {
@@ -33,7 +33,7 @@
   "selection_configuration": {
     "dataset": "../dataset/carla_autoware_radar_town10.yaml",
     "selector": {
-      "type": "avsectester.selection.builtin:WindowSelector"
+      "type": "avsectester.selection.implemented.general:WindowSelector"
     },
     "simulator": "../simulator/carla_autoware_radar.yaml",
     "timing": {

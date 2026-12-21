@@ -1,35 +1,27 @@
-"""Metrics, reports and visualization derived solely from recorded experiment logs."""
+"""Metrics, reports and visualization derived solely from recorded experiment logs.
+
+The package exports metric contracts and evaluation entry points. Supplied metrics live in
+``implemented``: general metrics in ``implemented.general`` and stop-line metrics in
+``implemented.stop_sign``.
+"""
 
 from .metric import (
     ComparisonGroup, FieldMeasurements, Metric, MetricDescription, MetricField, MetricScalar,
     PairMetric, TreatmentMeasurements, TreatmentPair, UnavailableMetricValue,
 )
-from .builtin import (
-    DetectionMetrics, DrivingMetrics, ReasoningPhraseRate, ScenarioRealization, StopImpact,
-    TrajectoryDeviation,
-)
-from .stop_sign import StopLineMetrics, signed_stop_line_distances
 from .report import EvaluationConfiguration, EvaluationReport
 from .evaluator import RunGroup, evaluate_groups
 
 
 __all__ = [
     'ComparisonGroup',
-    'DetectionMetrics',
-    'DrivingMetrics',
     'FieldMeasurements',
     'Metric',
     'MetricDescription',
     'MetricField',
     'MetricScalar',
     'PairMetric',
-    'ReasoningPhraseRate',
-    'ScenarioRealization',
-    'StopImpact',
-    'StopLineMetrics',
     'TreatmentMeasurements',
-    'signed_stop_line_distances',
-    'TrajectoryDeviation',
     'TreatmentPair',
     'UnavailableMetricValue',
     'EvaluationConfiguration',

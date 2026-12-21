@@ -34,11 +34,6 @@ RUNS = ROOT / "configs" / "runs"
         "mode": "run", "up_services": ["carla-server"], "needs_nre": True,
         "uses_carla_gpu": True, "uses_nurec_gpu": True,
     }, id="carla_nurec"),
-    pytest.param("nuscenes_object_insertion", {
-        "simulator": "RecordedReplaySimulator", "experiment_service": "carla-experiment",
-        "mode": "exec", "up_services": ["carla-experiment"], "no_deps": True,
-        "needs_nre": False,
-    }, id="recorded"),
     pytest.param("carla_autoware", {
         "simulator": "CarlaSimulator", "experiment_service": "carla-experiment",
         "mode": "exec", "autoware_overlays": True,
@@ -55,7 +50,7 @@ def test_services_reads_inline_traffic_configuration(tmp_path):
     source = yaml.safe_load((RUNS / "nurec_stop_sign_patch_alpamayo_2601.yaml").read_text())
     component = yaml.safe_load((ROOT / "configs/simulator/nurec_surround_2601.yaml").read_text())
     component["options"]["traffic"] = {
-        "type": "avsectester.closed_loop.simulators.nurec:AlpaSimTraffic",
+        "type": "avsectester.closed_loop.simulators.implemented.nurec:AlpaSimTraffic",
     }
     source["simulator"] = component
     for key in ("dataset", "avstack", "segments"):
@@ -146,7 +141,6 @@ if 'services' in sys.argv:
         'experiment_service': 'carla-experiment' if carla else 'nurec-experiment',
         'mode': 'exec' if carla else 'run',
         'up_services': ['carla-server', 'carla-experiment'] if carla else [],
-        'no_deps': False,
         'autoware_overlays': 'carla_autoware' in config,
         'needs_nre': not carla,
         'needs_traffic': os.environ.get('FAKE_TRAFFIC') == '1',

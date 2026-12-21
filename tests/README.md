@@ -27,7 +27,19 @@ tests/
     test_native_records.py
     test_phantom_injection_attack.py
   core/
-    attack/
+    attacks/
+      implemented/
+        test_attack_success.py
+        test_implemented_attacks.py
+        test_lane_shift_patch_attack.py
+        test_object_insertion_attack.py
+        test_patch_attack.py
+        test_patch_stealthiness.py
+        test_replica_visibility.py
+        test_sign_detection.py
+        test_speed_feedback_attack.py
+        test_stop_sign_patch_attack.py
+        test_vehicle_insertion_attack.py
       insertion/
         test_action.py
         test_assets.py
@@ -44,7 +56,7 @@ tests/
     closed_loop/
       avstacks/
         implemented/
-          modules/
+          rule_based/
             test_detector.py
             test_planner.py
             test_ranging.py
@@ -53,7 +65,8 @@ tests/
           __init__.py
           test_alpamayo.py
           test_camera_forward_collision.py
-          test_scorers.py
+          test_mmdet_scorers.py
+          test_openpilot.py
         __init__.py
         conftest.py
         test_avstacks.py
@@ -66,31 +79,32 @@ tests/
         test_ros_messages.py
         test_transport.py
       simulators/
-        carla/
+        implemented/
+          carla/
+            __init__.py
+            test_autoware.py
+            test_conversions.py
+            test_sensors.py
+            test_shared_connection.py
+            test_simulator.py
+            test_trajectory_tracking.py
+          carla_nurec/
+            test_alignment.py
+            test_proxies.py
+          nurec/
+            __init__.py
+            test_mesh_assets.py
+            test_mesh_insertion.py
+            test_renderer.py
+            test_simulator.py
+            test_traffic.py
           __init__.py
-          test_autoware.py
-          test_conversions.py
-          test_sensors.py
-          test_shared_connection.py
-          test_simulator.py
-          test_trajectory_tracking.py
-        carla_nurec/
-          test_alignment.py
-          test_proxies.py
-        nurec/
-          __init__.py
-          test_mesh_assets.py
-          test_mesh_insertion.py
-          test_renderer.py
-          test_simulator.py
-          test_traffic.py
         __init__.py
         test_base.py
         test_ego_dynamics.py
         test_ground_contact.py
         test_messages.py
         test_navigation.py
-        test_recorded.py
         test_simulators.py
       test_docker_containers.py
       test_environment.py
@@ -122,23 +136,12 @@ tests/
       test_type_registry.py
     geometry/
       test_boxes.py
-      test_geodesy.py
       test_cameras.py
+      test_geodesy.py
       test_mesh.py
       test_polylines.py
       test_poses.py
       test_projection.py
-    implemented_attacks/
-      test_attack_success.py
-      test_implemented_attacks.py
-      test_object_insertion_attack.py
-      test_patch_attack.py
-      test_patch_stealthiness.py
-      test_replica_visibility.py
-      test_sign_detection.py
-      test_speed_feedback_attack.py
-      test_stop_sign_patch_attack.py
-      test_vehicle_insertion_attack.py
     leaderboard/
       conftest.py
       test_configure.py
@@ -175,13 +178,14 @@ tests/
       test_scripts.py
       test_write_compose_env.py
     selection/
-      test_builtin.py
+      test_general.py
       test_partition.py
       test_segment_file.py
       test_split.py
     conftest.py
     test_architecture.py
     test_cli.py
+    test_cli_services.py
     test_data_types.py
     test_docs.py
     test_public_api.py
@@ -190,10 +194,8 @@ tests/
     test_type_paths.py
     test_validation.py
   live/
-    test_camera_forward_collision_gpu.py
     test_carla_integration.py
     test_nurec_dataset.py
-    test_nuscenes_dataset.py
     test_yolox_detector_gpu.py
   __init__.py
   conftest.py
@@ -245,27 +247,24 @@ For the native job, initialize the AVStack checkouts and replace the last instal
 
 ```bash
 python -m pip install -e '.[test,nurec]' -e third_party/avstack-core \
-  carla==0.9.16 pygame ipywidgets 'opencv-python<4.12' -c constraints.txt
+  carla==1.0 pygame ipywidgets 'opencv-python<4.12' -c constraints.txt
 python -m pip install --no-deps -e third_party/avstack-api -e third_party/lib-avstack-carla
 ```
 
-nuScenes tests require nuscenes-devkit and skip when it is absent, and the `carla-experiment` image
-includes it. Native `AVStack` tests require the avstack checkouts and CARLA Python client. Detector
+Native `AVStack` tests require the avstack checkouts and CARLA Python client. Detector
 configuration tests construct models without checkpoint weights and skip configurations whose
 optional checkout or model package is absent. The `nurec-experiment` image provides AlpaSim for
 the AlpaSim-dependent tests.
 
 Offline tests do not start simulator services or require model weights or a GPU.
-CI uses the PyPI `carla==0.9.16` client. The CARLA experiment image uses the CARLA 1.0 wheel
-bundled with its pinned server image. Run the native test suite with both clients when changing
-CARLA compatibility.
+CI installs the PyPI `carla==1.0` client, the same client as in the CARLA and Scenic images.
 
 Scenic CLI tests require Scenic and the CARLA Python client, with no server. Use the
 [Scenic image](../docs/getting-started/installation.md#scenic-environment) or install in a
 separate Python 3.11 environment:
 
 ```bash
-python -m pip install -e '.[scenic]' 'pytest>=8,<10' carla==0.9.16 -c constraints.txt
+python -m pip install -e '.[scenic]' 'pytest>=8,<10' carla==1.0 -c constraints.txt
 ```
 
 ## Offline checks
@@ -321,7 +320,6 @@ out of collection so the Python 3.12 job needs no driving models or simulator pa
 CI skips these tests because their optional components are not installed:
 
 - AlpaSim: traffic, controller, Alpamayo policy and NuRec cases using the AlpaSim protocol.
-- nuScenes: dataset, recorded playback and nuScenes insertion.
 - OpenMMLab: detector configuration, scorer and camera forward-collision.
 
 ## Optional external checks
@@ -375,18 +373,6 @@ docker compose run --rm --no-deps --entrypoint python \
   nurec-experiment -m pytest tests/live/test_nurec_dataset.py -q
 ```
 
-### Real nuScenes dataset
-
-`AVSECTESTER_NUSCENES_ROOT` points to a nuScenes root containing v1.0-trainval metadata and its
-referenced sensor files. The GPU camera-policy test uses `CAM_FRONT` images from this dataset:
-
-```bash
-docker compose run --rm --no-deps --entrypoint python \
-  -e NVIDIA_VISIBLE_DEVICES=void \
-  -e AVSECTESTER_NUSCENES_ROOT="$PWD/data/nuscenes" \
-  carla-experiment -m pytest tests/live/test_nuscenes_dataset.py -q
-```
-
 ### YOLOX GPU inference
 
 The test requires CUDA, YOLOX and a local checkpoint. `AVSECTESTER_YOLOX_WEIGHTS` selects the
@@ -399,29 +385,6 @@ docker compose run --rm --no-deps --entrypoint python \
   -e AVSECTESTER_YOLOX_WEIGHTS="$PWD/models/yolox_m.pth" \
   nurec-experiment -m pytest tests/live/test_yolox_detector_gpu.py -q
 ```
-
-### Camera-policy GPU inference
-
-The test requires CUDA, nuscenes-devkit, mmdet, the native `AVStack` detector configuration and
-this local checkpoint relative to the installed avstack package root:
-
-```text
-<installed-avstack-root>/third_party/mmdetection/work_dirs/carla/
-  faster_rcnn_r50_fpn_1x_carla_vehicle.pth
-```
-
-Choose an available experiment GPU in `.env`. `AVSECTESTER_TEST_GPU` selects its container-local
-device index:
-
-```bash
-docker compose run --rm --no-deps --entrypoint python \
-  -e AVSECTESTER_NUSCENES_ROOT="$PWD/data/nuscenes" \
-  -e AVSECTESTER_TEST_GPU=0 carla-experiment \
-  -m pytest tests/live/test_camera_forward_collision_gpu.py -q
-```
-
-The [model setup](../docs/getting-started/installation.md) defines weight acquisition and
-mounts. This test does not download weights.
 
 ### Live CARLA integration
 
