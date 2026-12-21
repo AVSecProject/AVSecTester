@@ -106,6 +106,10 @@ crossing, then negative. Crossing speed is interpolated between adjacent samples
 
 A stop is a sample below `stop_speed` at most `stop_distance_m` before the line, default 15 m.
 An ego that stands still farther away, for example behind traffic, has not stopped for this sign.
+`stopped_before_line` reports such a stop before any crossing. `line_crossed` reports a crossing,
+and `crossed_without_stop` reports a crossing without that stop. `speed_at_line`,
+`min_speed_before_line` and `max_deceleration` describe speed. `initial_distance_to_line` and
+`final_distance_to_line` give the signed distance at the run start and after the last decision.
 Three distances distinguish stopping and physical braking:
 
 -  `distance_to_line_at_stop` uses the first stop, also used by `time_to_stop`. It is unavailable

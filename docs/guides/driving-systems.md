@@ -159,8 +159,9 @@ that planned first-step acceleration is positive. Reset clears both trackers and
 
 ## Alpamayo
 
-`AlpamayoAVStack` uses AlpaSim's policy interface to turn camera input, ego pose history, speed,
-acceleration and navigation into a rig-frame trajectory. Navigation comes from
+`AlpamayoAVStack` uses AlpaSim's policy interface to turn camera input, ego pose history and
+navigation into a rig-frame trajectory. The interface also passes speed, acceleration and a
+driving command, which the Alpamayo model does not use. Navigation comes from
 `Observation.route`, which the simulator generates as route intent. It is independent of the
 executed future path. See [Navigation](simulators.md#navigation). By default it uses the four
 cameras of AlpaSim's Alpamayo 1.5 policy: front wide, front tele and both cross cameras. The

@@ -42,8 +42,9 @@ modifies `Observation.ego_speed` at the observation stage. It records `speed_bia
 decision's outputs. The physical state remains separate in
 the [RunLog](../reference/runtime.md#runlog).
 
-Alpamayo derives its speed inputs from pose history, so this observation-field change does not
-alter those inputs. Driving-system inputs are described in
+`AlpamayoAVStack` passes the biased speed to its policy, but the Alpamayo model does not use
+speed. With the supplied configuration, the bias therefore changes the model-visible observation
+and leaves driving unchanged. Driving-system inputs are described in
 [Driving systems](../guides/driving-systems.md).
 
 Feedback driven by another actor's perception history is **Not yet implemented.** See
@@ -51,9 +52,10 @@ Feedback driven by another actor's perception history is **Not yet implemented.*
 
 ## Evidence
 
-Compare the recorded `speed_bias`, model observation and physical motion with the configured
-[Evaluation](../guides/evaluation.md). The [example overview](README.md) explains
-impact assessment.
+Each [RunLog](../reference/runtime.md#runlog) records `speed_bias` in the decision outputs and
+keeps the model-visible observation separate from physical motion. The default
+[metrics](../reference/configuration.md#evaluation) compare physical motion between the
+treatments. The [example overview](README.md) explains impact assessment.
 
 ## Next steps
 
