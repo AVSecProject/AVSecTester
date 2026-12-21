@@ -1,9 +1,9 @@
 {
   "dataset_configuration": {
     "component": "../dataset/carla_lead_camera_gap9.yaml",
-    "sha256": "16b555a1f2038d2e52b4a705dfccc4fce2745398d8ceeeeae4dfc6c4c7456ca2"
+    "sha256": "b8b5a7b481819d3fa62c41a118679e618a16aeff38348c16ac24c806913c6051"
   },
-  "dataset_type": "avsectester.datasets.carla:CarlaDataset",
+  "dataset_type": "avsectester.datasets.implemented.carla.dataset:CarlaDataset",
   "format": "avsectester.segments",
   "parts": {
     "all": {
@@ -41,10 +41,10 @@
                 0.0
               ]
             },
-            "type": "avsectester.attack.insertion.placement:AttachedPlacement"
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
           }
         },
-        "type": "avsectester.attack.insertion.placement:InsertionTarget"
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
       }
     },
     {
@@ -76,10 +76,10 @@
                 0.0
               ]
             },
-            "type": "avsectester.attack.insertion.placement:AttachedPlacement"
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
           }
         },
-        "type": "avsectester.attack.insertion.placement:InsertionTarget"
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
       }
     }
   ],
@@ -106,7 +106,7 @@
         "sensor": "camera-0-0",
         "width_m": 1.4
       },
-      "type": "avsectester.selection.builtin:VisibleHostSelector"
+      "type": "avsectester.selection.implemented.general:VisibleHostSelector"
     },
     "simulator": "../simulator/carla_depth.yaml"
   },

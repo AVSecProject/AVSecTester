@@ -2,7 +2,7 @@
 dataset: ../dataset/carla_lead_camera_gap9.yaml
 simulator: ../simulator/carla_depth.yaml
 selector:
-  type: avsectester.selection.builtin:VisibleHostSelector
+  type: avsectester.selection.implemented.general:VisibleHostSelector
   options:
     decision_steps: 20
     max_windows: 1

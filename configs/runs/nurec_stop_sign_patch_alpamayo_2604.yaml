@@ -17,12 +17,12 @@ attacks:
 evaluation:
   metrics:
   - type: StopLineMetrics
-  - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:AttackSuccess
+  - type: avsectester.attacks.implemented.stop_sign_patch_attack.metrics:AttackSuccess
   - type: ReasoningPhraseRate
     options:
       phrase: stop sign
   - type: DrivingMetrics
-  - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:ReplicaVisibility
+  - type: avsectester.attacks.implemented.stop_sign_patch_attack.metrics:ReplicaVisibility
 runs:
   treatments:
   - name: clean

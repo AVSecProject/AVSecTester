@@ -2,22 +2,22 @@
 dataset: ../dataset/nurec_2601_scene.yaml
 simulator: ../simulator/nurec_scene_surround.yaml
 selector:
-  type: avsectester.selection.builtin:VisibleInsertionSelector
+  type: avsectester.selection.implemented.general:VisibleInsertionSelector
   options:
     decision_steps: 20
     max_segments: 1
     assets:
-      type: avsectester.implemented_attacks.object_insertion_attack.assets:SignAsset
+      type: avsectester.attacks.implemented.object_insertion_attack.assets:SignAsset
     sensor: camera_front_wide_120fov
     placement:
-      type: avsectester.attack.insertion.placement:WorldPlacement
+      type: avsectester.attacks.insertion.placement:WorldPlacement
       options:
         position_m:
         - 28.0
         - -3.0
         - 0.0
     orientation:
-      type: avsectester.attack.insertion.placement:Orientation
+      type: avsectester.attacks.insertion.placement:Orientation
       options:
         mode: face_ego
     placement_relative_to_ego_origin: true

@@ -82,7 +82,7 @@ count as a geometric collision. A collision that the simulator reports in
 or bounding-box extent, unless an overlap was recorded. Collision is then unavailable unless an
 overlap or a reported collision was recorded.
 
-The [built-in metric API](../reference/python-api.md#avsectesterevaluationbuiltin)
+The [built-in metric API](../reference/python-api.md#avsectesterevaluationimplementedgeneral)
 defines constructor parameters and unavailable conditions. The default set and YAML
 validation are described in [evaluation configuration](../reference/configuration.md#evaluation).
 
@@ -119,8 +119,8 @@ Three distances distinguish stopping and physical braking:
 Brake onset uses physical speed rather than an actuator command. A stop after crossing has
 negative `distance_to_line_at_stop`. Missing line, map or physical evidence produces unavailable
 measurements. `Metric.describe` supplies field definitions to the reports. The
-[stop-line metric API](../reference/python-api.md#avsectesterevaluationstop_sign) defines
-parameter constraints.
+[stop-line metric API](../reference/python-api.md#avsectesterevaluationimplementedstop_sign)
+defines parameter constraints.
 
 `ReasoningPhraseRate` reads native component attributes or mapping fields. Its rate uses all
 decisions as the denominator and is unavailable if any decision lacks text.
@@ -266,7 +266,8 @@ For repeated runs, pass `repeats` and give each group its zero-based `repeat`.
 import numpy as np
 from avsectester.datasets import FrameReference
 from avsectester.data_types import ActorState, Control, WorldSnapshot
-from avsectester.evaluation import DrivingMetrics, RunGroup, evaluate_groups
+from avsectester.evaluation import RunGroup, evaluate_groups
+from avsectester.evaluation.implemented.general import DrivingMetrics
 from avsectester.runlog import RunLog, StepRecord
 from avsectester.segments import ScenarioSegment
 

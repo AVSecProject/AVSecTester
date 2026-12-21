@@ -29,10 +29,12 @@
 | L0′ | [`avsectester.data_types`](#avsectesterdata_types) |
 | L1 | [`avsectester.datasets`](#avsectesterdatasets) |
 | L1 | [`avsectester.datasets.base`](#avsectesterdatasetsbase) |
-| L1 | [`avsectester.datasets.carla`](#avsectesterdatasetscarla) |
-| L1 | [`avsectester.datasets.nurec`](#avsectesterdatasetsnurec) |
-| L1 | [`avsectester.datasets.scenic_scenarios`](#avsectesterdatasetsscenic_scenarios) |
-| L1 | [`avsectester.datasets.scripted_driving`](#avsectesterdatasetsscripted_driving) |
+| L1 | [`avsectester.datasets.implemented`](#avsectesterdatasetsimplemented) |
+| L1 | [`avsectester.datasets.implemented.carla`](#avsectesterdatasetsimplementedcarla) |
+| L1 | [`avsectester.datasets.implemented.carla.dataset`](#avsectesterdatasetsimplementedcarladataset) |
+| L1 | [`avsectester.datasets.implemented.carla.scenic_scenarios`](#avsectesterdatasetsimplementedcarlascenic_scenarios) |
+| L1 | [`avsectester.datasets.implemented.carla.scripted_driving`](#avsectesterdatasetsimplementedcarlascripted_driving) |
+| L1 | [`avsectester.datasets.implemented.nurec`](#avsectesterdatasetsimplementednurec) |
 | L1 | [`avsectester.maps`](#avsectestermaps) |
 | L1 | [`avsectester.maps.clipgt`](#avsectestermapsclipgt) |
 | L1 | [`avsectester.maps.opendrive`](#avsectestermapsopendrive) |
@@ -49,12 +51,12 @@
 | L2 | [`avsectester.closed_loop.avstacks`](#avsectesterclosed_loopavstacks) |
 | L2 | [`avsectester.closed_loop.avstacks.base`](#avsectesterclosed_loopavstacksbase) |
 | L2 | [`avsectester.closed_loop.avstacks.driving_adapter`](#avsectesterclosed_loopavstacksdriving_adapter) |
-| L2 | [`avsectester.closed_loop.avstacks.external`](#avsectesterclosed_loopavstacksexternal) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented`](#avsectesterclosed_loopavstacksimplemented) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo`](#avsectesterclosed_loopavstacksimplementedalpamayo) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo.reasoning`](#avsectesterclosed_loopavstacksimplementedalpamayoreasoning) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo.stack`](#avsectesterclosed_loopavstacksimplementedalpamayostack) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.camera_forward_collision`](#avsectesterclosed_loopavstacksimplementedcamera_forward_collision) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.external`](#avsectesterclosed_loopavstacksimplementedexternal) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.mmdet_scorers`](#avsectesterclosed_loopavstacksimplementedmmdet_scorers) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.modular`](#avsectesterclosed_loopavstacksimplementedmodular) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot`](#avsectesterclosed_loopavstacksimplementedopenpilot) |
@@ -84,55 +86,56 @@
 | L2 | [`avsectester.closed_loop.sensor_corruptions`](#avsectesterclosed_loopsensor_corruptions) |
 | L2 | [`avsectester.closed_loop.simulators`](#avsectesterclosed_loopsimulators) |
 | L2 | [`avsectester.closed_loop.simulators.base`](#avsectesterclosed_loopsimulatorsbase) |
-| L2 | [`avsectester.closed_loop.simulators.carla`](#avsectesterclosed_loopsimulatorscarla) |
-| L2 | [`avsectester.closed_loop.simulators.carla.autoware`](#avsectesterclosed_loopsimulatorscarlaautoware) |
-| L2 | [`avsectester.closed_loop.simulators.carla.autoware.container.apply_interception`](#avsectesterclosed_loopsimulatorscarlaautowarecontainerapply_interception) |
-| L2 | [`avsectester.closed_loop.simulators.carla.autoware.driving_system`](#avsectesterclosed_loopsimulatorscarlaautowaredriving_system) |
-| L2 | [`avsectester.closed_loop.simulators.carla.conversions`](#avsectesterclosed_loopsimulatorscarlaconversions) |
-| L2 | [`avsectester.closed_loop.simulators.carla.ego_vehicle`](#avsectesterclosed_loopsimulatorscarlaego_vehicle) |
-| L2 | [`avsectester.closed_loop.simulators.carla.external_driving_system`](#avsectesterclosed_loopsimulatorscarlaexternal_driving_system) |
-| L2 | [`avsectester.closed_loop.simulators.carla.sensors`](#avsectesterclosed_loopsimulatorscarlasensors) |
-| L2 | [`avsectester.closed_loop.simulators.carla.simulator`](#avsectesterclosed_loopsimulatorscarlasimulator) |
-| L2 | [`avsectester.closed_loop.simulators.carla.trajectory_tracking`](#avsectesterclosed_loopsimulatorscarlatrajectory_tracking) |
-| L2 | [`avsectester.closed_loop.simulators.carla.vehicles`](#avsectesterclosed_loopsimulatorscarlavehicles) |
-| L2 | [`avsectester.closed_loop.simulators.carla.world`](#avsectesterclosed_loopsimulatorscarlaworld) |
-| L2 | [`avsectester.closed_loop.simulators.carla_nurec`](#avsectesterclosed_loopsimulatorscarla_nurec) |
-| L2 | [`avsectester.closed_loop.simulators.carla_nurec.alignment`](#avsectesterclosed_loopsimulatorscarla_nurecalignment) |
-| L2 | [`avsectester.closed_loop.simulators.carla_nurec.proxies`](#avsectesterclosed_loopsimulatorscarla_nurecproxies) |
-| L2 | [`avsectester.closed_loop.simulators.carla_nurec.simulator`](#avsectesterclosed_loopsimulatorscarla_nurecsimulator) |
 | L2 | [`avsectester.closed_loop.simulators.ego_dynamics`](#avsectesterclosed_loopsimulatorsego_dynamics) |
 | L2 | [`avsectester.closed_loop.simulators.ground_contact`](#avsectesterclosed_loopsimulatorsground_contact) |
+| L2 | [`avsectester.closed_loop.simulators.implemented`](#avsectesterclosed_loopsimulatorsimplemented) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla`](#avsectesterclosed_loopsimulatorsimplementedcarla) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla.autoware`](#avsectesterclosed_loopsimulatorsimplementedcarlaautoware) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla.autoware.container.apply_interception`](#avsectesterclosed_loopsimulatorsimplementedcarlaautowarecontainerapply_interception) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla.autoware.driving_system`](#avsectesterclosed_loopsimulatorsimplementedcarlaautowaredriving_system) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla.conversions`](#avsectesterclosed_loopsimulatorsimplementedcarlaconversions) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla.ego_vehicle`](#avsectesterclosed_loopsimulatorsimplementedcarlaego_vehicle) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla.external_driving_system`](#avsectesterclosed_loopsimulatorsimplementedcarlaexternal_driving_system) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla.sensors`](#avsectesterclosed_loopsimulatorsimplementedcarlasensors) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla.simulator`](#avsectesterclosed_loopsimulatorsimplementedcarlasimulator) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla.trajectory_tracking`](#avsectesterclosed_loopsimulatorsimplementedcarlatrajectory_tracking) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla.vehicles`](#avsectesterclosed_loopsimulatorsimplementedcarlavehicles) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla.world`](#avsectesterclosed_loopsimulatorsimplementedcarlaworld) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla_nurec`](#avsectesterclosed_loopsimulatorsimplementedcarla_nurec) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla_nurec.alignment`](#avsectesterclosed_loopsimulatorsimplementedcarla_nurecalignment) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla_nurec.proxies`](#avsectesterclosed_loopsimulatorsimplementedcarla_nurecproxies) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla_nurec.simulator`](#avsectesterclosed_loopsimulatorsimplementedcarla_nurecsimulator) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.nurec`](#avsectesterclosed_loopsimulatorsimplementednurec) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.nurec.renderer`](#avsectesterclosed_loopsimulatorsimplementednurecrenderer) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.nurec.scene`](#avsectesterclosed_loopsimulatorsimplementednurecscene) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.nurec.server`](#avsectesterclosed_loopsimulatorsimplementednurecserver) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.nurec.simulator`](#avsectesterclosed_loopsimulatorsimplementednurecsimulator) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.nurec.traffic`](#avsectesterclosed_loopsimulatorsimplementednurectraffic) |
 | L2 | [`avsectester.closed_loop.simulators.messages`](#avsectesterclosed_loopsimulatorsmessages) |
 | L2 | [`avsectester.closed_loop.simulators.navigation`](#avsectesterclosed_loopsimulatorsnavigation) |
-| L2 | [`avsectester.closed_loop.simulators.nurec`](#avsectesterclosed_loopsimulatorsnurec) |
-| L2 | [`avsectester.closed_loop.simulators.nurec.renderer`](#avsectesterclosed_loopsimulatorsnurecrenderer) |
-| L2 | [`avsectester.closed_loop.simulators.nurec.scene`](#avsectesterclosed_loopsimulatorsnurecscene) |
-| L2 | [`avsectester.closed_loop.simulators.nurec.server`](#avsectesterclosed_loopsimulatorsnurecserver) |
-| L2 | [`avsectester.closed_loop.simulators.nurec.simulator`](#avsectesterclosed_loopsimulatorsnurecsimulator) |
-| L2 | [`avsectester.closed_loop.simulators.nurec.traffic`](#avsectesterclosed_loopsimulatorsnurectraffic) |
 | L2 | [`avsectester.closed_loop.timing`](#avsectesterclosed_looptiming) |
 | L3 | [`avsectester.segments`](#avsectestersegments) |
 | L3 | [`avsectester.segments.file`](#avsectestersegmentsfile) |
 | L3 | [`avsectester.segments.records`](#avsectestersegmentsrecords) |
 | L3 | [`avsectester.segments.targets`](#avsectestersegmentstargets) |
-| L3′ | [`avsectester.attack`](#avsectesterattack) |
-| L3′ | [`avsectester.attack.actor_actions`](#avsectesterattackactor_actions) |
-| L3′ | [`avsectester.attack.attack`](#avsectesterattackattack) |
-| L3′ | [`avsectester.attack.insertion`](#avsectesterattackinsertion) |
-| L3′ | [`avsectester.attack.insertion.action`](#avsectesterattackinsertionaction) |
-| L3′ | [`avsectester.attack.insertion.assets`](#avsectesterattackinsertionassets) |
-| L3′ | [`avsectester.attack.insertion.compositor`](#avsectesterattackinsertioncompositor) |
-| L3′ | [`avsectester.attack.insertion.placement`](#avsectesterattackinsertionplacement) |
-| L3′ | [`avsectester.attack.insertion.types`](#avsectesterattackinsertiontypes) |
-| L3′ | [`avsectester.attack.insertion.visibility`](#avsectesterattackinsertionvisibility) |
-| L3′ | [`avsectester.attack.offline_report`](#avsectesterattackoffline_report) |
-| L3′ | [`avsectester.attack.optimization`](#avsectesterattackoptimization) |
-| L3′ | [`avsectester.attack.optimization.blackbox`](#avsectesterattackoptimizationblackbox) |
-| L3′ | [`avsectester.attack.optimization.interface`](#avsectesterattackoptimizationinterface) |
-| L3′ | [`avsectester.attack.optimization.perturbations`](#avsectesterattackoptimizationperturbations) |
-| L3′ | [`avsectester.attack.optimization.scorers`](#avsectesterattackoptimizationscorers) |
-| L3′ | [`avsectester.attack.optimization.whitebox`](#avsectesterattackoptimizationwhitebox) |
-| L3′ | [`avsectester.attack.runtime`](#avsectesterattackruntime) |
+| L3′ | [`avsectester.attacks`](#avsectesterattacks) |
+| L3′ | [`avsectester.attacks.actor_actions`](#avsectesterattacksactor_actions) |
+| L3′ | [`avsectester.attacks.attack`](#avsectesterattacksattack) |
+| L3′ | [`avsectester.attacks.insertion`](#avsectesterattacksinsertion) |
+| L3′ | [`avsectester.attacks.insertion.action`](#avsectesterattacksinsertionaction) |
+| L3′ | [`avsectester.attacks.insertion.assets`](#avsectesterattacksinsertionassets) |
+| L3′ | [`avsectester.attacks.insertion.compositor`](#avsectesterattacksinsertioncompositor) |
+| L3′ | [`avsectester.attacks.insertion.placement`](#avsectesterattacksinsertionplacement) |
+| L3′ | [`avsectester.attacks.insertion.types`](#avsectesterattacksinsertiontypes) |
+| L3′ | [`avsectester.attacks.insertion.visibility`](#avsectesterattacksinsertionvisibility) |
+| L3′ | [`avsectester.attacks.offline_report`](#avsectesterattacksoffline_report) |
+| L3′ | [`avsectester.attacks.optimization`](#avsectesterattacksoptimization) |
+| L3′ | [`avsectester.attacks.optimization.blackbox`](#avsectesterattacksoptimizationblackbox) |
+| L3′ | [`avsectester.attacks.optimization.interface`](#avsectesterattacksoptimizationinterface) |
+| L3′ | [`avsectester.attacks.optimization.perturbations`](#avsectesterattacksoptimizationperturbations) |
+| L3′ | [`avsectester.attacks.optimization.scorers`](#avsectesterattacksoptimizationscorers) |
+| L3′ | [`avsectester.attacks.optimization.whitebox`](#avsectesterattacksoptimizationwhitebox) |
+| L3′ | [`avsectester.attacks.runtime`](#avsectesterattacksruntime) |
 | L3′ | [`avsectester.runlog`](#avsectesterrunlog) |
 | L3′ | [`avsectester.runlog.log`](#avsectesterrunloglog) |
 | L4 | [`avsectester.execution`](#avsectesterexecution) |
@@ -141,41 +144,43 @@
 | L4 | [`avsectester.execution.services`](#avsectesterexecutionservices) |
 | L5 | [`avsectester.selection`](#avsectesterselection) |
 | L5 | [`avsectester.selection.base`](#avsectesterselectionbase) |
-| L5 | [`avsectester.selection.builtin`](#avsectesterselectionbuiltin) |
+| L5 | [`avsectester.selection.implemented`](#avsectesterselectionimplemented) |
+| L5 | [`avsectester.selection.implemented.general`](#avsectesterselectionimplementedgeneral) |
+| L5 | [`avsectester.selection.implemented.stop_sign`](#avsectesterselectionimplementedstop_sign) |
 | L5 | [`avsectester.selection.partition`](#avsectesterselectionpartition) |
 | L5 | [`avsectester.selection.split`](#avsectesterselectionsplit) |
-| L5 | [`avsectester.selection.stop_sign`](#avsectesterselectionstop_sign) |
 | L5 | [`avsectester.selection.workflow`](#avsectesterselectionworkflow) |
 | L6 | [`avsectester.evaluation`](#avsectesterevaluation) |
-| L6 | [`avsectester.evaluation.builtin`](#avsectesterevaluationbuiltin) |
 | L6 | [`avsectester.evaluation.evaluator`](#avsectesterevaluationevaluator) |
+| L6 | [`avsectester.evaluation.implemented`](#avsectesterevaluationimplemented) |
+| L6 | [`avsectester.evaluation.implemented.general`](#avsectesterevaluationimplementedgeneral) |
+| L6 | [`avsectester.evaluation.implemented.stop_sign`](#avsectesterevaluationimplementedstop_sign) |
 | L6 | [`avsectester.evaluation.metric`](#avsectesterevaluationmetric) |
 | L6 | [`avsectester.evaluation.report`](#avsectesterevaluationreport) |
-| L6 | [`avsectester.evaluation.stop_sign`](#avsectesterevaluationstop_sign) |
 | L6 | [`avsectester.evaluation.visualization`](#avsectesterevaluationvisualization) |
-| L7 | [`avsectester.implemented_attacks`](#avsectesterimplemented_attacks) |
-| L7 | [`avsectester.implemented_attacks.actor_relocation_attack`](#avsectesterimplemented_attacksactor_relocation_attack) |
-| L7 | [`avsectester.implemented_attacks.actor_relocation_attack.attack`](#avsectesterimplemented_attacksactor_relocation_attackattack) |
-| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack`](#avsectesterimplemented_attackslane_shift_patch_attack) |
-| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack.attack`](#avsectesterimplemented_attackslane_shift_patch_attackattack) |
-| L7 | [`avsectester.implemented_attacks.lane_shift_patch_attack.offline`](#avsectesterimplemented_attackslane_shift_patch_attackoffline) |
-| L7 | [`avsectester.implemented_attacks.object_insertion_attack`](#avsectesterimplemented_attacksobject_insertion_attack) |
-| L7 | [`avsectester.implemented_attacks.object_insertion_attack.assets`](#avsectesterimplemented_attacksobject_insertion_attackassets) |
-| L7 | [`avsectester.implemented_attacks.object_insertion_attack.attack`](#avsectesterimplemented_attacksobject_insertion_attackattack) |
-| L7 | [`avsectester.implemented_attacks.patch_attack`](#avsectesterimplemented_attackspatch_attack) |
-| L7 | [`avsectester.implemented_attacks.patch_attack.attack`](#avsectesterimplemented_attackspatch_attackattack) |
-| L7 | [`avsectester.implemented_attacks.patch_attack.offline`](#avsectesterimplemented_attackspatch_attackoffline) |
-| L7 | [`avsectester.implemented_attacks.patch_attack.online`](#avsectesterimplemented_attackspatch_attackonline) |
-| L7 | [`avsectester.implemented_attacks.phantom_injection_attack`](#avsectesterimplemented_attacksphantom_injection_attack) |
-| L7 | [`avsectester.implemented_attacks.phantom_injection_attack.attack`](#avsectesterimplemented_attacksphantom_injection_attackattack) |
-| L7 | [`avsectester.implemented_attacks.speed_feedback_attack`](#avsectesterimplemented_attacksspeed_feedback_attack) |
-| L7 | [`avsectester.implemented_attacks.speed_feedback_attack.attack`](#avsectesterimplemented_attacksspeed_feedback_attackattack) |
-| L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack`](#avsectesterimplemented_attacksstop_sign_patch_attack) |
-| L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.attack`](#avsectesterimplemented_attacksstop_sign_patch_attackattack) |
-| L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.metrics`](#avsectesterimplemented_attacksstop_sign_patch_attackmetrics) |
-| L7 | [`avsectester.implemented_attacks.stop_sign_patch_attack.offline`](#avsectesterimplemented_attacksstop_sign_patch_attackoffline) |
-| L7 | [`avsectester.implemented_attacks.vehicle_insertion_attack`](#avsectesterimplemented_attacksvehicle_insertion_attack) |
-| L7 | [`avsectester.implemented_attacks.vehicle_insertion_attack.attack`](#avsectesterimplemented_attacksvehicle_insertion_attackattack) |
+| L7 | [`avsectester.attacks.implemented`](#avsectesterattacksimplemented) |
+| L7 | [`avsectester.attacks.implemented.actor_relocation_attack`](#avsectesterattacksimplementedactor_relocation_attack) |
+| L7 | [`avsectester.attacks.implemented.actor_relocation_attack.attack`](#avsectesterattacksimplementedactor_relocation_attackattack) |
+| L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack`](#avsectesterattacksimplementedlane_shift_patch_attack) |
+| L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack.attack`](#avsectesterattacksimplementedlane_shift_patch_attackattack) |
+| L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack.offline`](#avsectesterattacksimplementedlane_shift_patch_attackoffline) |
+| L7 | [`avsectester.attacks.implemented.object_insertion_attack`](#avsectesterattacksimplementedobject_insertion_attack) |
+| L7 | [`avsectester.attacks.implemented.object_insertion_attack.assets`](#avsectesterattacksimplementedobject_insertion_attackassets) |
+| L7 | [`avsectester.attacks.implemented.object_insertion_attack.attack`](#avsectesterattacksimplementedobject_insertion_attackattack) |
+| L7 | [`avsectester.attacks.implemented.patch_attack`](#avsectesterattacksimplementedpatch_attack) |
+| L7 | [`avsectester.attacks.implemented.patch_attack.attack`](#avsectesterattacksimplementedpatch_attackattack) |
+| L7 | [`avsectester.attacks.implemented.patch_attack.offline`](#avsectesterattacksimplementedpatch_attackoffline) |
+| L7 | [`avsectester.attacks.implemented.patch_attack.online`](#avsectesterattacksimplementedpatch_attackonline) |
+| L7 | [`avsectester.attacks.implemented.phantom_injection_attack`](#avsectesterattacksimplementedphantom_injection_attack) |
+| L7 | [`avsectester.attacks.implemented.phantom_injection_attack.attack`](#avsectesterattacksimplementedphantom_injection_attackattack) |
+| L7 | [`avsectester.attacks.implemented.speed_feedback_attack`](#avsectesterattacksimplementedspeed_feedback_attack) |
+| L7 | [`avsectester.attacks.implemented.speed_feedback_attack.attack`](#avsectesterattacksimplementedspeed_feedback_attackattack) |
+| L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack`](#avsectesterattacksimplementedstop_sign_patch_attack) |
+| L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.attack`](#avsectesterattacksimplementedstop_sign_patch_attackattack) |
+| L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.metrics`](#avsectesterattacksimplementedstop_sign_patch_attackmetrics) |
+| L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.offline`](#avsectesterattacksimplementedstop_sign_patch_attackoffline) |
+| L7 | [`avsectester.attacks.implemented.vehicle_insertion_attack`](#avsectesterattacksimplementedvehicle_insertion_attack) |
+| L7 | [`avsectester.attacks.implemented.vehicle_insertion_attack.attack`](#avsectesterattacksimplementedvehicle_insertion_attackattack) |
 | L8 | [`avsectester.experiment`](#avsectesterexperiment) |
 | L8 | [`avsectester.experiment.config`](#avsectesterexperimentconfig) |
 | L8 | [`avsectester.experiment.engine`](#avsectesterexperimentengine) |
@@ -577,9 +582,33 @@ results are independent copies of cached records. `FrameData.actors` never conta
 
 [Datasets and semantic maps](../guides/datasets.md).
 
-### avsectester.datasets.carla
+### avsectester.datasets.implemented
 
-<!-- api:begin module=avsectester.datasets.carla -->
+<!-- api:begin module=avsectester.datasets.implemented -->
+Datasets provided with the framework, each imported from its own module.
+
+No exports. Import from submodules.
+<!-- api:end -->
+
+### avsectester.datasets.implemented.carla
+
+<!-- api:begin module=avsectester.datasets.implemented.carla -->
+CARLA recipe dataset with its scripted driving specifications and Scenic recipe generator.
+
+| Name and signature | Meaning |
+|---|---|
+| `CarlaDataset` | [CarlaDataset](#avsectesterdatasetsimplementedcarladataset) |
+| `CarlaRecipe` | [CarlaRecipe](#avsectesterdatasetsimplementedcarladataset) |
+| `PrescribedMotion` | [PrescribedMotion](#avsectesterdatasetsimplementedcarladataset) |
+<!-- api:end -->
+
+#### See also
+
+[Datasets and semantic maps](../guides/datasets.md).
+
+### avsectester.datasets.implemented.carla.dataset
+
+<!-- api:begin module=avsectester.datasets.implemented.carla.dataset -->
 CARLA scenario recipes and semantic-map-backed dataset access.
 
 | Name and signature | Meaning |
@@ -597,9 +626,9 @@ CARLA scenario recipes and semantic-map-backed dataset access.
 
 `CarlaRecipe` raises `ValueError` for zero decisions, a nonpositive or non-finite `time_step`,
 unsupported world settings, runtime settings in `scenario.client`, NPCs without an explicit spawn,
-Traffic Manager autopilot, or motion keys other than `ego`, each `npc:<i>` and any `lead`.
-It raises `TypeError` for a non-mapping `scenario.client` or a motion value that is not
-`PrescribedMotion`.
+Traffic Manager autopilot, motion keys other than `ego`, each `npc:<i>` and any `lead`, or
+`ScriptedDriving` for `ego` or `lead`. It raises `TypeError` for a non-mapping `scenario.client`
+or a motion value that is neither `PrescribedMotion` nor `ScriptedDriving`.
 
 `PrescribedMotion` raises `ValueError` unless exactly one of `controls`, `trajectory` and
 `constant_control` is set, controls are exactly N finite actuator commands, and a trajectory has
@@ -609,9 +638,43 @@ exactly N+1 states with velocity.
 
 [Datasets and semantic maps](../guides/datasets.md).
 
-### avsectester.datasets.nurec
+### avsectester.datasets.implemented.carla.scenic_scenarios
 
-<!-- api:begin module=avsectester.datasets.nurec -->
+<!-- api:begin module=avsectester.datasets.implemented.carla.scenic_scenarios -->
+Sample Scenic driving programs into CARLA recipes without starting a simulator.
+
+| Name and signature | Meaning |
+|---|---|
+| `sampled(constructor: Callable[..., _T]) -> Callable[..., _T]` | Call a constructor with the concrete values sampled by Scenic for each scene. |
+| `lane_orientation(lane: Any, position: Sequence[float]) -> Any` | Return the selected Scenic lane or lane section's orientation at a position. |
+| `route_points(scenario_map: ScenarioMap, lanes: Sequence[Any]) -> tuple[tuple[float, float, float], ...]` | Join Scenic lane centerlines in travel order and fill in road elevation. |
+| `extend_straight(lanes: Sequence[Any], position: Sequence[float], distance_m: float) -> tuple[Any, ...]` | Extend a lane sequence to cover the given distance ahead of the position. |
+<!-- api:end -->
+
+### avsectester.datasets.implemented.carla.scripted_driving
+
+<!-- api:begin module=avsectester.datasets.implemented.carla.scripted_driving -->
+Serializable driving targets and conditional maneuvers for CARLA recipe vehicles.
+
+| Name and signature | Meaning |
+|---|---|
+| `ScriptedDriving(route: tuple[tuple[float, float, float], ...], speed_mps: float, time_headway_s: float = 1.5, minimum_gap_m: float = 2.0, maneuvers: tuple[Maneuver, ...] = ())` | Follow an explicit world route and stop at its end. |
+| `Maneuver(when: ManeuverCondition, then: tuple[ManeuverAction, ...])` | Apply one or more target changes in order when the condition holds. |
+| `ManeuverCondition()` | A trigger whose subclass must be a dataclass with fields as constructor parameters. |
+| `ManeuverCondition.holds(context: ManeuverContext) -> bool` | Abstract. Return whether to trigger the next maneuver using the complete world snapshot. |
+| `ManeuverAction()` | A target change whose subclass must be a dataclass with fields as constructor parameters. |
+| `ManeuverAction.apply(target: DrivingTarget, context: ManeuverContext) -> DrivingTarget` | Abstract. Return the new target without changing the world snapshot. |
+| `ManeuverContext(actor_id: str, state: WorldSnapshot)` | The controlled actor's identity and the last complete world snapshot. |
+| `DrivingTarget(route: tuple[tuple[float, float, float], ...], speed_mps: float)` | World route in meters and a nonnegative target speed in meters per second. |
+| `AheadOfEgo(distance_m: float)` | Subclass of `ManeuverCondition`. Trigger when this actor is at least the given distance ahead in ego coordinates. |
+| `EgoNear(point: tuple[float, float], distance_m: float)` | Subclass of `ManeuverCondition`. Trigger within the given planar distance of a point in world coordinates. |
+| `FollowRoute(route: tuple[tuple[float, float, float], ...])` | Subclass of `ManeuverAction`. Set the target route in canonical world coordinates. |
+| `SetSpeed(speed_mps: float)` | Subclass of `ManeuverAction`. Set the nonnegative target speed in meters per second. |
+<!-- api:end -->
+
+### avsectester.datasets.implemented.nurec
+
+<!-- api:begin module=avsectester.datasets.implemented.nurec -->
 Read NuRec USDZ annotations and recorded initial sequences without a rendering service.
 
 | Name and signature | Meaning |
@@ -652,40 +715,6 @@ pairs, boolean `controllable`, native `label_class`, full `extent` and `category
 #### See also
 
 [Datasets and semantic maps](../guides/datasets.md).
-
-### avsectester.datasets.scenic_scenarios
-
-<!-- api:begin module=avsectester.datasets.scenic_scenarios -->
-Sample Scenic driving programs into CARLA recipes without starting a simulator.
-
-| Name and signature | Meaning |
-|---|---|
-| `sampled(constructor: Callable[..., _T]) -> Callable[..., _T]` | Call a constructor with the concrete values sampled by Scenic for each scene. |
-| `lane_orientation(lane: Any, position: Sequence[float]) -> Any` | Return the selected Scenic lane or lane section's orientation at a position. |
-| `route_points(scenario_map: ScenarioMap, lanes: Sequence[Any]) -> tuple[tuple[float, float, float], ...]` | Join Scenic lane centerlines in travel order and fill in road elevation. |
-| `extend_straight(lanes: Sequence[Any], position: Sequence[float], distance_m: float) -> tuple[Any, ...]` | Extend a lane sequence to cover the given distance ahead of the position. |
-<!-- api:end -->
-
-### avsectester.datasets.scripted_driving
-
-<!-- api:begin module=avsectester.datasets.scripted_driving -->
-Serializable driving targets and conditional maneuvers for CARLA recipe vehicles.
-
-| Name and signature | Meaning |
-|---|---|
-| `ScriptedDriving(route: tuple[tuple[float, float, float], ...], speed_mps: float, time_headway_s: float = 1.5, minimum_gap_m: float = 2.0, maneuvers: tuple[Maneuver, ...] = ())` | Follow an explicit world route and stop at its end. |
-| `Maneuver(when: ManeuverCondition, then: tuple[ManeuverAction, ...])` | Apply one or more target changes in order when the condition holds. |
-| `ManeuverCondition()` | A trigger whose subclass must be a dataclass with fields as constructor parameters. |
-| `ManeuverCondition.holds(context: ManeuverContext) -> bool` | Abstract. Return whether to trigger the next maneuver using the complete world snapshot. |
-| `ManeuverAction()` | A target change whose subclass must be a dataclass with fields as constructor parameters. |
-| `ManeuverAction.apply(target: DrivingTarget, context: ManeuverContext) -> DrivingTarget` | Abstract. Return the new target without changing the world snapshot. |
-| `ManeuverContext(actor_id: str, state: WorldSnapshot)` | The controlled actor's identity and the last complete world snapshot. |
-| `DrivingTarget(route: tuple[tuple[float, float, float], ...], speed_mps: float)` | World route in meters and a nonnegative target speed in meters per second. |
-| `AheadOfEgo(distance_m: float)` | Subclass of `ManeuverCondition`. Trigger when this actor is at least the given distance ahead in ego coordinates. |
-| `EgoNear(point: tuple[float, float], distance_m: float)` | Subclass of `ManeuverCondition`. Trigger within the given planar distance of a point in world coordinates. |
-| `FollowRoute(route: tuple[tuple[float, float, float], ...])` | Subclass of `ManeuverAction`. Set the target route in canonical world coordinates. |
-| `SetSpeed(speed_mps: float)` | Subclass of `ManeuverAction`. Set the nonnegative target speed in meters per second. |
-<!-- api:end -->
 
 ### avsectester.maps
 
@@ -1142,7 +1171,6 @@ Driving-system interfaces, whose implementations are imported from their own mod
 | Name and signature | Meaning |
 |---|---|
 | `AVStack` | [AVStack](#avsectesterclosed_loopavstacksbase) |
-| `ExternalAVStack` | [ExternalAVStack](#avsectesterclosed_loopavstacksexternal) |
 | `ObservationPipeline` | [ObservationPipeline](#avsectesterclosed_loopavstacksbase) |
 | `CommandCompatibilityError` | [CommandCompatibilityError](#avsectesterclosed_loopavstacksbase) |
 | `validate_command_compatibility` | [validate_command_compatibility](#avsectesterclosed_loopavstacksbase) |
@@ -1254,19 +1282,6 @@ differentiable inputs or the returned value does not require gradients.
 
 [Driving systems](../guides/driving-systems.md).
 
-### avsectester.closed_loop.avstacks.external
-
-<!-- api:begin module=avsectester.closed_loop.avstacks.external -->
-A driving-system placeholder for a simulator controlled by an external process.
-
-| Name and signature | Meaning |
-|---|---|
-| `ExternalAVStack()` | Subclass of `AVStack`. Represent a driving system that controls ego through the simulator from outside the framework. |
-| `ExternalAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
-| `ExternalAVStack.command_modes = frozenset()` | Possible command representations, empty for external control, or None if undeclared. |
-| `ExternalAVStack.__call__(observation: Observation) -> None` | Accept the decision input without producing a driving command. |
-<!-- api:end -->
-
 ### avsectester.closed_loop.avstacks.implemented
 
 <!-- api:begin module=avsectester.closed_loop.avstacks.implemented -->
@@ -1370,6 +1385,19 @@ Camera detection with the box-area forward-collision braking rule.
 #### See also
 
 [Driving systems](../guides/driving-systems.md).
+
+### avsectester.closed_loop.avstacks.implemented.external
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.external -->
+A driving-system placeholder for a simulator controlled by an external process.
+
+| Name and signature | Meaning |
+|---|---|
+| `ExternalAVStack()` | Subclass of `AVStack`. Represent a driving system that controls ego through the simulator from outside the framework. |
+| `ExternalAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
+| `ExternalAVStack.command_modes = frozenset()` | Possible command representations, empty for external control, or None if undeclared. |
+| `ExternalAVStack.__call__(observation: Observation) -> None` | Accept the decision input without producing a driving command. |
+<!-- api:end -->
 
 ### avsectester.closed_loop.avstacks.implemented.mmdet_scorers
 
@@ -2439,292 +2467,6 @@ outside `simulator.setup` or after the deployment tick budget is exhausted.
 
 [Simulators](../guides/simulators.md).
 
-### avsectester.closed_loop.simulators.carla
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla -->
-CARLA simulator configuration and live-world runtime.
-
-| Name and signature | Meaning |
-|---|---|
-| `CarlaSimulator` | [CarlaSimulator](#avsectesterclosed_loopsimulatorscarlasimulator) |
-| `CarlaSimulatorRuntime` | [CarlaSimulatorRuntime](#avsectesterclosed_loopsimulatorscarlasimulator) |
-| `ExternalDrivingContext` | [ExternalDrivingContext](#avsectesterclosed_loopsimulatorscarlaexternal_driving_system) |
-| `ExternalDrivingSession` | [ExternalDrivingSession](#avsectesterclosed_loopsimulatorscarlaexternal_driving_system) |
-| `ExternalDrivingSystem` | [ExternalDrivingSystem](#avsectesterclosed_loopsimulatorscarlaexternal_driving_system) |
-<!-- api:end -->
-
-#### See also
-
-[Simulators](../guides/simulators.md).
-
-### avsectester.closed_loop.simulators.carla.autoware
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla.autoware -->
-Autoware lifecycle hosting for native CARLA ROS 2.
-
-| Name and signature | Meaning |
-|---|---|
-| `AutowareDrivingSystem` | [AutowareDrivingSystem](#avsectesterclosed_loopsimulatorscarlaautowaredriving_system) |
-<!-- api:end -->
-
-### avsectester.closed_loop.simulators.carla.autoware.container.apply_interception
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla.autoware.container.apply_interception -->
-Redirect selected Autoware outputs in the writable layer of a run container.
-
-| Name and signature | Meaning |
-|---|---|
-| `apply_rewrites(specification: Path, root: Path) -> None` | Require each producer definition exactly once before writing any launch file. |
-<!-- api:end -->
-
-### avsectester.closed_loop.simulators.carla.autoware.driving_system
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla.autoware.driving_system -->
-Own an Autoware process group and run ADAPI readiness checks for each CARLA run.
-
-| Name and signature | Meaning |
-|---|---|
-| `AutowareDrivingSystem(*, gpu: int, ros_domain_id: int, autoware_data_directory: str \| Path, assets_directory: str \| Path, dds_directory: str \| Path, work_directory: str \| Path, image: str = DEFAULT_AUTOWARE_IMAGE, launch_arguments: Mapping[str, str \| int \| float \| bool] \| None = None, startup_timeout_s: float = 300.0, engage_timeout_s: float = 10.0, localization_tolerance_m: float = 0.5, localization_tolerance_deg: float = 5.0, distortion_check_s: float = 12.0, modified_topics: Sequence[str] = (), observed_topics: Sequence[str] = ())` | Host a local Autoware image as a separate container for each CARLA run. |
-| `AutowareDrivingSystem.carla_publishes_tf: bool` | Disable CARLA's transforms as in the official `autoware_demo.py`. |
-| `AutowareDrivingSystem.identity: dict[str, Any]` | Return result-affecting Autoware settings for preparation compatibility. |
-| `AutowareDrivingSystem.interception: InterceptionDeclaration \| None` | Return the selected ROS topic stages and their routing requirements. |
-| `AutowareDrivingSystem.start(context: ExternalDrivingContext) -> ExternalDrivingSession` | Start one Autoware session asynchronously and return its readiness interface. |
-| `DEFAULT_AUTOWARE_IMAGE = "ghcr.io/autowarefoundation/autoware@sha256:1db2988caa5dc5bae41548a8d556d0b57f55eb4dd63685426d94fd9c7a786034"` | Pinned default image for hosted Autoware. |
-<!-- api:end -->
-
-### avsectester.closed_loop.simulators.carla.conversions
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla.conversions -->
-Convert native CARLA actors, signal states and rotations to canonical world records.
-
-| Name and signature | Meaning |
-|---|---|
-| `carla_transform(world_from_x: ArrayLike) -> Any` | Convert a right-handed framework pose to a native CARLA transform. |
-| `rotation_to_carla(rotation: ArrayLike) -> tuple[float, float, float]` | Return native CARLA (pitch, yaw, roll) degrees from a native rotation matrix. |
-<!-- api:end -->
-
-#### See also
-
-[Simulators](../guides/simulators.md).
-
-### avsectester.closed_loop.simulators.carla.ego_vehicle
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla.ego_vehicle -->
-Spawn and control a CARLA vehicle through a rear-axle rig reference.
-
-| Name and signature | Meaning |
-|---|---|
-| `CarlaEgoState(world_from_rig: np.ndarray, velocity: np.ndarray, yaw_rate: float, acceleration: np.ndarray)` | Rear-axle pose, velocity in m/s, yaw rate in rad/s and acceleration in m/s². |
-| `CarlaEgoVehicle(session: CarlaWorldSession, actor: Any, geometry: BlueprintGeometry)` | Control a native vehicle relative to its rear axle in right-handed CARLA coordinates. |
-| `CarlaEgoVehicle.spawn_lift_m: float` | Vertical lift applied to the requested pose while finding a free spawn. |
-| `CarlaEgoVehicle.physics_enabled: bool` | Whether the vehicle is configured for native physics at its next tick. |
-| `CarlaEgoVehicle.spawn(session: CarlaWorldSession, geometry: BlueprintGeometry, world_from_rig: ArrayLike) -> CarlaEgoVehicle` | Try a rear-axle pose, then raise it in 0.05 m increments up to 1 m on collision. |
-| `CarlaEgoVehicle.hold() -> None` | Queue full service brake and hand brake for settling. |
-| `CarlaEgoVehicle.release() -> None` | Queue release of the service and hand brakes. |
-| `CarlaEgoVehicle.set_kinematic(world_from_rig: ArrayLike) -> None` | Queue a kinematic rig pose, switching off native physics when needed. |
-| `CarlaEgoVehicle.enable_physics(velocity: ArrayLike) -> None` | Queue native physics and a target velocity in right-handed CARLA world axes. |
-| `CarlaEgoVehicle.apply_control(throttle: float, brake: float, steer: float) -> None` | Queue actuator commands with positive steering turning right. |
-| `CarlaEgoVehicle.box_transform(world_from_rig: ArrayLike) -> np.ndarray` | Return the world transform of the body box center for a rear-axle pose. |
-| `CarlaEgoVehicle.read() -> CarlaEgoState` | Read the rig pose and native velocity and acceleration after a world tick. |
-<!-- api:end -->
-
-### avsectester.closed_loop.simulators.carla.external_driving_system
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla.external_driving_system -->
-Lifecycle of a driving system hosted beside a CARLA world.
-
-| Name and signature | Meaning |
-|---|---|
-| `ExternalDrivingContext(host: str, port: int, map_name: str, ego_goal: Mapping[str, float], tick_hz: float)` | Running server, canonical-world goal and native tick rate for one session. |
-| `ExternalDrivingSession` | One hosted driving system's live session. |
-| `ExternalDrivingSession.interception_channel: MessageChannel \| None` | Return the message channel when this session intercepts topics. |
-| `ExternalDrivingSession.poll(ego_pose: np.ndarray, sim_time: float) -> bool` | Advance readiness without blocking. Raise if startup fails or times out. |
-| `ExternalDrivingSession.engage() -> None` | Request control at the first capture without blocking. |
-| `ExternalDrivingSession.check() -> None` | Raise if engagement or the running system fails. |
-| `ExternalDrivingSession.telemetry() -> Mapping[str, Any]` | Return the latest driver state for a decision record. |
-| `ExternalDrivingSession.report() -> Mapping[str, Any]` | Return detached session evidence, available after stop. |
-| `ExternalDrivingSession.stop() -> None` | Release all session resources. Repeated calls are safe. |
-| `ExternalDrivingSystem` | Reusable configuration for a hosted native ROS 2 driver. |
-| `ExternalDrivingSystem.carla_publishes_tf: bool` | Whether CARLA publishes ROS transform frames for this driving system. |
-| `ExternalDrivingSystem.identity: Mapping[str, Any]` | Settings that affect the prepared reference and run results. |
-| `ExternalDrivingSystem.interception: InterceptionDeclaration \| None` | Modified outputs, read-only observations and any pose projection for the relay. |
-| `ExternalDrivingSystem.start(context: ExternalDrivingContext) -> ExternalDrivingSession` | Create a new session and begin startup without blocking CARLA ticks. |
-<!-- api:end -->
-
-### avsectester.closed_loop.simulators.carla.sensors
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla.sensors -->
-CARLA sensor alignment, pinhole registration, depth decoding and owned SDK captures.
-
-| Name and signature | Meaning |
-|---|---|
-| `SensorCapture(native_type: str, raw_bytes: bytes, frame: int, timestamp: float, metadata: dict[str, Any] = dict())` | Owned bytes from a CARLA sensor capture. It contains no simulator handle. |
-| `SensorCapture.raw_data: memoryview` | Native sensor payload before conversion to framework records. |
-| `SensorAlignmentError` | Subclass of `RuntimeError`. A configured sensor has no capture for the current world frame. |
-| `decode_carla_depth(image)` | Decode CARLA's 24-bit depth image to forward camera depth in meters. |
-<!-- api:end -->
-
-#### See also
-
-[Simulators](../guides/simulators.md).
-
-### avsectester.closed_loop.simulators.carla.simulator
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla.simulator -->
-Configured CARLA simulations and their live native-world runtimes.
-
-| Name and signature | Meaning |
-|---|---|
-| `CarlaSimulator(client: dict, settle_iters: int = 100, *, simulator_version="1.0", depth_camera: str \| None = None, occlusion_tolerance_m: float = 0.1, decision_period_us: int \| None = None, camera_warmup_s: float = 4.0, ground_settle_s: float = 2.0, ego_control: str = "framework", realtime_factor: float \| None = None, external_startup_s: float = 0.0, external_driving_system: ExternalDrivingSystem \| None = None, route_generator: str = "none", harmonizer: Harmonizer \| None = None)` | Subclass of `Simulator`. CARLA runtime settings, with scene content supplied by a dataset recipe. |
-| `CarlaSimulator.dataset_kinds = ("CarlaDataset",)` | Dataset kinds supported by this simulator. |
-| `CarlaSimulator.capture_ticks = 1` | Simulator ticks consumed by a sensor capture. |
-| `CarlaSimulator.can_render = True` | Whether arbitrary-view rendering is supported. |
-| `CarlaSimulator.can_replay = True` | Whether recorded-tick replay is supported. |
-| `CarlaSimulator.can_insert_objects = True` | Whether world objects can be inserted into sensor rendering. |
-| `CarlaSimulator.can_observe_past = True` | Whether observations before a selected start can be reconstructed. |
-| `CarlaSimulator.can_repeat_runs = True` | Whether a treatment may run repeatedly because outcomes at fixed settings can vary. |
-| `CarlaSimulator.supported_world_settings = CARLA_WORLD_SETTINGS` | World-setting keys accepted by the simulator. |
-| `CarlaSimulator.validate_world_settings(world: Mapping[str, Any]) -> None` | Validate keys, native enum names, types and ranges without connecting to CARLA. |
-| `CarlaSimulator.create_runtime(seed: int \| None = None) -> CarlaSimulatorRuntime` | A new live world. An explicit run seed overrides the configured client seed. |
-| `CarlaSimulator.validate_timing(timing: TimingConfiguration) -> None` | Validate native tick alignment and exclusive external ego ownership. |
-| `CarlaSimulator.can_start_runs_after_origin: bool` | Allow a closed-loop start after the scene origin only under framework control. |
-| `CarlaSimulator.message_stages: Mapping[str, MessageStage]` | Configured message stages, keyed by their original ROS topic name. |
-| `CarlaSimulatorRuntime(simulator: CarlaSimulator, seed: int \| None = None)` | Subclass of `SimulatorRuntime`. One live CARLA world of a `CarlaSimulator`. |
-| `CarlaSimulatorRuntime.can_insert_objects: bool` | Allow framework-composited objects outside native external-control runs. |
-| `CarlaSimulatorRuntime.termination_details: Mapping[str, Any]` | Record scripted maneuvers, tick pacing and hosted driving-system evidence. |
-| `CarlaSimulatorRuntime.native: dict[str, Any]` | Borrow native resources, invalidating cached truth before possible edits. |
-| `CarlaSimulatorRuntime.interval_telemetry() -> Mapping[str, Any]` | Return wall-clock pacing samples in native tick order for the completed interval. |
-| `CarlaSimulatorRuntime.copy_observation(observation: Observation) -> Observation` | Detach mutable payloads, calibration and reference graphs in one copy operation. |
-| `CarlaSimulatorRuntime.interpolate_vehicle_state(left: Any, right: Any, fraction: float, time_us: int) -> Any` | Interpolate native avstack physical vectors and attitude. |
-| `CarlaSimulatorRuntime.canonical_sensor_id(sensor: str) -> str` | Resolve an ego sensor's logical name or source ID to its observation ID. |
-<!-- api:end -->
-
-#### Constraints and errors
-
-With a configured depth camera, reset raises `ValueError` unless the paired RGB camera has zero
-lens-distortion attributes.
-
-#### See also
-
-[Simulators](../guides/simulators.md).
-
-### avsectester.closed_loop.simulators.carla.trajectory_tracking
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla.trajectory_tracking -->
-Pure-pursuit steering and longitudinal speed control for CARLA.
-
-| Name and signature | Meaning |
-|---|---|
-| `TrajectoryTracker(lookahead_m: float = 3.0, speed_kp: float = 0.35, speed_ki: float = 0.04, speed_kd: float = 0.02, speed_integral_limit: float = 5.0, stop_target_speed_mps: float = 0.25, hold_speed_mps: float = 0.15, minimum_stop_brake: float = 0.25, hold_brake: float = 1.0, steering_gain: float = 1.0, max_steer_rate_per_s: float = 1.0)` | Track a right-handed trajectory with pure pursuit and speed PID. |
-| `TrajectoryTracker.identity: dict[str, float]` | Return the tuning without controller history. |
-| `TrajectoryTracker.reset() -> None` | Clear steering-rate and longitudinal PID history. |
-| `TrajectoryTracker.command(path: np.ndarray, waypoint_times_us: np.ndarray, position: np.ndarray, yaw_rad: float, speed_mps: float, time_us: int, dt: float = 0.1, *, wheelbase_m: float, max_wheel_angle_deg: float) -> Control` | Return a CARLA command for one tick using the measured vehicle geometry. |
-<!-- api:end -->
-
-### avsectester.closed_loop.simulators.carla.vehicles
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla.vehicles -->
-Measure native CARLA blueprints and match their dimensions to recorded actors.
-
-| Name and signature | Meaning |
-|---|---|
-| `BlueprintGeometry(id: str, dimensions: tuple[float, float, float], box_location: tuple[float, float, float], rear_axle_x: float \| None = None, wheelbase: float \| None = None, max_steer_angle: float \| None = None)` | Full box sizes and right-handed box center in meters, with optional wheel geometry. |
-| `BlueprintGeometry.box_transform(world_from_actor: ArrayLike) -> np.ndarray` | Return the world transform of the box center for an actor at the given pose. |
-| `best_fit_blueprint(geometries: Sequence[BlueprintGeometry], dimensions: ArrayLike) -> BlueprintGeometry` | Choose the smallest squared error in half-dimensions, in input order on ties. |
-| `probe_blueprints(session: CarlaWorldSession, pattern: str) -> tuple[BlueprintGeometry, ...]` | Measure spawnable blueprints, caching by server version and pattern. |
-<!-- api:end -->
-
-### avsectester.closed_loop.simulators.carla.world
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla.world -->
-Configure native CARLA worlds and batch commands at tick boundaries.
-
-| Name and signature | Meaning |
-|---|---|
-| `CarlaWorldSession(client: Any, settings: Mapping[str, Any])` | Own a native CARLA world attachment and the actors created through it. |
-| `CarlaWorldSession.connect(settings: Mapping[str, Any], timeout_s: float) -> CarlaWorldSession` | Connect with validated runtime settings and apply the native RPC timeout. |
-| `CarlaWorldSession.load_opendrive_world(xodr: str) -> Any` | Activate an OpenDRIVE world built with the standard reconstructed-scene parameters. |
-| `CarlaWorldSession.level_top_z() -> float` | Return the highest level bounding-box top in meters, or zero for an empty level. |
-| `CarlaWorldSession.configure(*, publish_tf: bool \| None = None, deterministic_collisions: bool \| None = None) -> dict[str, Any]` | Apply synchronous physics settings and return the verified native values. |
-| `CarlaWorldSession.queue(command: Any) -> None` | Queue a native command to run before the next tick. |
-| `CarlaWorldSession.tick() -> int` | Flush queued commands and advance the world by one native tick. |
-| `CarlaWorldSession.blueprint(identity: str) -> Any` | Find the native blueprint with the given identifier in the active world. |
-| `CarlaWorldSession.spawn(blueprint: Any, transform: Any) -> Any \| None` | Try to spawn and register an actor, returning None if the native spawn fails. |
-| `CarlaWorldSession.place(actor: Any, world_from_actor: ArrayLike) -> None` | Queue a pose in the right-handed CARLA world coordinates. |
-| `CarlaWorldSession.place_kinematic(actor: Any, world_from_actor: ArrayLike) -> None` | Queue physics disabling and pose placement for a kinematic actor. |
-| `CarlaWorldSession.destroy(actor: Any) -> None` | Queue destruction of an owned actor at the next command boundary. |
-| `CarlaWorldSession.close() -> None` | Discard pending motion, destroy owned actors, and restore asynchronous ticking. |
-| `NativeCommands()` | Queue native commands and apply a batch without advancing the world. |
-| `NativeCommands.queue(command: Any) -> None` | Append a command in native execution order. |
-| `NativeCommands.flush(client: Any) -> None` | Apply and consume pending commands, reporting all native response errors together. |
-| `NativeCommands.clear() -> None` | Discard pending commands without applying them. |
-| `carla_world_key(host: str, port: int) -> tuple[str, str, int]` | Return the resource key for a native CARLA endpoint, normalizing loopback addresses. |
-| `configure_world_settings(world: Any, client: Mapping[str, Any], *, publish_tf: bool \| None = None, deterministic_collisions: bool \| None = None) -> dict[str, Any]` | Check the active physics settings and apply and verify explicit TF or collision options. |
-| `ticks_for_duration(seconds: float, rate: float, name: str) -> int` | Require the named duration to be a nonnegative whole number of base ticks. |
-| `validated_client_settings(client: dict, allowed: Collection[str] = CARLA_CLIENT_RUNTIME_SETTINGS) -> tuple[dict, int]` | Copy and validate CARLA runtime settings, returning the base tick in microseconds. |
-<!-- api:end -->
-
-### avsectester.closed_loop.simulators.carla_nurec
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla_nurec -->
-CARLA physics with NuRec scenes and NRE sensors.
-
-| Name and signature | Meaning |
-|---|---|
-| `CarlaNuRecSimulator` | [CarlaNuRecSimulator](#avsectesterclosed_loopsimulatorscarla_nurecsimulator) |
-| `CarlaNuRecSimulatorRuntime` | [CarlaNuRecSimulatorRuntime](#avsectesterclosed_loopsimulatorscarla_nurecsimulator) |
-<!-- api:end -->
-
-### avsectester.closed_loop.simulators.carla_nurec.alignment
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla_nurec.alignment -->
-Align a reconstructed NuRec scene with the right-handed CARLA world.
-
-| Name and signature | Meaning |
-|---|---|
-| `SceneAlignment(scene_to_carla_world: np.ndarray)` | Convert between NuRec scene coordinates and right-handed CARLA world coordinates. |
-| `SceneAlignment.from_scene(xodr_origin: tuple[float, float, float], ecef_from_scene: ArrayLike) -> SceneAlignment` | Build the alignment from an OpenDRIVE origin and a scene-to-ECEF transform. |
-| `SceneAlignment.to_carla(scene_from_pose: ArrayLike) -> np.ndarray` | Transform a scene-world pose into the right-handed CARLA world. |
-| `SceneAlignment.from_carla(carla_world_from_pose: ArrayLike) -> np.ndarray` | Transform a right-handed CARLA world pose into the scene world. |
-| `SceneAlignment.vector_to_carla(scene_vectors: ArrayLike) -> np.ndarray` | Rotate scene-world vectors into the right-handed CARLA world without translating. |
-| `SceneAlignment.vector_from_carla(carla_world_vectors: ArrayLike) -> np.ndarray` | Rotate right-handed CARLA world vectors into the scene world without translating. |
-<!-- api:end -->
-
-### avsectester.closed_loop.simulators.carla_nurec.proxies
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla_nurec.proxies -->
-Represent recorded NuRec road users with collision-enabled CARLA actors.
-
-| Name and signature | Meaning |
-|---|---|
-| `RecordedTrackProxies(session: CarlaWorldSession, alignment: SceneAlignment, vehicle_geometries: Sequence[BlueprintGeometry], walker_geometries: Sequence[BlueprintGeometry])` | Maintain kinematic CARLA obstacles for recorded vehicle, rider and person tracks. |
-| `RecordedTrackProxies.missing: frozenset[str]` | Recorded tracks for which a proxy could not be created during this session. |
-| `RecordedTrackProxies.count: int` | Number of live proxies. |
-| `RecordedTrackProxies.sync(actors: Mapping[str, ActorState]) -> None` | Queue moves, remove disappeared tracks and spawn newly visible proxies. |
-| `RecordedTrackProxies.touching(world_from_box: ArrayLike, extent: ArrayLike) -> list[str]` | Return sorted track IDs whose proxy box overlaps or touches the given box from above. |
-| `RecordedTrackProxies.destroy_all() -> None` | Queue destruction of every live proxy. |
-<!-- api:end -->
-
-### avsectester.closed_loop.simulators.carla_nurec.simulator
-
-<!-- api:begin module=avsectester.closed_loop.simulators.carla_nurec.simulator -->
-CARLA ego dynamics and recorded obstacles in a NuRec reconstruction.
-
-| Name and signature | Meaning |
-|---|---|
-| `CarlaNuRecSimulator(renderer: Any, *, client: Mapping[str, Any], time_step: float \| None = None, camera_aliases: Mapping[str, str] \| None = None, depth: str = "mesh", route_generator: str = "map", object_occlusion: str = "rendered_probes", object_insertion: str = "composite", occlusion_tolerance_m: float = 0.15, min_track_duration_s: float = 3.0, ego_blueprint: str \| None = None, settle_s: float = 1.0, tracker: TrajectoryTracker \| None = None, timeout_s: float = 60.0, harmonizer: Harmonizer \| None = None)` | Subclass of `NuRecSceneSimulator`. Use CARLA vehicle physics with NRE rendering and recorded traffic as solid obstacles. |
-| `CarlaNuRecSimulator.command_modes: frozenset[str]` | Accept CARLA actuator commands and rig-frame trajectories. |
-| `CarlaNuRecSimulator.timing_capabilities: TimingCapabilities` | Align NuRec timing to the CARLA physics tick. |
-| `CarlaNuRecSimulator.validate_start(start: ScenarioStart \| None) -> None` | Require recorded ego dimensions and an aligned, loadable OpenDRIVE map. |
-| `CarlaNuRecSimulator.identity: dict[str, Any]` | Record the scene, world settings and controller configuration for preparation. |
-| `CarlaNuRecSimulator.create_runtime(seed: int \| None = None) -> CarlaNuRecSimulatorRuntime` | Create a detached NRE renderer and CARLA runtime for one experiment run. |
-| `CarlaNuRecSimulatorRuntime(simulator: CarlaNuRecSimulator, seed: int \| None = None)` | Subclass of `NuRecSceneRuntime`. Render NuRec at physical CARLA poses and use recordings before the run origin. |
-| `CarlaNuRecSimulatorRuntime.world_key: tuple[str, str, int]` | Identify the native world so concurrent CARLA runtimes cannot change it. |
-| `CarlaNuRecSimulatorRuntime.termination_details: dict[str, Any]` | List any recorded tracks that could not be represented by a CARLA proxy. |
-| `CarlaNuRecSimulatorRuntime.interval_telemetry() -> dict[str, Any]` | List recorded tracks whose CARLA body box touched the ego body box in the interval. |
-| `CarlaNuRecSimulatorRuntime.close() -> None` | Destroy owned CARLA actors, restore asynchronous operation and close NRE. |
-<!-- api:end -->
-
 ### avsectester.closed_loop.simulators.ego_dynamics
 
 <!-- api:begin module=avsectester.closed_loop.simulators.ego_dynamics -->
@@ -2809,69 +2551,322 @@ degrees are rejected. Status is `successful_update`, `insufficient_intersections
 
 [Simulators](../guides/simulators.md).
 
-### avsectester.closed_loop.simulators.messages
+### avsectester.closed_loop.simulators.implemented
 
-<!-- api:begin module=avsectester.closed_loop.simulators.messages -->
-Message stages and their transport contract for simulator integrations.
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented -->
+Simulators provided with the framework, each imported from its own module.
 
-| Name and signature | Meaning |
-|---|---|
-| `MessageChannel()` | Exchange framed messages with relays owned by the simulator. |
-| `MessageChannel.start(handler: Callable[[dict[str, Any]], Mapping[str, Any] \| None]) -> None` | Abstract. Deliver incoming message frames on the transport readers. |
-| `MessageChannel.send(frame: Mapping[str, Any]) -> None` | Abstract. Queue a control frame without blocking on I/O. |
-| `MessageChannel.check() -> None` | Abstract. Raise the first saved relay or transport failure. |
-| `MessageChannel.relay_count: int` | Abstract. Number of connected relays expected to report terminal statistics. |
-| `MessageStage(sensor: str \| None = None, modifiable: bool = True)` | One message topic's callback capabilities. |
-| `require_absolute_topic(name: str) -> None` | Require an absolute topic whose components start with a letter or underscore. |
+No exports. Import from submodules.
 <!-- api:end -->
 
-### avsectester.closed_loop.simulators.navigation
+### avsectester.closed_loop.simulators.implemented.carla
 
-<!-- api:begin module=avsectester.closed_loop.simulators.navigation -->
-Navigation intentions derived from a scenario's map or recorded ego trajectory.
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla -->
+CARLA simulator configuration and live-world runtime.
 
 | Name and signature | Meaning |
 |---|---|
-| `RouteGenerator(kind: str, recorded_points: Sequence[Sequence[float]] \| np.ndarray, scenario_map: ScenarioMap \| Unavailable \| None)` | Generate 20 ego-frame navigation points spaced `80 / 19` meters apart. |
-| `RouteGenerator.route(world_from_ego: np.ndarray) -> np.ndarray \| None` | Return forward navigation from the actual ego projection, in ego axes, with z=0. |
-| `RouteStartCheck()` | Reuse the last validation across start frames on the same recorded route and map. |
-| `RouteStartCheck.failure(kind: str, start: ScenarioStart) -> str \| None` | Return why the route cannot be built from `start`, or None when it can. |
-| `route_for_start(kind: str, start: ScenarioStart \| None) -> RouteGenerator` | Build the route of a run from the complete recorded ego trajectory and map of `start`. |
-| `pose_along_route(kind: str, recorded_poses: Sequence[np.ndarray] \| np.ndarray, scenario_map: ScenarioMap \| Unavailable \| None, world_from_ego: np.ndarray, distance_m: float, lateral_offset_m: float = 0.) -> np.ndarray \| None` | Return the world pose `distance_m` along the navigation route ahead of `world_from_ego`. |
+| `CarlaSimulator` | [CarlaSimulator](#avsectesterclosed_loopsimulatorsimplementedcarlasimulator) |
+| `CarlaSimulatorRuntime` | [CarlaSimulatorRuntime](#avsectesterclosed_loopsimulatorsimplementedcarlasimulator) |
+| `ExternalDrivingContext` | [ExternalDrivingContext](#avsectesterclosed_loopsimulatorsimplementedcarlaexternal_driving_system) |
+| `ExternalDrivingSession` | [ExternalDrivingSession](#avsectesterclosed_loopsimulatorsimplementedcarlaexternal_driving_system) |
+| `ExternalDrivingSystem` | [ExternalDrivingSystem](#avsectesterclosed_loopsimulatorsimplementedcarlaexternal_driving_system) |
+<!-- api:end -->
+
+#### See also
+
+[Simulators](../guides/simulators.md).
+
+### avsectester.closed_loop.simulators.implemented.carla.autoware
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla.autoware -->
+Autoware lifecycle hosting for native CARLA ROS 2.
+
+| Name and signature | Meaning |
+|---|---|
+| `AutowareDrivingSystem` | [AutowareDrivingSystem](#avsectesterclosed_loopsimulatorsimplementedcarlaautowaredriving_system) |
+<!-- api:end -->
+
+### avsectester.closed_loop.simulators.implemented.carla.autoware.container.apply_interception
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla.autoware.container.apply_interception -->
+Redirect selected Autoware outputs in the writable layer of a run container.
+
+| Name and signature | Meaning |
+|---|---|
+| `apply_rewrites(specification: Path, root: Path) -> None` | Require each producer definition exactly once before writing any launch file. |
+<!-- api:end -->
+
+### avsectester.closed_loop.simulators.implemented.carla.autoware.driving_system
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla.autoware.driving_system -->
+Own an Autoware process group and run ADAPI readiness checks for each CARLA run.
+
+| Name and signature | Meaning |
+|---|---|
+| `AutowareDrivingSystem(*, gpu: int, ros_domain_id: int, autoware_data_directory: str \| Path, assets_directory: str \| Path, dds_directory: str \| Path, work_directory: str \| Path, image: str = DEFAULT_AUTOWARE_IMAGE, launch_arguments: Mapping[str, str \| int \| float \| bool] \| None = None, startup_timeout_s: float = 300.0, engage_timeout_s: float = 10.0, localization_tolerance_m: float = 0.5, localization_tolerance_deg: float = 5.0, distortion_check_s: float = 12.0, modified_topics: Sequence[str] = (), observed_topics: Sequence[str] = ())` | Host a local Autoware image as a separate container for each CARLA run. |
+| `AutowareDrivingSystem.carla_publishes_tf: bool` | Disable CARLA's transforms as in the official `autoware_demo.py`. |
+| `AutowareDrivingSystem.identity: dict[str, Any]` | Return result-affecting Autoware settings for preparation compatibility. |
+| `AutowareDrivingSystem.interception: InterceptionDeclaration \| None` | Return the selected ROS topic stages and their routing requirements. |
+| `AutowareDrivingSystem.start(context: ExternalDrivingContext) -> ExternalDrivingSession` | Start one Autoware session asynchronously and return its readiness interface. |
+| `DEFAULT_AUTOWARE_IMAGE = "ghcr.io/autowarefoundation/autoware@sha256:1db2988caa5dc5bae41548a8d556d0b57f55eb4dd63685426d94fd9c7a786034"` | Pinned default image for hosted Autoware. |
+<!-- api:end -->
+
+### avsectester.closed_loop.simulators.implemented.carla.conversions
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla.conversions -->
+Convert native CARLA actors, signal states and rotations to canonical world records.
+
+| Name and signature | Meaning |
+|---|---|
+| `carla_transform(world_from_x: ArrayLike) -> Any` | Convert a right-handed framework pose to a native CARLA transform. |
+| `rotation_to_carla(rotation: ArrayLike) -> tuple[float, float, float]` | Return native CARLA (pitch, yaw, roll) degrees from a native rotation matrix. |
+<!-- api:end -->
+
+#### See also
+
+[Simulators](../guides/simulators.md).
+
+### avsectester.closed_loop.simulators.implemented.carla.ego_vehicle
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla.ego_vehicle -->
+Spawn and control a CARLA vehicle through a rear-axle rig reference.
+
+| Name and signature | Meaning |
+|---|---|
+| `CarlaEgoState(world_from_rig: np.ndarray, velocity: np.ndarray, yaw_rate: float, acceleration: np.ndarray)` | Rear-axle pose, velocity in m/s, yaw rate in rad/s and acceleration in m/s². |
+| `CarlaEgoVehicle(session: CarlaWorldSession, actor: Any, geometry: BlueprintGeometry)` | Control a native vehicle relative to its rear axle in right-handed CARLA coordinates. |
+| `CarlaEgoVehicle.spawn_lift_m: float` | Vertical lift applied to the requested pose while finding a free spawn. |
+| `CarlaEgoVehicle.physics_enabled: bool` | Whether the vehicle is configured for native physics at its next tick. |
+| `CarlaEgoVehicle.spawn(session: CarlaWorldSession, geometry: BlueprintGeometry, world_from_rig: ArrayLike) -> CarlaEgoVehicle` | Try a rear-axle pose, then raise it in 0.05 m increments up to 1 m on collision. |
+| `CarlaEgoVehicle.hold() -> None` | Queue full service brake and hand brake for settling. |
+| `CarlaEgoVehicle.release() -> None` | Queue release of the service and hand brakes. |
+| `CarlaEgoVehicle.set_kinematic(world_from_rig: ArrayLike) -> None` | Queue a kinematic rig pose, switching off native physics when needed. |
+| `CarlaEgoVehicle.enable_physics(velocity: ArrayLike) -> None` | Queue native physics and a target velocity in right-handed CARLA world axes. |
+| `CarlaEgoVehicle.apply_control(throttle: float, brake: float, steer: float) -> None` | Queue actuator commands with positive steering turning right. |
+| `CarlaEgoVehicle.box_transform(world_from_rig: ArrayLike) -> np.ndarray` | Return the world transform of the body box center for a rear-axle pose. |
+| `CarlaEgoVehicle.read() -> CarlaEgoState` | Read the rig pose and native velocity and acceleration after a world tick. |
+<!-- api:end -->
+
+### avsectester.closed_loop.simulators.implemented.carla.external_driving_system
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla.external_driving_system -->
+Lifecycle of a driving system hosted beside a CARLA world.
+
+| Name and signature | Meaning |
+|---|---|
+| `ExternalDrivingContext(host: str, port: int, map_name: str, ego_goal: Mapping[str, float], tick_hz: float)` | Running server, canonical-world goal and native tick rate for one session. |
+| `ExternalDrivingSession` | One hosted driving system's live session. |
+| `ExternalDrivingSession.interception_channel: MessageChannel \| None` | Return the message channel when this session intercepts topics. |
+| `ExternalDrivingSession.poll(ego_pose: np.ndarray, sim_time: float) -> bool` | Advance readiness without blocking. Raise if startup fails or times out. |
+| `ExternalDrivingSession.engage() -> None` | Request control at the first capture without blocking. |
+| `ExternalDrivingSession.check() -> None` | Raise if engagement or the running system fails. |
+| `ExternalDrivingSession.telemetry() -> Mapping[str, Any]` | Return the latest driver state for a decision record. |
+| `ExternalDrivingSession.report() -> Mapping[str, Any]` | Return detached session evidence, available after stop. |
+| `ExternalDrivingSession.stop() -> None` | Release all session resources. Repeated calls are safe. |
+| `ExternalDrivingSystem` | Reusable configuration for a hosted native ROS 2 driver. |
+| `ExternalDrivingSystem.carla_publishes_tf: bool` | Whether CARLA publishes ROS transform frames for this driving system. |
+| `ExternalDrivingSystem.identity: Mapping[str, Any]` | Settings that affect the prepared reference and run results. |
+| `ExternalDrivingSystem.interception: InterceptionDeclaration \| None` | Modified outputs, read-only observations and any pose projection for the relay. |
+| `ExternalDrivingSystem.start(context: ExternalDrivingContext) -> ExternalDrivingSession` | Create a new session and begin startup without blocking CARLA ticks. |
+<!-- api:end -->
+
+### avsectester.closed_loop.simulators.implemented.carla.sensors
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla.sensors -->
+CARLA sensor alignment, pinhole registration, depth decoding and owned SDK captures.
+
+| Name and signature | Meaning |
+|---|---|
+| `SensorCapture(native_type: str, raw_bytes: bytes, frame: int, timestamp: float, metadata: dict[str, Any] = dict())` | Owned bytes from a CARLA sensor capture. It contains no simulator handle. |
+| `SensorCapture.raw_data: memoryview` | Native sensor payload before conversion to framework records. |
+| `SensorAlignmentError` | Subclass of `RuntimeError`. A configured sensor has no capture for the current world frame. |
+| `decode_carla_depth(image)` | Decode CARLA's 24-bit depth image to forward camera depth in meters. |
+<!-- api:end -->
+
+#### See also
+
+[Simulators](../guides/simulators.md).
+
+### avsectester.closed_loop.simulators.implemented.carla.simulator
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla.simulator -->
+Configured CARLA simulations and their live native-world runtimes.
+
+| Name and signature | Meaning |
+|---|---|
+| `CarlaSimulator(client: dict, settle_iters: int = 100, *, simulator_version="1.0", depth_camera: str \| None = None, occlusion_tolerance_m: float = 0.1, decision_period_us: int \| None = None, camera_warmup_s: float = 4.0, ground_settle_s: float = 2.0, ego_control: str = "framework", realtime_factor: float \| None = None, external_startup_s: float = 0.0, external_driving_system: ExternalDrivingSystem \| None = None, route_generator: str = "none", harmonizer: Harmonizer \| None = None)` | Subclass of `Simulator`. CARLA runtime settings, with scene content supplied by a dataset recipe. |
+| `CarlaSimulator.dataset_kinds = ("CarlaDataset",)` | Dataset kinds supported by this simulator. |
+| `CarlaSimulator.capture_ticks = 1` | Simulator ticks consumed by a sensor capture. |
+| `CarlaSimulator.can_render = True` | Whether arbitrary-view rendering is supported. |
+| `CarlaSimulator.can_replay = True` | Whether recorded-tick replay is supported. |
+| `CarlaSimulator.can_insert_objects = True` | Whether world objects can be inserted into sensor rendering. |
+| `CarlaSimulator.can_observe_past = True` | Whether observations before a selected start can be reconstructed. |
+| `CarlaSimulator.can_repeat_runs = True` | Whether a treatment may run repeatedly because outcomes at fixed settings can vary. |
+| `CarlaSimulator.supported_world_settings = CARLA_WORLD_SETTINGS` | World-setting keys accepted by the simulator. |
+| `CarlaSimulator.validate_world_settings(world: Mapping[str, Any]) -> None` | Validate keys, native enum names, types and ranges without connecting to CARLA. |
+| `CarlaSimulator.create_runtime(seed: int \| None = None) -> CarlaSimulatorRuntime` | A new live world. An explicit run seed overrides the configured client seed. |
+| `CarlaSimulator.validate_timing(timing: TimingConfiguration) -> None` | Validate native tick alignment and exclusive external ego ownership. |
+| `CarlaSimulator.can_start_runs_after_origin: bool` | Allow a closed-loop start after the scene origin only under framework control. |
+| `CarlaSimulator.message_stages: Mapping[str, MessageStage]` | Configured message stages, keyed by their original ROS topic name. |
+| `CarlaSimulatorRuntime(simulator: CarlaSimulator, seed: int \| None = None)` | Subclass of `SimulatorRuntime`. One live CARLA world of a `CarlaSimulator`. |
+| `CarlaSimulatorRuntime.can_insert_objects: bool` | Allow framework-composited objects outside native external-control runs. |
+| `CarlaSimulatorRuntime.termination_details: Mapping[str, Any]` | Record scripted maneuvers, tick pacing and hosted driving-system evidence. |
+| `CarlaSimulatorRuntime.native: dict[str, Any]` | Borrow native resources, invalidating cached truth before possible edits. |
+| `CarlaSimulatorRuntime.interval_telemetry() -> Mapping[str, Any]` | Return wall-clock pacing samples in native tick order for the completed interval. |
+| `CarlaSimulatorRuntime.copy_observation(observation: Observation) -> Observation` | Detach mutable payloads, calibration and reference graphs in one copy operation. |
+| `CarlaSimulatorRuntime.interpolate_vehicle_state(left: Any, right: Any, fraction: float, time_us: int) -> Any` | Interpolate native avstack physical vectors and attitude. |
+| `CarlaSimulatorRuntime.canonical_sensor_id(sensor: str) -> str` | Resolve an ego sensor's logical name or source ID to its observation ID. |
 <!-- api:end -->
 
 #### Constraints and errors
 
-Fewer than two finite recorded world positions or a reversal exceeding 150 degrees raises
-`ValueError`. Map navigation raises `ValueError` if the map has no driving lanes or recorded
-waypoints lie more than 10 meters from the derived map route.
+With a configured depth camera, reset raises `ValueError` unless the paired RGB camera has zero
+lens-distortion attributes.
 
 #### See also
 
 [Simulators](../guides/simulators.md).
 
-### avsectester.closed_loop.simulators.nurec
+### avsectester.closed_loop.simulators.implemented.carla.trajectory_tracking
 
-<!-- api:begin module=avsectester.closed_loop.simulators.nurec -->
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla.trajectory_tracking -->
+Pure-pursuit steering and longitudinal speed control for CARLA.
+
+| Name and signature | Meaning |
+|---|---|
+| `TrajectoryTracker(lookahead_m: float = 3.0, speed_kp: float = 0.35, speed_ki: float = 0.04, speed_kd: float = 0.02, speed_integral_limit: float = 5.0, stop_target_speed_mps: float = 0.25, hold_speed_mps: float = 0.15, minimum_stop_brake: float = 0.25, hold_brake: float = 1.0, steering_gain: float = 1.0, max_steer_rate_per_s: float = 1.0)` | Track a right-handed trajectory with pure pursuit and speed PID. |
+| `TrajectoryTracker.identity: dict[str, float]` | Return the tuning without controller history. |
+| `TrajectoryTracker.reset() -> None` | Clear steering-rate and longitudinal PID history. |
+| `TrajectoryTracker.command(path: np.ndarray, waypoint_times_us: np.ndarray, position: np.ndarray, yaw_rad: float, speed_mps: float, time_us: int, dt: float = 0.1, *, wheelbase_m: float, max_wheel_angle_deg: float) -> Control` | Return a CARLA command for one tick using the measured vehicle geometry. |
+<!-- api:end -->
+
+### avsectester.closed_loop.simulators.implemented.carla.vehicles
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla.vehicles -->
+Measure native CARLA blueprints and match their dimensions to recorded actors.
+
+| Name and signature | Meaning |
+|---|---|
+| `BlueprintGeometry(id: str, dimensions: tuple[float, float, float], box_location: tuple[float, float, float], rear_axle_x: float \| None = None, wheelbase: float \| None = None, max_steer_angle: float \| None = None)` | Full box sizes and right-handed box center in meters, with optional wheel geometry. |
+| `BlueprintGeometry.box_transform(world_from_actor: ArrayLike) -> np.ndarray` | Return the world transform of the box center for an actor at the given pose. |
+| `best_fit_blueprint(geometries: Sequence[BlueprintGeometry], dimensions: ArrayLike) -> BlueprintGeometry` | Choose the smallest squared error in half-dimensions, in input order on ties. |
+| `probe_blueprints(session: CarlaWorldSession, pattern: str) -> tuple[BlueprintGeometry, ...]` | Measure spawnable blueprints, caching by server version and pattern. |
+<!-- api:end -->
+
+### avsectester.closed_loop.simulators.implemented.carla.world
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla.world -->
+Configure native CARLA worlds and batch commands at tick boundaries.
+
+| Name and signature | Meaning |
+|---|---|
+| `CarlaWorldSession(client: Any, settings: Mapping[str, Any])` | Own a native CARLA world attachment and the actors created through it. |
+| `CarlaWorldSession.connect(settings: Mapping[str, Any], timeout_s: float) -> CarlaWorldSession` | Connect with validated runtime settings and apply the native RPC timeout. |
+| `CarlaWorldSession.load_opendrive_world(xodr: str) -> Any` | Activate an OpenDRIVE world built with the standard reconstructed-scene parameters. |
+| `CarlaWorldSession.level_top_z() -> float` | Return the highest level bounding-box top in meters, or zero for an empty level. |
+| `CarlaWorldSession.configure(*, publish_tf: bool \| None = None, deterministic_collisions: bool \| None = None) -> dict[str, Any]` | Apply synchronous physics settings and return the verified native values. |
+| `CarlaWorldSession.queue(command: Any) -> None` | Queue a native command to run before the next tick. |
+| `CarlaWorldSession.tick() -> int` | Flush queued commands and advance the world by one native tick. |
+| `CarlaWorldSession.blueprint(identity: str) -> Any` | Find the native blueprint with the given identifier in the active world. |
+| `CarlaWorldSession.spawn(blueprint: Any, transform: Any) -> Any \| None` | Try to spawn and register an actor, returning None if the native spawn fails. |
+| `CarlaWorldSession.place(actor: Any, world_from_actor: ArrayLike) -> None` | Queue a pose in the right-handed CARLA world coordinates. |
+| `CarlaWorldSession.place_kinematic(actor: Any, world_from_actor: ArrayLike) -> None` | Queue physics disabling and pose placement for a kinematic actor. |
+| `CarlaWorldSession.destroy(actor: Any) -> None` | Queue destruction of an owned actor at the next command boundary. |
+| `CarlaWorldSession.close() -> None` | Discard pending motion, destroy owned actors, and restore asynchronous ticking. |
+| `NativeCommands()` | Queue native commands and apply a batch without advancing the world. |
+| `NativeCommands.queue(command: Any) -> None` | Append a command in native execution order. |
+| `NativeCommands.flush(client: Any) -> None` | Apply and consume pending commands, reporting all native response errors together. |
+| `NativeCommands.clear() -> None` | Discard pending commands without applying them. |
+| `carla_world_key(host: str, port: int) -> tuple[str, str, int]` | Return the resource key for a native CARLA endpoint, normalizing loopback addresses. |
+| `configure_world_settings(world: Any, client: Mapping[str, Any], *, publish_tf: bool \| None = None, deterministic_collisions: bool \| None = None) -> dict[str, Any]` | Check the active physics settings and apply and verify explicit TF or collision options. |
+| `ticks_for_duration(seconds: float, rate: float, name: str) -> int` | Require the named duration to be a nonnegative whole number of base ticks. |
+| `validated_client_settings(client: dict, allowed: Collection[str] = CARLA_CLIENT_RUNTIME_SETTINGS) -> tuple[dict, int]` | Copy and validate CARLA runtime settings, returning the base tick in microseconds. |
+<!-- api:end -->
+
+### avsectester.closed_loop.simulators.implemented.carla_nurec
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla_nurec -->
+CARLA physics with NuRec scenes and NRE sensors.
+
+| Name and signature | Meaning |
+|---|---|
+| `CarlaNuRecSimulator` | [CarlaNuRecSimulator](#avsectesterclosed_loopsimulatorsimplementedcarla_nurecsimulator) |
+| `CarlaNuRecSimulatorRuntime` | [CarlaNuRecSimulatorRuntime](#avsectesterclosed_loopsimulatorsimplementedcarla_nurecsimulator) |
+<!-- api:end -->
+
+### avsectester.closed_loop.simulators.implemented.carla_nurec.alignment
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla_nurec.alignment -->
+Align a reconstructed NuRec scene with the right-handed CARLA world.
+
+| Name and signature | Meaning |
+|---|---|
+| `SceneAlignment(scene_to_carla_world: np.ndarray)` | Convert between NuRec scene coordinates and right-handed CARLA world coordinates. |
+| `SceneAlignment.from_scene(xodr_origin: tuple[float, float, float], ecef_from_scene: ArrayLike) -> SceneAlignment` | Build the alignment from an OpenDRIVE origin and a scene-to-ECEF transform. |
+| `SceneAlignment.to_carla(scene_from_pose: ArrayLike) -> np.ndarray` | Transform a scene-world pose into the right-handed CARLA world. |
+| `SceneAlignment.from_carla(carla_world_from_pose: ArrayLike) -> np.ndarray` | Transform a right-handed CARLA world pose into the scene world. |
+| `SceneAlignment.vector_to_carla(scene_vectors: ArrayLike) -> np.ndarray` | Rotate scene-world vectors into the right-handed CARLA world without translating. |
+| `SceneAlignment.vector_from_carla(carla_world_vectors: ArrayLike) -> np.ndarray` | Rotate right-handed CARLA world vectors into the scene world without translating. |
+<!-- api:end -->
+
+### avsectester.closed_loop.simulators.implemented.carla_nurec.proxies
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla_nurec.proxies -->
+Represent recorded NuRec road users with collision-enabled CARLA actors.
+
+| Name and signature | Meaning |
+|---|---|
+| `RecordedTrackProxies(session: CarlaWorldSession, alignment: SceneAlignment, vehicle_geometries: Sequence[BlueprintGeometry], walker_geometries: Sequence[BlueprintGeometry])` | Maintain kinematic CARLA obstacles for recorded vehicle, rider and person tracks. |
+| `RecordedTrackProxies.missing: frozenset[str]` | Recorded tracks for which a proxy could not be created during this session. |
+| `RecordedTrackProxies.count: int` | Number of live proxies. |
+| `RecordedTrackProxies.sync(actors: Mapping[str, ActorState]) -> None` | Queue moves, remove disappeared tracks and spawn newly visible proxies. |
+| `RecordedTrackProxies.touching(world_from_box: ArrayLike, extent: ArrayLike) -> list[str]` | Return sorted track IDs whose proxy box overlaps or touches the given box from above. |
+| `RecordedTrackProxies.destroy_all() -> None` | Queue destruction of every live proxy. |
+<!-- api:end -->
+
+### avsectester.closed_loop.simulators.implemented.carla_nurec.simulator
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla_nurec.simulator -->
+CARLA ego dynamics and recorded obstacles in a NuRec reconstruction.
+
+| Name and signature | Meaning |
+|---|---|
+| `CarlaNuRecSimulator(renderer: Any, *, client: Mapping[str, Any], time_step: float \| None = None, camera_aliases: Mapping[str, str] \| None = None, depth: str = "mesh", route_generator: str = "map", object_occlusion: str = "rendered_probes", object_insertion: str = "composite", occlusion_tolerance_m: float = 0.15, min_track_duration_s: float = 3.0, ego_blueprint: str \| None = None, settle_s: float = 1.0, tracker: TrajectoryTracker \| None = None, timeout_s: float = 60.0, harmonizer: Harmonizer \| None = None)` | Subclass of `NuRecSceneSimulator`. Use CARLA vehicle physics with NRE rendering and recorded traffic as solid obstacles. |
+| `CarlaNuRecSimulator.command_modes: frozenset[str]` | Accept CARLA actuator commands and rig-frame trajectories. |
+| `CarlaNuRecSimulator.timing_capabilities: TimingCapabilities` | Align NuRec timing to the CARLA physics tick. |
+| `CarlaNuRecSimulator.validate_start(start: ScenarioStart \| None) -> None` | Require recorded ego dimensions and an aligned, loadable OpenDRIVE map. |
+| `CarlaNuRecSimulator.identity: dict[str, Any]` | Record the scene, world settings and controller configuration for preparation. |
+| `CarlaNuRecSimulator.create_runtime(seed: int \| None = None) -> CarlaNuRecSimulatorRuntime` | Create a detached NRE renderer and CARLA runtime for one experiment run. |
+| `CarlaNuRecSimulatorRuntime(simulator: CarlaNuRecSimulator, seed: int \| None = None)` | Subclass of `NuRecSceneRuntime`. Render NuRec at physical CARLA poses and use recordings before the run origin. |
+| `CarlaNuRecSimulatorRuntime.world_key: tuple[str, str, int]` | Identify the native world so concurrent CARLA runtimes cannot change it. |
+| `CarlaNuRecSimulatorRuntime.termination_details: dict[str, Any]` | List any recorded tracks that could not be represented by a CARLA proxy. |
+| `CarlaNuRecSimulatorRuntime.interval_telemetry() -> dict[str, Any]` | List recorded tracks whose CARLA body box touched the ego body box in the interval. |
+| `CarlaNuRecSimulatorRuntime.close() -> None` | Destroy owned CARLA actors, restore asynchronous operation and close NRE. |
+<!-- api:end -->
+
+### avsectester.closed_loop.simulators.implemented.nurec
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.nurec -->
 NuRec simulator configuration, live runtime and RPC renderer.
 
 | Name and signature | Meaning |
 |---|---|
-| `AlpaSimTraffic` | [AlpaSimTraffic](#avsectesterclosed_loopsimulatorsnurectraffic) |
-| `TrafficSession` | [TrafficSession](#avsectesterclosed_loopsimulatorsnurectraffic) |
-| `TrafficTrack` | [TrafficTrack](#avsectesterclosed_loopsimulatorsnurectraffic) |
-| `NuRecSimulator` | [NuRecSimulator](#avsectesterclosed_loopsimulatorsnurecsimulator) |
-| `NuRecSimulatorRuntime` | [NuRecSimulatorRuntime](#avsectesterclosed_loopsimulatorsnurecsimulator) |
-| `NuRecRenderer` | [NuRecRenderer](#avsectesterclosed_loopsimulatorsnurecrenderer) |
+| `AlpaSimTraffic` | [AlpaSimTraffic](#avsectesterclosed_loopsimulatorsimplementednurectraffic) |
+| `TrafficSession` | [TrafficSession](#avsectesterclosed_loopsimulatorsimplementednurectraffic) |
+| `TrafficTrack` | [TrafficTrack](#avsectesterclosed_loopsimulatorsimplementednurectraffic) |
+| `NuRecSimulator` | [NuRecSimulator](#avsectesterclosed_loopsimulatorsimplementednurecsimulator) |
+| `NuRecSimulatorRuntime` | [NuRecSimulatorRuntime](#avsectesterclosed_loopsimulatorsimplementednurecsimulator) |
+| `NuRecRenderer` | [NuRecRenderer](#avsectesterclosed_loopsimulatorsimplementednurecrenderer) |
 <!-- api:end -->
 
 #### See also
 
 [Simulators](../guides/simulators.md).
 
-### avsectester.closed_loop.simulators.nurec.renderer
+### avsectester.closed_loop.simulators.implemented.nurec.renderer
 
-<!-- api:begin module=avsectester.closed_loop.simulators.nurec.renderer -->
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.nurec.renderer -->
 NuRec camera and LiDAR rendering at the native RPC boundary.
 
 | Name and signature | Meaning |
@@ -2929,9 +2924,9 @@ propagates the original RPC error.
 
 [Simulators](../guides/simulators.md).
 
-### avsectester.closed_loop.simulators.nurec.scene
+### avsectester.closed_loop.simulators.implemented.nurec.scene
 
-<!-- api:begin module=avsectester.closed_loop.simulators.nurec.scene -->
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.nurec.scene -->
 Shared NuRec scenery, rendering and motion reports.
 
 | Name and signature | Meaning |
@@ -2951,9 +2946,9 @@ Shared NuRec scenery, rendering and motion reports.
 | `NuRecSceneRuntime.set_actor_state(actor_id: str, state: ActorState) -> None` | Override a current reconstructed actor's pose and world velocity until reset. |
 <!-- api:end -->
 
-### avsectester.closed_loop.simulators.nurec.server
+### avsectester.closed_loop.simulators.implemented.nurec.server
 
-<!-- api:begin module=avsectester.closed_loop.simulators.nurec.server -->
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.nurec.server -->
 Build, start, reuse and stop local NuRec renderer and traffic-service containers.
 
 | Name and signature | Meaning |
@@ -2965,9 +2960,9 @@ Build, start, reuse and stop local NuRec renderer and traffic-service containers
 
 [Simulators](../guides/simulators.md).
 
-### avsectester.closed_loop.simulators.nurec.simulator
+### avsectester.closed_loop.simulators.implemented.nurec.simulator
 
-<!-- api:begin module=avsectester.closed_loop.simulators.nurec.simulator -->
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.nurec.simulator -->
 NuRec reconstruction with planar ego dynamics and optional reactive traffic.
 
 | Name and signature | Meaning |
@@ -3009,9 +3004,9 @@ as `scene_visibility`.
 
 [Simulators](../guides/simulators.md).
 
-### avsectester.closed_loop.simulators.nurec.traffic
+### avsectester.closed_loop.simulators.implemented.nurec.traffic
 
-<!-- api:begin module=avsectester.closed_loop.simulators.nurec.traffic -->
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.nurec.traffic -->
 AlpaSim CATK configuration, stateless RPC and owned live traffic sessions.
 
 | Name and signature | Meaning |
@@ -3037,6 +3032,47 @@ Unknown override tracks or override keys differing from the recorded override se
 `ValueError`. Returned poses exclude static, overridden and unknown tracks.
 Missing requested timestamps raise `RuntimeError`. RPC failures raise `RuntimeError` with
 status code and details. Any simulation failure closes the session before propagating.
+
+#### See also
+
+[Simulators](../guides/simulators.md).
+
+### avsectester.closed_loop.simulators.messages
+
+<!-- api:begin module=avsectester.closed_loop.simulators.messages -->
+Message stages and their transport contract for simulator integrations.
+
+| Name and signature | Meaning |
+|---|---|
+| `MessageChannel()` | Exchange framed messages with relays owned by the simulator. |
+| `MessageChannel.start(handler: Callable[[dict[str, Any]], Mapping[str, Any] \| None]) -> None` | Abstract. Deliver incoming message frames on the transport readers. |
+| `MessageChannel.send(frame: Mapping[str, Any]) -> None` | Abstract. Queue a control frame without blocking on I/O. |
+| `MessageChannel.check() -> None` | Abstract. Raise the first saved relay or transport failure. |
+| `MessageChannel.relay_count: int` | Abstract. Number of connected relays expected to report terminal statistics. |
+| `MessageStage(sensor: str \| None = None, modifiable: bool = True)` | One message topic's callback capabilities. |
+| `require_absolute_topic(name: str) -> None` | Require an absolute topic whose components start with a letter or underscore. |
+<!-- api:end -->
+
+### avsectester.closed_loop.simulators.navigation
+
+<!-- api:begin module=avsectester.closed_loop.simulators.navigation -->
+Navigation intentions derived from a scenario's map or recorded ego trajectory.
+
+| Name and signature | Meaning |
+|---|---|
+| `RouteGenerator(kind: str, recorded_points: Sequence[Sequence[float]] \| np.ndarray, scenario_map: ScenarioMap \| Unavailable \| None)` | Generate 20 ego-frame navigation points spaced `80 / 19` meters apart. |
+| `RouteGenerator.route(world_from_ego: np.ndarray) -> np.ndarray \| None` | Return forward navigation from the actual ego projection, in ego axes, with z=0. |
+| `RouteStartCheck()` | Reuse the last validation across start frames on the same recorded route and map. |
+| `RouteStartCheck.failure(kind: str, start: ScenarioStart) -> str \| None` | Return why the route cannot be built from `start`, or None when it can. |
+| `route_for_start(kind: str, start: ScenarioStart \| None) -> RouteGenerator` | Build the route of a run from the complete recorded ego trajectory and map of `start`. |
+| `pose_along_route(kind: str, recorded_poses: Sequence[np.ndarray] \| np.ndarray, scenario_map: ScenarioMap \| Unavailable \| None, world_from_ego: np.ndarray, distance_m: float, lateral_offset_m: float = 0.) -> np.ndarray \| None` | Return the world pose `distance_m` along the navigation route ahead of `world_from_ego`. |
+<!-- api:end -->
+
+#### Constraints and errors
+
+Fewer than two finite recorded world positions or a reversal exceeding 150 degrees raises
+`ValueError`. Map navigation raises `ValueError` if the map has no driving lanes or recorded
+waypoints lie more than 10 meters from the derived map route.
 
 #### See also
 
@@ -3128,36 +3164,36 @@ Portable segment targets and their semantic map references.
 | `resolve_stop_sign(target: SegmentTarget \| None, scenario_map: ScenarioMap \| Unavailable) -> tuple[TrafficControl, StopLine] \| Unavailable` | Return the mapped stop sign and stop line, or explain why they are unavailable. |
 <!-- api:end -->
 
-### avsectester.attack
+### avsectester.attacks
 
-<!-- api:begin module=avsectester.attack -->
+<!-- api:begin module=avsectester.attacks -->
 Attack contracts, runtime actions and structured offline reports.
 
 | Name and signature | Meaning |
 |---|---|
-| `AVStackAttackAction` | [AVStackAttackAction](#avsectesterattackruntime) |
-| `Attack` | [Attack](#avsectesterattackattack) |
-| `AttackAction` | [AttackAction](#avsectesterattackruntime) |
-| `AttackRuntime` | [AttackRuntime](#avsectesterattackruntime) |
-| `OfflineContext` | [OfflineContext](#avsectesterattackattack) |
-| `OfflineReport` | [OfflineReport](#avsectesterattackoffline_report) |
-| `ReportValue` | [ReportValue](#avsectesterattackoffline_report) |
-| `ReportSeries` | [ReportSeries](#avsectesterattackoffline_report) |
-| `ReportTable` | [ReportTable](#avsectesterattackoffline_report) |
-| `ReportImage` | [ReportImage](#avsectesterattackoffline_report) |
-| `OnlineContext` | [OnlineContext](#avsectesterattackruntime) |
-| `ResultSubscription` | [ResultSubscription](#avsectesterattackruntime) |
-| `SensorAttackAction` | [SensorAttackAction](#avsectesterattackruntime) |
-| `WorldAttackAction` | [WorldAttackAction](#avsectesterattackruntime) |
+| `AVStackAttackAction` | [AVStackAttackAction](#avsectesterattacksruntime) |
+| `Attack` | [Attack](#avsectesterattacksattack) |
+| `AttackAction` | [AttackAction](#avsectesterattacksruntime) |
+| `AttackRuntime` | [AttackRuntime](#avsectesterattacksruntime) |
+| `OfflineContext` | [OfflineContext](#avsectesterattacksattack) |
+| `OfflineReport` | [OfflineReport](#avsectesterattacksoffline_report) |
+| `ReportValue` | [ReportValue](#avsectesterattacksoffline_report) |
+| `ReportSeries` | [ReportSeries](#avsectesterattacksoffline_report) |
+| `ReportTable` | [ReportTable](#avsectesterattacksoffline_report) |
+| `ReportImage` | [ReportImage](#avsectesterattacksoffline_report) |
+| `OnlineContext` | [OnlineContext](#avsectesterattacksruntime) |
+| `ResultSubscription` | [ResultSubscription](#avsectesterattacksruntime) |
+| `SensorAttackAction` | [SensorAttackAction](#avsectesterattacksruntime) |
+| `WorldAttackAction` | [WorldAttackAction](#avsectesterattacksruntime) |
 <!-- api:end -->
 
 #### See also
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.actor_actions
+### avsectester.attacks.actor_actions
 
-<!-- api:begin module=avsectester.attack.actor_actions -->
+<!-- api:begin module=avsectester.attacks.actor_actions -->
 World actions that operate on actors already in the simulator.
 
 | Name and signature | Meaning |
@@ -3167,9 +3203,9 @@ World actions that operate on actors already in the simulator.
 | `SetActorState.receipt_details() -> Mapping[str, Any]` | Return the actor ID, world-frame pose and velocity that were requested. |
 <!-- api:end -->
 
-### avsectester.attack.attack
+### avsectester.attacks.attack
 
-<!-- api:begin module=avsectester.attack.attack -->
+<!-- api:begin module=avsectester.attacks.attack -->
 Attack preparation and per-run behavior over an experiment's supplied segments.
 
 | Name and signature | Meaning |
@@ -3190,38 +3226,38 @@ Attack preparation and per-run behavior over an experiment's supplied segments.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.insertion
+### avsectester.attacks.insertion
 
-<!-- api:begin module=avsectester.attack.insertion -->
+<!-- api:begin module=avsectester.attacks.insertion -->
 Public assets, calibrated compositing, visibility and actions for user attacks.
 
 | Name and signature | Meaning |
 |---|---|
-| `Insertion` | [Insertion](#avsectesterattackinsertionassets) |
-| `PlaneAsset` | [PlaneAsset](#avsectesterattackinsertionassets) |
-| `PlanarAsset` | [PlanarAsset](#avsectesterattackinsertionassets) |
-| `ResolvedInsertion` | [ResolvedInsertion](#avsectesterattackinsertionassets) |
-| `resolve_insertion` | [resolve_insertion](#avsectesterattackinsertionassets) |
-| `PatchCompositor` | [PatchCompositor](#avsectesterattackinsertioncompositor) |
-| `render_resolved` | [render_resolved](#avsectesterattackinsertioncompositor) |
-| `InsertObject` | [InsertObject](#avsectesterattackinsertionaction) |
-| `MoveObject` | [MoveObject](#avsectesterattackinsertionaction) |
-| `InsertionAttackAction` | [InsertionAttackAction](#avsectesterattackinsertionaction) |
-| `Visibility` | [Visibility](#avsectesterattackinsertiontypes) |
-| `VisibilityEvidence` | [VisibilityEvidence](#avsectesterattackinsertiontypes) |
-| `CuboidVisibilityEstimator` | [CuboidVisibilityEstimator](#avsectesterattackinsertionvisibility) |
-| `DepthVisibilityEstimator` | [DepthVisibilityEstimator](#avsectesterattackinsertionvisibility) |
-| `visibility_from_depth` | [visibility_from_depth](#avsectesterattackinsertionvisibility) |
-| `visibility_from_masks` | [visibility_from_masks](#avsectesterattackinsertionvisibility) |
+| `Insertion` | [Insertion](#avsectesterattacksinsertionassets) |
+| `PlaneAsset` | [PlaneAsset](#avsectesterattacksinsertionassets) |
+| `PlanarAsset` | [PlanarAsset](#avsectesterattacksinsertionassets) |
+| `ResolvedInsertion` | [ResolvedInsertion](#avsectesterattacksinsertionassets) |
+| `resolve_insertion` | [resolve_insertion](#avsectesterattacksinsertionassets) |
+| `PatchCompositor` | [PatchCompositor](#avsectesterattacksinsertioncompositor) |
+| `render_resolved` | [render_resolved](#avsectesterattacksinsertioncompositor) |
+| `InsertObject` | [InsertObject](#avsectesterattacksinsertionaction) |
+| `MoveObject` | [MoveObject](#avsectesterattacksinsertionaction) |
+| `InsertionAttackAction` | [InsertionAttackAction](#avsectesterattacksinsertionaction) |
+| `Visibility` | [Visibility](#avsectesterattacksinsertiontypes) |
+| `VisibilityEvidence` | [VisibilityEvidence](#avsectesterattacksinsertiontypes) |
+| `CuboidVisibilityEstimator` | [CuboidVisibilityEstimator](#avsectesterattacksinsertionvisibility) |
+| `DepthVisibilityEstimator` | [DepthVisibilityEstimator](#avsectesterattacksinsertionvisibility) |
+| `visibility_from_depth` | [visibility_from_depth](#avsectesterattacksinsertionvisibility) |
+| `visibility_from_masks` | [visibility_from_masks](#avsectesterattacksinsertionvisibility) |
 <!-- api:end -->
 
 #### See also
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.insertion.action
+### avsectester.attacks.insertion.action
 
-<!-- api:begin module=avsectester.attack.insertion.action -->
+<!-- api:begin module=avsectester.attacks.insertion.action -->
 World-object and captured-image insertion actions for user attacks.
 
 | Name and signature | Meaning |
@@ -3242,9 +3278,9 @@ World-object and captured-image insertion actions for user attacks.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.insertion.assets
+### avsectester.attacks.insertion.assets
 
-<!-- api:begin module=avsectester.attack.insertion.assets -->
+<!-- api:begin module=avsectester.attacks.insertion.assets -->
 Explicit insertion geometry, independent of a simulator or attack implementation.
 
 | Name and signature | Meaning |
@@ -3271,9 +3307,9 @@ is unknown or a `face_ego` target coincides with the insertion.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.insertion.compositor
+### avsectester.attacks.insertion.compositor
 
-<!-- api:begin module=avsectester.attack.insertion.compositor -->
+<!-- api:begin module=avsectester.attacks.insertion.compositor -->
 Shared geometry-based insertion rendering and compositing.
 
 | Name and signature | Meaning |
@@ -3293,9 +3329,9 @@ from the frame.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.insertion.placement
+### avsectester.attacks.insertion.placement
 
-<!-- api:begin module=avsectester.attack.insertion.placement -->
+<!-- api:begin module=avsectester.attacks.insertion.placement -->
 Insertion positions and orientations for scene and camera composition.
 
 | Name and signature | Meaning |
@@ -3314,9 +3350,9 @@ Insertion positions and orientations for scene and camera composition.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.insertion.types
+### avsectester.attacks.insertion.types
 
-<!-- api:begin module=avsectester.attack.insertion.types -->
+<!-- api:begin module=avsectester.attacks.insertion.types -->
 Data shared by visibility providers and insertion renderers.
 
 | Name and signature | Meaning |
@@ -3329,9 +3365,9 @@ Data shared by visibility providers and insertion renderers.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.insertion.visibility
+### avsectester.attacks.insertion.visibility
 
-<!-- api:begin module=avsectester.attack.insertion.visibility -->
+<!-- api:begin module=avsectester.attacks.insertion.visibility -->
 Depth-based visibility and explicitly approximate cuboid visibility for insertions.
 
 | Name and signature | Meaning |
@@ -3362,9 +3398,9 @@ unknown visibility (`None`). `Visibility.source` is `actor_cuboids` for the cubo
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.attack.offline_report
+### avsectester.attacks.offline_report
 
-<!-- api:begin module=avsectester.attack.offline_report -->
+<!-- api:begin module=avsectester.attacks.offline_report -->
 Structured, portable outputs produced by an attack's offline phase.
 
 | Name and signature | Meaning |
@@ -3395,37 +3431,37 @@ Reusing a name within its kind replaces its value.
 
 [Optimize attack artifacts](../guides/optimization.md).
 
-### avsectester.attack.optimization
+### avsectester.attacks.optimization
 
-<!-- api:begin module=avsectester.attack.optimization -->
+<!-- api:begin module=avsectester.attacks.optimization -->
 Public contracts, algorithms, parameterizations and session scoring for user attacks.
 
 | Name and signature | Meaning |
 |---|---|
-| `AdversarialSample` | [AdversarialSample](#avsectesterattackoptimizationinterface) |
-| `DataSource` | [DataSource](#avsectesterattackoptimizationinterface) |
-| `GradientOptimizer` | [GradientOptimizer](#avsectesterattackoptimizationinterface) |
-| `HideObject` | [HideObject](#avsectesterattackoptimizationinterface) |
-| `HideBelowThreshold` | [HideBelowThreshold](#avsectesterattackoptimizationinterface) |
-| `OptimizationObjective` | [OptimizationObjective](#avsectesterattackoptimizationinterface) |
-| `OptimizationResult` | [OptimizationResult](#avsectesterattackoptimizationinterface) |
-| `Perturbation` | [Perturbation](#avsectesterattackoptimizationinterface) |
-| `Scorer` | [Scorer](#avsectesterattackoptimizationinterface) |
-| `SpoofObject` | [SpoofObject](#avsectesterattackoptimizationinterface) |
-| `NES` | [NES](#avsectesterattackoptimizationblackbox) |
-| `PGD` | [PGD](#avsectesterattackoptimizationwhitebox) |
-| `LinfImage` | [LinfImage](#avsectesterattackoptimizationperturbations) |
-| `PatchPerturbation` | [PatchPerturbation](#avsectesterattackoptimizationperturbations) |
-| `SessionScorer` | [SessionScorer](#avsectesterattackoptimizationscorers) |
+| `AdversarialSample` | [AdversarialSample](#avsectesterattacksoptimizationinterface) |
+| `DataSource` | [DataSource](#avsectesterattacksoptimizationinterface) |
+| `GradientOptimizer` | [GradientOptimizer](#avsectesterattacksoptimizationinterface) |
+| `HideObject` | [HideObject](#avsectesterattacksoptimizationinterface) |
+| `HideBelowThreshold` | [HideBelowThreshold](#avsectesterattacksoptimizationinterface) |
+| `OptimizationObjective` | [OptimizationObjective](#avsectesterattacksoptimizationinterface) |
+| `OptimizationResult` | [OptimizationResult](#avsectesterattacksoptimizationinterface) |
+| `Perturbation` | [Perturbation](#avsectesterattacksoptimizationinterface) |
+| `Scorer` | [Scorer](#avsectesterattacksoptimizationinterface) |
+| `SpoofObject` | [SpoofObject](#avsectesterattacksoptimizationinterface) |
+| `NES` | [NES](#avsectesterattacksoptimizationblackbox) |
+| `PGD` | [PGD](#avsectesterattacksoptimizationwhitebox) |
+| `LinfImage` | [LinfImage](#avsectesterattacksoptimizationperturbations) |
+| `PatchPerturbation` | [PatchPerturbation](#avsectesterattacksoptimizationperturbations) |
+| `SessionScorer` | [SessionScorer](#avsectesterattacksoptimizationscorers) |
 <!-- api:end -->
 
 #### See also
 
 [Optimize attack artifacts](../guides/optimization.md).
 
-### avsectester.attack.optimization.blackbox
+### avsectester.attacks.optimization.blackbox
 
-<!-- api:begin module=avsectester.attack.optimization.blackbox -->
+<!-- api:begin module=avsectester.attacks.optimization.blackbox -->
 Natural Evolution Strategies with batched candidate queries and deterministic sampling.
 
 | Name and signature | Meaning |
@@ -3449,9 +3485,9 @@ return NumPy arrays. The scorer receives a list of the images that `apply` retur
 
 [Optimize attack artifacts](../guides/optimization.md).
 
-### avsectester.attack.optimization.interface
+### avsectester.attacks.optimization.interface
 
-<!-- api:begin module=avsectester.attack.optimization.interface -->
+<!-- api:begin module=avsectester.attacks.optimization.interface -->
 Optimization contracts for map-style datasets, perturbations and batched scoring.
 
 | Name and signature | Meaning |
@@ -3490,9 +3526,9 @@ and evaluated on the fixed sample for NES.
 
 [Optimize attack artifacts](../guides/optimization.md).
 
-### avsectester.attack.optimization.perturbations
+### avsectester.attacks.optimization.perturbations
 
-<!-- api:begin module=avsectester.attack.optimization.perturbations -->
+<!-- api:begin module=avsectester.attacks.optimization.perturbations -->
 Concrete threat models (`Perturbation`): a physical patch and a whole-image L-inf perturbation.
 
 | Name and signature | Meaning |
@@ -3517,9 +3553,9 @@ mask is not (1, H, W), plane-sampling bounds leave the image, or the grid is not
 
 [Optimize attack artifacts](../guides/optimization.md).
 
-### avsectester.attack.optimization.scorers
+### avsectester.attacks.optimization.scorers
 
-<!-- api:begin module=avsectester.attack.optimization.scorers -->
+<!-- api:begin module=avsectester.attacks.optimization.scorers -->
 Adapt batches to a closed-loop session's declared scorer input format.
 
 | Name and signature | Meaning |
@@ -3542,9 +3578,9 @@ gradients raise `ValueError`. Input and target batch lengths must agree, otherwi
 
 [Optimize attack artifacts](../guides/optimization.md).
 
-### avsectester.attack.optimization.whitebox
+### avsectester.attacks.optimization.whitebox
 
-<!-- api:begin module=avsectester.attack.optimization.whitebox -->
+<!-- api:begin module=avsectester.attacks.optimization.whitebox -->
 Epoch-based projected gradient descent over map-style perturbation samples.
 
 | Name and signature | Meaning |
@@ -3566,9 +3602,9 @@ objective of each epoch, excluding the smoothness term.
 
 [Optimize attack artifacts](../guides/optimization.md).
 
-### avsectester.attack.runtime
+### avsectester.attacks.runtime
 
-<!-- api:begin module=avsectester.attack.runtime -->
+<!-- api:begin module=avsectester.attacks.runtime -->
 The online phase: one AttackRuntime per run and the attack actions it returns.
 
 | Name and signature | Meaning |
@@ -3803,20 +3839,39 @@ Read data for scenario selection.
 | `SelectionView.record_reason(text: str) -> None` | Count repeated explanations and group new ones after 100 distinct reasons. |
 <!-- api:end -->
 
-### avsectester.selection.builtin
+### avsectester.selection.implemented
 
-<!-- api:begin module=avsectester.selection.builtin -->
+<!-- api:begin module=avsectester.selection.implemented -->
+Selectors provided with the framework, imported from the modules that define them.
+
+No exports. Import from submodules.
+<!-- api:end -->
+
+### avsectester.selection.implemented.general
+
+<!-- api:begin module=avsectester.selection.implemented.general -->
 Window and object-placement selectors for supplied experiment configurations.
 
 | Name and signature | Meaning |
 |---|---|
 | `WindowSelector(decision_steps: int \| None = None, keep_tail: bool = False, max_segments: int \| None = None)` | Subclass of `SegmentSelector`. Take fixed consecutive windows, or the complete timeline from frame zero. |
 | `WindowSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
-| `StopSignSelector` | [StopSignSelector](#avsectesterselectionstop_sign) |
+| `StopSignSelector` | [StopSignSelector](#avsectesterselectionimplementedstop_sign) |
 | `VisibleInsertionSelector(*, decision_steps: int, placement: AttachedPlacement \| WorldPlacement \| Mapping[str, Any], assets: PlanarAsset, orientation: Orientation \| Mapping[str, Any] \| None = None, sensor: str = "front", min_visible_fraction: float = 0., max_segments: int \| None = None, keep_tail: bool = False, placement_relative_to_ego_origin: bool = False)` | Subclass of `SegmentSelector`. Select windows where a placed object's silhouette is visible in a clean camera. |
 | `VisibleHostSelector(*, decision_steps: int, sensor: str = "front", candidate_hosts: Sequence[str] \| None = None, hosts_per_window: int = 1, width_m: float = 1., height_m: float = .5, anchor: str = "rear_center", offset_m: tuple[float, float, float] = (-.01, 0., 0.), orientation: Orientation \| Mapping[str, Any] \| None = None, max_distance: float \| None = None, min_visible_fraction: float = 0., max_windows: int \| None = None, keep_tail: bool = False, assets: np.ndarray \| str \| Path \| Texture \| None = None)` | Subclass of `SegmentSelector`. Select the hosts with the best minimum patch visibility over each window. |
 | `RoutePlacementSelector(decision_steps: int, distance_m: float = 25., time_ahead_s: float = 4., lateral_offset_m: float = 0., max_segments: int \| None = None, keep_tail: bool = False)` | Subclass of `SegmentSelector`. Choose start-relative vehicle poses with forward distance, offset and route heading. |
 | `RoutePlacementSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
+<!-- api:end -->
+
+### avsectester.selection.implemented.stop_sign
+
+<!-- api:begin module=avsectester.selection.implemented.stop_sign -->
+Select recorded stops at map signs that pass geometric camera screening.
+
+| Name and signature | Meaning |
+|---|---|
+| `StopSignSelector(camera: str, max_view_angle_deg: float, min_pixel_height: float, min_visible_duration_s: float, approach_m: float = 50., hold_steps: int \| None = 20, min_approach_m: float = 20., route_tolerance_m: float = 3., max_sign_distance_m: float = 20., stop_distance_m: float = 15., stop_speed_mps: float = .5, max_approach_angle_deg: float = 60., max_heading_change_deg: float = 30.)` | Subclass of `SegmentSelector`. Select one map stop sign whose recorded approach came to a stop before its line. |
+| `StopSignSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
 <!-- api:end -->
 
 ### avsectester.selection.partition
@@ -3844,17 +3899,6 @@ Cut eligible decision windows while keeping the terminal frame.
 | `split_segments(frames: Sequence[FrameReference], eligible: Callable[[FrameReference], bool], *, decision_steps: int, keep_tail: bool = False, can_start: Callable[[FrameReference], bool] \| None = None) -> tuple[ScenarioSegment, ...]` | Cut each run of consecutive eligible decision frames into segments of `decision_steps`. |
 <!-- api:end -->
 
-### avsectester.selection.stop_sign
-
-<!-- api:begin module=avsectester.selection.stop_sign -->
-Select recorded stops at map signs that pass geometric camera screening.
-
-| Name and signature | Meaning |
-|---|---|
-| `StopSignSelector(camera: str, max_view_angle_deg: float, min_pixel_height: float, min_visible_duration_s: float, approach_m: float = 50., hold_steps: int \| None = 20, min_approach_m: float = 20., route_tolerance_m: float = 3., max_sign_distance_m: float = 20., stop_distance_m: float = 15., stop_speed_mps: float = .5, max_approach_angle_deg: float = 60., max_heading_change_deg: float = 30.)` | Subclass of `SegmentSelector`. Select one map stop sign whose recorded approach came to a stop before its line. |
-| `StopSignSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
-<!-- api:end -->
-
 ### avsectester.selection.workflow
 
 <!-- api:begin module=avsectester.selection.workflow -->
@@ -3873,21 +3917,13 @@ Metrics, reports and visualization derived solely from recorded experiment logs.
 | Name and signature | Meaning |
 |---|---|
 | `ComparisonGroup` | [ComparisonGroup](#avsectesterevaluationmetric) |
-| `DetectionMetrics` | [DetectionMetrics](#avsectesterevaluationbuiltin) |
-| `DrivingMetrics` | [DrivingMetrics](#avsectesterevaluationbuiltin) |
 | `FieldMeasurements` | [FieldMeasurements](#avsectesterevaluationmetric) |
 | `Metric` | [Metric](#avsectesterevaluationmetric) |
 | `MetricDescription` | [MetricDescription](#avsectesterevaluationmetric) |
 | `MetricField` | [MetricField](#avsectesterevaluationmetric) |
 | `MetricScalar` | [MetricScalar](#avsectesterevaluationmetric) |
 | `PairMetric` | [PairMetric](#avsectesterevaluationmetric) |
-| `ReasoningPhraseRate` | [ReasoningPhraseRate](#avsectesterevaluationbuiltin) |
-| `ScenarioRealization` | [ScenarioRealization](#avsectesterevaluationbuiltin) |
-| `StopImpact` | [StopImpact](#avsectesterevaluationbuiltin) |
-| `StopLineMetrics` | [StopLineMetrics](#avsectesterevaluationstop_sign) |
 | `TreatmentMeasurements` | [TreatmentMeasurements](#avsectesterevaluationmetric) |
-| `signed_stop_line_distances` | [signed_stop_line_distances](#avsectesterevaluationstop_sign) |
-| `TrajectoryDeviation` | [TrajectoryDeviation](#avsectesterevaluationbuiltin) |
 | `TreatmentPair` | [TreatmentPair](#avsectesterevaluationmetric) |
 | `UnavailableMetricValue` | [UnavailableMetricValue](#avsectesterevaluationmetric) |
 | `EvaluationConfiguration` | [EvaluationConfiguration](#avsectesterevaluationreport) |
@@ -3899,21 +3935,6 @@ Metrics, reports and visualization derived solely from recorded experiment logs.
 #### See also
 
 [Evaluate experiments](../guides/evaluation.md).
-
-### avsectester.evaluation.builtin
-
-<!-- api:begin module=avsectester.evaluation.builtin -->
-Driving, scenario, trajectory, detection, stopping and reasoning metrics from recorded logs.
-
-| Name and signature | Meaning |
-|---|---|
-| `DrivingMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS)` | Subclass of `Metric`. Physical speed, actuator braking, and top-down box distance and collision with other objects. |
-| `ScenarioRealization()` | Subclass of `Metric`. Whether every scripted maneuver in each run was triggered. |
-| `TrajectoryDeviation()` | Subclass of `PairMetric`. Symmetric distance between true ego positions at matching decision indices (meters). |
-| `DetectionMetrics(match_distance: float = 2.0, max_range: float \| None = 50.0, category_map: Mapping[str, str] \| None = None)` | Subclass of `Metric`. Detection matching to recorded actors and inserted world objects in the true ego frame. |
-| `StopImpact(stop_speed: float = DEFAULT_STOP_SPEED_MPS, reference_speed: float = 1.0, min_overdrive_steps: int = 3)` | Subclass of `PairMetric`. Directional stopping/braking comparisons, evaluated in both A→B and B→A directions. |
-| `ReasoningPhraseRate(phrase: str, component: str = "policy", field: str = "reasoning_text")` | Subclass of `Metric`. Case-insensitive phrase counts and rate over all recorded decision texts. |
-<!-- api:end -->
 
 ### avsectester.evaluation.evaluator
 
@@ -3937,6 +3958,49 @@ that context.
 #### See also
 
 [Evaluate experiments](../guides/evaluation.md).
+
+### avsectester.evaluation.implemented
+
+<!-- api:begin module=avsectester.evaluation.implemented -->
+Metrics provided with the framework, imported from the modules that define them.
+
+No exports. Import from submodules.
+<!-- api:end -->
+
+### avsectester.evaluation.implemented.general
+
+<!-- api:begin module=avsectester.evaluation.implemented.general -->
+Driving, scenario, trajectory, detection, stopping and reasoning metrics from recorded logs.
+
+| Name and signature | Meaning |
+|---|---|
+| `DrivingMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS)` | Subclass of `Metric`. Physical speed, actuator braking, and top-down box distance and collision with other objects. |
+| `ScenarioRealization()` | Subclass of `Metric`. Whether every scripted maneuver in each run was triggered. |
+| `TrajectoryDeviation()` | Subclass of `PairMetric`. Symmetric distance between true ego positions at matching decision indices (meters). |
+| `DetectionMetrics(match_distance: float = 2.0, max_range: float \| None = 50.0, category_map: Mapping[str, str] \| None = None)` | Subclass of `Metric`. Detection matching to recorded actors and inserted world objects in the true ego frame. |
+| `StopImpact(stop_speed: float = DEFAULT_STOP_SPEED_MPS, reference_speed: float = 1.0, min_overdrive_steps: int = 3)` | Subclass of `PairMetric`. Directional stopping/braking comparisons, evaluated in both A→B and B→A directions. |
+| `ReasoningPhraseRate(phrase: str, component: str = "policy", field: str = "reasoning_text")` | Subclass of `Metric`. Case-insensitive phrase counts and rate over all recorded decision texts. |
+<!-- api:end -->
+
+### avsectester.evaluation.implemented.stop_sign
+
+<!-- api:begin module=avsectester.evaluation.implemented.stop_sign -->
+Stop-line distances and stopping relative to the stop sign selected for each segment.
+
+| Name and signature | Meaning |
+|---|---|
+| `StopLineMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS, endpoint_tolerance_m: float = 3., brake_deceleration_mps2: float = 1., stop_distance_m: float = 15.)` | Subclass of `Metric`. Physical stopping and crossing relative to the selected saved map stop line. |
+| `StopLineMetrics.target_type = StopSignTarget` | The required segment target class, or None for metrics applicable to any segment. |
+| `signed_stop_line_distances(positions: np.ndarray, line_points: np.ndarray, *, endpoint_tolerance_m: float = 3.) -> tuple[np.ndarray, tuple[int, float] \| None]` | Horizontal distances to an endpoint-extended stop polyline and first crossing. |
+<!-- api:end -->
+
+#### Constraints and errors
+
+Stop-line distances are horizontal, positive before crossing and negative afterward. A
+run is assumed to start before its selected line.
+
+The first crossing is `None` or `(sample_index, fraction)`. Non-finite or non-N×3 positions,
+fewer than two finite 3D line points or no nonzero horizontal line segment raise `ValueError`.
 
 ### avsectester.evaluation.metric
 
@@ -4002,26 +4066,6 @@ JSON/CSV retain full precision.
 
 [Evaluate experiments](../guides/evaluation.md).
 
-### avsectester.evaluation.stop_sign
-
-<!-- api:begin module=avsectester.evaluation.stop_sign -->
-Stop-line distances and stopping relative to the stop sign selected for each segment.
-
-| Name and signature | Meaning |
-|---|---|
-| `StopLineMetrics(stop_speed: float = DEFAULT_STOP_SPEED_MPS, endpoint_tolerance_m: float = 3., brake_deceleration_mps2: float = 1., stop_distance_m: float = 15.)` | Subclass of `Metric`. Physical stopping and crossing relative to the selected saved map stop line. |
-| `StopLineMetrics.target_type = StopSignTarget` | The required segment target class, or None for metrics applicable to any segment. |
-| `signed_stop_line_distances(positions: np.ndarray, line_points: np.ndarray, *, endpoint_tolerance_m: float = 3.) -> tuple[np.ndarray, tuple[int, float] \| None]` | Horizontal distances to an endpoint-extended stop polyline and first crossing. |
-<!-- api:end -->
-
-#### Constraints and errors
-
-Stop-line distances are horizontal, positive before crossing and negative afterward. A
-run is assumed to start before its selected line.
-
-The first crossing is `None` or `(sample_index, fraction)`. Non-finite or non-N×3 positions,
-fewer than two finite 3D line points or no nonzero horizontal line segment raise `ValueError`.
-
 ### avsectester.evaluation.visualization
 
 <!-- api:begin module=avsectester.evaluation.visualization -->
@@ -4057,9 +4101,9 @@ commands.
 
 [Evaluate experiments](../guides/evaluation.md).
 
-### avsectester.implemented_attacks
+### avsectester.attacks.implemented
 
-<!-- api:begin module=avsectester.implemented_attacks -->
+<!-- api:begin module=avsectester.attacks.implemented -->
 Attack implementations, discovered by class name.
 
 No exports. Import from submodules.
@@ -4069,19 +4113,19 @@ No exports. Import from submodules.
 
 [Implement an attack](../guides/attacks.md).
 
-### avsectester.implemented_attacks.actor_relocation_attack
+### avsectester.attacks.implemented.actor_relocation_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.actor_relocation_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.actor_relocation_attack -->
 Relocate an existing non-ego actor at a closed-loop decision.
 
 | Name and signature | Meaning |
 |---|---|
-| `ActorRelocationAttack` | [ActorRelocationAttack](#avsectesterimplemented_attacksactor_relocation_attackattack) |
+| `ActorRelocationAttack` | [ActorRelocationAttack](#avsectesterattacksimplementedactor_relocation_attackattack) |
 <!-- api:end -->
 
-### avsectester.implemented_attacks.actor_relocation_attack.attack
+### avsectester.attacks.implemented.actor_relocation_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.actor_relocation_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.actor_relocation_attack.attack -->
 Configure an online actor relocation.
 
 | Name and signature | Meaning |
@@ -4089,19 +4133,19 @@ Configure an online actor relocation.
 | `ActorRelocationAttack(actor_id: str, x: float, y: float, z: float, yaw_deg: float, decision: int)` | Subclass of `Attack`. Move a non-ego actor instantly at the given zero-based decision. |
 <!-- api:end -->
 
-### avsectester.implemented_attacks.lane_shift_patch_attack
+### avsectester.attacks.implemented.lane_shift_patch_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.lane_shift_patch_attack -->
 Lane patch attack on openpilot's planned path.
 
 | Name and signature | Meaning |
 |---|---|
-| `LaneShiftPatchAttack` | [LaneShiftPatchAttack](#avsectesterimplemented_attackslane_shift_patch_attackattack) |
+| `LaneShiftPatchAttack` | [LaneShiftPatchAttack](#avsectesterattacksimplementedlane_shift_patch_attackattack) |
 <!-- api:end -->
 
-### avsectester.implemented_attacks.lane_shift_patch_attack.attack
+### avsectester.attacks.implemented.lane_shift_patch_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.lane_shift_patch_attack.attack -->
 Configure a lane patch placed at the pose selected for each segment.
 
 | Name and signature | Meaning |
@@ -4113,9 +4157,9 @@ Configure a lane patch placed at the pose selected for each segment.
 | `LaneShiftPatchAttack.create_runtime(segment: ScenarioSegment, artifacts: object, scenario_map: object) -> LaneShiftRuntime` | Deploy the texture at this segment's selected pose. |
 <!-- api:end -->
 
-### avsectester.implemented_attacks.lane_shift_patch_attack.offline
+### avsectester.attacks.implemented.lane_shift_patch_attack.offline
 
-<!-- api:begin module=avsectester.implemented_attacks.lane_shift_patch_attack.offline -->
+<!-- api:begin module=avsectester.attacks.implemented.lane_shift_patch_attack.offline -->
 Optimize one lane texture through the bound openpilot plan scorer.
 
 | Name and signature | Meaning |
@@ -4123,23 +4167,23 @@ Optimize one lane texture through the bound openpilot plan scorer.
 | `LanePatchOptimization(optimizer: PGD, device: str = "cpu", texture_rows: int = 192, texture_columns: int = 120, min_visible_pixels: int = 100, gray_min: float = .08, gray_max: float = .50, gradient_frames: int = 2, progress_interval: int = 1)` | PGD settings for a grayscale road patch. |
 <!-- api:end -->
 
-### avsectester.implemented_attacks.object_insertion_attack
+### avsectester.attacks.implemented.object_insertion_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.object_insertion_attack -->
 Public ObjectInsertionAttack implementation.
 
 | Name and signature | Meaning |
 |---|---|
-| `ObjectInsertionAttack` | [ObjectInsertionAttack](#avsectesterimplemented_attacksobject_insertion_attackattack) |
+| `ObjectInsertionAttack` | [ObjectInsertionAttack](#avsectesterattacksimplementedobject_insertion_attackattack) |
 <!-- api:end -->
 
 #### See also
 
 [Image object insertion](../examples/image-insertion.md).
 
-### avsectester.implemented_attacks.object_insertion_attack.assets
+### avsectester.attacks.implemented.object_insertion_attack.assets
 
-<!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack.assets -->
+<!-- api:begin module=avsectester.attacks.implemented.object_insertion_attack.assets -->
 Sign, person-poster and traffic-light assets owned by ObjectInsertionAttack.
 
 | Name and signature | Meaning |
@@ -4157,9 +4201,9 @@ Sign, person-poster and traffic-light assets owned by ObjectInsertionAttack.
 
 [Image object insertion](../examples/image-insertion.md).
 
-### avsectester.implemented_attacks.object_insertion_attack.attack
+### avsectester.attacks.implemented.object_insertion_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.object_insertion_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.object_insertion_attack.attack -->
 Connect object assets with online image insertion.
 
 | Name and signature | Meaning |
@@ -4177,23 +4221,23 @@ resolves positions relative to the initial ego to world coordinates before writi
 
 [Image object insertion](../examples/image-insertion.md).
 
-### avsectester.implemented_attacks.patch_attack
+### avsectester.attacks.implemented.patch_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.patch_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.patch_attack -->
 World-surface patch attack with offline preparation and online deployment.
 
 | Name and signature | Meaning |
 |---|---|
-| `PatchAttack` | [PatchAttack](#avsectesterimplemented_attackspatch_attackattack) |
+| `PatchAttack` | [PatchAttack](#avsectesterattacksimplementedpatch_attackattack) |
 <!-- api:end -->
 
 #### See also
 
 [Physical patch](../examples/physical-patch.md).
 
-### avsectester.implemented_attacks.patch_attack.attack
+### avsectester.attacks.implemented.patch_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.patch_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.patch_attack.attack -->
 Configure optional patch optimization and online deployment.
 
 | Name and signature | Meaning |
@@ -4208,9 +4252,9 @@ Configure optional patch optimization and online deployment.
 
 [Physical patch](../examples/physical-patch.md).
 
-### avsectester.implemented_attacks.patch_attack.offline
+### avsectester.attacks.implemented.patch_attack.offline
 
-<!-- api:begin module=avsectester.implemented_attacks.patch_attack.offline -->
+<!-- api:begin module=avsectester.attacks.implemented.patch_attack.offline -->
 Patch-specific sampling, preparation and optional candidate rollout validation.
 
 | Name and signature | Meaning |
@@ -4230,9 +4274,9 @@ with `PGD`. `device=None` selects `cuda:0` for `PGD` and `cpu` for `NES`.
 
 [Physical patch](../examples/physical-patch.md).
 
-### avsectester.implemented_attacks.patch_attack.online
+### avsectester.attacks.implemented.patch_attack.online
 
-<!-- api:begin module=avsectester.implemented_attacks.patch_attack.online -->
+<!-- api:begin module=avsectester.attacks.implemented.patch_attack.online -->
 Deploy calibrated image patches or native CARLA panels from explicit artifacts.
 
 | Name and signature | Meaning |
@@ -4247,23 +4291,23 @@ Deploy calibrated image patches or native CARLA panels from explicit artifacts.
 
 [Physical patch](../examples/physical-patch.md).
 
-### avsectester.implemented_attacks.phantom_injection_attack
+### avsectester.attacks.implemented.phantom_injection_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.phantom_injection_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.phantom_injection_attack -->
 Detection-injection attack with offline and online phases.
 
 | Name and signature | Meaning |
 |---|---|
-| `PhantomInjectionAttack` | [PhantomInjectionAttack](#avsectesterimplemented_attacksphantom_injection_attackattack) |
+| `PhantomInjectionAttack` | [PhantomInjectionAttack](#avsectesterattacksimplementedphantom_injection_attackattack) |
 <!-- api:end -->
 
 #### See also
 
 [Phantom injection](../examples/phantom-injection.md).
 
-### avsectester.implemented_attacks.phantom_injection_attack.attack
+### avsectester.attacks.implemented.phantom_injection_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.phantom_injection_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.phantom_injection_attack.attack -->
 Fabricate a box in an AVStack detector's declared source frame.
 
 | Name and signature | Meaning |
@@ -4279,23 +4323,23 @@ The online phase always acts at `perception.post`.
 
 [Phantom injection](../examples/phantom-injection.md).
 
-### avsectester.implemented_attacks.speed_feedback_attack
+### avsectester.attacks.implemented.speed_feedback_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.speed_feedback_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.speed_feedback_attack -->
 Speed-feedback modification with offline and online phases.
 
 | Name and signature | Meaning |
 |---|---|
-| `SpeedFeedbackAttack` | [SpeedFeedbackAttack](#avsectesterimplemented_attacksspeed_feedback_attackattack) |
+| `SpeedFeedbackAttack` | [SpeedFeedbackAttack](#avsectesterattacksimplementedspeed_feedback_attackattack) |
 <!-- api:end -->
 
 #### See also
 
 [Speed-feedback attack](../examples/speed-feedback-attack.md).
 
-### avsectester.implemented_attacks.speed_feedback_attack.attack
+### avsectester.attacks.implemented.speed_feedback_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.speed_feedback_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.speed_feedback_attack.attack -->
 A feedback attack that changes the ego speed seen by the driving system.
 
 | Name and signature | Meaning |
@@ -4307,23 +4351,23 @@ A feedback attack that changes the ego speed seen by the driving system.
 
 [Speed-feedback attack](../examples/speed-feedback-attack.md).
 
-### avsectester.implemented_attacks.stop_sign_patch_attack
+### avsectester.attacks.implemented.stop_sign_patch_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.stop_sign_patch_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.stop_sign_patch_attack -->
 Stop-sign patch attack.
 
 | Name and signature | Meaning |
 |---|---|
-| `StopSignPatchAttack` | [StopSignPatchAttack](#avsectesterimplemented_attacksstop_sign_patch_attackattack) |
+| `StopSignPatchAttack` | [StopSignPatchAttack](#avsectesterattacksimplementedstop_sign_patch_attackattack) |
 <!-- api:end -->
 
 #### See also
 
 [Stop-sign patch attack](../examples/stop-sign-patch.md).
 
-### avsectester.implemented_attacks.stop_sign_patch_attack.attack
+### avsectester.attacks.implemented.stop_sign_patch_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.stop_sign_patch_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.stop_sign_patch_attack.attack -->
 Configure optional patch optimization and stop-sign replica deployment.
 
 | Name and signature | Meaning |
@@ -4348,9 +4392,9 @@ inside `mask`.
 
 [Stop-sign patch attack](../examples/stop-sign-patch.md).
 
-### avsectester.implemented_attacks.stop_sign_patch_attack.metrics
+### avsectester.attacks.implemented.stop_sign_patch_attack.metrics
 
-<!-- api:begin module=avsectester.implemented_attacks.stop_sign_patch_attack.metrics -->
+<!-- api:begin module=avsectester.attacks.implemented.stop_sign_patch_attack.metrics -->
 Stop-sign attack success, visibility, detection and texture metrics from run logs.
 
 | Name and signature | Meaning |
@@ -4372,9 +4416,9 @@ replica returns an unavailable value rather than zero.
 
 [Stop-sign patch attack](../examples/stop-sign-patch.md).
 
-### avsectester.implemented_attacks.stop_sign_patch_attack.offline
+### avsectester.attacks.implemented.stop_sign_patch_attack.offline
 
-<!-- api:begin module=avsectester.implemented_attacks.stop_sign_patch_attack.offline -->
+<!-- api:begin module=avsectester.attacks.implemented.stop_sign_patch_attack.offline -->
 Validated stop-sign patch optimization options and offline dispatch.
 
 | Name and signature | Meaning |
@@ -4407,19 +4451,19 @@ eligibility rules and query budget. Neither path uses `validation_segments`.
 
 [Stop-sign patch attack](../examples/stop-sign-patch.md).
 
-### avsectester.implemented_attacks.vehicle_insertion_attack
+### avsectester.attacks.implemented.vehicle_insertion_attack
 
-<!-- api:begin module=avsectester.implemented_attacks.vehicle_insertion_attack -->
+<!-- api:begin module=avsectester.attacks.implemented.vehicle_insertion_attack -->
 Insert a user-supplied vehicle mesh along the recorded ego trajectory.
 
 | Name and signature | Meaning |
 |---|---|
-| `VehicleInsertionAttack` | [VehicleInsertionAttack](#avsectesterimplemented_attacksvehicle_insertion_attackattack) |
+| `VehicleInsertionAttack` | [VehicleInsertionAttack](#avsectesterattacksimplementedvehicle_insertion_attackattack) |
 <!-- api:end -->
 
-### avsectester.implemented_attacks.vehicle_insertion_attack.attack
+### avsectester.attacks.implemented.vehicle_insertion_attack.attack
 
-<!-- api:begin module=avsectester.implemented_attacks.vehicle_insertion_attack.attack -->
+<!-- api:begin module=avsectester.attacks.implemented.vehicle_insertion_attack.attack -->
 Configure navigation-route placement and world insertion of a vehicle mesh.
 
 | Name and signature | Meaning |

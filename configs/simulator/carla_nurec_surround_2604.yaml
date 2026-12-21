@@ -10,7 +10,7 @@ options:
     rate: 20
   route_generator: map
   renderer:
-    type: avsectester.closed_loop.simulators.nurec:NuRecRenderer
+    type: avsectester.closed_loop.simulators.implemented.nurec:NuRecRenderer
     options:
       endpoint: 127.0.0.1:50052
       cameras:

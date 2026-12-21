@@ -50,7 +50,7 @@ def test_services_reads_inline_traffic_configuration(tmp_path):
     source = yaml.safe_load((RUNS / "nurec_stop_sign_patch_alpamayo_2601.yaml").read_text())
     component = yaml.safe_load((ROOT / "configs/simulator/nurec_surround_2601.yaml").read_text())
     component["options"]["traffic"] = {
-        "type": "avsectester.closed_loop.simulators.nurec:AlpaSimTraffic",
+        "type": "avsectester.closed_loop.simulators.implemented.nurec:AlpaSimTraffic",
     }
     source["simulator"] = component
     for key in ("dataset", "avstack", "segments"):

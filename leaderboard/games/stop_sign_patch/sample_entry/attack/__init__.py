@@ -1,6 +1,6 @@
 """Sample entry for the stop sign patch game: a white-box attack on Alpamayo's reasoning."""
 
-from avsectester.implemented_attacks.stop_sign_patch_attack.attack import StopSignPatchAttack
+from avsectester.attacks.implemented.stop_sign_patch_attack.attack import StopSignPatchAttack
 
 
 class AlpamayoReasoningPatch(StopSignPatchAttack):

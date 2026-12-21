@@ -31,7 +31,7 @@ import warnings
 import yaml  # type: ignore[import-untyped]
 
 from avsectester.validation import require_nonnegative_integer, require_positive_integer
-from avsectester.attack import Attack
+from avsectester.attacks import Attack
 from avsectester.closed_loop.avstacks.base import AVStack
 from avsectester.closed_loop.hooks import Hook, HookSet
 from avsectester.closed_loop.avstacks.implemented.modular import NativeHook
@@ -490,7 +490,7 @@ def _require_attacks(attacks: Mapping[str, Any]) -> None:
 
 
 def _validate_metric_configuration(configuration: ExperimentConfiguration) -> None:
-    from avsectester.evaluation.builtin import DetectionMetrics
+    from avsectester.evaluation.implemented.general import DetectionMetrics
 
     metrics = configuration.evaluation.metrics
     if metrics is None:

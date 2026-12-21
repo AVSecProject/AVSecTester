@@ -27,13 +27,13 @@ options:
   decision_steps: 20
   max_segments: 1
   assets:
-    type: avsectester.implemented_attacks.object_insertion_attack.assets:SignAsset
+    type: avsectester.attacks.implemented.object_insertion_attack.assets:SignAsset
   sensor: camera_front_wide_120fov
   placement:
-    type: avsectester.attack.insertion.placement:WorldPlacement
+    type: avsectester.attacks.insertion.placement:WorldPlacement
     options: {position_m: [28.0, -3.0, 0.0]}
   orientation:
-    type: avsectester.attack.insertion.placement:Orientation
+    type: avsectester.attacks.insertion.placement:Orientation
     options: {mode: face_ego}
   placement_relative_to_ego_origin: true
 ```
@@ -72,8 +72,8 @@ This self-contained example constructs an insertion action with a custom plane:
 <!-- runnable -->
 ```python
 import numpy as np
-from avsectester.attack.insertion import Insertion, InsertionAttackAction, PatchCompositor, PlaneAsset
-from avsectester.attack.insertion.placement import WorldPlacement
+from avsectester.attacks.insertion import Insertion, InsertionAttackAction, PatchCompositor, PlaneAsset
+from avsectester.attacks.insertion.placement import WorldPlacement
 from avsectester.rendering import ExposureHarmonizer
 
 asset = PlaneAsset(np.full((16, 32, 4), 255, dtype=np.uint8), width_m=1.0, height_m=0.5)

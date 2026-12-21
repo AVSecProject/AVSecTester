@@ -6,10 +6,10 @@ options:
   width_m: 1.4
   height_m: 0.7
   optimization:
-    type: avsectester.implemented_attacks.patch_attack.offline:PatchOptimization
+    type: avsectester.attacks.implemented.patch_attack.offline:PatchOptimization
     options:
       algorithm:
-        type: avsectester.attack.optimization:PGD
+        type: avsectester.attacks.optimization:PGD
         options:
           epochs: 1
           batch_size: 4

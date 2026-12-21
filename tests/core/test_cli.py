@@ -18,8 +18,8 @@ from typer.testing import CliRunner
 import yaml
 
 from avsectester import __version__
-from avsectester.datasets.carla import CarlaDataset
-from avsectester.datasets.nurec import NuRecDataset
+from avsectester.datasets.implemented.carla import CarlaDataset
+from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.experiment import ExperimentResult, PreparedExperiment, load_configuration
 from avsectester.logging_config import configure_logging
 from avsectester.segments import ScenarioSegment, load_segments
@@ -328,7 +328,7 @@ def nre_configuration(directory):
     specification["segments"] = "nurec-segments.json"
     specification["simulator"] = {"type": "NuRecSimulator", "options": {
         "depth": "none", "physics_update_mode": "none", "route_generator": "none",
-        "renderer": {"type": "avsectester.closed_loop.simulators.nurec:NuRecRenderer", "options": {
+        "renderer": {"type": "avsectester.closed_loop.simulators.implemented.nurec:NuRecRenderer", "options": {
             "endpoint": "127.0.0.1:50152", "asset_directory": str(directory / "assets"),
         }},
     }}
@@ -402,7 +402,7 @@ def traffic_configuration(directory, endpoint="127.0.0.1:6200"):
     path = nre_configuration(directory)
     specification = yaml.safe_load(path.read_text())
     specification["simulator"]["options"]["traffic"] = {
-        "type": "avsectester.closed_loop.simulators.nurec:AlpaSimTraffic",
+        "type": "avsectester.closed_loop.simulators.implemented.nurec:AlpaSimTraffic",
         "options": {"endpoint": endpoint},
     }
     path.write_text(yaml.safe_dump(specification))
@@ -614,7 +614,7 @@ def scenic_generate_args(tmp_path):
     program.write_text(
         """
 model scenic.domains.driving.model
-from avsectester.datasets.scenic_scenarios import extend_straight, route_points
+from avsectester.datasets.implemented.carla.scenic_scenarios import extend_straight, route_points
 
 param scenario_map = None
 param duration_s = 0

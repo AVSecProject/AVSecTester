@@ -5,8 +5,8 @@ import math
 import numpy as np
 from shapely.geometry import Point as XYPoint
 
-from avsectester.datasets.scenic_scenarios import extend_straight, lane_orientation, route_points, sampled
-from avsectester.datasets.scripted_driving import AheadOfEgo, FollowRoute, Maneuver, SetSpeed
+from avsectester.datasets.implemented.carla.scenic_scenarios import extend_straight, lane_orientation, route_points, sampled
+from avsectester.datasets.implemented.carla.scripted_driving import AheadOfEgo, FollowRoute, Maneuver, SetSpeed
 from avsectester.geometry.polylines import project_to_polyline
 
 param scenario_map = None

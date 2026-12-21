@@ -9,10 +9,10 @@ import numpy as np
 import pytest
 
 from avsectester.closed_loop.simulators.base import Initialization, UnsupportedStartError
-from avsectester.closed_loop.simulators.carla import CarlaSimulator
-from avsectester.closed_loop.simulators.carla.trajectory_tracking import TrajectoryTracker
-from avsectester.closed_loop.simulators.carla_nurec import CarlaNuRecSimulator
-from avsectester.closed_loop.simulators.nurec import NuRecRenderer, NuRecSimulator
+from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
+from avsectester.closed_loop.simulators.implemented.carla.trajectory_tracking import TrajectoryTracker
+from avsectester.closed_loop.simulators.implemented.carla_nurec import CarlaNuRecSimulator
+from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, NuRecSimulator
 from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, TimingConfiguration
 from avsectester.data_types import Control, read_camera_rgb
 from avsectester.execution.services import ClosedLoopServices, RenderRequest, SensorRequest

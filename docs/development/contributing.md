@@ -33,9 +33,56 @@ The framework package layout and import direction are defined in
 
 ## Add a component
 
-Implement the public interface in a user-owned package and reference it through a type path. See
-[attacks](../guides/attacks.md), [simulators](../guides/simulators.md),
+There are two isolated places to add an implementation, and neither requires editing a core file.
+Choose by whether the implementation ships with the framework.
+
+**Out of tree (preferred for user work).** Implement the component's public interface in your own
+package below the checkout root and reference it from a configuration as `package.module:Name`.
+You edit nothing in `avsectester/`. See
+[User packages](../getting-started/installation.md#user-packages).
+
+**In tree (a new built-in).** Every component package keeps its contracts (base classes and
+shared machinery) at its top level and its concrete implementations in an `implemented/`
+subpackage. Add and edit a built-in only under `implemented/`. The files outside it define the
+interfaces and do not change to admit a new implementation.
+
+| Component | Add implementations under |
+|---|---|
+| Attacks | `avsectester/attacks/implemented/` |
+| Datasets | `avsectester/datasets/implemented/` |
+| Simulators | `avsectester/closed_loop/simulators/implemented/` |
+| Driving systems | `avsectester/closed_loop/avstacks/implemented/` |
+| General metrics | `avsectester/evaluation/implemented/` |
+| Selectors | `avsectester/selection/implemented/` |
+
+Implement the component's public interface in its own module or package there and reference it
+from a configuration through a type path. The
+[dependency layers](../concepts/architecture.md#dependency-layers) place each `implemented/`
+package at its component's layer, so an implementation may use the framework services its
+interface allows. See [attacks](../guides/attacks.md), [simulators](../guides/simulators.md),
 [driving systems](../guides/driving-systems.md) and [datasets](../guides/datasets.md).
+
+Metrics have two homes by scope. A metric that is useful across experiments is a general metric
+under `evaluation/implemented/`. A metric that only interprets one attack's result lives with that
+attack under `attacks/implemented/<attack>/`, referenced from a configuration by its type path.
+Attack-specific metrics never go in `evaluation/`.
+
+### What a built-in may change outside `implemented/`
+
+A built-in adds files under `implemented/` and changes nothing else, with two optional
+exceptions:
+
+- A **short type name**. A full type path such as
+  `avsectester.selection.implemented.general:WindowSelector` needs no edit. To also accept the
+  short form `type: WindowSelector`, add one line to `_BUILTINS` in
+  `avsectester/experiment/type_registry.py`. Attacks need no entry because they are discovered by
+  folder.
+- An **optional dependency**. If the implementation imports an optional SDK, model or GPU package
+  such as CARLA, Torch or Scenic, register its module prefix in `OPTIONAL_DEPENDENCY_OWNERS` in
+  `tests/core/test_architecture.py`. Otherwise the architecture test rejects the import.
+
+Component package roots export contracts only and never re-export a built-in. Reference a built-in
+by its type path or import it from its module under `implemented/`.
 
 ## Tests and CI
 
@@ -73,7 +120,7 @@ document. Elsewhere use one sentence and a link.
 | Offline Scenic generation and generated CARLA recipe workflow | [Scenic scenarios](../examples/scenic-scenarios.md) |
 | Supplied attack workflows and treatment names | [Stop-sign patch attack](../examples/stop-sign-patch.md), [Physical patch](../examples/physical-patch.md), [Image object insertion](../examples/image-insertion.md), [Vehicle insertion](../examples/vehicle-insertion.md), [Phantom injection](../examples/phantom-injection.md), [Speed-feedback attack](../examples/speed-feedback-attack.md) |
 | Leaderboard games, submission format and evaluation of submissions | [Leaderboard](../../leaderboard/README.md) |
-| Implemented-attack directory rules | [Attack implementations](../../avsectester/implemented_attacks/README.md) |
+| Implemented-attack directory rules | [Attack implementations](../../avsectester/attacks/implemented/README.md) |
 | Unfinished work and Not yet implemented targets | [TODO](TODO.md) |
 | Defense status | [Defenses](../guides/defenses.md) |
 | Test commands, prerequisites and CI | [Tests](../../tests/README.md) |

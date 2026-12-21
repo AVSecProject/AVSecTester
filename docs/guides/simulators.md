@@ -11,7 +11,7 @@
 A `Simulator` stores configuration and capability declarations. Each `create_runtime(seed)`
 creates a `SimulatorRuntime`. Call `close()` to release its world and connections, including
 after failures. Import interfaces from `avsectester.closed_loop.simulators` and concrete
-implementations from `simulators.carla`, `simulators.nurec` or `simulators.recorded`.
+implementations from the packages under `avsectester.closed_loop.simulators.implemented`.
 
 `reset` initializes a selected `ScenarioStart` and captures its first observation.
 `advance_interval` propagates one decision interval and reports intermediate physical states.
@@ -404,7 +404,7 @@ Construction does not connect to NRE:
 <!-- runnable -->
 ```python
 from avsectester.closed_loop.simulators.ego_dynamics import AlpaSimController
-from avsectester.closed_loop.simulators.nurec import NuRecRenderer, NuRecSimulator
+from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, NuRecSimulator
 
 simulator = NuRecSimulator(
     NuRecRenderer(endpoint="127.0.0.1:50051"),

@@ -130,7 +130,7 @@ COPY . /app
 COPY --from=carla-sdk /workspace/PythonAPI/carla/dist/carla-1.0-cp311-cp311-linux_x86_64.whl /tmp/
 RUN python -m pip install --no-cache-dir -e ".[scenic,dev]" -c constraints.txt \
  && python -m pip install --no-cache-dir --no-deps /tmp/carla-1.0-cp311-cp311-linux_x86_64.whl \
- && python -c "import carla, scenic, avsectester.cli, avsectester.datasets.carla; from avsectester.maps.opendrive import read_opendrive" \
+ && python -c "import carla, scenic, avsectester.cli, avsectester.datasets.implemented.carla; from avsectester.maps.opendrive import read_opendrive" \
  && rm /tmp/carla-1.0-cp311-cp311-linux_x86_64.whl
 
 FROM carla-python AS carla

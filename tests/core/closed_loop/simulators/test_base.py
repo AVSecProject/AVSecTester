@@ -14,7 +14,7 @@ from avsectester.closed_loop.simulators.base import DeploymentPlan, SensorGeomet
 from avsectester.closed_loop.simulators.ego_dynamics import PlanarEgoState
 from avsectester.geometry.poses import rotation_matrix
 from avsectester.closed_loop.timing import TimingConfiguration
-from avsectester.closed_loop.simulators.nurec import NuRecRenderer, NuRecSimulator
+from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, NuRecSimulator
 from tests.fakes import (
     CAMERA, CAM_FROM_WORLD, ConstantAVStack, ExternallyControlledMemorySimulator, MemoryDataset,
     MemorySimulator, actor_state,

@@ -1,7 +1,7 @@
 model scenic.domains.driving.model
 
-from avsectester.datasets.scenic_scenarios import extend_straight, lane_orientation, route_points, sampled
-from avsectester.datasets.scripted_driving import EgoNear, Maneuver, SetSpeed
+from avsectester.datasets.implemented.carla.scenic_scenarios import extend_straight, lane_orientation, route_points, sampled
+from avsectester.datasets.implemented.carla.scripted_driving import EgoNear, Maneuver, SetSpeed
 
 param scenario_map = None
 param duration_s = 0

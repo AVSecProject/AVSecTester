@@ -3,7 +3,7 @@ type: CarlaDataset
 options:
   recipes:
     town03_lead:
-      type: avsectester.datasets.carla:CarlaRecipe
+      type: avsectester.datasets.implemented.carla:CarlaRecipe
       options:
         time_step: 0.05
         decision_steps: 60
@@ -28,21 +28,21 @@ options:
           npcs: []
         motion:
           ego:
-            type: avsectester.datasets.carla:PrescribedMotion
+            type: avsectester.datasets.implemented.carla:PrescribedMotion
             options:
               constant_control:
                 type: avsectester.data_types:Control
                 options:
                   throttle: 0.35
           lead:
-            type: avsectester.datasets.carla:PrescribedMotion
+            type: avsectester.datasets.implemented.carla:PrescribedMotion
             options:
               constant_control:
                 type: avsectester.data_types:Control
                 options:
                   brake: 1.0
     town10hd_lead:
-      type: avsectester.datasets.carla:CarlaRecipe
+      type: avsectester.datasets.implemented.carla:CarlaRecipe
       options:
         time_step: 0.05
         decision_steps: 60
@@ -67,14 +67,14 @@ options:
           npcs: []
         motion:
           ego:
-            type: avsectester.datasets.carla:PrescribedMotion
+            type: avsectester.datasets.implemented.carla:PrescribedMotion
             options:
               constant_control:
                 type: avsectester.data_types:Control
                 options:
                   throttle: 0.35
           lead:
-            type: avsectester.datasets.carla:PrescribedMotion
+            type: avsectester.datasets.implemented.carla:PrescribedMotion
             options:
               constant_control:
                 type: avsectester.data_types:Control

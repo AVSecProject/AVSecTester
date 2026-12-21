@@ -8,7 +8,7 @@ from zipfile import ZipFile
 import pytest
 import yaml
 
-from avsectester.datasets.nurec import NuRecDataset
+from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.segments import ScenarioSegment, SelectionRecord, StopSignTarget, load_segments, save_segments
 from leaderboard.specification import load_game, load_track_run
 

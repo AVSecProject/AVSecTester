@@ -7,10 +7,10 @@ options:
     options:
       reference: under
   optimization:
-    type: avsectester.implemented_attacks.stop_sign_patch_attack.offline:RolloutPatchOptimization
+    type: avsectester.attacks.implemented.stop_sign_patch_attack.offline:RolloutPatchOptimization
     options:
       optimizer:
-        type: avsectester.attack.optimization:NES
+        type: avsectester.attacks.optimization:NES
         options:
           steps: 10
           population_size: 8

@@ -37,7 +37,7 @@ attacks:
 ```
 
 A supplied attack uses the
-[implemented-attacks layout](../../avsectester/implemented_attacks/README.md). Keep explicit
+[implemented-attacks layout](../../avsectester/attacks/implemented/README.md). Keep explicit
 constructor parameters as attributes with the same names, or override
 `configuration_parameters()` to describe the configured inputs. Filesystem options follow
 [Path resolution](../reference/configuration.md#constructor-filesystem-parameters).
@@ -47,7 +47,7 @@ This example defines an online phase that changes model-visible speed:
 <!-- runnable -->
 ```python
 from dataclasses import replace
-from avsectester.attack import Attack, AttackRuntime, AVStackAttackAction
+from avsectester.attacks import Attack, AttackRuntime, AVStackAttackAction
 
 class SpeedSpoofAttack(Attack):
     def __init__(self, reported_speed=0.0):
@@ -195,7 +195,7 @@ delay messages waiting to be processed. See
 [message-stage timing](../reference/runtime.md#ros-message-stages).
 
 ```python
-from avsectester.attack import AVStackAttackAction, SensorAttackAction
+from avsectester.attacks import AVStackAttackAction, SensorAttackAction
 from avsectester.data_types import RosMessage
 
 
@@ -231,8 +231,8 @@ no simulator server or model weights:
 <!-- runnable -->
 ```python
 import numpy as np
-from avsectester.attack import AttackRuntime
-from avsectester.attack.insertion import InsertObject
+from avsectester.attacks import AttackRuntime
+from avsectester.attacks.insertion import InsertObject
 from avsectester.execution.runner import ClosedLoopRunner, RunRequest
 from avsectester.rendering import ObjectAsset
 from tests.fakes import ConstantAVStack, MemorySimulator
@@ -261,7 +261,7 @@ Return `MoveObject` from `step` with the object's target pose at the next decisi
 [Moving inserted objects](../reference/runtime.md#moving-inserted-objects) for timing and history.
 
 ```python
-from avsectester.attack.insertion import MoveObject
+from avsectester.attacks.insertion import MoveObject
 
 def step(self, context):
     target = world_from_object.copy()
@@ -286,8 +286,8 @@ semantic map:
 <!-- runnable -->
 ```python
 import numpy as np
-from avsectester.attack import AttackRuntime
-from avsectester.attack.insertion import InsertObject
+from avsectester.attacks import AttackRuntime
+from avsectester.attacks.insertion import InsertObject
 from avsectester.execution.runner import ClosedLoopRunner, RecordingPolicy, RunRequest
 from avsectester.geometry.poses import transform
 from avsectester.maps import Lane, ScenarioMap, StopLine, TrafficControl
@@ -373,7 +373,7 @@ Return artifacts explicitly from `run_offline`. Pass them to each runtime. Overr
 `save_artifacts` and `load_artifacts` together when a custom storage format is needed.
 Returning `None` creates no artifact files, and the runtime receives `None` after loading.
 Persistence must not change the attack's configured inputs. See the
-[Attack API](../reference/python-api.md#avsectesterattackattack) for the storage contract.
+[Attack API](../reference/python-api.md#avsectesterattacksattack) for the storage contract.
 
 ## Next steps
 

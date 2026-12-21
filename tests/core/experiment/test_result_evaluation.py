@@ -5,7 +5,8 @@ from dataclasses import asdict, replace
 import numpy as np
 
 from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter
-from avsectester.evaluation import DrivingMetrics, EvaluationConfiguration, Metric, TrajectoryDeviation
+from avsectester.evaluation import EvaluationConfiguration, Metric
+from avsectester.evaluation.implemented.general import DrivingMetrics, TrajectoryDeviation
 from avsectester.experiment import (
     ExperimentConfiguration, ExperimentResult, RunsConfiguration, TreatmentConfiguration,
     TreatmentResult, evaluate,

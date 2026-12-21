@@ -1,9 +1,9 @@
 {
   "dataset_configuration": {
     "component": "../dataset/carla_lead_lidar.yaml",
-    "sha256": "e21b032fb66c3109788278bcb77cdc51c2b16a5262aca9c31267afb8cb6b3aad"
+    "sha256": "d1df2adb875ca8075f5a8e3a82ec32470f925167b3c473c64322982294a20e78"
   },
-  "dataset_type": "avsectester.datasets.carla:CarlaDataset",
+  "dataset_type": "avsectester.datasets.implemented.carla.dataset:CarlaDataset",
   "format": "avsectester.segments",
   "parts": {
     "all": {
@@ -88,7 +88,7 @@
         "decision_steps": 20,
         "max_segments": 2
       },
-      "type": "avsectester.selection.builtin:WindowSelector"
+      "type": "avsectester.selection.implemented.general:WindowSelector"
     },
     "simulator": "../simulator/carla.yaml"
   },

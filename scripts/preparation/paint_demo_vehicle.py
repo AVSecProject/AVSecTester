@@ -28,7 +28,7 @@ from pathlib import Path
 import numpy as np
 
 MODELS = (Path(__file__).resolve().parents[2]
-          / "avsectester/implemented_attacks/vehicle_insertion_attack/models")
+          / "avsectester/attacks/implemented/vehicle_insertion_attack/models")
 BODY = np.array([52, 78, 120])
 GLASS = np.array([26, 32, 40])
 TRIM = np.array([38, 38, 40])

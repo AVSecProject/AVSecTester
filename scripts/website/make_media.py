@@ -404,7 +404,7 @@ def lidar(arguments: argparse.Namespace) -> None:
 def stop_line(arguments: argparse.Namespace) -> None:
     """Speed against signed distance to the stop line for the clean and attacked runs of one segment."""
     from avsectester.data_types import Unavailable
-    from avsectester.evaluation import signed_stop_line_distances
+    from avsectester.evaluation.implemented.stop_sign import signed_stop_line_distances
     from avsectester.segments.targets import resolve_stop_sign
     from avsectester.experiment import ExperimentResult, load_configuration
 

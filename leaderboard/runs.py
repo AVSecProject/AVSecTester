@@ -11,9 +11,9 @@ from typing import Any
 
 import yaml  # type: ignore[import-untyped]
 
-from avsectester.attack import Attack
-from avsectester.closed_loop.simulators.nurec import NuRecRenderer, NuRecSimulator
-from avsectester.datasets.nurec import NuRecDataset
+from avsectester.attacks import Attack
+from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, NuRecSimulator
+from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.experiment import ExperimentConfiguration, load_configuration
 from avsectester.segments import SegmentFile, save_segments
 

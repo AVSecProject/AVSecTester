@@ -7,14 +7,14 @@ import numpy as np
 import pytest
 
 from avsectester.datasets import FrameReference
-from avsectester.datasets.nurec import NuRecDataset
+from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.data_types import Control, WorldSnapshot
 from avsectester.runlog import RunLog, StepRecord
 
 
 @pytest.fixture
 def carla_dataset():
-    from avsectester.datasets.carla import CarlaDataset, CarlaRecipe, PrescribedMotion
+    from avsectester.datasets.implemented.carla import CarlaDataset, CarlaRecipe, PrescribedMotion
 
     recipe = CarlaRecipe({"client": {"map_name": "Town03_Opt"}, "ego": {
         "type": "CarlaMobileActor", "spawn": 0, "vehicle": "vehicle.a"}}, 4, .1,

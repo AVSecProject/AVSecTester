@@ -1,4 +1,4 @@
 # Component config (attack). The clean treatment does not deploy a patch.
-type: avsectester.implemented_attacks.lane_shift_patch_attack:LaneShiftPatchAttack
+type: avsectester.attacks.implemented.lane_shift_patch_attack:LaneShiftPatchAttack
 options:
   optimization: null

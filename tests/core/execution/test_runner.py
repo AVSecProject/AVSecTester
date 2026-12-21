@@ -7,21 +7,21 @@ from time import time_ns
 import numpy as np
 import pytest
 
-from avsectester.attack.runtime import (
+from avsectester.attacks.runtime import (
     AttackRuntime, AVStackAttackAction, ResultSubscription, SensorAttackAction, WorldAttackAction,
 )
-from avsectester.attack.insertion import InsertObject, MoveObject
+from avsectester.attacks.insertion import InsertObject, MoveObject
 from avsectester.data_types import Control, Detection, Observation, StateEstimate
 from avsectester.closed_loop.avstacks.base import ObservationPipeline
-from avsectester.closed_loop.avstacks.external import ExternalAVStack
+from avsectester.closed_loop.avstacks.implemented.external import ExternalAVStack
 from avsectester.closed_loop.hooks import Hook, HookSet, Plugin
 from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, TimingConfiguration
 from avsectester.closed_loop.simulators.base import SensorGeometry
 from avsectester.closed_loop.simulators.messages import MessageStage
 from avsectester.closed_loop.simulators.ego_dynamics import PlanarEgoState, TrajectoryFollower
-from avsectester.closed_loop.simulators.nurec import NuRecSimulator
-from avsectester.closed_loop.simulators.carla import CarlaSimulator
-from avsectester.datasets.carla import CarlaDataset
+from avsectester.closed_loop.simulators.implemented.nurec import NuRecSimulator
+from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
+from avsectester.datasets.implemented.carla import CarlaDataset
 from avsectester.execution.runner import ClosedLoopRunner, RecordingPolicy, RunRequest
 from avsectester.execution.services import ClosedLoopServices, SensorRequest
 from avsectester.runlog import Recorder, RunLog

@@ -12,9 +12,9 @@ import pytest
 
 from avsectester.data_types import Control, Unavailable
 from avsectester.datasets import FrameData, FrameReference, ScenarioStart
-from avsectester.datasets.carla import CarlaDataset, CarlaRecipe, PrescribedMotion
-from avsectester.datasets.nurec import NuRecDataset, read_scene_mesh
-from avsectester.datasets.scripted_driving import ScriptedDriving
+from avsectester.datasets.implemented.carla import CarlaDataset, CarlaRecipe, PrescribedMotion
+from avsectester.datasets.implemented.nurec import NuRecDataset, read_scene_mesh
+from avsectester.datasets.implemented.carla.scripted_driving import ScriptedDriving
 from avsectester.geometry.poses import rotation_matrix
 from avsectester.maps import ScenarioMap
 from tests.fakes import actor_state

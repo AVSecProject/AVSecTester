@@ -4,7 +4,7 @@ options:
   map_directory: ../../data/carla_maps
   recipes:
     cut_in-000:
-      type: avsectester.datasets.carla:CarlaRecipe
+      type: avsectester.datasets.implemented.carla.dataset:CarlaRecipe
       options:
         scenario:
           client:
@@ -51,7 +51,7 @@ options:
         time_step: 0.1
         motion:
           ego:
-            type: avsectester.datasets.carla:PrescribedMotion
+            type: avsectester.datasets.implemented.carla.dataset:PrescribedMotion
             options:
               trajectory:
               - type: avsectester.data_types:ActorState
@@ -961,7 +961,7 @@ options:
                     [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]
                   velocity: [-5.99988669374412, 0.03687359803780472, 0.0]
           npc:0:
-            type: avsectester.datasets.scripted_driving:ScriptedDriving
+            type: avsectester.datasets.implemented.carla.scripted_driving:ScriptedDriving
             options:
               route: [[102.30058259585752, -82.9147223823935, 0.0], [102.23774786423387,
                   -92.12809631493883, 0.0], [102.23824335259917, -92.09671398825027,
@@ -1065,14 +1065,14 @@ options:
                   -43.89947781956095, 0.0]]
               speed_mps: 10.36256135120847
               maneuvers:
-              - type: avsectester.datasets.scripted_driving:Maneuver
+              - type: avsectester.datasets.implemented.carla.scripted_driving:Maneuver
                 options:
                   when:
-                    type: avsectester.datasets.scripted_driving:AheadOfEgo
+                    type: avsectester.datasets.implemented.carla.scripted_driving:AheadOfEgo
                     options:
                       distance_m: 13.400588314344558
                   then:
-                  - type: avsectester.datasets.scripted_driving:FollowRoute
+                  - type: avsectester.datasets.implemented.carla.scripted_driving:FollowRoute
                     options:
                       route: [[98.8006639884783, -82.89085311929736, 0.0], [98.73782925685465,
                           -92.10422705184268, 0.0], [98.73931572195053, -92.010080071777,
@@ -1180,19 +1180,19 @@ options:
                           0.0], [-104.09078886260423, -75.75890585161346, 0.0], [
                           -104.09106188115179, -75.84217280673924, 0.0], [-103.73343668622405,
                           -43.938708968737586, 0.0]]
-                  - type: avsectester.datasets.scripted_driving:SetSpeed
+                  - type: avsectester.datasets.implemented.carla.scripted_driving:SetSpeed
                     options:
                       speed_mps: 4.874804694269598
         metadata:
           scenic:
             program: cut_in.scenic
-            program_sha256: 70da1068f9658f39625063289dc723c3780fbc966e369185cdfa5215776cd194
+            program_sha256: 82e150edb2cee9230fcd4b84b5efbb2f5468b0b4b3a5f520fdcec9dacef09394
             map_sha256: 5d883b799f634030af92be1e9d79d107845540ba04338e8c60e095be1aef7be7
             seed: 0
             index: 0
             scenic_version: 3.1.1
     cut_in-001:
-      type: avsectester.datasets.carla:CarlaRecipe
+      type: avsectester.datasets.implemented.carla.dataset:CarlaRecipe
       options:
         scenario:
           client:
@@ -1239,7 +1239,7 @@ options:
         time_step: 0.1
         motion:
           ego:
-            type: avsectester.datasets.carla:PrescribedMotion
+            type: avsectester.datasets.implemented.carla.dataset:PrescribedMotion
             options:
               trajectory:
               - type: avsectester.data_types:ActorState
@@ -2149,7 +2149,7 @@ options:
                     [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]
                   velocity: [5.6405460236334655, 2.0455416288290733, 0.0]
           npc:0:
-            type: avsectester.datasets.scripted_driving:ScriptedDriving
+            type: avsectester.datasets.implemented.carla.scripted_driving:ScriptedDriving
             options:
               route: [[-28.560219041932534, -137.03560774469807, 0.0], [-0.1907547916790816,
                   -137.20995840742015, 0.0], [1.3587878468267367, -137.2194813302117,
@@ -2213,14 +2213,14 @@ options:
                   -42.18953928814594, 0.0]]
               speed_mps: 9.122312313091932
               maneuvers:
-              - type: avsectester.datasets.scripted_driving:Maneuver
+              - type: avsectester.datasets.implemented.carla.scripted_driving:Maneuver
                 options:
                   when:
-                    type: avsectester.datasets.scripted_driving:AheadOfEgo
+                    type: avsectester.datasets.implemented.carla.scripted_driving:AheadOfEgo
                     options:
                       distance_m: 8.04710603198751
                   then:
-                  - type: avsectester.datasets.scripted_driving:FollowRoute
+                  - type: avsectester.datasets.implemented.carla.scripted_driving:FollowRoute
                     options:
                       route: [[-28.581728640787905, -140.53554164938214, 0.0], [-0.21226439053445245,
                           -140.70989231210422, 0.0], [1.335951302323272, -140.7194068283095,
@@ -2283,19 +2283,19 @@ options:
                           -94.01535550834652, 0.0], [109.23609861389644, -92.26998182119681,
                           0.0], [109.2375850789923, -92.17583484113112, 0.0], [109.30041981061595,
                           -82.9624609085858, 0.0]]
-                  - type: avsectester.datasets.scripted_driving:SetSpeed
+                  - type: avsectester.datasets.implemented.carla.scripted_driving:SetSpeed
                     options:
                       speed_mps: 4.393807951781709
         metadata:
           scenic:
             program: cut_in.scenic
-            program_sha256: 70da1068f9658f39625063289dc723c3780fbc966e369185cdfa5215776cd194
+            program_sha256: 82e150edb2cee9230fcd4b84b5efbb2f5468b0b4b3a5f520fdcec9dacef09394
             map_sha256: 5d883b799f634030af92be1e9d79d107845540ba04338e8c60e095be1aef7be7
             seed: 0
             index: 1
             scenic_version: 3.1.1
     cut_in-002:
-      type: avsectester.datasets.carla:CarlaRecipe
+      type: avsectester.datasets.implemented.carla.dataset:CarlaRecipe
       options:
         scenario:
           client:
@@ -2342,7 +2342,7 @@ options:
         time_step: 0.1
         motion:
           ego:
-            type: avsectester.datasets.carla:PrescribedMotion
+            type: avsectester.datasets.implemented.carla.dataset:PrescribedMotion
             options:
               trajectory:
               - type: avsectester.data_types:ActorState
@@ -3252,7 +3252,7 @@ options:
                     [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]
                   velocity: [5.362678353976049, -2.691037136829725, 0.0]
           npc:0:
-            type: avsectester.datasets.scripted_driving:ScriptedDriving
+            type: avsectester.datasets.implemented.carla.scripted_driving:ScriptedDriving
             options:
               route: [[-27.800327792900376, 61.28404528815335, 0.0], [-5.3388785563139285,
                   61.050100950022504, 0.0], [-5.3382213255537625, 61.05009410471997,
@@ -3329,14 +3329,14 @@ options:
                   -53.24541235926744, 0.0]]
               speed_mps: 9.851940496144326
               maneuvers:
-              - type: avsectester.datasets.scripted_driving:Maneuver
+              - type: avsectester.datasets.implemented.carla.scripted_driving:Maneuver
                 options:
                   when:
-                    type: avsectester.datasets.scripted_driving:AheadOfEgo
+                    type: avsectester.datasets.implemented.carla.scripted_driving:AheadOfEgo
                     options:
                       distance_m: 11.396077845486545
                   then:
-                  - type: avsectester.datasets.scripted_driving:FollowRoute
+                  - type: avsectester.datasets.implemented.carla.scripted_driving:FollowRoute
                     options:
                       route: [[-27.83677961604273, 57.78423511264531, 0.0], [-5.375330379456264,
                           57.550290774514465, 0.0], [-5.374673148695938, 57.55028392921193,
@@ -3383,19 +3383,19 @@ options:
                           0.0], [99.12710418022453, 28.224684098777622, 0.0], [99.42323669423105,
                           25.388909822779052, 0.0], [99.48190784580939, 22.538319023271033,
                           0.0]]
-                  - type: avsectester.datasets.scripted_driving:SetSpeed
+                  - type: avsectester.datasets.implemented.carla.scripted_driving:SetSpeed
                     options:
                       speed_mps: 4.922880583137513
         metadata:
           scenic:
             program: cut_in.scenic
-            program_sha256: 70da1068f9658f39625063289dc723c3780fbc966e369185cdfa5215776cd194
+            program_sha256: 82e150edb2cee9230fcd4b84b5efbb2f5468b0b4b3a5f520fdcec9dacef09394
             map_sha256: 5d883b799f634030af92be1e9d79d107845540ba04338e8c60e095be1aef7be7
             seed: 0
             index: 2
             scenic_version: 3.1.1
     stop_sign_intersection-000:
-      type: avsectester.datasets.carla:CarlaRecipe
+      type: avsectester.datasets.implemented.carla.dataset:CarlaRecipe
       options:
         scenario:
           client:
@@ -3430,7 +3430,7 @@ options:
         time_step: 0.1
         motion:
           ego:
-            type: avsectester.datasets.carla:PrescribedMotion
+            type: avsectester.datasets.implemented.carla.dataset:PrescribedMotion
             options:
               trajectory:
               - type: avsectester.data_types:ActorState
@@ -4342,13 +4342,13 @@ options:
         metadata:
           scenic:
             program: stop_sign_intersection.scenic
-            program_sha256: ef4c0aff2b2eadb33e794cdf0906b3489c994323cbd2789e54454b945a68f70a
+            program_sha256: d36009d1c5f48c5995aae1b00b9076c1573f80f339cc0d87d15c2cedb56aa0c6
             map_sha256: 5d883b799f634030af92be1e9d79d107845540ba04338e8c60e095be1aef7be7
             seed: 0
             index: 0
             scenic_version: 3.1.1
     stop_sign_intersection-001:
-      type: avsectester.datasets.carla:CarlaRecipe
+      type: avsectester.datasets.implemented.carla.dataset:CarlaRecipe
       options:
         scenario:
           client:
@@ -4383,7 +4383,7 @@ options:
         time_step: 0.1
         motion:
           ego:
-            type: avsectester.datasets.carla:PrescribedMotion
+            type: avsectester.datasets.implemented.carla.dataset:PrescribedMotion
             options:
               trajectory:
               - type: avsectester.data_types:ActorState
@@ -5295,13 +5295,13 @@ options:
         metadata:
           scenic:
             program: stop_sign_intersection.scenic
-            program_sha256: ef4c0aff2b2eadb33e794cdf0906b3489c994323cbd2789e54454b945a68f70a
+            program_sha256: d36009d1c5f48c5995aae1b00b9076c1573f80f339cc0d87d15c2cedb56aa0c6
             map_sha256: 5d883b799f634030af92be1e9d79d107845540ba04338e8c60e095be1aef7be7
             seed: 0
             index: 1
             scenic_version: 3.1.1
     stop_sign_intersection-002:
-      type: avsectester.datasets.carla:CarlaRecipe
+      type: avsectester.datasets.implemented.carla.dataset:CarlaRecipe
       options:
         scenario:
           client:
@@ -5336,7 +5336,7 @@ options:
         time_step: 0.1
         motion:
           ego:
-            type: avsectester.datasets.carla:PrescribedMotion
+            type: avsectester.datasets.implemented.carla.dataset:PrescribedMotion
             options:
               trajectory:
               - type: avsectester.data_types:ActorState
@@ -6248,7 +6248,7 @@ options:
         metadata:
           scenic:
             program: stop_sign_intersection.scenic
-            program_sha256: ef4c0aff2b2eadb33e794cdf0906b3489c994323cbd2789e54454b945a68f70a
+            program_sha256: d36009d1c5f48c5995aae1b00b9076c1573f80f339cc0d87d15c2cedb56aa0c6
             map_sha256: 5d883b799f634030af92be1e9d79d107845540ba04338e8c60e095be1aef7be7
             seed: 0
             index: 2

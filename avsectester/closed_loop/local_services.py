@@ -16,14 +16,14 @@ from avsectester.closed_loop.harmonizer_service import (
     default_harmonizer_container_name, start_harmonizer,
 )
 from avsectester.closed_loop.simulators.base import Simulator
-from avsectester.closed_loop.simulators.nurec.renderer import NuRecRenderer
-from avsectester.closed_loop.simulators.nurec.server import (
+from avsectester.closed_loop.simulators.implemented.nurec.renderer import NuRecRenderer
+from avsectester.closed_loop.simulators.implemented.nurec.server import (
     DEFAULT_TRAFFIC_IMAGE, default_renderer_container_name, default_traffic_container_name,
     start_renderer, traffic_command,
 )
-from avsectester.closed_loop.simulators.nurec.traffic import AlpaSimTraffic
+from avsectester.closed_loop.simulators.implemented.nurec.traffic import AlpaSimTraffic
 from avsectester.datasets.base import Dataset
-from avsectester.datasets.nurec import NuRecDataset
+from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.rendering.harmonizers import DiffusionHarmonizer
 from avsectester.validation import require_positive_number
 

@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 
 from avsectester.segments import ScenarioSegment
-from avsectester.attack.insertion import InsertObject, MoveObject
-from avsectester.attack.runtime import SensorAttackAction
+from avsectester.attacks.insertion import InsertObject, MoveObject
+from avsectester.attacks.runtime import SensorAttackAction
 from avsectester.data_types import Control, Observation, Unavailable, read_camera_rgb
 from avsectester.execution.frame_data_cache import FrameDataCache
 from avsectester.execution.runner import RecordingPolicy
@@ -15,8 +15,8 @@ from avsectester.closed_loop.avstacks.driving_adapter import ComponentDescriptor
 from avsectester.execution.services import (
     CandidateRequest, ClosedLoopServices, RenderRequest, SensorRequest,
 )
-from avsectester.closed_loop.simulators.carla import CarlaSimulator
-from avsectester.datasets.carla import CarlaDataset
+from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
+from avsectester.datasets.implemented.carla import CarlaDataset
 from avsectester.closed_loop.simulators.base import DeploymentPlan
 from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, TimingConfiguration
 from avsectester.rendering import ObjectVisibility

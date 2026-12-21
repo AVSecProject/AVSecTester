@@ -11,19 +11,19 @@ import numpy as np
 import pytest
 import yaml
 
-from avsectester.attack import Attack
+from avsectester.attacks import Attack
 from avsectester.closed_loop.avstacks import DrivingAdapter
 from avsectester.closed_loop.hooks import HookSet
 from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, TimingConfiguration
 from avsectester.data_types import Observation
-from avsectester.datasets.carla import CarlaRecipe, PrescribedMotion
-from avsectester.datasets.scripted_driving import AheadOfEgo, Maneuver, ScriptedDriving, SetSpeed
-from avsectester.evaluation import DrivingMetrics
+from avsectester.datasets.implemented.carla import CarlaRecipe, PrescribedMotion
+from avsectester.datasets.implemented.carla.scripted_driving import AheadOfEgo, Maneuver, ScriptedDriving, SetSpeed
+from avsectester.evaluation.implemented.general import DrivingMetrics
 from avsectester.experiment import (
     Experiment, ExperimentConfiguration, load_configuration, load_selection_configuration,
 )
 from avsectester.segments import SegmentFile
-from avsectester.selection.builtin import WindowSelector
+from avsectester.selection.implemented.general import WindowSelector
 from avsectester.type_paths import configuration_value
 from tests.fakes import (
     ConstantAVStack, MemoryDataset, MemorySimulator, MinimalAttack, actor_state,
@@ -274,7 +274,7 @@ def test_configuration_device():
 def test_constructor_paths(tmp_path):
     nurec = specification()
     nurec["simulator"] = {"type": "NuRecSimulator", "options": {"time_step": .1, "renderer": {
-        "type": "avsectester.closed_loop.simulators.nurec:NuRecRenderer", "options": {
+        "type": "avsectester.closed_loop.simulators.implemented.nurec:NuRecRenderer", "options": {
             "asset_directory": "../assets", "server_asset_directory": "../server-assets"}}}}
     yaml_path = tmp_path / "probe.yaml"
     yaml_path.write_text(yaml.safe_dump(nurec))

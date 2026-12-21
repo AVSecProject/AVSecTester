@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from avsectester.datasets.scenic_scenarios import lane_orientation, route_points
+from avsectester.datasets.implemented.carla.scenic_scenarios import lane_orientation, route_points
 from avsectester.maps import Lane, ScenarioMap
 
 

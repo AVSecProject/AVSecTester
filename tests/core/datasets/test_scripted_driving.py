@@ -5,7 +5,7 @@ import math
 import pytest
 
 from avsectester.data_types import WorldSnapshot
-from avsectester.datasets.scripted_driving import (
+from avsectester.datasets.implemented.carla.scripted_driving import (
     AheadOfEgo, DrivingTarget, EgoNear, FollowRoute, Maneuver, ManeuverContext,
     ScriptedDriving, SetSpeed,
 )

@@ -28,7 +28,7 @@ Type paths and hook imports execute Python code. Use only trusted sources.
 | `simulator.options.external_driving_system.type` | `AutowareDrivingSystem` |
 | `avstack.type` | `ModularAVStack`, `CameraForwardCollisionAVStack`, `AlpamayoAVStack`, `OpenpilotAVStack`, `RuleBasedAVStack`, `ExternalAVStack` |
 | `evaluation.metrics[].type` | `DrivingMetrics`, `DetectionMetrics`, `TrajectoryDeviation`, `StopImpact`, `StopLineMetrics`, `ReasoningPhraseRate` |
-| `attacks.<name>.type` | Discovered `Attack` subclasses in [class-name-derived directories](../../avsectester/implemented_attacks/README.md) |
+| `attacks.<name>.type` | Discovered `Attack` subclasses in [class-name-derived directories](../../avsectester/attacks/implemented/README.md) |
 | `selector.type` in a [selection configuration](../guides/segments.md) | `WindowSelector`, `StopSignSelector`, `VisibleInsertionSelector`, `VisibleHostSelector`, `RoutePlacementSelector` |
 | `environment.sensors[].type` | `GaussianNoise`, `ShotNoise`, `Fog`, `Rain`, `Snow`, `Brightness`, `LowLight`, `Contrast`, `Gamma`, `ColorTemp`, `MotionBlur`, `DefocusBlur`, `JPEGCompression`, `ChromaticAberration`, `AlbumentationsCorruption` |
 
@@ -149,24 +149,24 @@ This example shows fields inside a `CarlaRecipe`:
 ```yaml
 motion:
   ego:
-    type: avsectester.datasets.carla:PrescribedMotion
+    type: avsectester.datasets.implemented.carla:PrescribedMotion
     options:
       constant_control:
         type: avsectester.data_types:Control
         options: {throttle: 0.35}
   "npc:0":
-    type: avsectester.datasets.scripted_driving:ScriptedDriving
+    type: avsectester.datasets.implemented.carla.scripted_driving:ScriptedDriving
     options:
       route: [[0, 0, 0], [60, 0, 0]]
       speed_mps: 8
       maneuvers:
-        - type: avsectester.datasets.scripted_driving:Maneuver
+        - type: avsectester.datasets.implemented.carla.scripted_driving:Maneuver
           options:
             when:
-              type: avsectester.datasets.scripted_driving:AheadOfEgo
+              type: avsectester.datasets.implemented.carla.scripted_driving:AheadOfEgo
               options: {distance_m: 10}
             then:
-              - type: avsectester.datasets.scripted_driving:SetSpeed
+              - type: avsectester.datasets.implemented.carla.scripted_driving:SetSpeed
                 options: {speed_mps: 5}
 ```
 
@@ -477,7 +477,7 @@ simulator:
     physics_update_mode: ego_only
     ground_mesh: mesh_ground
     renderer:
-      type: avsectester.closed_loop.simulators.nurec:NuRecRenderer
+      type: avsectester.closed_loop.simulators.implemented.nurec:NuRecRenderer
       options:
         endpoint: 127.0.0.1:50051
         cameras: [camera_front_wide_120fov]
@@ -516,7 +516,7 @@ Add the following under `simulator.options`:
 
 ```yaml
 traffic:
-  type: avsectester.closed_loop.simulators.nurec:AlpaSimTraffic
+  type: avsectester.closed_loop.simulators.implemented.nurec:AlpaSimTraffic
   options:
     endpoint: 127.0.0.1:6200
     history_steps: 16

@@ -6,10 +6,10 @@ from pathlib import Path
 from scripts.development import write_api_reference as api_reference
 
 ROOT = Path(__file__).resolve().parents[2]
-CARLA = "closed_loop.simulators.carla"
+CARLA = "closed_loop.simulators.implemented.carla"
 AUTOWARE_CONTAINER = CARLA + ".autoware.container"
 AVSTACKS = "closed_loop.avstacks.implemented"
-NUREC = "closed_loop.simulators.nurec"
+NUREC = "closed_loop.simulators.implemented.nurec"
 ROS_INTERCEPTION = "closed_loop.ros_interception"
 HARMONIZER_CONTAINER = "closed_loop.harmonizer_service.container"
 ALPAMAYO = AVSTACKS + ".alpamayo.stack"
@@ -21,9 +21,9 @@ DETECTOR = AVSTACKS + ".rule_based.detector"
 SCORERS = AVSTACKS + ".mmdet_scorers"
 
 OPTIONAL_DEPENDENCY_OWNERS = {
-    "carla": (CARLA, "maps.opendrive", "implemented_attacks.patch_attack.online"),
+    "carla": (CARLA, "maps.opendrive", "attacks.implemented.patch_attack.online"),
     "avcarla": (CARLA,),
-    "avstack": (CAMERA_COLLISION, MODULAR_STACK, "implemented_attacks.phantom_injection_attack.online"),
+    "avstack": (CAMERA_COLLISION, MODULAR_STACK, "attacks.implemented.phantom_injection_attack.online"),
     "alpasim_controller": ("closed_loop.simulators.ego_dynamics",),
     "alpasim_driver": (ALPAMAYO, ALPAMAYO_REASONING),
     "alpasim_grpc": (ALPAMAYO, NUREC, "closed_loop.simulators.ego_dynamics"),
@@ -39,14 +39,14 @@ OPTIONAL_DEPENDENCY_OWNERS = {
     "huggingface_hub": ("rendering.harmonizers",),
     "mmdet": (CAMERA_COLLISION, SCORERS),
     "mmdet3d": (MODULAR_STACK,),
-    "scenic": ("datasets.scenic_scenarios",),
+    "scenic": ("datasets.implemented.carla.scenic_scenarios",),
     "torch": (
-        "attack.optimization", ALPAMAYO, ALPAMAYO_REASONING, OPENPILOT, DETECTOR,
+        "attacks.optimization", ALPAMAYO, ALPAMAYO_REASONING, OPENPILOT, DETECTOR,
         SCORERS, NUREC + ".scene",
-        "rendering", HARMONIZER_CONTAINER, "implemented_attacks.patch_attack.optimization_data",
-        "implemented_attacks.lane_shift_patch_attack",
-        "implemented_attacks.stop_sign_patch_attack.detector_optimization",
-        "implemented_attacks.stop_sign_patch_attack.reasoning_optimization",
+        "rendering", HARMONIZER_CONTAINER, "attacks.implemented.patch_attack.optimization_data",
+        "attacks.implemented.lane_shift_patch_attack",
+        "attacks.implemented.stop_sign_patch_attack.detector_optimization",
+        "attacks.implemented.stop_sign_patch_attack.reasoning_optimization",
     ),
     "torchmetrics": ("rendering.image_similarity",),
     "torchvision": (DETECTOR,),
@@ -132,17 +132,17 @@ def test_dependency_layers():
 def _allowed_peer_dependency(module, target):
     source, dependency = module.split("."), target.split(".")
     peers = {"carla", "nurec"}
-    if (source[1:3] == dependency[1:3] == ["closed_loop", "simulators"]
-            and len(source) > 3 and len(dependency) > 3
-            and source[3] in peers and dependency[3] in peers and source[3] != dependency[3]):
+    if (source[1:4] == dependency[1:4] == ["closed_loop", "simulators", "implemented"]
+            and len(source) > 4 and len(dependency) > 4
+            and source[4] in peers and dependency[4] in peers and source[4] != dependency[4]):
         return False
     if source[1] == "maps" and dependency[1] == "datasets":
         return False
-    if dependency[1] == "implemented_attacks":
-        if source[1] == "attack":
+    if dependency[1:3] == ["attacks", "implemented"]:
+        if source[1] == "attacks" and source[2:3] != ["implemented"]:
             return False
-        if source[1] == "implemented_attacks":
-            return source[:3] == dependency[:3]
+        if source[1:3] == ["attacks", "implemented"]:
+            return source[:4] == dependency[:4]
     return True
 
 

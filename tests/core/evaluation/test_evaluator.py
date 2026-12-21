@@ -6,8 +6,10 @@ import numpy as np
 import pytest
 
 from avsectester.evaluation import (
-    DrivingMetrics, Metric, PairMetric, RunGroup, StopImpact, TrajectoryDeviation,
-    UnavailableMetricValue, evaluate_groups,
+    Metric, PairMetric, RunGroup, UnavailableMetricValue, evaluate_groups,
+)
+from avsectester.evaluation.implemented.general import (
+    DrivingMetrics, StopImpact, TrajectoryDeviation,
 )
 from avsectester.runlog import RunLog
 

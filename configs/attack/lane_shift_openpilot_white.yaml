@@ -1,5 +1,5 @@
 # Component config (attack). Optimize one road patch across the training segments.
-type: avsectester.implemented_attacks.lane_shift_patch_attack:LaneShiftPatchAttack
+type: avsectester.attacks.implemented.lane_shift_patch_attack:LaneShiftPatchAttack
 options:
   direction: right
   shift_m: 1.5
@@ -10,7 +10,7 @@ options:
   width_m: 3.5
   lift_m: 0.03
   optimization:
-    type: avsectester.implemented_attacks.lane_shift_patch_attack.offline:LanePatchOptimization
+    type: avsectester.attacks.implemented.lane_shift_patch_attack.offline:LanePatchOptimization
     options:
       device: cuda:0
       texture_rows: 192
@@ -19,7 +19,7 @@ options:
       gradient_frames: 2
       progress_interval: 1
       optimizer:
-        type: avsectester.attack.optimization:PGD
+        type: avsectester.attacks.optimization:PGD
         options:
           epochs: 40
           batch_size: 1

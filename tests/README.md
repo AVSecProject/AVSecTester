@@ -27,7 +27,19 @@ tests/
     test_native_records.py
     test_phantom_injection_attack.py
   core/
-    attack/
+    attacks/
+      implemented/
+        test_attack_success.py
+        test_implemented_attacks.py
+        test_lane_shift_patch_attack.py
+        test_object_insertion_attack.py
+        test_patch_attack.py
+        test_patch_stealthiness.py
+        test_replica_visibility.py
+        test_sign_detection.py
+        test_speed_feedback_attack.py
+        test_stop_sign_patch_attack.py
+        test_vehicle_insertion_attack.py
       insertion/
         test_action.py
         test_assets.py
@@ -44,7 +56,7 @@ tests/
     closed_loop/
       avstacks/
         implemented/
-          modules/
+          rule_based/
             test_detector.py
             test_planner.py
             test_ranging.py
@@ -53,7 +65,8 @@ tests/
           __init__.py
           test_alpamayo.py
           test_camera_forward_collision.py
-          test_scorers.py
+          test_mmdet_scorers.py
+          test_openpilot.py
         __init__.py
         conftest.py
         test_avstacks.py
@@ -66,24 +79,26 @@ tests/
         test_ros_messages.py
         test_transport.py
       simulators/
-        carla/
+        implemented/
+          carla/
+            __init__.py
+            test_autoware.py
+            test_conversions.py
+            test_sensors.py
+            test_shared_connection.py
+            test_simulator.py
+            test_trajectory_tracking.py
+          carla_nurec/
+            test_alignment.py
+            test_proxies.py
+          nurec/
+            __init__.py
+            test_mesh_assets.py
+            test_mesh_insertion.py
+            test_renderer.py
+            test_simulator.py
+            test_traffic.py
           __init__.py
-          test_autoware.py
-          test_conversions.py
-          test_sensors.py
-          test_shared_connection.py
-          test_simulator.py
-          test_trajectory_tracking.py
-        carla_nurec/
-          test_alignment.py
-          test_proxies.py
-        nurec/
-          __init__.py
-          test_mesh_assets.py
-          test_mesh_insertion.py
-          test_renderer.py
-          test_simulator.py
-          test_traffic.py
         __init__.py
         test_base.py
         test_ego_dynamics.py
@@ -121,23 +136,12 @@ tests/
       test_type_registry.py
     geometry/
       test_boxes.py
-      test_geodesy.py
       test_cameras.py
+      test_geodesy.py
       test_mesh.py
       test_polylines.py
       test_poses.py
       test_projection.py
-    implemented_attacks/
-      test_attack_success.py
-      test_implemented_attacks.py
-      test_object_insertion_attack.py
-      test_patch_attack.py
-      test_patch_stealthiness.py
-      test_replica_visibility.py
-      test_sign_detection.py
-      test_speed_feedback_attack.py
-      test_stop_sign_patch_attack.py
-      test_vehicle_insertion_attack.py
     leaderboard/
       conftest.py
       test_configure.py
@@ -174,13 +178,14 @@ tests/
       test_scripts.py
       test_write_compose_env.py
     selection/
-      test_builtin.py
+      test_general.py
       test_partition.py
       test_segment_file.py
       test_split.py
     conftest.py
     test_architecture.py
     test_cli.py
+    test_cli_services.py
     test_data_types.py
     test_docs.py
     test_public_api.py

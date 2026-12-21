@@ -283,7 +283,7 @@ optimization closed loops and excludes eligibility checks. Their RunLogs are sav
 The report also contains the `stop_command_distance_m` curve and initial and optimized textures.
 `final_stop_command_distance_m` is the final texture's evaluated mean distance.
 No additional rollout is used for that value. The
-[attack API](../reference/python-api.md#avsectesterimplemented_attacksstop_sign_patch_attackoffline)
+[attack API](../reference/python-api.md#avsectesterattacksimplementedstop_sign_patch_attackoffline)
 describes the optimization options.
 
 ## Reuse segments and resume
@@ -339,7 +339,7 @@ docker compose run --rm --entrypoint python nurec-experiment -m my_module
 ## Optional reactive traffic
 
 Add `simulator.options.traffic` with type
-`avsectester.closed_loop.simulators.nurec:AlpaSimTraffic` and pass
+`avsectester.closed_loop.simulators.implemented.nurec:AlpaSimTraffic` and pass
 `--trafficsim-models models/alpasim-trafficsim` to `run`. It manages the local traffic service
 alongside NRE. The [Simulator guide](../guides/simulators.md) defines behavior and restrictions.
 Prepare the traffic image and weights following
@@ -401,17 +401,17 @@ The metric configuration takes full type paths.
 ```yaml
 evaluation:
   metrics:
-    - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:AttackSuccess
-    - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:ReplicaVisibility
-    - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:SignDetection
+    - type: avsectester.attacks.implemented.stop_sign_patch_attack.metrics:AttackSuccess
+    - type: avsectester.attacks.implemented.stop_sign_patch_attack.metrics:ReplicaVisibility
+    - type: avsectester.attacks.implemented.stop_sign_patch_attack.metrics:SignDetection
       options: {camera_id: camera_front_wide_120fov}
-    - type: avsectester.implemented_attacks.stop_sign_patch_attack.metrics:PatchStealthiness
+    - type: avsectester.attacks.implemented.stop_sign_patch_attack.metrics:PatchStealthiness
 ```
 
 For a user metric, implement the same public methods in your own package and use its
 `package.module:Class` path. See the [metric authoring guide](../guides/evaluation.md) for that
 interface, and the
-[supplied implementation](../../avsectester/implemented_attacks/stop_sign_patch_attack/metrics.py)
+[supplied implementation](../../avsectester/attacks/implemented/stop_sign_patch_attack/metrics.py)
 for a concrete example.
 
 ## Next steps
