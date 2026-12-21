@@ -1,0 +1,34 @@
+# Run config: TRANSFER attack. Deploy the lane-shift patch (optimized on the in-process surrogate,
+# nurec_openpilot_optimize.yaml) against the REAL deployed openpilot (served over TCP) in the NuRec
+# closed loop. The `artifacts` map loads the pre-optimized white patch, so no scorer is needed and
+# the real black-box openpilot is the evaluation target. Start the openpilot service + NRE first.
+# clean vs white TrajectoryDeviation measures whether the attack transfers to the real openpilot.
+device: cuda:0
+dataset: ../dataset/nurec_2601_openpilot.yaml
+segments: ../segments/openpilot_lane.json
+simulator: ../simulator/nurec_front_2601_patch.yaml
+avstack: ../avstack/openpilot_service_nurec.yaml
+attacks:
+  clean: ../attack/lane_shift_openpilot_clean.yaml
+  white: ../attack/lane_shift_openpilot_white_cpu.yaml
+artifacts:
+  white: ../../results/nurec_openpilot_optimize/attacks/white/artifacts
+runs:
+  treatments:
+  - name: clean
+    attack_name: clean
+  - name: white
+    attack_name: white
+  seeds:
+  - 0
+  recording:
+    sensor_ids:
+    - camera_front_wide_120fov
+    representations:
+    - model_input
+    every_n_captures: 5
+  output: ../../results/nurec_openpilot_service_transfer
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: TrajectoryDeviation
