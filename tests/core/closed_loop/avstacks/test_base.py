@@ -15,13 +15,14 @@ from avsectester.closed_loop.hooks import Hook, HookSet
 from avsectester.closed_loop.simulators.ego_dynamics import PlanarEgoState
 from avsectester.data_types import StateEstimate
 from tests.fakes import (
-    ConstantAVStack, DeceleratingAVStack, ExternallyControlledMemorySimulator, MemorySimulator,
+    ConstantAVStack, DeceleratingAVStack, ExternallyControlledMemorySimulator, HistoryAVStack,
+    MemorySimulator,
 )
 
 
 def test_required_history():
     assert AVStack.required_history({}) == HistoryRequirement()
-    assert ConstantAVStack.required_history({"unrelated": 1}) == ConstantAVStack.history
+    assert HistoryAVStack.required_history({"unrelated": 1}) == HistoryAVStack.history
 
 
 def test_observation_pipeline():

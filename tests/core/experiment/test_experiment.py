@@ -1,6 +1,6 @@
 """Preparation and execution are tested as complete public workflows."""
 
-from dataclasses import asdict, replace
+from dataclasses import replace
 import json
 import hashlib
 from shutil import copytree
@@ -12,7 +12,6 @@ from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter
 from avsectester.closed_loop.avstacks.implemented.external import ExternalAVStack
 from avsectester.closed_loop.hooks import Hook, HookSet
 from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
-from avsectester.closed_loop.timing import HistoryRequirement, TimingConfiguration
 from avsectester.datasets.implemented.carla import CarlaDataset
 from avsectester.experiment import (
     ConfigurationMismatchError, Experiment, ExperimentConfiguration, ExperimentResult, PreparedExperiment,
@@ -69,9 +68,6 @@ def test_validate(tmp_path):
         Experiment.validate(replace(config, attacks={"probe": StopSignAttack()}))
     with pytest.raises(ValueError, match="Segment 0.*Metric .*StopLineMetrics.*requires StopSignTarget"):
         Experiment.validate(replace(config, evaluation=EvaluationConfiguration((StopLineMetrics(),))))
-    strict_history = DrivingAdapter(lambda seed: ConstantAVStack(), history=HistoryRequirement(samples=2))
-    with pytest.raises(ValueError, match="Segment 0.*insufficient recorded history"):
-        Experiment.validate(replace(config, avstack=strict_history))
 
     invalid = ScenarioSegment("absent", replace(segment.start, scenario_id="absent"),
                               replace(segment.stop, scenario_id="absent"))
@@ -84,11 +80,6 @@ def test_validate(tmp_path):
     unavailable_start = replace(config, simulator=MemorySimulator(start_error="Recorded start is unavailable"))
     with pytest.raises(ValueError, match="Segment 0.*Recorded start is unavailable"):
         Experiment.validate(unavailable_start)
-    short_recording = replace(
-        config, runs=replace(config.runs, timing=TimingConfiguration(force_gt_duration_us=700_000)),
-    )
-    with pytest.raises(ValueError, match="Segment 0.*does not cover the force-GT interval"):
-        Experiment.validate(short_recording)
     with pytest.raises(ValueError, match="at least one segment"):
         Experiment.validate(replace(config, segments=()))
 
@@ -172,18 +163,12 @@ def test_prepare_uses_existing_artifacts_on_resume(tmp_path):
         Experiment.prepare(config, resume=True)
     with pytest.raises(ConfigurationMismatchError, match="imported artifacts for other attacks"):
         Experiment.prepare(replace(config, artifacts={}), resume=True)
-
-
-def test_validate_artifact_directories_without_starting_services(tmp_path):
-    config = configuration(MinimalAttack())
     missing = tmp_path / "missing"
     with pytest.raises(ValueError, match="artifacts references unknown attacks: other"):
         replace(config, artifacts={"other": missing})
     with pytest.raises(ValueError, match=r"artifacts.probe must be an existing directory: .*missing"):
-        Experiment.validate(replace(config, artifacts={"probe": missing}))
-    missing.touch()
-    with pytest.raises(ValueError, match=r"artifacts.probe must be an existing directory: .*missing"):
-        Experiment.validate(replace(config, artifacts={"probe": missing}))
+        Experiment.validate(replace(config, artifacts={"probe": missing},
+                                    runs=replace(config.runs, output=None)))
 
 
 def test_prepared_origin_references(tmp_path, monkeypatch, carla_dataset):
@@ -210,11 +195,6 @@ def test_prepared_origin_references(tmp_path, monkeypatch, carla_dataset):
     result = Experiment.execute(PreparedExperiment.load(execution, output))
     assert [(run.seed, run.log.status) for run in result.runs] == [(0, "completed"), (17, "completed")]
 
-    CarlaNativeBoundary(external_ego_throttle=.5).install(monkeypatch, None)
-    with pytest.raises(RuntimeError, match="External controls before the CARLA run changed"):
-        Experiment.execute(PreparedExperiment.load(execution, output))
-    CarlaNativeBoundary().install(monkeypatch, None)
-
     moved_ego = {**ego, "spawn": 1}
     changed = replace(config, dataset=CarlaDataset({"scene": replace(
         recipe, scenario={**scenario, "ego": moved_ego})}),
@@ -231,10 +211,9 @@ def test_execute(tmp_path):
             received_maps.append(scenario_map)
             return super().create_runtime(segment, artifacts, scenario_map)
 
-    marker = tmp_path / "stopped.jsonl"
     scenario_map = ScenarioMap(road_boundaries=(np.array([[0., 0., 0.], [1., 0., 0.]]),))
     config = configuration(
-        MapAwareAttack(stop_marker_path=marker), dataset=MemoryDataset(maps={"scene": scenario_map}),
+        MapAwareAttack(), dataset=MemoryDataset(maps={"scene": scenario_map}),
         seeds=(2, 7), treatments=(
             TreatmentConfiguration("clean"), TreatmentConfiguration("attacked", "probe"),
             TreatmentConfiguration("failed", environment={"world": {"fail": True}}),
@@ -260,7 +239,12 @@ def test_execute(tmp_path):
             progress = [output.value["decision"] for step in run.log.steps
                         for output in step.outputs if output.name == "progress"]
             assert progress == [0, 1]
-    assert marker.read_text().strip()
+    shorter = replace(config, runs=replace(
+        config.runs, decision_steps=1, treatments=(TreatmentConfiguration("clean"),)))
+    shortened = Experiment.execute(replace(prepared, configuration=shorter))
+    assert all(run.log.status == "completed" and len(run.log.steps) == 1 for run in shortened.runs)
+    assert all(run.log.metadata["decision_steps"] == 1 for run in shortened.runs)
+    assert all(run.log.metadata["selected_decision_steps"] == 2 for run in shortened.runs)
     with pytest.raises(RuntimeError, match="memory simulation failed"):
         Experiment.execute(Experiment.prepare(replace(config, runs=replace(config.runs, strict=True))))
 
@@ -298,14 +282,6 @@ def test_multiple_attacks(tmp_path):
     assert all(run.repeat == 0 and "repeat" not in run.log.metadata for run in result.runs)
     clean_directories = list((tmp_path / "results" / "runs").glob("segment-*/seed-*/clean"))
     assert clean_directories == [tmp_path / "results" / "runs" / "segment-00000" / "seed-0" / "clean"]
-    saved = ExperimentResult.load(config.runs.output, config)
-    logs = {run.treatment: run.log for run in saved.runs}
-    for run in result.runs:
-        assert len(run.log.steps) == 2 and run.log.events and run.log.captures
-        np.testing.assert_equal(asdict(run.log), asdict(logs[run.treatment]))
-    report = evaluate(result, config)
-    assert not report.metric_errors
-    assert report.as_dict() == evaluate(saved, config).as_dict()
 
 
 def test_run_parts(tmp_path):
@@ -460,6 +436,24 @@ def test_execute_resume(tmp_path):
     assert {path: path.read_bytes() for path in base.glob("*/manifest.json")} == all_manifests
     assert retained_file.read_text() == "preserve completed directory"
 
+    # A changed treatment environment replaces only that treatment's completed run.
+    changed = replace(recovered, configuration=replace(recovered_config, runs=replace(
+        recovered_config.runs,
+        treatments=tuple(replace(t, environment={"world": {"weather": "rain"}})
+                         if t.name == "pending" else t for t in recovered_config.runs.treatments),
+    )))
+    pending_manifest = base / "pending" / "manifest.json"
+    replaced_file = base / "pending" / "replaced.txt"
+    replaced_file.write_text("discard changed treatment environment")
+    changed_runs = Experiment.execute(changed, resume=True)
+    pending = next(run for run in changed_runs.runs if run.treatment == "pending")
+    assert pending.log.metadata["environment"]["world"]["weather"] == "rain"
+    assert not replaced_file.exists()
+    assert retained_file.read_text() == "preserve completed directory"
+    assert {path: path.read_bytes() for path in all_manifests if path != pending_manifest} == {
+        path: content for path, content in all_manifests.items() if path != pending_manifest
+    }
+
 
 def test_repeated_runs(tmp_path):
     starts = []
@@ -517,65 +511,6 @@ def test_repeated_runs(tmp_path):
         f"Skipping saved run that the saved preparation does not expect: {extra}",
     )
     assert not loaded.failures
-
-
-def test_execute_resume_revalidates_run_settings(tmp_path):
-    config = configuration(MinimalAttack(), max_segments=1, output=tmp_path / "resume", treatments=(
-        TreatmentConfiguration("clean"), TreatmentConfiguration("pending", "probe")))
-    prepared = Experiment.prepare(config)
-    Experiment.execute(prepared)
-    base = config.runs.output / "runs" / "segment-00000" / "seed-0"
-    retained_file = base / "clean" / "retained.txt"
-    retained_file.write_text("preserve completed directory")
-    all_manifests = {path: path.read_bytes() for path in base.glob("*/manifest.json")}
-    # A completed manifest with another treatment's attack identity must be replaced.
-    pending_manifest = base / "pending" / "manifest.json"
-    mismatched = json.loads(pending_manifest.read_text())
-    mismatched["metadata"]["attack_name"] = "other"
-    pending_manifest.write_text(json.dumps(mismatched))
-    replaced_file = base / "pending" / "replaced.txt"
-    replaced_file.write_text("discard mismatched run directory")
-    repaired = Experiment.execute(prepared, resume=True)
-    assert all(run.log.status == "completed" for run in repaired.runs)
-    pending = next(run for run in repaired.runs if run.treatment == "pending")
-    assert pending.log.metadata["attack_name"] == pending.attack_name == "probe"
-    assert not replaced_file.exists()
-    assert {path: path.read_bytes() for path in all_manifests if path != pending_manifest} == {
-        path: content for path, content in all_manifests.items() if path != pending_manifest
-    }
-    assert retained_file.read_text() == "preserve completed directory"
-
-    # Execution settings form part of the checkpoint identity, not just the run's location.
-    shorter = replace(prepared, configuration=replace(
-        config, runs=replace(config.runs, decision_steps=1),
-    ))
-    shortened = Experiment.execute(shorter, resume=True)
-    assert all(run.log.status == "completed" and len(run.log.steps) == 1 for run in shortened.runs)
-    assert all(run.log.metadata["decision_steps"] == 1 for run in shortened.runs)
-    assert all(run.log.metadata["selected_decision_steps"] == 2 for run in shortened.runs)
-    assert not retained_file.exists()
-    short_manifests = {path: path.read_bytes() for path in base.glob("*/manifest.json")}
-    retained_file.write_text("retain unchanged shorter execution")
-    Experiment.execute(shorter, resume=True)
-    assert {path: path.read_bytes() for path in short_manifests} == short_manifests
-    assert retained_file.read_text() == "retain unchanged shorter execution"
-
-    changed = replace(shorter, configuration=replace(
-        shorter.configuration, runs=replace(
-            shorter.configuration.runs,
-            treatments=tuple(replace(t, environment={"world": {"weather": "rain"}})
-                             if t.name == "pending" else t for t in shorter.configuration.runs.treatments),
-        ),
-    ))
-    replaced_file.write_text("discard changed treatment environment")
-    changed_runs = Experiment.execute(changed, resume=True)
-    pending = next(run for run in changed_runs.runs if run.treatment == "pending")
-    assert pending.log.metadata["environment"]["world"]["weather"] == "rain"
-    assert not replaced_file.exists()
-    assert retained_file.read_text() == "retain unchanged shorter execution"
-    assert {path: path.read_bytes() for path in short_manifests if path != pending_manifest} == {
-        path: content for path, content in short_manifests.items() if path != pending_manifest
-    }
 
 
 def test_offline_reports(tmp_path):

@@ -99,27 +99,12 @@ def test_create_runtime(monkeypatch, options, expected_prop, expected_attributes
                 1, start=dataset.scenario_start("scene", frames[0]),
                 attacks=(attack.create_runtime(missing_host, artifacts, scenario_map),),
             ))
-
-
-def test_prop_mesh_path_requires_mesh_blueprint():
-    with pytest.raises(ValueError, match="prop_mesh_path is only supported"):
-        PatchAttack(deployment="world", prop="static.prop.streetbarrier",
-                    prop_mesh_path=DEFAULT_PROP_MESH_PATH)
-
-
-def test_world_patch_rejects_frame_harmonizer(monkeypatch, carla_dataset):
-    CarlaNativeBoundary().install(monkeypatch, None)
-    frames = carla_dataset.frames("scene")
-    target = InsertionTarget(AttachedPlacement("ego", "rear_center", (-.01, 0., 0.)))
-    segment = ScenarioSegment("scene", frames[0], frames[1], target)
-    texture = np.full((3, 4, 4), 255, np.uint8)
-    attack = PatchAttack(deployment="world", assets=texture)
-    attack_runtime = attack.create_runtime(segment, texture, carla_dataset.scenario_map("scene"))
-    simulator = CarlaSimulator({"rate": 10.}, settle_iters=0, harmonizer=DiffusionHarmonizer())
-    with simulator.create_runtime() as runtime:
+    harmonized = CarlaSimulator({"rate": 10.}, settle_iters=0, harmonizer=DiffusionHarmonizer())
+    with harmonized.create_runtime() as runtime:
         with pytest.raises(ValueError, match="Use deployment: sensor or composite insertion"):
             ClosedLoopRunner().run(runtime, ConstantAVStack(), RunRequest(
-                1, start=carla_dataset.scenario_start("scene", frames[0]), attacks=(attack_runtime,),
+                1, start=dataset.scenario_start("scene", frames[0]),
+                attacks=(attack.create_runtime(segment, artifacts, scenario_map),),
             ))
 
 

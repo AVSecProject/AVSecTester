@@ -52,6 +52,12 @@ def test_camera_view(image_log):
     step = image_log.steps[1]
     np.testing.assert_array_equal(camera_view(step, "front"), step.model_observation.sensor_data["front"])
     assert camera_view(step, "missing") is None
+    raw_pixels = np.zeros((2, 3, 3), np.uint8)
+    step.raw_observation = Observation(0., 0, {"front": raw_pixels})
+    step.model_observation = Observation(0., 0)
+    assert camera_view(step, "front") is None
+    step.model_observation = None
+    np.testing.assert_array_equal(camera_view(step, "front"), raw_pixels)
 
 
 def test_sensor_view(camera_log):
@@ -81,13 +87,10 @@ def test_sensor_view(camera_log):
         raw_observation=raw_observation, physical_state=step.physical_pre,
         sensor_geometry={"front": raw_geometry})
     camera_log.captures.append(current_capture)
-    step.raw_observation, step.model_observation = raw_observation, Observation(0., 0)
-    assert camera_view(step, "front") is None
-    step.model_observation = None
+    step.raw_observation, step.model_observation = raw_observation, None
     raw_view = sensor_view(step, "front", log=camera_log)
     assert raw_view.time == 0. and raw_view.frame == 0 and "lead" in raw_view.actors
     np.testing.assert_array_equal(raw_view.cam_from_world, step.sensor_geometry["front"].cam_from_world)
-    np.testing.assert_array_equal(camera_view(step, "front"), raw_observation.sensor_data["front"])
     step.model_observation = observation
     step.sensor_geometry = {}
     assert sensor_view(step) is None

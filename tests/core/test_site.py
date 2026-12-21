@@ -158,13 +158,15 @@ def _cell(value, shown, groups, *, best=False):
 
 
 @pytest.mark.parametrize(
-    ("objective", "direction", "arrow", "ranked"),
+    ("objective", "direction", "arrow", "ranked", "ranks", "best_score"),
     [
-        ("maximize", "higher is better", "↑", ("high", "tied", "low")),
-        ("minimize", "lower is better", "↓", ("low", "high", "tied")),
+        ("maximize", "higher is better", "↑", ("high", "tied", "low"), ("1", "1", "3"), 0.5),
+        ("minimize", "lower is better", "↓", ("low", "high", "tied"), ("1", "2", "2"), 0.123441),
     ],
 )
-def test_leaderboard_game_page_ranks_current_entries(tmp_path, objective, direction, arrow, ranked):
+def test_leaderboard_game_page_ranks_current_entries(
+    tmp_path, objective, direction, arrow, ranked, ranks, best_score,
+):
     entries = [
         _entry("Missing score", {"value": None, "groups": 0}, 1),
         _entry("Low <model>", {"value": 0.123441, "groups": 4}, 3),
@@ -198,7 +200,6 @@ def test_leaderboard_game_page_ranks_current_entries(tmp_path, objective, direct
         '<th>Date</th></tr></thead><tbody><tr><td class="lb-empty" colspan="6">No entries yet.'
         "</td></tr></tbody></table></div>"
     ) in rendered
-    best_score = 0.5 if objective == "maximize" else 0.123441
     rows = {
         "high": ' | [High &#124; reference](<https://example.com/entry?a=1&amp;b=2>)<br>'
                 '<span class="lb-authors">A. Author, B. Author</span> | Black-box | '
@@ -211,7 +212,6 @@ def test_leaderboard_game_page_ranks_current_entries(tmp_path, objective, direct
                f'White-box | {_cell(0.123441, "12.3%", 4, best=best_score == 0.123441)} | '
                f'{_cell(3, "3.000", 5)} | 2026-01-01 |',
     }
-    ranks = {"maximize": ("1", "1", "3"), "minimize": ("1", "2", "2")}[objective]
     lines = [line for line in rendered.splitlines() if line.startswith("|")]
     assert lines == [
         f"| # | Entry | Knowledge | Score {arrow} | Penalty ↓ | Date |",

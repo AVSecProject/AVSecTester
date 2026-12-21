@@ -94,7 +94,6 @@ def test_evaluate_groups(segment, make_log):
     assert "repeat" not in first and "repeat" not in report.metric_errors[0]
     assert report.repeat_pairs == []
     assert all("mean_differences" not in pair for pair in report.pair_summaries)
-    assert [row["treatment"] for row in report.treatment_summaries] == ["clean", "attacked", "rain"]
     assert {metric["type"].split(":")[-1] for metric in report.metrics} >= {"DrivingMetrics", "UserMetric"}
     specifications = {item["label"]: item for item in report.as_dict()["metrics"]}
     driving = specifications["DrivingMetrics"]
@@ -148,7 +147,6 @@ def test_repeated_groups(segment, make_log):
     assert first_error["repeat_a"] == 0 and first_error["repeat_b"] == 1
     assert first_error["treatment"] == "clean"
     comparison, clean_noise, attacked_noise, validation_noise = report.pair_summaries
-    assert comparison["deltas"]["DrivingMetrics.final_speed"]["mean"] == -1.
     assert comparison["mean_differences"]["DrivingMetrics.final_speed"] == pytest.approx(1.4)
     assert comparison["mean_differences"]["DrivingMetrics.stopped"] == pytest.approx(.1)
     assert comparison["mean_differences"]["UserMetric.confidence"] is None

@@ -89,6 +89,8 @@ def test_validated_transform():
     pose[0, 3] = 4.
     assert validated[0, 3] == 0.
     assert not validated.flags.writeable
+    with pytest.raises(ValueError, match="finite 4x4 matrix"):
+        validated_transform(np.eye(2))
     with pytest.raises(ValueError, match="rigid"):
         validated_transform(np.zeros((4, 4)))
 

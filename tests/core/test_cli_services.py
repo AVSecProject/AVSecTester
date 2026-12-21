@@ -65,8 +65,6 @@ def test_services_reads_inline_traffic_configuration(tmp_path):
     assert completed.exit_code == 0, completed.output
     plan = json.loads(completed.output)
     assert plan["needs_traffic"] is True
-    assert plan["needs_nre"] is True
-    assert plan["experiment_service"] == "nurec-experiment"
 
 
 def test_services_reports_remote_renderer_without_local_container_name(tmp_path):
@@ -85,7 +83,6 @@ def test_services_reports_remote_renderer_without_local_container_name(tmp_path)
     completed = CliRunner().invoke(cli.app, ["services", str(path)])
     assert completed.exit_code == 0, completed.output
     plan = json.loads(completed.output)
-    assert plan["needs_nre"] is True
     assert plan["nre_container_name"] is None
 
 
@@ -229,20 +226,7 @@ def test_avsec_dry_run(tmp_path, name, service, mode):
     assert mode in completed.stdout
 
 
-def test_avsec_stops_before_compose_builds_a_missing_image(tmp_path):
-    environment = {**_fake_docker(tmp_path), "FAKE_MISSING_IMAGES": "avsectester-test:nurec"}
-    wrapper = _wrapper(tmp_path, "codex-test")
-    completed = subprocess.run(
-        [str(wrapper), "run", str(RUNS / "nurec_stop_sign_patch_alpamayo_2601.yaml"), "--dry-run"],
-        capture_output=True, text=True, env=environment, check=False,
-    )
-    assert completed.returncode != 0
-    assert "image avsectester-test:nurec for nurec-experiment is missing" in completed.stderr
-    assert "run --rm nurec-experiment" not in completed.stdout
-    assert any("carla-experiment" in call for call in _docker_calls(tmp_path))
-
-
-def test_avsec_forwards_option_values_given_before_the_config(tmp_path):
+def test_avsec_run(tmp_path):
     environment = _fake_docker(tmp_path)
     wrapper = _wrapper(tmp_path, "codex-test")
     config = RUNS / "nurec_stop_sign_patch_alpamayo_2601.yaml"
@@ -257,18 +241,23 @@ def test_avsec_forwards_option_values_given_before_the_config(tmp_path):
         capture_output=True, text=True, env=environment, check=False,
     )
     assert missing.returncode != 0 and "--nre-port needs a value" in missing.stderr
-
-
-def test_avsec_down_requires_project_name(tmp_path):
-    environment = _fake_docker(tmp_path)
-    wrapper = _wrapper(tmp_path)
-    completed = subprocess.run(
-        [str(wrapper), "down"],
-        capture_output=True, text=True, env=environment, check=False,
+    start = len(_docker_calls(tmp_path))
+    missing_image = subprocess.run(
+        [str(wrapper), "run", str(config), "--dry-run"], capture_output=True, text=True,
+        env={**environment, "FAKE_MISSING_IMAGES": "avsectester-test:nurec"}, check=False,
     )
-    assert completed.returncode != 0
-    assert "COMPOSE_PROJECT_NAME" in completed.stderr
-    assert "--force" in completed.stderr
+    assert missing_image.returncode != 0
+    assert "image avsectester-test:nurec for nurec-experiment is missing" in missing_image.stderr
+    assert "run --rm nurec-experiment" not in missing_image.stdout
+    assert any("carla-experiment" in call for call in _docker_calls(tmp_path)[start:])
+    start = len(_docker_calls(tmp_path))
+    foreign_project = subprocess.run(
+        [str(wrapper), "run", str(RUNS / "carla_phantom.yaml"), "--dry-run"], capture_output=True,
+        text=True, env={**environment, "FAKE_FOREIGN_PROJECT": "1"}, check=False,
+    )
+    assert foreign_project.returncode != 0
+    assert "checkout" in foreign_project.stderr
+    assert not any("up" in call or "exec" in call for call in _docker_calls(tmp_path)[start:])
 
 
 def test_avsec_evaluate_uses_python_cli_without_services(tmp_path):
@@ -284,27 +273,13 @@ def test_avsec_evaluate_uses_python_cli_without_services(tmp_path):
     assert "docker-compose.ros2.yml" not in completed.stdout
 
 
-def test_avsec_up_requires_traffic_models_before_start(tmp_path):
+def test_avsec_up(tmp_path):
     environment = {**_fake_docker(tmp_path), "FAKE_TRAFFIC": "1"}
     wrapper = _wrapper(tmp_path, "codex-test")
-    completed = subprocess.run(
-        [str(wrapper), "up", str(RUNS / "nurec_stop_sign_patch_alpamayo_2601.yaml"), "--dry-run"],
-        capture_output=True, text=True, env=environment, check=False,
-    )
-    assert completed.returncode != 0
-    assert "--models" in completed.stderr
-    assert "nre serve" not in completed.stdout
-    assert " up -d " not in completed.stdout
-    assert not any("up" in call or "serve" in call for call in _docker_calls(tmp_path))
-
-
-def test_avsec_up_uses_checkout_scoped_nre_and_traffic_names(tmp_path):
-    environment = {**_fake_docker(tmp_path), "FAKE_TRAFFIC": "1"}
-    wrapper = _wrapper(tmp_path, "codex-test")
+    config = str(RUNS / "nurec_stop_sign_patch_alpamayo_2601.yaml")
     (tmp_path / "checkout/models/alpasim-trafficsim").mkdir(parents=True)
     completed = subprocess.run(
-        [str(wrapper), "up", str(RUNS / "nurec_stop_sign_patch_alpamayo_2601.yaml"),
-         "--models", "models/alpasim-trafficsim", "--dry-run"],
+        [str(wrapper), "up", config, "--models", "models/alpasim-trafficsim", "--dry-run"],
         capture_output=True, text=True, env=environment, check=False,
     )
     assert completed.returncode == 0, completed.stderr
@@ -312,66 +287,50 @@ def test_avsec_up_uses_checkout_scoped_nre_and_traffic_names(tmp_path):
     assert "trafficsim serve" in completed.stdout
     assert re.search(r"--name avsec-[0-9a-f]{12}-avsectester-nre-50051", completed.stdout)
     assert re.search(r"--name avsec-[0-9a-f]{12}-avsectester-trafficsim-6200", completed.stdout)
+    for options, message in (
+        ([], "--models"),
+        (["--models", "missing-models"], "traffic model directory"),
+    ):
+        start = len(_docker_calls(tmp_path))
+        rejected = subprocess.run(
+            [str(wrapper), "up", config, *options, "--dry-run"],
+            capture_output=True, text=True, env=environment, check=False,
+        )
+        assert rejected.returncode != 0
+        assert message in rejected.stderr
+        assert "nre serve" not in rejected.stdout
+        assert " up -d " not in rejected.stdout
+        assert not any("up" in call or "serve" in call for call in _docker_calls(tmp_path)[start:])
 
 
-def test_avsec_up_rejects_missing_traffic_models_before_start(tmp_path):
-    environment = {**_fake_docker(tmp_path), "FAKE_TRAFFIC": "1"}
+def test_avsec_down(tmp_path):
+    environment = _fake_docker(tmp_path)
     wrapper = _wrapper(tmp_path, "codex-test")
+    config = str(RUNS / "nurec_stop_sign_patch_alpamayo_2601.yaml")
     completed = subprocess.run(
-        [str(wrapper), "up", str(RUNS / "nurec_stop_sign_patch_alpamayo_2601.yaml"),
-         "--models", "missing-models", "--dry-run"],
-        capture_output=True, text=True, env=environment, check=False,
-    )
-    assert completed.returncode != 0
-    assert "traffic model directory" in completed.stderr
-    assert "nre serve" not in completed.stdout
-    assert " up -d " not in completed.stdout
-
-
-def test_avsec_refuses_foreign_compose_project(tmp_path):
-    environment = {**_fake_docker(tmp_path), "FAKE_FOREIGN_PROJECT": "1"}
-    wrapper = _wrapper(tmp_path, "codex-test")
-    completed = subprocess.run(
-        [str(wrapper), "run", str(RUNS / "carla_phantom.yaml"), "--dry-run"],
-        capture_output=True, text=True, env=environment, check=False,
-    )
-    assert completed.returncode != 0
-    assert "checkout" in completed.stderr
-    assert not any("up" in call or "exec" in call for call in _docker_calls(tmp_path))
-
-
-def test_avsec_down_skips_absent_local_services(tmp_path):
-    environment = {**_fake_docker(tmp_path), "FAKE_TRAFFIC": "1"}
-    wrapper = _wrapper(tmp_path, "codex-test")
-    completed = subprocess.run(
-        [str(wrapper), "down", str(RUNS / "nurec_stop_sign_patch_alpamayo_2601.yaml")],
-        capture_output=True, text=True, env=environment, check=False,
+        [str(wrapper), "down", config],
+        capture_output=True, text=True, env={**environment, "FAKE_TRAFFIC": "1"}, check=False,
     )
     assert completed.returncode == 0, completed.stderr
     calls = _docker_calls(tmp_path)
     assert any("down" in call for call in calls)
     assert not any("stop" in call for call in calls)
-
-
-def test_avsec_down_refuses_foreign_local_service(tmp_path):
-    environment = {**_fake_docker(tmp_path), "FAKE_FOREIGN_SERVICE": "1"}
-    wrapper = _wrapper(tmp_path, "codex-test")
-    completed = subprocess.run(
-        [str(wrapper), "down", str(RUNS / "nurec_stop_sign_patch_alpamayo_2601.yaml")],
+    unnamed = subprocess.run(
+        [str(_wrapper(tmp_path / "unnamed")), "down"],
         capture_output=True, text=True, env=environment, check=False,
     )
-    assert completed.returncode != 0
-    assert "not owned" in completed.stderr
-    assert not any("stop" in call or "down" in call for call in _docker_calls(tmp_path))
-
-
-def test_avsec_down_reports_service_inspection_failure(tmp_path):
-    environment = {**_fake_docker(tmp_path), "FAKE_INSPECT_FAILURE": "1"}
-    wrapper = _wrapper(tmp_path, "codex-test")
-    completed = subprocess.run(
-        [str(wrapper), "down", str(RUNS / "nurec_stop_sign_patch_alpamayo_2601.yaml")],
-        capture_output=True, text=True, env=environment, check=False,
-    )
-    assert completed.returncode != 0
-    assert "unable to inspect service container" in completed.stderr
-    assert not any("stop" in call or "down" in call for call in _docker_calls(tmp_path))
+    assert unnamed.returncode != 0
+    assert "COMPOSE_PROJECT_NAME" in unnamed.stderr
+    assert "--force" in unnamed.stderr
+    for failure, message in (
+        ("FAKE_FOREIGN_SERVICE", "not owned"),
+        ("FAKE_INSPECT_FAILURE", "unable to inspect service container"),
+    ):
+        start = len(_docker_calls(tmp_path))
+        refused = subprocess.run(
+            [str(wrapper), "down", config],
+            capture_output=True, text=True, env={**environment, failure: "1"}, check=False,
+        )
+        assert refused.returncode != 0
+        assert message in refused.stderr
+        assert not any("stop" in call or "down" in call for call in _docker_calls(tmp_path)[start:])

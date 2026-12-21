@@ -9,6 +9,7 @@ from threading import Thread
 
 import pytest
 
+from avsectester.closed_loop.harmonizer_service import default_harmonizer_container_name
 from avsectester.closed_loop.local_services import local_services
 from avsectester.closed_loop.simulators.implemented.carla import CarlaSimulator
 from avsectester.closed_loop.simulators.implemented.nurec import AlpaSimTraffic, NuRecRenderer, NuRecSimulator
@@ -96,27 +97,15 @@ def test_local_services(service_configuration, docker_boundary, monkeypatch, tmp
     assert (state / "nre").exists()
     (state / "nre").unlink()
     boundary.available_scenes = ("scene", "second-scene")
+    duplicate = NuRecDataset([archive, scene_copy(
+        archive, tmp_path / "another" / archive.name, "second-scene")])
+    with pytest.raises(ValueError, match="filenames must be unique"):
+        with local_services(duplicate, simulator, nre_name="nre"):
+            pytest.fail("duplicate archive names accepted")
     monkeypatch.setenv("AVSECTESTER_HOST_GPU", "all")
     with pytest.raises(ValueError, match="service GPU explicitly"):
         with local_services(dataset, simulator, nre_name="nre", log=messages.append):
             pass
-
-
-def test_local_services_configuration_errors(service_configuration, tmp_path):
-    dataset, simulator, _boundary = service_configuration
-    invalid = NuRecSimulator(
-        NuRecRenderer(endpoint="remote.invalid:50051", cameras=["front"]), time_step=.1,
-        depth="none", physics_update_mode="none", route_generator="none")
-    with pytest.raises(ValueError, match="local endpoint"):
-        with local_services(dataset, invalid, nre_name="nre"):
-            pytest.fail("invalid service configuration started")
-
-    archive = Path(dataset.usdz_paths[0])
-    second = scene_copy(archive, tmp_path / "another" / archive.name, "second-scene")
-    duplicate = NuRecDataset([archive, second])
-    with pytest.raises(ValueError, match="filenames must be unique"):
-        with local_services(duplicate, simulator, nre_name="nre"):
-            pytest.fail("duplicate archive names accepted")
 
 
 def test_local_services_cleanup(service_configuration, docker_boundary, monkeypatch):
@@ -216,7 +205,7 @@ def test_local_services_starts_harmonizer(docker_boundary, tmp_path):
             with local_services(dataset, simulator, harmonizer_gpu=1):
                 pytest.fail("Started without a checkpoint")
         checkpoint = tmp_path / "harmonizer.pt"
-        name = f"avsectester-harmonizer-{port}"
+        name = default_harmonizer_container_name(simulator.harmonizer)
         messages = []
         with pytest.raises(RuntimeError, match="experiment failed"):
             with local_services(dataset, simulator, harmonizer_checkpoint=checkpoint,

@@ -22,6 +22,7 @@ import numpy as np
 
 from avsectester.attacks import Attack
 from avsectester.attacks.runtime import AttackRuntime
+from avsectester.closed_loop.avstacks import DrivingAdapter, ScorerDescriptor
 from avsectester.closed_loop.avstacks.base import AVStack
 from avsectester.closed_loop.simulators.ego_dynamics import PlanarEgoState
 from avsectester.closed_loop.simulators.messages import MessageChannel
@@ -696,6 +697,62 @@ class StopCommandAVStack(DeceleratingAVStack):
             ((1., 0., 0.), (1., 0., 0., 0.), stamp + 100000),
             ((1. + tail_speed, 0., 0.), (1., 0., 0., 0.), end),
         ])
+
+
+class RecordedDecisionDriver(AVStack):
+    """Supply a recorded first decision to the real openpilot plan target builder."""
+
+    history = HistoryRequirement(duration_us=5_000_000, samples=51)
+    command_modes = frozenset({"actuator"})
+
+    def reset(self, observation):
+        self.components = {}
+
+    def __call__(self, observation):
+        latest = max(sample.time_us for sample in observation.delivered("front"))
+        self.components = {
+            "decision_index": 0,
+            "selected_image_times_us": tuple(
+                latest - 200_000 * index for index in range(25, -1, -1)
+            ),
+            "feature_history": np.zeros((24, 512), np.float32),
+        }
+        return Control()
+
+    def component_log(self):
+        return self.components
+
+
+def score_plan(_driver, edit_sequences, targets, *, calls=None):
+    """Return openpilot plan positions whose lateral offset follows the edited gradient pixels.
+
+    This differentiable stand-in replaces the openpilot model. A supplied ``calls`` list records
+    each batch of edits.
+    """
+    import torch
+
+    if calls is not None:
+        calls.append(tuple(tuple(edits) for edits in edit_sequences))
+    paths = []
+    for edits, target in zip(edit_sequences, targets):
+        lateral = torch.tensor(0.)
+        for edit in edits:
+            if edit.image_index in target.gradient_image_indices:
+                lateral = lateral + (edit.image_chw - edit.baseline_chw).sum() / 100
+        zeros = torch.zeros_like(lateral)
+        paths.append(torch.stack((zeros, lateral, zeros)).expand(33, 3))
+    return torch.stack(paths)
+
+
+def plan_scoring_driving_adapter(scorer=score_plan):
+    """Bind ``RecordedDecisionDriver`` to a differentiable ``openpilot.plan_positions`` scorer."""
+    descriptor = ScorerDescriptor(
+        "openpilot.plan_positions", {"images": "camera edits"},
+        {"positions": "plan positions"}, {"positions": "tensor"},
+        differentiable_inputs=("images",), output_shape=(33, 3),
+    )
+    return DrivingAdapter(lambda seed: RecordedDecisionDriver(), scorers=((descriptor, scorer),),
+                          history=RecordedDecisionDriver.history)
 
 
 def dataset_segments(dataset, *, decision_steps=2, max_segments=2):

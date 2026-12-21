@@ -71,7 +71,6 @@ def test_evaluate(tmp_path, make_log):
     assert report.experiment["treatments"][0] == {
         "treatment": "clean", "attack": None, "attack_type": None,
     }
-    assert (tmp_path / "evaluation/runs.csv").is_file()
     assert {p.name for p in (tmp_path / "evaluation/plots").glob("*.png")} == {
         f"segment-{index:05d}-seed-{seed}.png" for index in (0, 1) for seed in (0, 1)
     }

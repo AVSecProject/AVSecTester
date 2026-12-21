@@ -13,48 +13,34 @@ import pytest
 from avsectester.data_types import Control, Unavailable
 from avsectester.datasets import FrameData, FrameReference, ScenarioStart
 from avsectester.datasets.implemented.carla import CarlaDataset, CarlaRecipe, PrescribedMotion
-from avsectester.datasets.implemented.nurec import NuRecDataset, read_scene_mesh
+from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.datasets.implemented.carla.scripted_driving import ScriptedDriving
 from avsectester.geometry.poses import rotation_matrix
 from avsectester.maps import ScenarioMap
 from tests.fakes import actor_state
 
 
-def test_carla_recipe_scripted_motion_and_traffic_lights():
-    scenario = {"ego": {}, "npcs": [{"spawn": 1}], "traffic_lights": {"12": "green"}}
-    hold = PrescribedMotion(constant_control=Control(brake=1.))
-    script = ScriptedDriving(((0., 0., 0.), (50., 0., 0.)), 6.)
-    motion = {"ego": hold, "npc:0": script}
-    recipe = CarlaRecipe(scenario, 2, .1, motion)
-    assert recipe.motion["npc:0"] == script
-    assert recipe.scenario["traffic_lights"] == {"12": "green"}
-    with pytest.raises(ValueError, match="ego requires PrescribedMotion"):
-        CarlaRecipe(scenario, 2, .1, {**motion, "ego": script})
-    with pytest.raises(ValueError, match="traffic_lights"):
-        CarlaRecipe({**scenario, "traffic_lights": {12: "green"}}, 2, .1, motion)
-    with pytest.raises(ValueError, match="traffic_lights"):
-        CarlaRecipe({**scenario, "traffic_lights": {"12": "blue"}}, 2, .1, motion)
-
-
-def test_carla_scenario_start_exposes_recorded_ego_trajectory():
-    states = (actor_state((0., 0., 0.), 6.), actor_state((.6, 0., 0.), 6.))
-    recipe = CarlaRecipe({"ego": {}}, 1, .1, {"ego": PrescribedMotion(trajectory=states)})
-    dataset = CarlaDataset({"scene": recipe})
-    start = dataset.scenario_start("scene", dataset.frames("scene")[1])
-    assert len(start.recorded_ego) == 2
-    for actual, expected in zip(start.recorded_ego, states):
-        np.testing.assert_array_equal(actual.pose, expected.pose)
-        assert actual.velocity == expected.velocity
+@pytest.fixture
+def carla_trajectory_dataset():
+    trajectory = tuple(actor_state((.6 * position, 0., 0.), 6.) for position in range(3))
+    recipe = CarlaRecipe({"ego": {}}, 2, .1, {"ego": PrescribedMotion(trajectory=trajectory)})
+    return CarlaDataset({"scene": recipe})
 
 
 @pytest.fixture(params=[
-    pytest.param(("carla_dataset", Unavailable, Unavailable, "recipe_only", CarlaRecipe), id="carla"),
-    pytest.param(("nurec_dataset", ScenarioMap, FrameData, None, dict), id="nurec"),
+    pytest.param(("carla_trajectory_dataset", Unavailable, Unavailable, "recipe_only", CarlaRecipe,
+                  lambda dataset, frame:
+                      dataset.native(frame.scenario_id).motion["ego"].trajectory[frame.position]),
+                 id="carla"),
+    pytest.param(("nurec_dataset", ScenarioMap, FrameData, None, dict,
+                  lambda dataset, frame: dataset.frame_data(frame.scenario_id, frame).ego),
+                 id="nurec"),
 ])
 def dataset_case(request):
-    name, map_type, frame_type, reason, native_type = request.param
+    name, map_type, frame_type, reason, native_type, recorded_ego = request.param
     return SimpleNamespace(dataset=request.getfixturevalue(name), map_type=map_type,
-                           frame_type=frame_type, reason=reason, native_type=native_type)
+                           frame_type=frame_type, reason=reason, native_type=native_type,
+                           recorded_ego=recorded_ego)
 
 
 def test_dataset_contract(dataset_case):
@@ -66,6 +52,12 @@ def test_dataset_contract(dataset_case):
     assert dataset.decision_window(scenario.id, frames[0], len(frames) - 1) == frames
     start = dataset.scenario_start(scenario.id, frames[1])
     assert start.frame == frames[1] and start.scenario_id == scenario.id
+    assert len(start.recorded_ego) == len(frames)
+    for recorded, frame in zip(start.recorded_ego, frames):
+        expected = dataset_case.recorded_ego(dataset, frame)
+        np.testing.assert_array_equal(recorded.pose, expected.pose)
+        assert recorded.velocity == expected.velocity
+        assert recorded.extent == expected.extent and recorded.box_center == expected.box_center
     assert isinstance(dataset.scenario_map(scenario.id), dataset_case.map_type)
     assert start.scenario_map == dataset.scenario_map(scenario.id)
     native = dataset.native(scenario.id)
@@ -79,9 +71,8 @@ def test_dataset_contract(dataset_case):
         dataset.scenario_start(scenario.id, replace(frames[1], timestamp=99.))
 
 
-@pytest.mark.parametrize("dataset_fixture", ["nurec_dataset"])
-def test_recorded_frame_data(dataset_fixture, request):
-    dataset = request.getfixturevalue(dataset_fixture)
+def test_recorded_frame_data(nurec_dataset):
+    dataset = nurec_dataset
     scenario = next(dataset.scenarios())
     frame = dataset.frames(scenario.id)[1]
     data = dataset.frame_data(scenario.id, frame)
@@ -89,14 +80,6 @@ def test_recorded_frame_data(dataset_fixture, request):
     assert data.frame == frame and data.ego is not None
     assert "host" in data.actors and "ego" not in data.actors
     assert data.actors["host"].extent == (4., 2., 2.)
-    frames = dataset.frames(scenario.id)
-    start = dataset.scenario_start(scenario.id, frame)
-    assert len(start.recorded_ego) == len(frames)
-    for recorded, reference in zip(start.recorded_ego, frames):
-        expected = dataset.frame_data(scenario.id, reference).ego
-        np.testing.assert_array_equal(recorded.pose, expected.pose)
-        assert recorded.velocity == expected.velocity
-        assert recorded.extent == expected.extent and recorded.box_center == expected.box_center
 
 
 @pytest.fixture
@@ -277,14 +260,6 @@ def test_nurec_scene_mesh(nurec_dataset, nurec_usdz_path, tmp_path):
     with pytest.raises(ValueError, match="has no mesh.ply"):
         NuRecDataset([str(incomplete)]).scene_mesh("scene")
 
-def test_read_scene_mesh(nurec_usdz_path, tmp_path):
-    mesh_only = tmp_path / "mesh-only.usdz"
-    with zipfile.ZipFile(nurec_usdz_path) as source, zipfile.ZipFile(mesh_only, "w") as target:
-        for name in ("mesh.ply", "mesh_ground.ply"):
-            target.writestr(name, source.read(name))
-    vertices, faces = read_scene_mesh(mesh_only)
-    assert vertices.shape == (12, 3) and faces.shape == (14, 3)
-    np.testing.assert_allclose(vertices.min(axis=0), [-20., -20., 0.])
 
 def test_nurec_map_with_unconfirmed_alignment(nurec_usdz_path, tmp_path):
     # A geographic OpenDRIVE projection alone does not establish alignment to the rig frame.
@@ -305,8 +280,6 @@ def test_nurec_camera_calibration(nurec_dataset, nurec_usdz_path, tmp_path):
         [[0, 0, 1, 0], [-1, 0, 0, 0], [0, -1, 0, 1.5], [0, 0, 0, 1]])
     rig_from_camera[:] = 0.
     assert nurec_dataset.cameras("scene")[nurec_dataset.camera_id].rig_from_camera[2, 3] == 1.5
-    with pytest.raises(KeyError, match="Unknown NuRec scenario"):
-        nurec_dataset.cameras("missing")
 
     windshield = {"reference_poly": "FORWARD", "horizontal_poly": [.01, 1., 0., 0., 0., 0.],
                   "vertical_poly": [0., 0., 0., 1., 0., 0.], "horizontal_poly_inverse": [-.01, 1., 0., 0., 0., 0.],
@@ -387,21 +360,6 @@ def test_carla_cameras_use_explicit_recipe_mounts():
 
 
 def test_carla_recipe():
-    recipe = CarlaRecipe({"ego": {}}, 2, .1,
-        {"ego": PrescribedMotion(constant_control=Control(throttle=.4))})
-    assert [command.throttle for command in recipe.motion["ego"].controls] == [.4, .4]
-    recipe.motion["ego"].controls[0].throttle = .1
-    assert recipe.motion["ego"].controls[1].throttle == .4
-    with pytest.raises(ValueError, match="exactly these actors"):
-        CarlaRecipe({"ego": {}, "lead": {"gap": 8}}, 2, .1, recipe.motion)
-    with pytest.raises(ValueError, match="runtime settings"):
-        CarlaRecipe({"ego": {}, "client": {"seed": 1}}, 2, .1, recipe.motion)
-    with pytest.raises(ValueError, match="max_substep_delta_time, max_substeps, substepping"):
-        CarlaRecipe({"ego": {}, "client": {
-            "substepping": False, "max_substep_delta_time": .01, "max_substeps": 10,
-        }}, 2, .1, recipe.motion)
-
-
     transform = {"location": {"x": 0., "y": 0., "z": 2.},
                  "rotation": {"pitch": 0., "yaw": 0., "roll": 0.}}
     rig = [
@@ -411,14 +369,24 @@ def test_carla_recipe():
          "transform": transform, "blueprint_attributes": {"sensor_tick": .1}, "ros": True},
     ]
     goal = {"x": -1.16, "y": -28.37, "yaw_deg": -.16}
-    motion = {"ego": PrescribedMotion(constant_control=Control(brake=1.))}
-    recipe = CarlaRecipe({"ego": {"ros_rig": rig}, "ego_goal": goal}, 2, .1, motion)
+    scenario = {"ego": {"ros_rig": rig}, "ego_goal": goal, "npcs": [{"spawn": 1}],
+                "traffic_lights": {"12": "green"}}
+    script = ScriptedDriving(((0., 0., 0.), (50., 0., 0.)), 6.)
+    motion = {"ego": PrescribedMotion(constant_control=Control(throttle=.4)), "npc:0": script}
+    recipe = CarlaRecipe(scenario, 2, .1, motion)
+    assert [command.throttle for command in recipe.motion["ego"].controls] == [.4, .4]
+    recipe.motion["ego"].controls[0].throttle = .1
+    assert recipe.motion["ego"].controls[1].throttle == .4
+    assert recipe.motion["npc:0"] == script
     assert recipe.scenario["ego"]["ros_rig"] == rig
     assert recipe.scenario["ego_goal"] == goal
-    with pytest.raises(ValueError, match="earlier rig actor"):
-        CarlaRecipe({"ego": {"ros_rig": list(reversed(rig))}}, 2, .1, motion)
-    with pytest.raises(ValueError, match=r"ego_goal\.yaw_deg.*finite"):
-        CarlaRecipe({"ego": {}, "ego_goal": {**goal, "yaw_deg": float("nan")}}, 2, .1, motion)
+    assert recipe.scenario["traffic_lights"] == {"12": "green"}
+    with pytest.raises(ValueError, match="exactly these actors"):
+        CarlaRecipe({**scenario, "lead": {"gap": 8}}, 2, .1, motion)
+    with pytest.raises(ValueError, match="ego requires PrescribedMotion"):
+        CarlaRecipe(scenario, 2, .1, {**motion, "ego": script})
+    with pytest.raises(ValueError, match="traffic_lights"):
+        CarlaRecipe({**scenario, "traffic_lights": {"12": "blue"}}, 2, .1, motion)
 
 
 def test_frame_reference():

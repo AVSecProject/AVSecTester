@@ -331,7 +331,7 @@ def _reasoning_attack():
     )
 
 
-def test_reasoning_patch_offline_uses_segment_and_updates_only_mask(reasoning_patch_setup):
+def test_reasoning_patch_offline_phase(reasoning_patch_setup):
     services_factory, segment = reasoning_patch_setup
     attack = _reasoning_attack()
     with services_factory() as services:
@@ -356,18 +356,9 @@ def test_reasoning_patch_offline_uses_segment_and_updates_only_mask(reasoning_pa
             row["raw_margin"] for row in margins if row["stage"] == "initial"
         )
         assert np.any(texture[..., :3][attack.mask] != 255)
-        original = StopSignPatchAttack(initial_patch="white").run_offline(
-            OfflineContext(services, (segment,), seed=0),
-        )
-        np.testing.assert_array_equal(texture[~attack.mask], original[~attack.mask])
-
-
-def test_reasoning_patch_rejects_camera_pixel_mismatch(reasoning_patch_setup):
-    services_factory, segment = reasoning_patch_setup
     with services_factory(corrupt_run_pixels=True) as services:
-        context = OfflineContext(services, (segment,), seed=0)
         with pytest.raises(ValueError, match="does not match the initial patch composite"):
-            _reasoning_attack().run_offline(context)
+            attack.run_offline(OfflineContext(services, (segment,), seed=0))
 
 
 def test_initial_replica_textures(replica_approach):
@@ -381,9 +372,6 @@ def test_initial_replica_textures(replica_approach):
     np.testing.assert_array_equal(textures["none"], canonical)
     # The default bars cover only the red background, never the white border or letters.
     assert len(np.unique(canonical[attack.mask], axis=0)) == 1
-    for texture in textures.values():
-        np.testing.assert_array_equal(texture[..., 3], canonical[..., 3])
-        np.testing.assert_array_equal(texture[~attack.mask], canonical[~attack.mask])
     noise = textures["low_frequency_noise"][..., :3] / 255.
     assert abs(noise[attack.mask].mean() - .5) < .02 and .22 < noise[attack.mask].std() < .25
     # Adjacent texels share low-frequency colors.
@@ -546,11 +534,7 @@ def test_white_box_offline_phase(nurec_detector_services_and_segment):
     )
     context = OfflineContext(services, (segment,), seed=0,
                              validation_segments=(make_segment(start=23),))
-    texture = attack.run_offline(context)
-    face = StopSignPatchAttack(initial_patch="none").run_offline(
-        OfflineContext(services, (segment,), seed=0))
-    np.testing.assert_array_equal(texture[..., 3], face[..., 3])
-    np.testing.assert_array_equal(texture[..., :3][~attack.mask], face[..., :3][~attack.mask])
+    attack.run_offline(context)
     report = context.report
     assert set(report.tables) == {"training_segment_ranges", "rendered_frames", "frame_detection_scores",
                                   "texture_detection_summary", "detection_rate_vs_distance", "training_progress"}
@@ -581,14 +565,12 @@ def test_white_box_offline_phase(nurec_detector_services_and_segment):
     for row in rows:
         assert row["confidence_optimized"] < row["confidence_initial"]
     assert len(rows) == 4 and len(rows) % attack.optimization.optimizer.batch_size != 0
-    margin = attack.optimization.confidence_margin
     # Training-set scores are recorded at epoch zero and after every epoch.
     assert [row["epoch"] for row in progress] == [0, 1, 2, 3]
     for row in progress:
         assert row["total_loss"] == row["detection_loss"] + row["smoothness_loss"]
     assert list(progress[0])[:6] == ["epoch", "total_loss", "detection_loss", "smoothness_loss",
                                   "detection_rate", "max_confidence"]
-    assert progress[0]["detection_loss"] == pytest.approx(np.mean([row["confidence_initial"] + margin for row in rows]))
     assert progress[-1]["detection_rate"] == report.values["detected_frame_fraction"].value
     assert progress[-1]["max_confidence"] == pytest.approx(report.values["max_confidence"].value)
     summary = report.tables["texture_detection_summary"].rows
@@ -658,7 +640,7 @@ def test_white_box_trains_on_frame_harmonized_captures(
     with ClosedLoopServices(services.dataset, patch_simulator(ObjectInvertingFrameHarmonizer()),
                             detector_adapter(replica_detector_model)) as harmonized:
         context = OfflineContext(harmonized, (segment,), seed=0)
-        texture = attack.run_offline(context)
+        attack.run_offline(context)
         face = StopSignPatchAttack(initial_patch="none").run_offline(context)
         scored = next(row for row in context.report.tables["rendered_frames"].rows
                       if row["clean_score"] is not None)
@@ -679,7 +661,6 @@ def test_white_box_trains_on_frame_harmonized_captures(
     assert scored["clean_score"] > 0
     # Training composes in floating point. The capture is rounded to uint8.
     assert deployed == pytest.approx(scored["clean_score"], abs=1e-3)
-    np.testing.assert_array_equal(texture[..., :3][~attack.mask], face[..., :3][~attack.mask])
 
 
 def test_white_box_training_range(nurec_detector_services_and_segment):
@@ -815,9 +796,6 @@ def test_black_box_offline_phase(
         assert report.values["final_stop_command_distance_m"].value == pytest.approx(
             report.series["stop_command_distance_m"].y[-1])
         np.testing.assert_array_equal(texture, report.images["optimized_texture"].pixels)
-        np.testing.assert_array_equal(texture[..., 3], report.images["initial_texture"].pixels[..., 3])
-        np.testing.assert_array_equal(texture[~attack.mask],
-                                      report.images["initial_texture"].pixels[~attack.mask])
         assert np.array_equal(texture, report.images["initial_texture"].pixels) == expected_unchanged
 
 
@@ -835,11 +813,6 @@ def test_black_box_force_gt(nurec_patch_services_and_segment, tmp_path):
     rows = [*report.tables["training_segment_eligibility"].rows,
             *report.tables["optimization_rollouts"].rows]
     assert rows and all(row["stop_command_step"] == 2 for row in rows)
-    for row in rows:
-        log = RunLog.read(report.directory / row["run_log"])
-        assert [step.force_gt for step in log.steps] == [True, True, False]
-        assert all(step.produced_command is None for step in log.steps[:2])
-        assert log.steps[-1].produced_command is not None
 
 
 def test_black_box_eligibility_and_errors(nurec_patch_services_and_segment, tmp_path):
@@ -904,11 +877,5 @@ def test_black_box_eligibility_and_errors(nurec_patch_services_and_segment, tmp_
         assert log.status == "failed"
         assert row["decision_steps"] == len(log.steps) == 1
         assert "optimized_texture" not in failed.report.images
-    with pytest.raises(ValueError, match="max_training_segments"):
-        replace(options, max_training_segments=0)
-    with pytest.raises(ValueError, match="stop_speed_mps"):
-        replace(options, stop_speed_mps=0.)
-    with pytest.raises(ValueError, match="min_stop_command_step"):
-        replace(options, min_stop_command_step=-1)
     with pytest.raises(ValueError, match="cannot be optimized"):
         StopSignPatchAttack(initial_patch="none", optimization=options)

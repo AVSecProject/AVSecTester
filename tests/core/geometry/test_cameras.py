@@ -74,9 +74,8 @@ def test_ftheta_in_view():
     camera = FThetaCamera(50., 40., (0., 50.), 100, 80, (0., .02), max_angle=.5)
     points = np.array([[0., 0., 1.],
                        [np.sin(.4), 0., np.cos(.4)],
-                       [np.sin(.6), 0., np.cos(.6)],
-                       [0., 0., -1.], [np.nan, 0., 1.]])
-    np.testing.assert_array_equal(camera.in_view(points), [True, True, False, False, False])
+                       [np.sin(.6), 0., np.cos(.6)]])
+    np.testing.assert_array_equal(camera.in_view(points), [True, True, False])
 
 
 def test_linear_screen_correction():

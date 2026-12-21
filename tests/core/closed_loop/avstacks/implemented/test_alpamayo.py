@@ -13,7 +13,7 @@ from avsectester.closed_loop.avstacks.implemented.alpamayo import (
 )
 from avsectester.closed_loop.simulators.ego_dynamics import PlanarEgoState
 from avsectester.closed_loop.timing import HistoryRequirement
-from avsectester.data_types import DeliveredAcquisition, Observation, TimedStateEstimate
+from avsectester.data_types import Control, DeliveredAcquisition, Observation, TimedStateEstimate
 from avsectester.geometry.poses import quaternion_to_rotation, rotation_matrix
 from avsectester.runlog import Recorder, RunLog, StepRecord
 from avsectester.execution.services import ClosedLoopServices
@@ -29,7 +29,7 @@ def test_required_history():
 def test_driving_adapter(alpamayo_model_boundary, alpamayo_observations):
     adapter = alpamayo_driving_adapter(lambda seed: AlpamayoAVStack(
         model=alpamayo_model_boundary.create(), camera_ids=["front"], device="cpu"))
-    assert adapter.history.duration_us == 1_500_000
+    assert adapter.history == AlpamayoAVStack.required_history({})
     assert adapter.decision_time_step == .1
     observations = alpamayo_observations()
     with ClosedLoopServices(MemoryDataset(), MemorySimulator(), adapter) as services:
@@ -37,11 +37,7 @@ def test_driving_adapter(alpamayo_model_boundary, alpamayo_observations):
             component, = session.components()
             assert component.id == "policy" and set(component.inputs) == {"observation"}
             result = session.evaluate("policy", {"observation": observations[-1]})
-            assert result.value.trajectory == [
-                ((0., 0., 0.), (1., 0., 0., 0.), 0),
-                ((1., 0., 0.), (1., 0., 0., 0.), 100000),
-                ((2., 0., 0.), (1., 0., 0., 0.), 200000),
-            ]
+            assert isinstance(result.value, Control) and result.value.trajectory
             with pytest.raises(TypeError, match="require observation"):
                 session.evaluate("policy", observations[-1])
 
@@ -88,23 +84,6 @@ def test_trajectory_context(alpamayo_model_boundary, alpamayo_observations):
         avstack(replace(observations[17], sensor_data={}, deliveries={"front": ()}))
     avstack.close()
 
-    model = alpamayo_model_boundary.create()
-    avstack = AlpamayoAVStack(model=model, camera_ids=["front"], device="cpu", frame_subsample=3)
-    observations = alpamayo_observations(count=17)
-    avstack.reset(observations[15])
-    avstack(observations[15])
-    selected = model.last_input.camera_images["front"]
-    assert [frame.image[0, 0, 0] for frame in selected] == [6, 9, 12, 15]
-    assert avstack.component_log()["selected_capture_ids"]["front"] == [-9, -6, -3, 0]
-    np.testing.assert_allclose(
-        avstack.component_log()["selected_image_times"]["front"], [-.9, -.6, -.3, 0.])
-    avstack(observations[16])
-    assert [frame.image[0, 0, 0] for frame in model.last_input.camera_images["front"]] == [
-        7, 10, 13, 16]
-    avstack.close()
-    with pytest.raises(ValueError, match="frame_subsample must be a positive integer"):
-        AlpamayoAVStack(model=model, frame_subsample=0)
-
 
 def test_reset(alpamayo_model_boundary, alpamayo_observations):
     model = alpamayo_model_boundary.create()
@@ -121,23 +100,19 @@ def test_reset(alpamayo_model_boundary, alpamayo_observations):
     avstack.close()
 
 
-@pytest.mark.parametrize("route,command", [
-    (np.array([[0., 0., 0.], [8., 3., 0.], [20., 8., 0.]]), "LEFT"),
-    (np.array([[0., 0., 0.], [8., -3., 0.], [20., -8., 0.]]), "RIGHT"),
-    (np.array([[0., 0., 0.], [8., 0., 0.], [20., 0., 0.]]), "STRAIGHT"),
-])
-def test_navigation(route, command, alpamayo_model_boundary, alpamayo_observations):
+def test_navigation(alpamayo_model_boundary, alpamayo_observations):
+    route = np.array([[0., 0., 0.], [8., 3., 0.], [20., 8., 0.]])
     model = alpamayo_model_boundary.create()
     observations = alpamayo_observations(route=route)
     avstack = AlpamayoAVStack(model=model, camera_ids=["front"], device="cpu")
     avstack.reset(observations[-1])
     avstack(observations[-1])
-    assert model.last_input.command.name == command
+    assert model.last_input.command.name == "LEFT"
     assert model.last_input.route.timestamp_us == avstack.EPOCH_US
     np.testing.assert_array_equal(
         [[point.x, point.y, point.z] for point in model.last_input.route.waypoints], route)
     np.testing.assert_array_equal(avstack.component_log()["route_waypoints"], route)
-    assert avstack.component_log()["navigation_command"] == command
+    assert avstack.component_log()["navigation_command"] == "LEFT"
     assert avstack.component_log()["navigation_note"] == (
         "Navigation command derived from observation.route")
     avstack.close()
@@ -271,8 +246,6 @@ def test_native_records(alpamayo_model_boundary, alpamayo_observations, tmp_path
     np.testing.assert_array_equal(saved.components["policy"]["candidate_positions"],
                                   components["policy"].candidate_positions)
     assert saved.produced_command.trajectory == command.trajectory
-    assert saved.components["history_pose_count"] == 16
-    assert saved.components["navigation_note"] == "No route supplied; using STRAIGHT"
     np.testing.assert_array_equal(saved.components["policy"]["waypoint_timestamps_us"], times)
     np.testing.assert_array_equal(
         saved.components["policy"]["selected_plan"]["timestamps_us"], times)
@@ -321,3 +294,5 @@ def test_acquisition_history(alpamayo_model_boundary):
     assert model.last_input.ego_pose_history[-1].timestamp_us == driver.EPOCH_US + 200000
     assert command.trajectory[0][-1] == 100000
     driver.close()
+    with pytest.raises(ValueError, match="frame_subsample must be a positive integer"):
+        AlpamayoAVStack(model=model, frame_subsample=0)

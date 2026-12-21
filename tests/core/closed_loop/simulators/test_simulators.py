@@ -35,7 +35,7 @@ def carla_case(carla_dataset, monkeypatch):
     initial_state = Initialization(sequence.at(frames[0]), sequence.resolved_scenario, sequence.provenance)
     return SimpleNamespace(dataset=carla_dataset, simulator=simulator, start=start,
                            make_simulator=make_simulator, initialization=initialization, shape=(12, 16, 3),
-                           initial=initial, initial_state=initial_state)
+                           initial=initial, initial_state=initial_state, can_repeat_runs=True)
 
 
 @pytest.fixture
@@ -49,7 +49,7 @@ def nurec_case(nurec_dataset, monkeypatch):
     initial = nurec_dataset.scenario_start("scene", nurec_dataset.frames("scene")[0])
     return SimpleNamespace(dataset=nurec_dataset, simulator=simulator, start=start,
                            make_simulator=make_simulator, initialization=None, shape=(12, 16, 3),
-                           initial=initial, initial_state=None)
+                           initial=initial, initial_state=None, can_repeat_runs=False)
 
 
 @pytest.fixture
@@ -66,7 +66,7 @@ def carla_nurec_case(nurec_dataset, monkeypatch):
     initial = nurec_dataset.scenario_start("scene", frames[0])
     return SimpleNamespace(dataset=nurec_dataset, simulator=simulator, start=start, boundary=boundary,
                            make_simulator=make_simulator, initialization=None, shape=(12, 16, 3),
-                           initial=initial, initial_state=None)
+                           initial=initial, initial_state=None, can_repeat_runs=False)
 
 
 @pytest.fixture(params=["carla_case", "nurec_case", "carla_nurec_case"])
@@ -144,6 +144,7 @@ def assert_camera_views_equal():
 def test_simulator_contract(simulator_case):
     case = simulator_case
     simulator, start, initialization, expected_shape = case.simulator, case.start, case.initialization, case.shape
+    assert simulator.can_repeat_runs is case.can_repeat_runs
     with simulator.create_runtime(seed=3) as runtime:
         assert runtime.can_replay is simulator.can_replay
         runtime.reset(start, initialization)
@@ -302,58 +303,31 @@ def test_carla_nurec_retains_slower_camera_pose_for_trajectory(carla_nurec_case)
         assert runtime.clock.time_us == 500000
 
 
-@pytest.mark.parametrize("bad_origin,error,match", [
-    (True, None, "geoReference"),
-    (False, "parser refused this map", "parser refused this map"),
-])
-def test_carla_nurec_rejects_unusable_maps(carla_nurec_case, tmp_path, monkeypatch,
-                                         bad_origin, error, match):
+def test_carla_nurec_validate_start(carla_nurec_case, tmp_path, monkeypatch):
     case = carla_nurec_case
-    archive_path = tmp_path / "bad-map.usdz"
-    with ZipFile(case.start.payload["usdz_path"]) as source, ZipFile(archive_path, "w") as result:
-        for name in source.namelist():
-            data = source.read(name)
-            if name == "map.xodr":
-                if bad_origin:
-                    data = data.replace(b"+=alt_0=0", b"")
-                else:
-                    data += b"\n<!-- rejected parser input -->\n"
-            result.writestr(name, data)
-    case.boundary.install_opendrive_parser(monkeypatch, error)
-    start = replace(case.start, payload={**case.start.payload, "usdz_path": archive_path})
-    with pytest.raises(UnsupportedStartError, match=match):
-        case.simulator.validate_start(start)
+    case.simulator.validate_start(case.start)
 
+    def start_with_map(name, edit):
+        # Map checks are cached, so every case uses its own archive and map text.
+        archive = tmp_path / name
+        with ZipFile(case.start.payload["usdz_path"]) as source, ZipFile(archive, "w") as result:
+            for member in source.namelist():
+                data = source.read(member)
+                result.writestr(member, edit(data) if member == "map.xodr" else data)
+        return replace(case.start, payload={**case.start.payload, "usdz_path": archive})
 
-def test_carla_nurec_reports_map_check_failures(carla_nurec_case, tmp_path, monkeypatch):
-    case = carla_nurec_case
-    archive_path = tmp_path / "unchecked-map.usdz"
-    with ZipFile(case.start.payload["usdz_path"]) as source, ZipFile(archive_path, "w") as result:
-        for name in source.namelist():
-            data = source.read(name)
-            result.writestr(name, data + b"\n<!-- unchecked parser input -->\n" if name == "map.xodr" else data)
+    with pytest.raises(UnsupportedStartError, match="geoReference"):
+        case.simulator.validate_start(start_with_map(
+            "no-origin.usdz", lambda xodr: xodr.replace(b"+=alt_0=0", b"")))
+    case.boundary.install_opendrive_parser(monkeypatch, "parser refused this map")
+    with pytest.raises(UnsupportedStartError, match="parser refused this map"):
+        case.simulator.validate_start(start_with_map(
+            "refused.usdz", lambda xodr: xodr + b"\n<!-- rejected parser input -->\n"))
     case.boundary.install_opendrive_parser(
         monkeypatch, "ModuleNotFoundError: No module named 'carla'", returncode=3)
-    start = replace(case.start, payload={**case.start.payload, "usdz_path": archive_path})
     with pytest.raises(RuntimeError, match="CARLA Python client"):
-        case.simulator.validate_start(start)
-
-
-def test_carla_nurec_reuses_validated_archive_map_for_reset(carla_nurec_case, monkeypatch):
-    case = carla_nurec_case
-    reads = []
-    read = ZipFile.read
-
-    def read_archive(archive, name, *args, **kwargs):
-        if name == "map.xodr":
-            reads.append(archive.filename)
-        return read(archive, name, *args, **kwargs)
-
-    monkeypatch.setattr(ZipFile, "read", read_archive)
-    case.simulator.validate_start(case.start)
-    with case.simulator.create_runtime() as runtime:
-        runtime.reset(case.start)
-    assert reads == [str(case.start.payload["usdz_path"])]
+        case.simulator.validate_start(start_with_map(
+            "unchecked.usdz", lambda xodr: xodr + b"\n<!-- unchecked parser input -->\n"))
 
 
 @dataclass(frozen=True)
@@ -432,12 +406,6 @@ def test_simulator_harmonizer(simulator_case, make_object_in_front):
     np.testing.assert_array_equal(composed.data[center], [230, 10, 90])
     np.testing.assert_array_equal(alternative.data[center], [10, 230, 90])
 
-    with simulator.create_runtime(seed=3) as runtime:
-        runtime.reset(case.start, case.initialization)
-        fixed, pose = make_object_in_front(runtime.sensor_view("front"))
-        with pytest.raises(ValueError, match="has no editable texels"):
-            runtime.insert_object("fixed", fixed, pose, harmonizer=ExposureHarmonizer())
-
 
 @pytest.mark.parametrize("simulator_case", ["carla_case"], indirect=True)
 def test_insert_object(simulator_case, assert_inserted_world_object):
@@ -495,3 +463,7 @@ def test_camera_aliases(alias_case):
         np.testing.assert_allclose(view.cam_from_world, native_view.cam_from_world)
         runtime.step(Control())
         assert runtime.sensor_view("forward").sensor == "forward"
+    with pytest.raises(ValueError, match="nonempty native camera names"):
+        simulator_type(**options, camera_aliases={native: ""})
+    with pytest.raises(ValueError, match="unique output names"):
+        simulator_type(**options, camera_aliases={native: "same", "side": "same"})

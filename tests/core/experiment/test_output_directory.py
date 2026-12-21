@@ -1,6 +1,6 @@
 """Saved preparations and recorded results survive the public output-directory boundary."""
 
-from dataclasses import replace
+from dataclasses import asdict, replace
 import json
 
 import pytest
@@ -137,7 +137,9 @@ def test_experiment_result_load(tmp_path):
     prepared = Experiment.prepare(config)
     original = Experiment.execute(prepared)
     loaded = ExperimentResult.load(config.runs.output, config)
-    assert measurements(loaded) == measurements(original)
+    for run, restored in zip(original.runs, loaded.runs, strict=True):
+        assert len(run.log.steps) == 2 and run.log.events and run.log.captures
+        np.testing.assert_equal(asdict(run.log), asdict(restored.log))
     # Saved sensor payloads stay on disk. Results keep every other recorded field.
     for result in (original, loaded):
         assert all(step.model_observation.sensor_data == {}

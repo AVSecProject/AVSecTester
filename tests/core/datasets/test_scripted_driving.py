@@ -49,6 +49,8 @@ def test_maneuver_requires_actions():
     assert Maneuver(AheadOfEgo(7.), [SetSpeed(4.)]).then == (SetSpeed(4.),)
     with pytest.raises(ValueError, match="at least one ManeuverAction"):
         Maneuver(AheadOfEgo(7.), [])
+    with pytest.raises(TypeError, match="when requires a ManeuverCondition"):
+        Maneuver(SetSpeed(4.), (SetSpeed(4.),))
 
 
 def test_scripted_driving_normalizes_route_and_maneuvers():
@@ -57,12 +59,5 @@ def test_scripted_driving_normalizes_route_and_maneuvers():
     assert driving.route == _ROUTE and driving.maneuvers == (maneuver,)
     with pytest.raises(ValueError, match="at least two finite XYZ"):
         ScriptedDriving(_ROUTE[:1], 8.)
-
-
-def test_scripted_driving_rejects_incorrect_maneuver_types():
-    with pytest.raises(TypeError, match="when requires a ManeuverCondition"):
-        Maneuver(SetSpeed(4.), (SetSpeed(4.),))
-    with pytest.raises(TypeError, match="then requires a sequence of ManeuverAction"):
-        Maneuver(AheadOfEgo(7.), (AheadOfEgo(7.),))
     with pytest.raises(TypeError, match="maneuvers requires a sequence of Maneuver objects"):
         ScriptedDriving(_ROUTE, 8., maneuvers=(SetSpeed(4.),))

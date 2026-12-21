@@ -237,22 +237,21 @@ def python_imports():
                     for alias in statement.names:
                         if alias.name.startswith("avsectester"):
                             yield pytest.param(
-                                alias.name, None,
+                                alias.name, (),
                                 id=f"{path.relative_to(ROOT)}:{line}:{alias.name}")
                 elif (isinstance(statement, ast.ImportFrom) and statement.module
                       and statement.module.startswith("avsectester")):
                     for name in statement.names:
                         yield pytest.param(
-                            statement.module, name.name,
+                            statement.module, () if name.name == "*" else (name.name,),
                             id=f"{path.relative_to(ROOT)}:{line}:{statement.module}.{name.name}")
 
 
-@pytest.mark.parametrize("module_name,name", list(python_imports()))
-def test_python_imports_resolve(module_name, name):
+@pytest.mark.parametrize("module_name,names", list(python_imports()))
+def test_python_imports_resolve(module_name, names):
     module = _import_module(module_name)
     assert hasattr(module, "__all__"), f"Internal module {module_name}"
-    if name not in (None, "*"):
-        assert name in module.__all__, f"{module_name}.{name} is not exported"
+    assert set(names) <= set(module.__all__), f"{module_name} does not export {', '.join(names)}"
 
 
 def test_public_api_reference():
@@ -336,22 +335,37 @@ def test_documentation_format(path):
         if re.match(r"^> \*\*(?:Audience|Outcome):", first) and re.match(
                 r"^> \*\*(?:Outcome|Prerequisites):", second):
             errors.append("Task-header fields need a separate > line")
-    area = path.parent.name
-    task_page = (area in {"getting-started", "guides"}
-                 or area == "examples" and path.name != "README.md")
-    if task_page and not re.match(
-        r"^# [^\n]+\n\n> \*\*Audience:\*\*.*?\n>\n> \*\*Outcome:\*\*.*?"
-        r"\n>\n> \*\*Prerequisites:\*\*", prose, re.S,
-    ):
-        errors.append("Task pages begin with Audience, Outcome and Prerequisites")
-    if area == "guides":
-        headings = [line for line in lines if line.startswith("## ")]
-        if not headings or headings[-1] != "## Next steps":
-            errors.append("Guides end with Next steps")
-    for paragraph in _prose(text).split("\n\n"):
-        if path.name != "contributing.md" and "**Not yet implemented.**" in paragraph and not any(
-            target.split("#", 1)[0].endswith("TODO.md") and "#" in target
-            for target in LINK.findall(paragraph)
-        ):
-            errors.append("Link Not yet implemented to a TODO heading")
     assert not errors, "\n".join(errors)
+
+
+TASK_PAGES = [path for path in DOCS if path.parent.name in {"getting-started", "guides"}
+              or path.parent.name == "examples" and path.name != "README.md"]
+
+
+@pytest.mark.parametrize("path", TASK_PAGES, ids=lambda p: str(p.relative_to(ROOT)))
+def test_task_pages_begin_with_a_task_header(path):
+    assert re.match(
+        r"^# [^\n]+\n\n> \*\*Audience:\*\*.*?\n>\n> \*\*Outcome:\*\*.*?"
+        r"\n>\n> \*\*Prerequisites:\*\*", _prose(path.read_text(), inline_code=True), re.S,
+    ), "Task pages begin with Audience, Outcome and Prerequisites"
+
+
+@pytest.mark.parametrize("path", [path for path in DOCS if path.parent.name == "guides"],
+                         ids=lambda p: str(p.relative_to(ROOT)))
+def test_guides_end_with_next_steps(path):
+    headings = [line for line in _prose(path.read_text(), inline_code=True).splitlines()
+                if line.startswith("## ")]
+    assert headings and headings[-1] == "## Next steps", "Guides end with Next steps"
+
+
+# The contributing guide describes the marker itself.
+@pytest.mark.parametrize("path", [path for path in DOCS if path.name != "contributing.md"],
+                         ids=lambda p: str(p.relative_to(ROOT)))
+def test_not_yet_implemented_links_a_todo_heading(path):
+    unlinked = [
+        paragraph for paragraph in _prose(path.read_text()).split("\n\n")
+        if "**Not yet implemented.**" in paragraph and not any(
+            target.split("#", 1)[0].endswith("TODO.md") and "#" in target
+            for target in LINK.findall(paragraph))
+    ]
+    assert not unlinked, "Link Not yet implemented to a TODO heading"

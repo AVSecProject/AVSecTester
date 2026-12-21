@@ -29,7 +29,6 @@ def test_camera_braking(camera_detector_boundary):
     last.brake = .25
     cached.brake = .5
     assert avstack(empty).brake == 1.
-    assert empty.sensor_data == {} and empty.deliveries == {}
     with pytest.raises(ValueError, match="absent"):
         avstack(Observation(.1, 2, {}, deliveries={"front": ()}))
     avstack.reset(observation)

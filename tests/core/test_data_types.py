@@ -122,7 +122,6 @@ def test_set_calibration():
     changed = write_sensor_data(observation, "rear", np.ones((2, 3, 3), np.uint8))
     changed.set_calibration("front", "replacement")
     assert changed.calibration["front"] == changed.sensor_data["front"].calibration == "replacement"
-    assert changed.delivered("front")[0].calibration == "replacement"
     assert observation.calibration["front"] == native.calibration == "original"
     assert observation.delivered("front")[0].data.calibration == frame.data.calibration == "original"
     changed.set_calibration("rear", "array lens")

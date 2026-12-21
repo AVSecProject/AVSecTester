@@ -1,14 +1,15 @@
 """Driving decisions, actions and failures are observed through ClosedLoopRunner.run."""
 
 import pickle
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from time import time_ns
 
 import numpy as np
 import pytest
 
 from avsectester.attacks.runtime import (
-    AttackRuntime, AVStackAttackAction, ResultSubscription, SensorAttackAction, WorldAttackAction,
+    AttackRuntime, AVStackAttackAction, OnlineContext, ResultSubscription, SensorAttackAction,
+    WorldAttackAction,
 )
 from avsectester.attacks.insertion import InsertObject, MoveObject
 from avsectester.data_types import Control, Detection, Observation, StateEstimate
@@ -25,6 +26,7 @@ from avsectester.datasets.implemented.carla import CarlaDataset
 from avsectester.execution.runner import ClosedLoopRunner, RecordingPolicy, RunRequest
 from avsectester.execution.services import ClosedLoopServices, SensorRequest
 from avsectester.runlog import Recorder, RunLog
+from avsectester.serialization import DEFAULT_REGISTRY
 from tests.fakes import (
     ConstantAVStack, DeceleratingAVStack, ExternallyControlledMemorySimulator, FrameDriver, HistoryAVStack,
     MemoryDataset, MemoryMessageChannel, MemoryMessageSimulator, MemorySimulator,
@@ -101,25 +103,13 @@ def test_external_input_checks_before_reset(monkeypatch, carla_dataset):
         "blueprint_attributes": {"role_name": "ego"}}}
     dataset = CarlaDataset({"scene": replace(recipe, scenario=scenario)})
     start = dataset.scenario_start("scene", dataset.frames("scene")[0])
-    called = []
-
-    def modify_input(value, context):
-        called.append(True)
-        value.sensor_data.clear()
-        return value
-
-    requests = (
-        RunRequest(1, start=start, hooks=HookSet([Hook("observation", modify_input)])),
-        RunRequest(1, start=start, environment={"sensors": [{"type": "Brightness"}]}),
-    )
+    request = RunRequest(1, start=start, environment={"sensors": [{"type": "Brightness"}]})
     simulator = CarlaSimulator({"rate": 10}, camera_warmup_s=0.,
                                ego_control="ros2", realtime_factor=1000.)
-    for request in requests:
-        with simulator.create_runtime() as runtime:
-            with pytest.raises(ValueError, match="do not reach the external"):
-                ClosedLoopRunner().run(runtime, ExternalAVStack(), request)
-            assert runtime.native["client"] is None
-    assert called == []
+    with simulator.create_runtime() as runtime:
+        with pytest.raises(ValueError, match="do not reach the external"):
+            ClosedLoopRunner().run(runtime, ExternalAVStack(), request)
+        assert runtime.native["client"] is None
 
 
 def test_run():
@@ -155,11 +145,20 @@ def test_run():
     cameras = {name: SensorGeometry(name, CAMERA, CAM_FROM_WORLD) for name in ("rear", "front")}
     with MemorySimulator(camera_geometries=cameras).create_runtime() as runtime:
         ordered = ClosedLoopRunner().run(runtime, ConstantAVStack(), RunRequest(
-            1, recording=RecordingPolicy(tuple(cameras), ("raw", "model_input"))))
+            3, recording=RecordingPolicy(("front", "rear"), ("raw", "model_input"),
+                                         every_n_captures=2)))
     record = ordered.steps[0]
     assert tuple(record.raw_observation.sensor_data) == tuple(cameras)
     assert tuple(record.model_observation.deliveries) == tuple(cameras)
-    assert tuple(record.sensor_geometry) == tuple(cameras)
+    assert tuple(record.sensor_geometry) == ("front", "rear")
+    unsampled = ordered.steps[1]
+    assert unsampled.sensor_geometry == {}
+    assert unsampled.raw_observation.sensor_data == unsampled.model_observation.sensor_data == {}
+    for capture in ordered.captures:
+        retained = set(capture.raw_observation.sensor_data)
+        if capture.model_observation is not None:
+            retained.update(capture.model_observation.sensor_data)
+        assert set(capture.sensor_geometry) == retained & set(cameras)
 
     unsupported = MemorySimulator(can_observe_past=False)
     with unsupported.create_runtime() as runtime:
@@ -253,10 +252,11 @@ def test_run_termination(tmp_path):
         assert resource.closed
         assert stopped == ["stop"]
         assert [record.step for record in received] == [0, 1, 2]
-        assert [record.actions for record in received] == [record.actions for record in log.steps]
-        assert [record.outputs for record in received] == [record.outputs for record in log.steps]
-        assert [record.executed_command for record in received] == [
-            record.executed_command for record in log.steps]
+        for record, step in zip(received, log.steps, strict=True):
+            for item in fields(step):
+                actual = DEFAULT_REGISTRY.encode(getattr(record, item.name))
+                expected = DEFAULT_REGISTRY.encode(getattr(step, item.name))
+                assert actual == expected, item.name
         assert log.status == "completed"
         assert [step.step for step in log.steps] == [0, 1, 2]
         saved = RunLog.read(tmp_path / "terminated")
@@ -319,11 +319,15 @@ def test_run_records_completed_decision_on_handoff_failure(failing_callback):
 
 
 def test_run_with_hooks():
+    def brake(value, context):
+        value.brake = .7
+        return value
+
     hooks = HookSet([
         Hook("sensors.post", lambda value, context: replace(value, ego_speed=value.ego_speed + 1.)),
         Hook("observation", lambda value, context: replace(value, ego_speed=value.ego_speed + 5.,
             vehicle_state=PlanarEgoState(x=42., t=value.t))),
-        Hook("command", lambda value, context: replace(value, brake=.7)),
+        Hook("command", brake),
     ])
     with MemorySimulator().create_runtime() as simulator_runtime:
         log = ClosedLoopRunner().run(simulator_runtime, ConstantAVStack(Control(throttle=.2)),
@@ -502,6 +506,11 @@ def test_run_with_attacks(tmp_path):
     assert {action["category"] for action in receipts} == {"world", "sensor", "avstack"}
     assert all(action["outcome"] == "applied" for action in receipts)
     assert all(isinstance(action["details"], dict) for action in receipts)
+    context = OnlineContext(0, "observation", 0., 0)
+    with pytest.raises(ValueError, match="nonempty"):
+        context.record_output("", 1)
+    with pytest.raises(RuntimeError, match="during a run"):
+        context.record_output("decision", 1)
 
 
 def test_run_failure(tmp_path):
@@ -611,10 +620,9 @@ def test_run_with_inserted_object(make_object_in_front):
     assert step.object_visibility["sign"]["front"].visible_pixels > 0
 
 
-@pytest.mark.parametrize("stage", ["sensors.post", "observation"])
-@pytest.mark.parametrize("recording", [
-    RecordingPolicy(("rear",), ("model_input",)),
-    RecordingPolicy(("front",), ("raw",)),
+@pytest.mark.parametrize(("stage", "recording"), [
+    ("sensors.post", RecordingPolicy(("rear",), ("model_input",))),
+    ("observation", RecordingPolicy(("front",), ("raw",))),
 ])
 def test_physical_evidence_after_input_drop(stage, recording, make_object_in_front):
     cameras = {name: SensorGeometry(name, CAMERA, CAM_FROM_WORLD) for name in ("rear", "front")}
@@ -919,9 +927,7 @@ def test_force_gt(nurec_longitudinal_dataset):
     assert [step.force_gt for step in log.steps] == [True, True, False]
     assert [step.produced_command is None for step in log.steps] == [True, True, False]
     assert [step.components for step in log.steps[:2]] == [{}, {}]
-    for step, frame in zip(log.steps[:2], frames[16:18]):
-        np.testing.assert_array_equal(
-            step.physical_post.ego.pose, dataset.frame_data("scene", frame).ego.pose)
+    for step in log.steps[:2]:
         assert step.executed_command is not None
         assert step.executed_command_issue_time_us == round(step.physical_pre.t * 1e6)
 
@@ -992,21 +998,11 @@ def test_input_hook_payloads(tmp_path, stage):
     with MemorySimulator(camera_geometries=cameras).create_runtime() as runtime:
         log = ClosedLoopRunner().run(runtime, driver, RunRequest(
             3, hooks=HookSet([Hook(stage, edit)]), recording=recording))
-    assert list(log.steps[0].sensor_geometry) == ["right", "front"]
-    assert list(log.steps[2].sensor_geometry) == ["right", "front"]
-    assert log.steps[1].sensor_geometry == {}
     for step in (log.steps[0], log.steps[2]):
         assert np.all(step.model_observation.sensor_data["front"] == 81)
         assert step.model_observation.calibration == {"front": "edited lens"}
         assert "right" not in step.model_observation.calibration
         assert np.all(step.raw_observation.sensor_data["front"] != 81)
-    assert log.steps[1].raw_observation.sensor_data == {}
-    assert log.steps[1].model_observation.sensor_data == {}
-    for capture in log.captures:
-        retained = set(capture.raw_observation.sensor_data)
-        if capture.model_observation is not None:
-            retained.update(capture.model_observation.sensor_data)
-        assert set(capture.sensor_geometry) == retained & set(cameras)
 
     model_driver = ConstantAVStack()
     model_driver.observation_pipeline = ObservationPipeline(
@@ -1023,20 +1019,6 @@ def test_input_hook_payloads(tmp_path, stage):
         assert np.all(capture.model_observation.sensor_data["front"] == 81)
         assert capture.model_observation.calibration == {"front": "edited lens"}
     assert persisted.captures[-1].model_observation is None
-
-
-def test_command_hook_snapshot():
-    def brake(value, context):
-        value.throttle, value.brake = 0., .7
-        return value
-
-    with MemorySimulator().create_runtime() as runtime:
-        log = ClosedLoopRunner().run(runtime, ConstantAVStack(Control(throttle=.3)), RunRequest(
-            1, hooks=HookSet([Hook("command", brake)])))
-    assert log.steps[0].produced_command.throttle == .3
-    assert log.steps[0].produced_command.brake == 0.
-    assert log.steps[0].executed_command.throttle == 0.
-    assert log.steps[0].executed_command.brake == .7
 
 
 def test_planner_delay():

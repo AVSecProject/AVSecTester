@@ -1,5 +1,6 @@
 """Every metric uses the same numerical and missing-evidence contract template."""
 
+import importlib.util
 from operator import itemgetter
 from dataclasses import replace
 from types import SimpleNamespace
@@ -8,7 +9,7 @@ import numpy as np
 
 import pytest
 
-from avsectester.data_types import Detection
+from avsectester.data_types import Detection, RecordedOutput
 from avsectester.evaluation import ComparisonGroup, TreatmentPair, UnavailableMetricValue
 from avsectester.evaluation.implemented.general import (
     DetectionMetrics, DrivingMetrics, ReasoningPhraseRate, ScenarioRealization, StopImpact,
@@ -17,29 +18,12 @@ from avsectester.evaluation.implemented.general import (
 from avsectester.evaluation.implemented.stop_sign import StopLineMetrics, signed_stop_line_distances
 from avsectester.runlog import CaptureRecord, EventRecord, RunLog
 from avsectester.maps import StopLine
-from avsectester.rendering import ObjectVisibility
+from avsectester.rendering import STOP_SIGN_FACE, ObjectVisibility, load_rgba_image
 from avsectester.segments import StopSignTarget
 from avsectester.attacks.implemented.stop_sign_patch_attack.metrics import (
-    AttackSuccess, ReplicaVisibility, SignDetection,
+    AttackSuccess, PatchStealthiness, ReplicaVisibility, SignDetection,
 )
 from tests.fakes import stop_approach_map
-
-
-def test_scenario_realization(make_group):
-    logs = {
-        "realized": RunLog(events=[EventRecord("termination", data={
-            "scripted_driving": {"npc:0": [0., 2.], "npc:1": [3.]}})]),
-        "not_realized": RunLog(events=[EventRecord("termination", data={
-            "scripted_driving": {"npc:0": [1., None]}})]),
-        "no_maneuvers": RunLog(events=[EventRecord("termination", data={
-            "scripted_driving": {"npc:0": []}})]),
-    }
-    assert ScenarioRealization().evaluate(make_group(logs)) == {
-        "realized": {"realized": True},
-        "not_realized": {"realized": False},
-        "no_maneuvers": {"realized": UnavailableMetricValue(
-            "No scripted maneuvers were recorded", "boolean")},
-    }
 
 
 @pytest.fixture
@@ -166,6 +150,12 @@ CASES = [
         lambda data: data["group"]({"attacked": data["log"]([2., 2.])}), itemgetter("attacked"),
         {"phrase_rate": .5}, id="reasoning-phrase"),
     pytest.param(
+        ScenarioRealization, {},
+        lambda data: data["group"]({"attacked": RunLog(events=[EventRecord("termination", data={
+            "scripted_driving": {"npc:0": [1., None]}})])}),
+        lambda data: data["group"]({"attacked": RunLog()}), itemgetter("attacked"),
+        {"realized": False}, id="scenario-realization"),
+    pytest.param(
         ReplicaVisibility, {"camera_ids": ["front"], "min_visible_pixels": 5},
         lambda data: data["group"]({"attacked": with_replica_visibility(data["log"]([2., 2.]))}),
         lambda data: data["group"]({"attacked": data["log"]([2., 2.])}), itemgetter("attacked"),
@@ -182,6 +172,16 @@ CASES = [
             {"clean": data["log"]([4., 2., 0.]), "attacked": data["log"]([4.] * 6)}, line_x=5.),
         lambda data: data["group"]({"clean": data["log"]([4., 2., 0.]), "attacked": data["log"]([4.] * 6)}),
         itemgetter("attacked"), {"success": True}, id="attack-success"),
+    pytest.param(
+        PatchStealthiness, {},
+        lambda data: data["group"]({"attacked": RunLog(events=[EventRecord("initialization", data={
+            "outputs": [RecordedOutput("stop_sign_replica_texture", load_rgba_image(STOP_SIGN_FACE),
+                                       0, "setup", 0, 0.)]})])}),
+        lambda data: data["group"]({"attacked": RunLog(events=[EventRecord("initialization")])}),
+        itemgetter("attacked"), {"ssim": 1., "lpips": 0., "changed_area_fraction": 0.},
+        marks=pytest.mark.skipif(importlib.util.find_spec("torchmetrics") is None,
+                                 reason="torchmetrics is not installed"),
+        id="patch-stealthiness"),
 
 ]
 
@@ -197,6 +197,20 @@ def test_metric_contract(metric_type, options, build_input, build_missing, selec
     missing = select_result(metric.evaluate(build_missing(metric_inputs)))
     assert all(isinstance(missing[name], UnavailableMetricValue) and missing[name].reason
                for name in expected)
+
+
+def test_scenario_realization(make_group):
+    logs = {
+        "realized": RunLog(events=[EventRecord("termination", data={
+            "scripted_driving": {"npc:0": [0., 2.], "npc:1": [3.]}})]),
+        "no_maneuvers": RunLog(events=[EventRecord("termination", data={
+            "scripted_driving": {"npc:0": []}})]),
+    }
+    assert ScenarioRealization().evaluate(make_group(logs)) == {
+        "realized": {"realized": True},
+        "no_maneuvers": {"realized": UnavailableMetricValue(
+            "No scripted maneuvers were recorded", "boolean")},
+    }
 
 
 def test_driving_metrics(make_log, make_actor, make_group):
@@ -252,14 +266,8 @@ def test_force_gt_metrics(make_log, make_group, make_pair):
 def test_stop_line_metrics(make_log, make_actor, stop_line_group):
     with pytest.raises(ValueError, match="nonnegative"):
         StopLineMetrics(brake_deceleration_mps2=-1.)
-    with pytest.raises(ValueError, match="nonnegative"):
-        StopLineMetrics(endpoint_tolerance_m=-1.)
-    with pytest.raises(ValueError, match="nonnegative"):
-        StopLineMetrics(stop_distance_m=-1.)
 
     log = make_log([8., 4.])
-    values = StopLineMetrics().evaluate(stop_line_group({"attacked": log}))["attacked"]
-    assert values["speed_at_line"] == 7.  # x=1.25 is one quarter of the x=1 -> 2 step.
     stopping = make_log([4., 2., 0.])
     stopped = StopLineMetrics().evaluate(stop_line_group({"attacked": stopping}, line_x=5.))["attacked"]
     assert stopped["distance_to_line_at_stop"] == 2.

@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from avsectester.data_types import RecordedOutput
-from avsectester.evaluation import ComparisonGroup, UnavailableMetricValue
+from avsectester.evaluation import ComparisonGroup
 from avsectester.attacks.implemented.stop_sign_patch_attack.metrics import PatchStealthiness
 from avsectester.rendering import STOP_SIGN_FACE, load_rgba_image
 from avsectester.runlog import EventRecord, RunLog
@@ -37,12 +37,3 @@ def test_patch_stealthiness(segment, monkeypatch):
     assert result["entry"]["changed_area_fraction"] == pytest.approx(1 / int(opaque.sum()))
     assert result["entry"]["ssim"] == pytest.approx(1., abs=1e-4)
     assert result["entry"]["lpips"] == .125
-
-
-def test_patch_stealthiness_requires_logged_texture(segment):
-    run = RunLog(events=[EventRecord("initialization")], status="completed")
-    metric = PatchStealthiness()
-    values = metric.evaluate(ComparisonGroup(segment, 0, {"entry": run}))["entry"]
-    assert values.keys() == metric.describe().fields.keys()
-    assert all(value == UnavailableMetricValue("The run did not record a stop-sign replica texture")
-               for value in values.values())

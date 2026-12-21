@@ -67,6 +67,69 @@ def policy_observation(alpamayo_observations):
 
 
 @pytest.fixture
+def openpilot_model():
+    """Openpilot vision and policy modules in place of the prepared TorchScript files."""
+    torch = pytest.importorskip("torch")
+    from avsectester.closed_loop.avstacks.implemented.openpilot import OpenpilotModel
+
+    class Vision(torch.nn.Module):
+        """Return a hidden state equal to the mean luma of the current road image."""
+
+        def forward(self, img, big):
+            value = img[0, 6:10].mean()
+            return torch.cat((torch.zeros(1064), value.expand(512), torch.zeros(10)))[None]
+
+    class Policy(torch.nn.Module):
+        """Record each feature buffer and plan from the sum of its first feature values."""
+
+        def __init__(self):
+            super().__init__()
+            self.buffers = []
+
+        def forward(self, desire, traffic, feats):
+            self.buffers.append(feats[0, :, 0].detach().clone())
+            return torch.zeros(1, 1000) + feats[:, :, 0].sum(dim=1, keepdim=True)
+
+    return OpenpilotModel(None, vision=Vision(), policy=Policy())
+
+
+@pytest.fixture
+def openpilot_calibration():
+    from avsectester.geometry import CameraCalibration, FThetaCamera
+    from avsectester.geometry.cameras import BODY_FROM_OPTICAL
+
+    def calibration(windshield=None):
+        lens = FThetaCamera(32., 32., (0., 40.), 64, 64, pixeldist_to_angle=(0., 1 / 40.),
+                            windshield=windshield)
+        return CameraCalibration(lens, BODY_FROM_OPTICAL)
+
+    return calibration
+
+
+@pytest.fixture
+def openpilot_observation(openpilot_calibration):
+    camera, calibration = "camera_front_wide_120fov", openpilot_calibration()
+
+    def observation(last_frame=50, *, first_frame=0, skip=None):
+        """Deliver uniform frames whose pixel value is the frame number, 0.1 seconds apart."""
+        samples = []
+        for frame in range(first_frame, last_frame + 1):
+            if frame == skip:
+                continue
+            time_us = frame * 100_000
+            state = TimedStateEstimate(time_us, frame / 10, None, 6.)
+            image = np.full((64, 64, 3), frame, dtype=np.uint8)
+            samples.append(DeliveredAcquisition(
+                time_us, frame / 10, frame, image, calibration, state))
+        return Observation(t=last_frame / 10, frame=last_frame,
+                           sensor_data={camera: samples[-1].data},
+                           calibration={camera: calibration}, ego_speed=6.,
+                           deliveries={camera: tuple(samples)})
+
+    return observation
+
+
+@pytest.fixture
 def rule_based_detector_model():
     stop = [0.] * 80
     stop[11] = 1.

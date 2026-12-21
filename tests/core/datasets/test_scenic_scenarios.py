@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from avsectester.datasets.implemented.carla.scenic_scenarios import lane_orientation, route_points
+from avsectester.datasets.implemented.carla.scenic_scenarios import route_points
 from avsectester.maps import Lane, ScenarioMap
 
 
@@ -17,15 +17,6 @@ def _mapped_lane(name, centerline):
     points = np.asarray(centerline)
     offset = np.array([0., 1., 0.])
     return Lane(name, points, points + offset, points - offset)
-
-
-def test_lane_orientation():
-    positions = ((1., 2.), (3., 4.))
-    orientations = (SimpleNamespace(yaw=0.), SimpleNamespace(yaw=0.5))
-    lane = SimpleNamespace(orientation=dict(zip(positions, orientations)))
-
-    assert lane_orientation(lane, positions[0]) is orientations[0]
-    assert lane_orientation(lane, positions[1]) is orientations[1]
 
 
 def test_route_points():

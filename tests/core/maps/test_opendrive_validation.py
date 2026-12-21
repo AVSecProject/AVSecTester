@@ -37,21 +37,28 @@ def test_check_opendrive_returns_map_rejections(monkeypatch, returncode, stderr,
     assert check_opendrive(f"<OpenDRIVE><header name='rejected {returncode}'/></OpenDRIVE>", 10.) == reason
 
 
-@pytest.mark.parametrize("outcome,match", [
+@pytest.mark.parametrize("returncode,match", [
     (3, "needs the CARLA Python client"),
     (-signal.SIGKILL, "stopped by SIGKILL"),
-    ("timeout", "timed out"),
 ])
-def test_check_opendrive_raises_environment_failures(monkeypatch, outcome, match):
-    xodr = f"<OpenDRIVE><header name='failure {outcome}'/></OpenDRIVE>"
+def test_check_opendrive_raises_environment_failures(monkeypatch, returncode, match):
+    xodr = f"<OpenDRIVE><header name='failure {returncode}'/></OpenDRIVE>"
 
-    def parse(command, **options):
-        if outcome == "timeout":
-            raise subprocess.TimeoutExpired(command, options["timeout"])
-        return subprocess.CompletedProcess(command, outcome, stdout=b"",
+    def parse(command, **_options):
+        return subprocess.CompletedProcess(command, returncode, stdout=b"",
                                            stderr=b"ModuleNotFoundError: No module named 'carla'\n")
 
     monkeypatch.setattr(subprocess, "run", parse)
     for _ in range(2):  # A failure is not cached as a map outcome.
         with pytest.raises(RuntimeError, match=match):
             check_opendrive(xodr, 10.)
+
+
+def test_check_opendrive_timeout(monkeypatch):
+    def parse(command, **options):
+        raise subprocess.TimeoutExpired(command, options["timeout"])
+
+    monkeypatch.setattr(subprocess, "run", parse)
+    for _ in range(2):  # A timeout is not cached as a map outcome.
+        with pytest.raises(RuntimeError, match="timed out"):
+            check_opendrive("<OpenDRIVE><header name='failure timeout'/></OpenDRIVE>", 10.)

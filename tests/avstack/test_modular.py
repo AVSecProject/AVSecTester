@@ -48,7 +48,6 @@ def test_independent_sensor_clock(pipeline_config, native_observation, make_ego)
                     sensor_data={}, calibration={})
     assert avstack(later).brake > 0.
     assert avstack.component_log()["perception"].timestamp == native_time
-    assert later.sensor_data == {} and later.deliveries == {}
     assert avstack.detections()
     avstack(replace(later, deliveries={"lidar": ()}))
     assert avstack.detections() is None

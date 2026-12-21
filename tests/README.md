@@ -71,6 +71,7 @@ tests/
         test_avstacks.py
         test_base.py
         test_driving_adapter.py
+        test_sensor_cache.py
       ros_interception/
         __init__.py
         test_declaration.py

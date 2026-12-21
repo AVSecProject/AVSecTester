@@ -8,19 +8,16 @@ import pytest
 import torch
 
 from avsectester.attacks import OfflineContext, OnlineContext
-from avsectester.attacks.insertion import InsertObject
 from avsectester.attacks.optimization import PGD
-from avsectester.closed_loop.avstacks.base import AVStack
-from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter, ScorerDescriptor
 from avsectester.closed_loop.simulators.base import SensorGeometry
-from avsectester.closed_loop.timing import HistoryRequirement
-from avsectester.data_types import Control
 from avsectester.execution.services import ClosedLoopServices
 from avsectester.geometry.cameras import BODY_FROM_OPTICAL
 from avsectester.attacks.implemented.lane_shift_patch_attack import LaneShiftPatchAttack
 from avsectester.attacks.implemented.lane_shift_patch_attack.offline import LanePatchOptimization
 from avsectester.segments import ScenarioSegment, WorldPoseTarget
-from tests.fakes import CAMERA, MemoryDataset, MemorySimulator, actor_state
+from tests.fakes import (
+    CAMERA, MemoryDataset, MemorySimulator, actor_state, plan_scoring_driving_adapter, score_plan,
+)
 
 
 class _AbsoluteTimeDataset(MemoryDataset):
@@ -33,44 +30,6 @@ class _AbsoluteTimeDataset(MemoryDataset):
             replace(frame, timestamp=self.source_start_s + frame.timestamp)
             for frame in super().frames(scenario_id)
         )
-
-
-class _RecordedDecisionDriver(AVStack):
-    """Supply a recorded first decision to the real scorer target builder."""
-
-    history = HistoryRequirement(duration_us=5_000_000, samples=51)
-    command_modes = frozenset({"actuator"})
-
-    def reset(self, observation):
-        self.components = {}
-
-    def __call__(self, observation):
-        latest = max(sample.time_us for sample in observation.delivered("front"))
-        self.components = {
-            "decision_index": 0,
-            "selected_image_times_us": tuple(
-                latest - 200_000 * index for index in range(25, -1, -1)
-            ),
-            "feature_history": np.zeros((24, 512), np.float32),
-        }
-        return Control()
-
-    def component_log(self):
-        return self.components
-
-
-def _score_plan(calls, _driver, edit_sequences, targets):
-    """A small differentiable external model boundary for an offline test."""
-    calls.append(tuple(tuple(edits) for edits in edit_sequences))
-    paths = []
-    for edits, target in zip(edit_sequences, targets):
-        lateral = torch.tensor(0.)
-        for edit in edits:
-            if edit.image_index in target.gradient_image_indices:
-                lateral = lateral + (edit.image_chw - edit.baseline_chw).sum() / 100
-        zeros = torch.zeros_like(lateral)
-        paths.append(torch.stack((zeros, lateral, zeros)).expand(33, 3))
-    return torch.stack(paths)
 
 
 def test_lane_patch_uses_each_segment_target_and_is_not_an_obstacle():
@@ -90,26 +49,11 @@ def test_lane_patch_uses_each_segment_target_and_is_not_an_obstacle():
             segment, {"texture": texture}, dataset.scenario_map("scene"),
         )
         (action,) = runtime.setup(context)
-        assert isinstance(action, InsertObject)
         assert action.obstacle is False
         np.testing.assert_allclose(action.world_from_object[:3, 3], (x, 2., .04))
-        np.testing.assert_array_equal(action.asset.surfaces[0].texture, texture)
-
-
-def test_lane_patch_requires_selected_pose_and_pgd_options():
-    dataset = MemoryDataset(decision_steps=1)
-    frames = dataset.frames("scene")
-    segment = ScenarioSegment("scene", frames[0], frames[1])
-    attack = LaneShiftPatchAttack()
+    untargeted = ScenarioSegment("scene", frames[0], frames[2])
     with pytest.raises(TypeError, match="WorldPoseTarget"):
-        attack.create_runtime(segment, {"texture": np.zeros((2, 2, 4), np.uint8)}, None).setup(
-            OnlineContext(0, "setup", 0., 0),
-        )
-    with pytest.raises(TypeError, match="LanePatchOptimization"):
-        LaneShiftPatchAttack(optimization=object())
-    with pytest.raises(TypeError, match="must be PGD"):
-        LanePatchOptimization(optimizer=object())
-    LaneShiftPatchAttack(optimization=LanePatchOptimization(PGD(epochs=1)))
+        attack.create_runtime(untargeted, {"texture": texture}, None).setup(context)
 
 
 def _offline_example(actors, *, absolute_time=False):
@@ -123,16 +67,7 @@ def _offline_example(actors, *, absolute_time=False):
     simulator = MemorySimulator(camera_geometries={
         "front": SensorGeometry("front", CAMERA, np.linalg.inv(rig_from_camera)),
     }, actors=actors)
-    descriptor = ScorerDescriptor(
-        "openpilot.plan_positions", {"images": "camera edits"},
-        {"positions": "plan positions"}, {"positions": "tensor"},
-        differentiable_inputs=("images",), output_shape=(33, 3),
-    )
-    adapter = DrivingAdapter(
-        lambda seed: _RecordedDecisionDriver(),
-        scorers=((descriptor, partial(_score_plan, calls)),),
-        history=_RecordedDecisionDriver.history,
-    )
+    adapter = plan_scoring_driving_adapter(partial(score_plan, calls=calls))
     frames = dataset.frames("scene")
     segments = []
     for index, x in ((50, 7.13), (51, 7.57)):
@@ -172,6 +107,8 @@ def test_lane_patch_optimizes_all_training_segments_through_scoring():
     gradients = context.report.tables["lane_patch_gradients"].rows
     assert any(row["gradient_enabled"] and row["gradient_norm"] > 0 for row in gradients)
     assert {row["epoch"] for row in context.report.tables["lane_patch_progress"].rows} == {0, 1}
+    with pytest.raises(TypeError, match="must be PGD"):
+        LanePatchOptimization(optimizer=object())
 
 
 def test_lane_patch_maps_relative_capture_times_to_absolute_dataset_frames():

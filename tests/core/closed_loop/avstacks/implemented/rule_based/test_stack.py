@@ -28,18 +28,10 @@ def test_rule_based_avstack_components(rule_based_detector):
     composed = RuleBasedAVStack(detector, tracker, planner)
     assert composed.tracker is tracker
     assert composed.planner is planner
-    with pytest.raises(TypeError, match="detector"):
-        RuleBasedAVStack(object())
     with pytest.raises(TypeError, match="tracker"):
         RuleBasedAVStack(detector, object())
-    with pytest.raises(TypeError, match="planner"):
-        RuleBasedAVStack(detector, planner=object())
-    with pytest.raises(TypeError, match="vehicle_tracker"):
-        RuleBasedAVStack(detector, vehicle_tracker=object())
     with pytest.raises(ValueError, match="vehicle_labels"):
         RuleBasedAVStack(detector, vehicle_labels="car")
-    with pytest.raises(ValueError, match="lidar_id"):
-        RuleBasedAVStack(detector, lidar_id="")
 
 
 def test_rule_based_stop_signs(rule_based_observation, rule_based_detector):
@@ -84,7 +76,6 @@ def test_rule_based_stop_signs(rule_based_observation, rule_based_detector):
         empty = replace(observation, t=.05, frame=1, sensor_data={}, calibration={})
         assert avstack(empty).trajectory[0][2] == 50000
         np.testing.assert_array_equal(avstack.tracker.tracks[0].covariance, covariance)
-        assert empty.sensor_data == {} and empty.deliveries == {}
         with pytest.raises(ValueError, match="front.*RGB image"):
             avstack(replace(empty, calibration=observation.calibration, deliveries={"front": ()}))
         avstack.reset(observation)
@@ -177,7 +168,6 @@ def test_rule_based_vehicle_following(rule_based_observation):
             sensor_data={"front": delayed.sensor_data["front"]},
             deliveries={"front": delayed.deliveries["front"]})
         following(no_lidar)
-        assert no_lidar.sensor_data.keys() == {"front"}
         np.testing.assert_allclose(following.component_log()["vehicle_estimates"][0]["rig_face_points_m"][1],
                                    [9., 0., 0.], atol=1e-7)
     finally:

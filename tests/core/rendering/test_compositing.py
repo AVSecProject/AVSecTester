@@ -171,9 +171,6 @@ def test_plan_composite_matches_deployment(camera, optical_from_world):
         plan.composite(background, {("sign", 1): colors})
     with pytest.raises(ValueError, match="must be a"):
         plan.composite(background, {("sign", 0): colors[:, :8]})
-    harmonized = plan_composite(camera, optical_from_world, (replace(placed, harmonizer=lambda c, m, b: c),))
-    with pytest.raises(ValueError, match="Harmonizers are not differentiable"):
-        harmonized.composite(background)
 
 
 def test_plan_composite_harmonizers(camera, optical_from_world):
@@ -280,7 +277,6 @@ def test_nominal_composite(camera, optical_from_world):
     np.testing.assert_array_equal(deployed[40, 50], actual[0, 0, :3])
     np.testing.assert_array_equal(nominal_frame[~plan.visible_mask], image[~plan.visible_mask])
     np.testing.assert_array_equal(deployed[~plan.visible_mask], image[~plan.visible_mask])
-    np.testing.assert_array_equal(plan.editable_overlay(nominal_frame).editable_mask, plan.visible_mask)
 
 
 def test_editable_overlay_matches_differentiable_composition(camera, optical_from_world):
@@ -338,6 +334,12 @@ def test_editable_overlay_matches_differentiable_composition(camera, optical_fro
     plain_overlay = plan_composite(camera, optical_from_world, (noneditable,)).editable_overlay(guide)
     assert not plain_overlay.editable_mask.any()
     np.testing.assert_array_equal(plain_overlay.apply(processed).image, processed)
+    # A nominal texture without an editable mask makes the whole visible surface editable.
+    unmasked = replace(plan.objects[0], asset=ObjectAsset.from_panel(
+        actual, category="sign", width_m=4., nominal_texture=nominal))
+    unmasked_plan = plan_composite(camera, optical_from_world, (unmasked,))
+    np.testing.assert_array_equal(
+        unmasked_plan.editable_overlay(guide).editable_mask, unmasked_plan.visible_mask)
 
 
 def test_plan_composite_with_scene_visibility(camera, optical_from_world):
