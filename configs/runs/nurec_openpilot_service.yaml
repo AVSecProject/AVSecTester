@@ -1,0 +1,29 @@
+# Run config: the REAL deployed openpilot (served over TCP) drives the NuRec closed loop. Evaluation
+# target of the openpilot transfer attack. Start the openpilot service (op_service.py in the pinned
+# openpilot container on 127.0.0.1:5599) and the NuRec renderer first. This clean config establishes
+# that the real engaged openpilot drives NuRec; the patch optimized on the in-process surrogate is
+# deployed by the attacked treatment via the loaded artifact.
+device: cuda:0
+dataset: ../dataset/nurec_2601_openpilot.yaml
+segments: ../segments/openpilot_lane.json
+simulator: ../simulator/nurec_front_2601_patch.yaml
+avstack: ../avstack/openpilot_service_nurec.yaml
+attacks:
+  clean: ../attack/lane_shift_openpilot_clean.yaml
+runs:
+  treatments:
+  - name: clean
+    attack_name: clean
+  seeds:
+  - 0
+  recording:
+    sensor_ids:
+    - camera_front_wide_120fov
+    representations:
+    - model_input
+    every_n_captures: 5
+  output: ../../results/nurec_openpilot_service
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: TrajectoryDeviation
