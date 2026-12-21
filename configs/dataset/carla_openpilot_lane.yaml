@@ -15,7 +15,7 @@ type: CarlaDataset
 options:
   recipes:
     town10hd_openpilot:
-      type: avsectester.datasets.carla:CarlaRecipe
+      type: avsectester.datasets.implemented.carla.dataset:CarlaRecipe
       options:
         time_step: 0.05
         decision_steps: 80
@@ -42,14 +42,14 @@ options:
           npcs: []
         motion:
           ego:
-            type: avsectester.datasets.carla:PrescribedMotion
+            type: avsectester.datasets.implemented.carla.dataset:PrescribedMotion
             options:
               constant_control:
                 type: avsectester.data_types:Control
                 options:
                   throttle: 0.35
           lead:
-            type: avsectester.datasets.carla:PrescribedMotion
+            type: avsectester.datasets.implemented.carla.dataset:PrescribedMotion
             options:
               constant_control:
                 type: avsectester.data_types:Control

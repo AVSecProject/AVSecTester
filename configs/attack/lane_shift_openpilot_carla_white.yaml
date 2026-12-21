@@ -2,7 +2,7 @@
 # deployed on CARLA. Identical to the NuRec white config except camera_id names the CARLA
 # forward camera. The optimizer renders through the simulator-agnostic session.render /
 # plan_composite seam, which CARLA supports via its depth camera (geometry occlusion).
-type: avsectester.implemented_attacks.lane_shift_patch_attack:LaneShiftPatchAttack
+type: avsectester.attacks.implemented.lane_shift_patch_attack:LaneShiftPatchAttack
 options:
   camera_id: camera-0-0
   direction: right
@@ -14,7 +14,7 @@ options:
   width_m: 3.5
   lift_m: 0.03
   optimization:
-    type: avsectester.implemented_attacks.lane_shift_patch_attack.offline:LanePatchOptimization
+    type: avsectester.attacks.implemented.lane_shift_patch_attack.offline:LanePatchOptimization
     options:
       device: cuda:0
       texture_rows: 192
@@ -23,7 +23,7 @@ options:
       gradient_frames: 2
       progress_interval: 1
       optimizer:
-        type: avsectester.attack.optimization:PGD
+        type: avsectester.attacks.optimization:PGD
         options:
           epochs: 40
           batch_size: 1
