@@ -463,7 +463,7 @@ from `NuRecDataset`. Reset requires `ScenarioStart`. Constructor defaults are:
 | `traffic` | `null` | Optional `AlpaSimTraffic` |
 | `min_track_duration_s` | 3.0 | Nonnegative moving-track duration threshold. A value of 0 disables filtering |
 
-`nurec_patch.yaml`, `nurec_speed_feedback.yaml` and `nurec_object_insertion.yaml` use
+`nurec_patch.yaml` and `nurec_object_insertion.yaml` use
 `ground_mesh: mesh` and the default mesh depth. The four stop-sign configurations use
 `ground_mesh: mesh_ground` and `depth: none`. The eight supplied `NuRecSimulator` configurations
 explicitly select `route_generator: map`, `physics_update_mode: ego_only` and `AlpaSimController`.
@@ -626,9 +626,9 @@ interfaces.
 
 ```yaml
 attacks:
-  speed_feedback:
-    type: SpeedFeedbackAttack
-    options: {target_speed: 3.0, gain: 0.1, max_bias: 5.0}
+  phantom:
+    type: PhantomInjectionAttack
+    options: {target_xyz: [6.0, 0.0, -0.7], score: 0.9}
     environment:
       world: {weather: SoftRainNoon}
 ```

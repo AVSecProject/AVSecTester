@@ -37,7 +37,6 @@ tests/
         test_patch_stealthiness.py
         test_replica_visibility.py
         test_sign_detection.py
-        test_speed_feedback_attack.py
         test_stop_sign_patch_attack.py
         test_vehicle_insertion_attack.py
       insertion/

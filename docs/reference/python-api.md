@@ -173,8 +173,6 @@
 | L7 | [`avsectester.attacks.implemented.patch_attack.online`](#avsectesterattacksimplementedpatch_attackonline) |
 | L7 | [`avsectester.attacks.implemented.phantom_injection_attack`](#avsectesterattacksimplementedphantom_injection_attack) |
 | L7 | [`avsectester.attacks.implemented.phantom_injection_attack.attack`](#avsectesterattacksimplementedphantom_injection_attackattack) |
-| L7 | [`avsectester.attacks.implemented.speed_feedback_attack`](#avsectesterattacksimplementedspeed_feedback_attack) |
-| L7 | [`avsectester.attacks.implemented.speed_feedback_attack.attack`](#avsectesterattacksimplementedspeed_feedback_attackattack) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack`](#avsectesterattacksimplementedstop_sign_patch_attack) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.attack`](#avsectesterattacksimplementedstop_sign_patch_attackattack) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.metrics`](#avsectesterattacksimplementedstop_sign_patch_attackmetrics) |
@@ -4322,34 +4320,6 @@ The online phase always acts at `perception.post`.
 #### See also
 
 [Phantom injection](../examples/phantom-injection.md).
-
-### avsectester.attacks.implemented.speed_feedback_attack
-
-<!-- api:begin module=avsectester.attacks.implemented.speed_feedback_attack -->
-Speed-feedback modification with offline and online phases.
-
-| Name and signature | Meaning |
-|---|---|
-| `SpeedFeedbackAttack` | [SpeedFeedbackAttack](#avsectesterattacksimplementedspeed_feedback_attackattack) |
-<!-- api:end -->
-
-#### See also
-
-[Speed-feedback attack](../examples/speed-feedback-attack.md).
-
-### avsectester.attacks.implemented.speed_feedback_attack.attack
-
-<!-- api:begin module=avsectester.attacks.implemented.speed_feedback_attack.attack -->
-A feedback attack that changes the ego speed seen by the driving system.
-
-| Name and signature | Meaning |
-|---|---|
-| `SpeedFeedbackAttack(*, target_speed: float, gain: float = 0.1, max_bias: float = 5.0, initial_bias: float = 0.0)` | Subclass of `Attack`. Adapt a nonnegative model-visible speed bias from actual physical speed. |
-<!-- api:end -->
-
-#### See also
-
-[Speed-feedback attack](../examples/speed-feedback-attack.md).
 
 ### avsectester.attacks.implemented.stop_sign_patch_attack
 

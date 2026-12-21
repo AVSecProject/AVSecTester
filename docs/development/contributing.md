@@ -119,7 +119,7 @@ document. Elsewhere use one sentence and a link.
 | Supplied configuration list and the impact-must-be-measured statement | [Supplied examples](../examples/README.md) |
 | Hosted Autoware setup examples, ROS hooks and actor relocation workflow | [Hosted Autoware](../examples/hosted-autoware.md) |
 | Offline Scenic generation and generated CARLA recipe workflow | [Scenic scenarios](../examples/scenic-scenarios.md) |
-| Supplied attack workflows and treatment names | [Stop-sign patch attack](../examples/stop-sign-patch.md), [Physical patch](../examples/physical-patch.md), [Image object insertion](../examples/image-insertion.md), [Vehicle insertion](../examples/vehicle-insertion.md), [Phantom injection](../examples/phantom-injection.md), [Speed-feedback attack](../examples/speed-feedback-attack.md) |
+| Supplied attack workflows and treatment names | [Stop-sign patch attack](../examples/stop-sign-patch.md), [Physical patch](../examples/physical-patch.md), [Image object insertion](../examples/image-insertion.md), [Vehicle insertion](../examples/vehicle-insertion.md), [Phantom injection](../examples/phantom-injection.md) |
 | Leaderboard games, submission format and evaluation of submissions | [Leaderboard](../../leaderboard/README.md) |
 | Implemented-attack directory rules | [Attack implementations](../../avsectester/attacks/implemented/README.md) |
 | Unfinished work and Not yet implemented targets | [TODO](TODO.md) |

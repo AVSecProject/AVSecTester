@@ -84,10 +84,6 @@ ATTACKS = [
     pytest.param("PhantomInjectionAttack", {},
                  ({"score": 2.}, "score in"), "native_driving_options", "memory_dataset", "memory_simulator", 0, None,
                  id="phantom-injection"),
-    pytest.param("SpeedFeedbackAttack", {
-        "target_speed": 4., "initial_bias": .5,
-    }, ({"max_bias": -1.}, "Speed-feedback parameters"), "default_driving_options", "memory_dataset", "memory_simulator", 0, None,
-        id="speed-feedback"),
     pytest.param("StopSignPatchAttack", {},
                  ({"initial_patch": "red"}, "initial_patch"), "default_driving_options",
                  "stop_approach_dataset", "memory_simulator", 57,

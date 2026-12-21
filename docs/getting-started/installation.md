@@ -344,7 +344,7 @@ docker compose run --rm -e HF_TOKEN --entrypoint hf nurec-experiment \
 
 Use the corresponding local release directory for each archive. Stop-sign configurations use
 either release. The rule-based vehicle insertion configuration uses 26.04. The physical patch,
-NuRec image insertion and speed-feedback configurations use scene
+NuRec image insertion configurations use scene
 `023b7fcc-671c-40e3-9bd2-c66b0b073fbc` from the 26.01 release. The
 [configuration data column](../examples/README.md#configurations) lists data and weights for
 each workflow. `dataroot` or `usdz_paths` can select other locations.
