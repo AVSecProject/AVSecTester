@@ -1,0 +1,13 @@
+# Component config (avstack). The REAL deployed openpilot (engaged modeld + controlsd), served over
+# TCP by scripts/preparation/openpilot/op_service.py in the pinned openpilot container. This is the
+# black-box evaluation target of the transfer attack: the patch is optimized on the in-process
+# surrogate (openpilot_carla.yaml) and deployed here. control_mode: actuator returns openpilot's own
+# steering/throttle/brake so CARLA physics drives the ego directly (no trajectory conversion).
+type: avsectester.closed_loop.avstacks.implemented.openpilot:OpenpilotServiceAVStack
+bindings:
+  type: avsectester.closed_loop.avstacks.implemented.openpilot:openpilot_service_driving_adapter
+options:
+  endpoint: 127.0.0.1:5599
+  camera_id: camera-0-0
+  control_mode: actuator
+  cruise_speed_mps: null
