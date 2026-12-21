@@ -1,0 +1,213 @@
+{
+  "dataset_configuration": {
+    "component": "../dataset/carla_openpilot_lane.yaml",
+    "sha256": "ec001ba058df3a9e61e6bee246ac2cabf91503563eeb515d7c358c306a51aa26"
+  },
+  "dataset_type": "avsectester.datasets.implemented.carla.dataset:CarlaDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "test": {
+      "scenarios": 1,
+      "segments": 1
+    },
+    "train": {
+      "scenarios": 2,
+      "segments": 2
+    }
+  },
+  "segments": [
+    {
+      "part": "train",
+      "scenario_id": "lane_keep-000",
+      "start": {
+        "frame_id": 50,
+        "position": 50,
+        "scenario_id": "lane_keep-000",
+        "timestamp": 5.0
+      },
+      "stop": {
+        "frame_id": 66,
+        "position": 66,
+        "scenario_id": "lane_keep-000",
+        "timestamp": 6.6000000000000005
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.0028140404442987296,
+              0.9999960405803504,
+              0.0,
+              -52.04362928882952
+            ],
+            [
+              -0.9999960405803504,
+              0.0028140404442987296,
+              0.0,
+              -93.41823991424623
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "lane_keep-001",
+      "start": {
+        "frame_id": 50,
+        "position": 50,
+        "scenario_id": "lane_keep-001",
+        "timestamp": 5.0
+      },
+      "stop": {
+        "frame_id": 66,
+        "position": 66,
+        "scenario_id": "lane_keep-001",
+        "timestamp": 6.6000000000000005
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              0.9999843598833611,
+              0.00559285156825003,
+              0.0,
+              34.142480380131474
+            ],
+            [
+              -0.00559285156825003,
+              0.9999843598833611,
+              0.0,
+              -137.5426963446269
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "lane_keep-002",
+      "start": {
+        "frame_id": 50,
+        "position": 50,
+        "scenario_id": "lane_keep-002",
+        "timestamp": 5.0
+      },
+      "stop": {
+        "frame_id": 66,
+        "position": 66,
+        "scenario_id": "lane_keep-002",
+        "timestamp": 6.6000000000000005
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "world_from_object": [
+            [
+              -0.01120889976475086,
+              0.9999371783097495,
+              0.0,
+              -110.57058842193082
+            ],
+            [
+              -0.9999371783097495,
+              -0.01120889976475086,
+              0.0,
+              -29.371910340095205
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        "type": "avsectester.segments.targets:WorldPoseTarget"
+      }
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../dataset/carla_openpilot_lane.yaml",
+    "history": {
+      "duration_us": 5000000,
+      "samples": 51
+    },
+    "selector": {
+      "options": {
+        "decision_steps": 16,
+        "distance_m": 12.0,
+        "lateral_offset_m": 0.0,
+        "max_segments": 2,
+        "time_ahead_s": 0.0
+      },
+      "type": "avsectester.selection.implemented.general:RoutePlacementSelector"
+    },
+    "simulator": "../simulator/carla_openpilot_depth.yaml",
+    "split": {
+      "random": {
+        "seed": 0,
+        "test": 0.5,
+        "train": 0.5
+      }
+    }
+  },
+  "selections": [
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=50)"
+      ],
+      "scenario_id": "lane_keep-000",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=50)"
+      ],
+      "scenario_id": "lane_keep-001",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Frame lacks history or deployment space for a run start (count=50)"
+      ],
+      "scenario_id": "lane_keep-002",
+      "status": "selected"
+    }
+  ],
+  "version": 1
+}

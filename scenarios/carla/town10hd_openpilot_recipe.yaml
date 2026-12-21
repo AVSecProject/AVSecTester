@@ -1,11 +1,12 @@
 # Recipe template for sampling Town10HD lane-keeping scenarios for the openpilot stack.
 # The single forward RGB camera matches openpilot's model input (1928x1208) and spans its wide
 # virtual camera (~119 deg), so the OpenpilotAVStack reprojects it into the road and wide cameras
-# unchanged. time_step 0.05 gives 20 Hz frames and decision_steps 140 gives a 7 s recipe: the
-# first ~100 steps supply openpilot's required 5 s / 51-sample history and the remaining steps
-# hold the selectable decision window. The camera is mounted at a forward windshield pose.
-time_step: 0.05
-decision_steps: 140
+# unchanged. time_step 0.1 matches the openpilot stack's 0.1 s decision period, so its 51-sample
+# five-second history lands exactly on recorded frames. decision_steps 70 gives a 7 s recipe: the
+# first 50 steps supply that history and the remaining steps hold the selectable decision window.
+# The camera is mounted at a forward windshield pose.
+time_step: 0.1
+decision_steps: 70
 scenario:
   client:
     map_name: Town10HD_Opt

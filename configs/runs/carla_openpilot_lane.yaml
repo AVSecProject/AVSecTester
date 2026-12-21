@@ -8,7 +8,7 @@
 device: cuda:0
 dataset: ../dataset/carla_openpilot_lane.yaml
 segments: ../segments/carla_openpilot_lane.json
-simulator: ../simulator/carla_depth.yaml
+simulator: ../simulator/carla_openpilot_depth.yaml
 avstack: ../avstack/openpilot_carla.yaml
 attacks:
   clean: ../attack/lane_shift_openpilot_carla_clean.yaml

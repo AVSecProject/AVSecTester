@@ -6,7 +6,7 @@
 # Regenerate the segment file when selection settings change:
 #   avsec segments select carla_openpilot_lane --output configs/segments/carla_openpilot_lane.json
 dataset: ../dataset/carla_openpilot_lane.yaml
-simulator: ../simulator/carla_depth.yaml
+simulator: ../simulator/carla_openpilot_depth.yaml
 selector:
   type: avsectester.selection.implemented.general:RoutePlacementSelector
   options:
