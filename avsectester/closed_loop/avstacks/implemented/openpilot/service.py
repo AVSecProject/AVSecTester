@@ -86,10 +86,12 @@ class OpenpilotServiceAVStack(AVStack):
         camera_id: str = "camera_front_wide_120fov",
         control_mode: str = "trajectory",
         cruise_speed_mps: float | None = None,
+        reproject_device: str = "cuda",
         seed: int | None = None,
     ) -> None:
         if control_mode not in {"trajectory", "actuator"}:
             raise ValueError("control_mode must be 'trajectory' or 'actuator'")
+        self._reproject_device = reproject_device
         host, _, port = endpoint.partition(":")
         if not host or not port.isdigit():
             raise ValueError("endpoint must be host:port")
@@ -101,6 +103,7 @@ class OpenpilotServiceAVStack(AVStack):
         self.history = self.required_history({})
         self._client: _ServiceClient | None = None
         self._grids: tuple[Any, Any] | None = None
+        self._device = "cpu"
         self._cruise = self._DEFAULT_CRUISE_MPS
         self._ready = False
         self._closed = False
@@ -120,18 +123,25 @@ class OpenpilotServiceAVStack(AVStack):
         import torch
 
         assert self._grids is not None
-        source = torch.as_tensor(np.ascontiguousarray(src_rgb[:, :, :3]), dtype=torch.float32)
+        device = self._device
+        source = torch.as_tensor(
+            np.ascontiguousarray(src_rgb[:, :, :3]), dtype=torch.float32, device=device)
         road_grid, wide_grid = self._grids
-        road = reproject(source, road_grid).clamp(0, 255).to(torch.uint8).numpy()
-        wide = reproject(source, wide_grid).clamp(0, 255).to(torch.uint8).numpy()
+        road = reproject(source, road_grid).clamp(0, 255).to(torch.uint8).cpu().numpy()
+        wide = reproject(source, wide_grid).clamp(0, 255).to(torch.uint8).cpu().numpy()
         return np.ascontiguousarray(road), np.ascontiguousarray(wide)
 
     def reset(self, observation: Observation) -> None:
         """Connect to the service and warm the real model with the recorded history frames."""
         if self._closed:
             raise RuntimeError("OpenpilotServiceAVStack is closed")
+        import torch
+
         calibration = self._calibration(observation)
-        self._grids = openpilot_grids(calibration, "cpu")
+        self._device = (self._reproject_device
+                        if self._reproject_device.startswith("cuda") and torch.cuda.is_available()
+                        else "cpu")
+        self._grids = openpilot_grids(calibration, self._device)
         if self._client is None:
             self._client = _ServiceClient(self._host, self._port)
         speed = observation.ego_speed
@@ -164,6 +174,16 @@ class OpenpilotServiceAVStack(AVStack):
         road, wide = self._frames_bytes(camera_rgb(samples[-1][1]))
         path, control = self._client.infer(self._cruise, road, wide)
         self._decision_count += 1
+        import os as _os
+        if _os.environ.get("OP_DEBUG"):
+            import sys as _sys
+            src = np.asarray(camera_rgb(samples[-1][1]))
+            print(f"[OPDBG] dec={self._decision_count} "
+                  f"srchash={hash(src.tobytes()) & 0xffffff:06x} "
+                  f"roadhash={hash(road.tobytes()) & 0xffffff:06x} "
+                  f"road_sum={int(road.astype('int64').sum())} "
+                  f"path_y16={float(path[16, 1]):.4f} path_y32={float(path[32, 1]):.4f} "
+                  f"ctrl={[round(float(c), 3) for c in control]}", file=_sys.stderr, flush=True)
         if self.control_mode == "actuator":
             steer, throttle, brake = (float(value) for value in control)
             return Control(throttle=throttle, brake=brake, steer=steer)
