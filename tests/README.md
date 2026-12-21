@@ -247,7 +247,7 @@ For the native job, initialize the AVStack checkouts and replace the last instal
 
 ```bash
 python -m pip install -e '.[test,nurec]' -e third_party/avstack-core \
-  carla==0.9.16 pygame ipywidgets 'opencv-python<4.12' -c constraints.txt
+  carla==1.0 pygame ipywidgets 'opencv-python<4.12' -c constraints.txt
 python -m pip install --no-deps -e third_party/avstack-api -e third_party/lib-avstack-carla
 ```
 
@@ -257,16 +257,14 @@ optional checkout or model package is absent. The `nurec-experiment` image provi
 the AlpaSim-dependent tests.
 
 Offline tests do not start simulator services or require model weights or a GPU.
-CI uses the PyPI `carla==0.9.16` client. The CARLA experiment image uses the CARLA 1.0 wheel
-bundled with its pinned server image. Run the native test suite with both clients when changing
-CARLA compatibility.
+CI installs the PyPI `carla==1.0` client, the same client as in the CARLA and Scenic images.
 
 Scenic CLI tests require Scenic and the CARLA Python client, with no server. Use the
 [Scenic image](../docs/getting-started/installation.md#scenic-environment) or install in a
 separate Python 3.11 environment:
 
 ```bash
-python -m pip install -e '.[scenic]' 'pytest>=8,<10' carla==0.9.16 -c constraints.txt
+python -m pip install -e '.[scenic]' 'pytest>=8,<10' carla==1.0 -c constraints.txt
 ```
 
 ## Offline checks
