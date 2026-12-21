@@ -7,13 +7,6 @@ AVSecTester runs closed-loop security experiments on driving systems under unifi
 that attacks and their treatments stay comparable. Start every task from the
 [documentation index](docs/README.md).
 
-## Skills
-
-The [`skills/`](skills/README.md) directory holds vetted, repo-specific procedures for common
-tasks — running the CI gate, selecting segments, adding a built-in attack, driving system or
-metric, and checking a reduced config before a full run. When a task matches a skill, follow its
-`SKILL.md` instead of improvising; the skill encodes the project's own rules and failure modes.
-
 ## Use the framework without changing it
 
 Unless the task explicitly asks you to change AVSecTester itself:
@@ -43,3 +36,17 @@ Unless the task explicitly asks you to change AVSecTester itself:
 ## Change AVSecTester itself
 
 When the task is a framework change, follow [Contributing](docs/development/contributing.md).
+
+## Skills
+
+Each skill in `.claude/skills/` lists the steps of one recurring task and links to the documents
+that own its rules. When a task matches a skill, follow its steps.
+
+| Skill | Task |
+|---|---|
+| [user-attack](.claude/skills/user-attack/SKILL.md) | Write an attack in a user package and connect it to a configuration copy |
+| [quick-run](.claude/skills/quick-run/SKILL.md) | Check a reduced configuration before a full experiment |
+| [run-experiment](.claude/skills/run-experiment/SKILL.md) | Run a full experiment and report its results |
+| [select-segments](.claude/skills/select-segments/SKILL.md) | Write a new segment file from a selection configuration |
+| [add-builtin-component](.claude/skills/add-builtin-component/SKILL.md) | Add a component that ships with the framework |
+| [run-ci-checks](.claude/skills/run-ci-checks/SKILL.md) | Reproduce the CI checks before a push or pull request |
