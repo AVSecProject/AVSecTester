@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "avsectester-autoware-gnss"
+version = "0.1.0"
+description = "User-owned GNSS hooks and offset attacks for AVSecTester"
+requires-python = ">=3.11,<3.12"
+dependencies = ["avsectester", "numpy>=1.26,<2", "pyyaml>=6,<7"]
+
+[tool.setuptools.packages.find]
+include = ["gnss_autoware*"]
