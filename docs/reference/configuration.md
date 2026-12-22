@@ -761,6 +761,9 @@ The saved identity includes dataset type/scenario IDs, simulator identity and ea
 type, parameters and environment. Its preparation record includes the first run seed, split
 counts/seed, merged offline environments, `runs.timing` and the driving history requirement.
 
+CARLA's identity includes `stationary_hold: kinematic`. References prepared with a different
+hold policy must be regenerated. See [CARLA preparation](../guides/simulators.md#carla).
+
 Loading a preparation checks these values and recomputes saved units under the configured split.
 A current metadata file must have the saved raw-byte hash, but its path may differ. A mismatch
 raises `ConfigurationMismatchError`. Saved preparations require an offline report for every

@@ -21,17 +21,19 @@ def _place(runtime, actor, state):
 
 
 def _trajectory_tick(runtime, actor, state, dt, *, enable_gravity=False):
-    """Apply the desired next state through a physics tick, retaining measured velocity.
+    """Hold a stationary state kinematically, or advance a moving state through physics.
 
-    CARLA reports zero velocity for a teleported actor with physics disabled. Place the
-    actor one integration interval before the requested position, then let native physics
-    advance it with the prescribed velocity. References retain the actual resulting state.
+    Disabled physics reports the correct zero velocity for a stationary actor and prevents
+    contact forces or early external controls from disturbing its declared state. A moving
+    actor starts one interval before its target so physics retains its measured velocity.
     """
     import carla
 
     pose = np.asarray(state.pose, dtype=float).copy()
-    pose[:3, 3] -= np.asarray(state.velocity) * dt
-    runtime._queue_native_command(carla.command.SetSimulatePhysics(actor.id, True))
+    moving = bool(np.any(state.velocity))
+    if moving:
+        pose[:3, 3] -= np.asarray(state.velocity) * dt
+    runtime._queue_native_command(carla.command.SetSimulatePhysics(actor.id, moving))
     # A prescribed 3-D path already specifies its vertical motion. Adding gravity here
     # would change its declared velocity by g*dt on every tick (even for a level path).
     runtime._queue_native_command(carla.command.SetEnableGravity(actor.id, enable_gravity))
@@ -90,7 +92,7 @@ class RecipeReplay:
     def hold_origin(self):
         for name, state in self.origins.items():
             if name not in self.released:
-                # Gravity balances the suspension of a vehicle held at its settled pose.
+                # Moving references retain their gravity setting; stationary holds are kinematic.
                 enable_gravity = bool(self.simulator_runtime.simulator.ground_settle_ticks
                                       and not self.recipe.motion[name].trajectory)
                 _trajectory_tick(self.simulator_runtime, self.simulator_runtime.native["actors"][name],
@@ -102,6 +104,7 @@ class RecipeReplay:
         for name, spec in self.recipe.motion.items():
             if not spec.trajectory:
                 actor = self.simulator_runtime.native["actors"][name]
+                self.simulator_runtime._queue_native_command(carla.command.SetSimulatePhysics(actor.id, True))
                 self.simulator_runtime._queue_native_command(carla.command.SetEnableGravity(actor.id, True))
 
     def before_step(self):
