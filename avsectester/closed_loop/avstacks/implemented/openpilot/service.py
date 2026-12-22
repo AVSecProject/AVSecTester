@@ -31,7 +31,9 @@ from .stack import camera_rgb
 
 _CAMERA_W, _CAMERA_H = 1928, 1208
 _FRAME_BYTES = _CAMERA_H * _CAMERA_W * 3
-_RESPONSE_BYTES = 4 + 33 * 3 * 4 + 3 * 4
+_PATH_FLOATS = 33 * 3
+_LANE_FLOATS = 2 * 33 * 3
+_RESPONSE_BYTES = 4 + (_PATH_FLOATS + _LANE_FLOATS + 3) * 4
 
 
 class _ServiceClient:
@@ -41,7 +43,9 @@ class _ServiceClient:
         self._sock = socket.create_connection((host, port), timeout=timeout_s)
         self._sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
 
-    def infer(self, speed_mps: float, road: np.ndarray, wide: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def infer(
+        self, speed_mps: float, road: np.ndarray, wide: np.ndarray,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         self._sock.sendall(struct.pack(">f", float(speed_mps)) + road.tobytes() + wide.tobytes())
         got = bytearray()
         while len(got) < _RESPONSE_BYTES:
@@ -49,9 +53,13 @@ class _ServiceClient:
             if not block:
                 raise ConnectionError("openpilot service closed the connection")
             got += block
-        path = np.frombuffer(bytes(got), np.float32, 99, 4).reshape(33, 3).copy()
-        control = np.frombuffer(bytes(got), np.float32, 3, 4 + 99 * 4).copy()
-        return path, control
+        buffer = bytes(got)
+        path = np.frombuffer(buffer, np.float32, _PATH_FLOATS, 4).reshape(33, 3).copy()
+        lanes = np.frombuffer(
+            buffer, np.float32, _LANE_FLOATS, 4 + _PATH_FLOATS * 4).reshape(2, 33, 3).copy()
+        control = np.frombuffer(
+            buffer, np.float32, 3, 4 + (_PATH_FLOATS + _LANE_FLOATS) * 4).copy()
+        return path, lanes, control
 
     def close(self) -> None:
         try:
@@ -108,10 +116,23 @@ class OpenpilotServiceAVStack(AVStack):
         self._ready = False
         self._closed = False
         self._decision_count = 0
+        self._last_lanes: np.ndarray | None = None
 
     @property
     def command_modes(self) -> frozenset[str]:
         return frozenset({self.control_mode})
+
+    def component_log(self) -> dict[str, Any] | None:
+        """Publish the real model's ego lane detection so the visualizer can draw it.
+
+        ``laneLines`` arrive in the device frame; drop the mount-relative height and draw the
+        boundaries at road level, matching the in-process stack's ``ego_lane_polylines``.
+        """
+        if self._last_lanes is None:
+            return None
+        lanes = self._last_lanes.astype(float).copy()
+        lanes[:, :, 2] = 0.0
+        return {"lane_lines": lanes.tolist()}
 
     def _calibration(self, observation: Observation) -> CameraCalibration:
         calibration = observation.calibration.get(self.camera_id)
@@ -160,6 +181,7 @@ class OpenpilotServiceAVStack(AVStack):
             self._client.infer(self._cruise, road, wide)
         self._ready = True
         self._decision_count = 0
+        self._last_lanes = None
 
     def __call__(self, observation: Observation) -> Control:
         """Send the current frame to the real openpilot and return its command."""
@@ -172,7 +194,8 @@ class OpenpilotServiceAVStack(AVStack):
         if not samples:
             raise ValueError("openpilot decision requires a delivered camera frame")
         road, wide = self._frames_bytes(camera_rgb(samples[-1][1]))
-        path, control = self._client.infer(self._cruise, road, wide)
+        path, lanes, control = self._client.infer(self._cruise, road, wide)
+        self._last_lanes = lanes
         self._decision_count += 1
         import os as _os
         if _os.environ.get("OP_DEBUG"):

@@ -9,7 +9,10 @@ where the ``ExternalWorld`` lives, so ``set_frame`` is a direct in-process call.
 
 Wire protocol (fixed-size, big-endian), one request -> one response:
   request : float32 speed_mps | uint8[H*W*3] road_rgb | uint8[H*W*3] wide_rgb
-  response: int32 frame_id | float32[33*3] path_xyz | float32[3] steer_throttle_brake
+  response: int32 frame_id | float32[33*3] path_xyz | float32[2*33*3] ego_lane_xyz
+            | float32[3] steer_throttle_brake
+``ego_lane_xyz`` is the real ``modelV2.laneLines`` ego boundaries (indices 1, 2) in the device
+frame -- the model's own lane detection, carried so the visualizer can draw it.
 The client sends the openpilot-sized (W x H) reprojected road/wide RGB; the real openpilot warps
 and runs modeld itself, so the surrogate and the real model see the same camera input.
 """
@@ -70,6 +73,27 @@ def _path_from_model(md) -> np.ndarray:
     path[:n, 1] = ys[:n]
     path[:n, 2] = zs[:n]
     return path
+
+
+_EGO_LANES = (1, 2)
+
+
+def _ego_lanes_from_model(md) -> np.ndarray:
+    """modelV2.laneLines ego boundaries (indices 1, 2) -> a (2, 33, 3) xyz array (device frame)."""
+    lanes = np.zeros((len(_EGO_LANES), 33, 3), np.float32)
+    lines = md.laneLines
+    for k, idx in enumerate(_EGO_LANES):
+        if idx >= len(lines):
+            continue
+        line = lines[idx]
+        xs = np.asarray(list(line.x), np.float32)
+        ys = np.asarray(list(line.y), np.float32)
+        zs = np.asarray(list(line.z), np.float32)
+        n = min(33, len(xs))
+        lanes[k, :n, 0] = xs[:n]
+        lanes[k, :n, 1] = ys[:n]
+        lanes[k, :n, 2] = zs[:n]
+    return lanes
 
 
 def _next_model_path(sm, last_frame_id: int):
@@ -147,8 +171,14 @@ class OpServiceBridge(ExternalBridge):
                 ):
                     break
                 prev_path = path
+            lanes = _ego_lanes_from_model(sm["modelV2"])
             controls = np.asarray(world.last_controls, np.float32)
-            conn.sendall(struct.pack(">i", frame_id) + path.tobytes() + controls.tobytes())
+            conn.sendall(
+                struct.pack(">i", frame_id)
+                + path.tobytes()
+                + lanes.tobytes()
+                + controls.tobytes()
+            )
 
 
 def main() -> int:
