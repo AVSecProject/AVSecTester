@@ -30,7 +30,7 @@ class LaneShiftPatchAttack(Attack):
     def __init__(
         self, *, direction: str = "right", shift_m: float = 1.5,
         attack_frame_count: int = 3, approach_fraction: float = .6,
-        target_points: tuple[int, int] = (2, 10),
+        target_points: tuple[int, int] = (2, 10), target_output: str = "plan",
         camera_id: str = "camera_front_wide_120fov",
         length_m: float = 8., width_m: float = 3., lift_m: float = .03,
         harmonizer: Harmonizer | None = None,
@@ -46,6 +46,8 @@ class LaneShiftPatchAttack(Attack):
                                            for value in target_points)
                 or not 0 <= target_points[0] < target_points[1] <= 33):
             raise ValueError("target_points must select indices within the 33 point plan")
+        if target_output not in {"plan", "lane"}:
+            raise ValueError("target_output must be 'plan' or 'lane'")
         if not isinstance(camera_id, str) or not camera_id:
             raise ValueError("camera_id must be a nonempty string")
         require_positive_number(length_m, "length_m")
@@ -58,6 +60,7 @@ class LaneShiftPatchAttack(Attack):
         self.attack_frame_count = attack_frame_count
         self.approach_fraction = float(approach_fraction)
         self.target_points = tuple(target_points)
+        self.target_output = target_output
         self.camera_id = camera_id
         self.length_m = float(length_m)
         self.width_m = float(width_m)

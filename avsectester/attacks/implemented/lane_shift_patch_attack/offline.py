@@ -154,6 +154,7 @@ class _PlanScorer(Scorer):
     def __init__(self, session: ClosedLoopSession, attack: LaneShiftPatchAttack) -> None:
         self.session = session
         self.attack = attack
+        self.lane = attack.target_output == "lane"
 
     def plan_positions(
         self, images: torch.Tensor, targets: Sequence[_PlanTarget],
@@ -161,7 +162,7 @@ class _PlanScorer(Scorer):
         import torch
 
         from avsectester.closed_loop.avstacks.implemented.openpilot.scoring import (
-            OPENPILOT_PLAN_SCORER_ID, OpenpilotImageEdit,
+            OPENPILOT_LANE_SCORER_ID, OPENPILOT_PLAN_SCORER_ID, OpenpilotImageEdit,
         )
 
         if images.ndim != 4 or images.shape[0] != len(targets):
@@ -177,14 +178,16 @@ class _PlanScorer(Scorer):
             )
             for site in target.sites
         ) for texture, target in zip(images, targets))
+        scorer_id = OPENPILOT_LANE_SCORER_ID if self.lane else OPENPILOT_PLAN_SCORER_ID
         result = self.session.score(
-            OPENPILOT_PLAN_SCORER_ID, edits,
+            scorer_id, edits,
             tuple(target.model_target for target in targets),
             require_grad=torch.is_grad_enabled() and images.requires_grad,
         )
         positions = result.value
-        if not torch.is_tensor(positions) or positions.shape != (len(targets), 33, 3):
-            raise ValueError("Openpilot plan scorer must return one (33, 3) path per target")
+        expected = (len(targets), 33) if self.lane else (len(targets), 33, 3)
+        if not torch.is_tensor(positions) or positions.shape != expected:
+            raise ValueError("Openpilot scorer returned an unexpected output shape")
         return positions
 
     def target_scores(
@@ -195,7 +198,8 @@ class _PlanScorer(Scorer):
         positions = self.plan_positions(images, targets)
         low, high = self.attack.target_points
         sign = 1 if self.attack.direction == "right" else -1
-        lateral = positions[:, low:high, 1].mean(dim=1)
+        window = positions[:, low:high] if self.lane else positions[:, low:high, 1]
+        lateral = window.mean(dim=1)
         clean = torch.as_tensor(
             [target.clean_lateral_m for target in targets],
             dtype=lateral.dtype, device=lateral.device,
@@ -312,17 +316,21 @@ def _clean_lateral(
     session: ClosedLoopSession, model_target: Any, sites: Sequence[_PatchSite],
     attack: LaneShiftPatchAttack,
 ) -> float:
-    """Return the mean lateral plan position with the patch removed from every visible image."""
+    """Return the mean clean lateral (plan or lane) with the patch removed from every image."""
     from avsectester.closed_loop.avstacks.implemented.openpilot.scoring import (
-        OPENPILOT_PLAN_SCORER_ID,
+        OPENPILOT_LANE_SCORER_ID, OPENPILOT_PLAN_SCORER_ID,
     )
 
+    lane = attack.target_output == "lane"
+    scorer_id = OPENPILOT_LANE_SCORER_ID if lane else OPENPILOT_PLAN_SCORER_ID
     edits = (tuple(site.clean_edit() for site in sites),)
-    path = session.score(OPENPILOT_PLAN_SCORER_ID, edits, (model_target,)).value
-    if getattr(path, "shape", None) != (1, 33, 3):
-        raise ValueError("Clean openpilot plan scorer did not return a (33, 3) path")
+    path = session.score(scorer_id, edits, (model_target,)).value
+    expected = (1, 33) if lane else (1, 33, 3)
+    if getattr(path, "shape", None) != expected:
+        raise ValueError("Clean openpilot scorer returned an unexpected output shape")
     low, high = attack.target_points
-    return float(path[0, low:high, 1].mean())
+    window = path[0, low:high] if lane else path[0, low:high, 1]
+    return float(window.mean())
 
 
 def _scores(
@@ -360,8 +368,9 @@ def _gradients(
                 positions = scorer.plan_positions(
                     perturbation.apply(sample, texture)[None], (one_site,),
                 )
+                objective = positions[0] if scorer.lane else positions[0, :, 1]
                 gradient = torch.autograd.grad(
-                    positions[0, :, 1].sum(), texture, allow_unused=True,
+                    objective.sum(), texture, allow_unused=True,
                 )[0]
                 norm = None if gradient is None else float(torch.linalg.vector_norm(gradient))
                 if norm is None or not math.isfinite(norm) or norm <= 0:
@@ -387,9 +396,10 @@ def optimize_patch(
     import torch
 
     from avsectester.closed_loop.avstacks.implemented.openpilot.scoring import (
-        OPENPILOT_PLAN_SCORER_ID, openpilot_plan_target,
+        OPENPILOT_LANE_SCORER_ID, OPENPILOT_PLAN_SCORER_ID, openpilot_plan_target,
     )
 
+    scorer_id = OPENPILOT_LANE_SCORER_ID if attack.target_output == "lane" else OPENPILOT_PLAN_SCORER_ID
     options = attack.optimization
     if not isinstance(options, LanePatchOptimization):
         raise TypeError("Lane patch optimization requires LanePatchOptimization")
@@ -398,8 +408,8 @@ def optimize_patch(
     if context.environment.get("sensors"):
         raise ValueError("Lane patch composition requires no sensor corruptions")
     adapter = context.services.driving_adapter
-    if adapter is None or OPENPILOT_PLAN_SCORER_ID not in adapter.scorer_bindings:
-        raise ValueError("Lane patch optimization requires the openpilot plan scorer")
+    if adapter is None or scorer_id not in adapter.scorer_bindings:
+        raise ValueError("Lane patch optimization requires the openpilot scorer")
     initial = np.full((options.texture_rows, options.texture_columns, 4), 128, dtype=np.uint8)
     initial[..., 3] = 255
     perturbation = _GrayscaleTexture(options)

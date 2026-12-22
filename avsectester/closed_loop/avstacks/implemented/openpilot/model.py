@@ -22,6 +22,18 @@ _WARP_MAIN = ((2.909890175, 0., 219.068130493), (0., 2.909890175, 465.489227295)
 _WARP_EXTRA = ((1.246153831, 0., 644.984619141), (0., 1.246153831, 414.833831787), (0., 0., 1.))
 
 
+def ego_lane_lateral(vision_out: torch.Tensor) -> torch.Tensor:
+    """Return the ego lane centre lateral offset (33,) in rig metres, keeping gradients.
+
+    The vision output carries the predicted lane-line lateral at each longitudinal
+    anchor directly (no policy). Averaging the two ego boundaries gives the perceived
+    lane centre, the output a lane-shift attack moves. Positive is rig-left, matching
+    ``ego_lane_polylines``.
+    """
+    lanes = vision_out[_LANE_LINES][:264].reshape(4, 33, 2)
+    return -lanes[list(_EGO_LANES), :, 0].mean(0)
+
+
 def ego_lane_polylines(vision_out: torch.Tensor) -> np.ndarray:
     """Return ego lane boundaries in rig coordinates at road height.
 
@@ -97,4 +109,4 @@ class OpenpilotModel:
         return mean[:, 0:3]
 
 
-__all__ = ['OpenpilotModel', 'ego_lane_polylines']
+__all__ = ['OpenpilotModel', 'ego_lane_lateral', 'ego_lane_polylines']

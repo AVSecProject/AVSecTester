@@ -14,7 +14,7 @@ def openpilot_driving_adapter(factory: Any) -> Any:
         ComponentDescriptor, DrivingAdapter,
     )
 
-    from .scoring import scorer_binding
+    from .scoring import lane_scorer_binding, scorer_binding
     from .stack import OpenpilotAVStack
 
     def evaluate(avstack: OpenpilotAVStack, inputs: Any) -> Any:
@@ -32,7 +32,7 @@ def openpilot_driving_adapter(factory: Any) -> Any:
             {"command": "Control with rig-frame trajectory"},
             {"command": "Control"},
         ), evaluate),),
-        scorers=(scorer_binding(),),
+        scorers=(scorer_binding(), lane_scorer_binding()),
         history=OpenpilotAVStack.required_history(getattr(factory, "avstack_options", {})),
         decision_time_step=OpenpilotAVStack.decision_time_step,
     )

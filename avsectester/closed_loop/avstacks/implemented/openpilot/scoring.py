@@ -21,6 +21,8 @@ if TYPE_CHECKING:
 
 OPENPILOT_PLAN_SCORER_ID = "openpilot.plan_positions"
 'Scorer for openpilot device-frame plan positions.'
+OPENPILOT_LANE_SCORER_ID = "openpilot.ego_lane_lateral"
+'Scorer for openpilot ego lane centre lateral offsets (the perception layer).'
 
 
 @dataclass(frozen=True)
@@ -180,6 +182,67 @@ def _plan_positions_score(
     ])
 
 
+def _lane_score_one(model: Any, edits: Sequence[OpenpilotImageEdit],
+                    target: OpenpilotPlanTarget) -> torch.Tensor:
+    import torch
+
+    from .model import ego_lane_lateral
+
+    device = model.device
+    calibration = target.observation.calibration[target.selected_images[0].camera_id]
+    # Lane detection is a per-frame vision output: only the current image pair contributes,
+    # and it needs no policy or feature history (unlike the plan).
+    pair = HISTORY_LEN - 1
+    frames = {
+        index: torch.as_tensor(
+            target.selected_images[index].image_hwc, dtype=torch.float32, device=device)
+        for index in (pair, pair + 1)
+    }
+    for edit in edits:
+        if not isinstance(edit, OpenpilotImageEdit):
+            raise TypeError("Openpilot score inputs must be OpenpilotImageEdit records")
+        if edit.image_index not in frames:
+            continue
+        image, baseline = edit.image_chw, edit.baseline_chw
+        if image.shape != baseline.shape or image.ndim != 3 or image.shape[0] != 3:
+            raise ValueError("Openpilot image edits require matching CHW RGB tensors")
+        if tuple(image.shape[1:]) != tuple(frames[edit.image_index].shape[:2]):
+            raise ValueError("Openpilot image edit dimensions do not match the recorded input")
+        delta = (image - baseline).permute(1, 2, 0).to(device, torch.float32) * 255.0
+        if edit.image_index not in target.gradient_image_indices:
+            delta = delta.detach()
+        frames[edit.image_index] = frames[edit.image_index] + delta
+    has_gradient = (pair in target.gradient_image_indices
+                    or pair + 1 in target.gradient_image_indices)
+    if has_gradient:
+        vision = model.paired_vision(frames[pair], frames[pair + 1], calibration)
+    else:
+        with torch.no_grad():
+            vision = model.paired_vision(frames[pair], frames[pair + 1], calibration)
+    return ego_lane_lateral(vision)
+
+
+def _ego_lane_lateral_score(
+    avstack: Any,
+    inputs: Sequence[Sequence[OpenpilotImageEdit]],
+    targets: Sequence[OpenpilotPlanTarget],
+) -> torch.Tensor:
+    import torch
+
+    if not inputs or len(inputs) != len(targets):
+        raise ValueError("Openpilot lane scoring requires one target per nonempty input")
+    if any(not isinstance(target, OpenpilotPlanTarget) for target in targets):
+        raise TypeError("Openpilot lane targets must be OpenpilotPlanTarget records")
+    if not avstack.models:
+        avstack.reset(targets[0].observation)
+    model = avstack.models.get("driver")
+    if model is None:
+        raise RuntimeError("The bound openpilot stack did not load its model")
+    return torch.stack([
+        _lane_score_one(model, edits, target) for edits, target in zip(inputs, targets)
+    ])
+
+
 def scorer_binding() -> tuple[ScorerDescriptor, Any]:
     """Describe and bind the differentiable 33-point openpilot plan scorer."""
     descriptor = ScorerDescriptor(
@@ -193,8 +256,22 @@ def scorer_binding() -> tuple[ScorerDescriptor, Any]:
     return descriptor, _plan_positions_score
 
 
+def lane_scorer_binding() -> tuple[ScorerDescriptor, Any]:
+    """Describe and bind the differentiable 33-point openpilot ego-lane scorer."""
+    descriptor = ScorerDescriptor(
+        OPENPILOT_LANE_SCORER_ID,
+        {"images": "batch of OpenpilotImageEdit sequences for calibrated camera frames"},
+        {"lateral": "openpilot rig-frame ego lane centre lateral offsets"},
+        {"lateral": "B x 33 float tensor"},
+        differentiable_inputs=("images",),
+        output_shape=(33,),
+    )
+    return descriptor, _ego_lane_lateral_score
+
+
 __all__ = [
     "OPENPILOT_PLAN_SCORER_ID",
+    "OPENPILOT_LANE_SCORER_ID",
     "OpenpilotImageEdit",
     "OpenpilotPlanTarget",
     "OpenpilotSelectedImage",
