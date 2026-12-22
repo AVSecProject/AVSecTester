@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="launch_driver" default="false"/>
+  <arg name="vehicle_mirror_param_file"/>
+  <arg name="pointcloud_container_name" default="pointcloud_container"/>
+  <arg name="use_distortion_corrector" default="false"/>
+  <arg name="eagleye_enable_ideal_velocity" default="false"/>
+  <arg name="eagleye_enable_ndt_warmup_handoff" default="false"/>
+  <arg name="eagleye_carla_host" default="127.0.0.1"/>
+  <arg name="eagleye_carla_rpc_port" default="2300"/>
+  <include file="$(find-pkg-share awsim_sensor_kit_launch)/launch/sensing.launch.xml">
+    <arg name="launch_driver" value="$(var launch_driver)"/>
+    <arg name="vehicle_mirror_param_file" value="$(var vehicle_mirror_param_file)"/>
+    <arg name="pointcloud_container_name" value="$(var pointcloud_container_name)"/>
+    <arg name="use_distortion_corrector" value="$(var use_distortion_corrector)"/>
+  </include>
+  <node pkg="eagleye_carla_adapter" exec="gnss_input_planar" name="eagleye_carla_gnss_input" namespace="/" output="screen"/>
+  <node if="$(var eagleye_enable_ndt_warmup_handoff)" pkg="eagleye_carla_adapter" exec="ndt_warmup_handoff" name="eagleye_ndt_warmup_handoff" namespace="/" output="screen">
+    <param name="enable_handoff" value="true"/>
+    <param name="publish_source_health" value="true"/>
+  </node>
+  <node if="$(var eagleye_enable_ideal_velocity)" pkg="eagleye_carla_adapter" exec="ideal_velocity" name="eagleye_carla_ideal_velocity" namespace="/" output="screen">
+    <param name="enable_ideal_simulated_velocity" value="true"/>
+    <param name="carla_host" value="$(var eagleye_carla_host)"/>
+    <param name="carla_rpc_port" value="$(var eagleye_carla_rpc_port)"/>
+  </node>
+<node pkg="eagleye_carla_adapter" exec="pose_reference" name="eagleye_pose_reference_adapter" namespace="/" output="screen"><param name="convert_reference_point" value="false"/><param name="horizontal_covariance_scale" value="0.0026682475782145248"/></node>
+</launch>

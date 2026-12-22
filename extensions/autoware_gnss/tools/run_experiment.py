@@ -65,7 +65,7 @@ def main():
                     try:
                         container = json.loads(subprocess.check_output(
                             ["docker", "inspect", entry.name], text=True))[0]
-                        if container["Config"]["Labels"].get("avsectester.service-user") != str(os.getuid()):
+                        if (container["Config"].get("Labels") or {}).get("avsectester.service-user") != str(os.getuid()):
                             raise ValueError("Native container ownership does not match launcher")
                         if container["Config"]["Image"] != external["image"]:
                             raise ValueError("Native container image differs from configuration")
@@ -77,8 +77,8 @@ def main():
                         raw = diagnostics / "native_route_observation.json"
                         subprocess.run(["docker", "cp", entry.name + ":/tmp/gnss_route_observer.json", str(raw)],
                                        check=True, stdout=log, stderr=subprocess.STDOUT, timeout=15)
-                        route = json.loads(raw.read_text())["route"]
-                        if not route.get("segments"):
+                        route = json.loads(raw.read_text()).get("route", {})
+                        if not isinstance(route, dict) or not route.get("segments"):
                             raise ValueError("Native route observation is empty")
                         binding = {"run_path": str(run_path), "native_container": entry.name,
                                    "route": route, "source_sha256": {raw.name: hashlib.sha256(raw.read_bytes()).hexdigest()}}

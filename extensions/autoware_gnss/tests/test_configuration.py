@@ -79,3 +79,23 @@ def test_launcher_rejects_audit_bound_to_another_run(tmp_path):
     assert result.returncode != 0
     assert "does not match" in result.stderr
     assert not (tmp_path / "outputs").exists()
+
+
+def test_runtime_asset_preparation_retains_external_map_and_refuses_overwrite(tmp_path):
+    import subprocess
+    import sys
+
+    native = tmp_path / "map"
+    native.mkdir()
+    for name in ["lanelet2_map.osm", "pointcloud_map.pcd", "map_projector_info.yaml"]:
+        (native / name).write_text("native fixture\n")
+    output = tmp_path / "owned-assets"
+    command = [sys.executable, str(EXAMPLES.parent / "tools/prepare_assets.py"),
+               "--native-map-directory", str(native), "--output", str(output)]
+    subprocess.run(command, check=True, capture_output=True)
+    assert (output / "map_tools/maps/Town10HD").resolve() == native
+    assert (native / "lanelet2_map.osm").read_text() == "native fixture\n"
+    publisher = output / "run/autoware_traffic_light_state_publisher.py"
+    assert publisher.is_file()
+    assert (output / "run/carla_traffic_light_state_source.py").is_file()
+    assert subprocess.run(command, capture_output=True).returncode != 0

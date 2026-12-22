@@ -1,0 +1,32 @@
+{
+  "changed": [
+    {
+      "path": "/opt/autoware/autoware_launch/share/autoware_launch/config/localization/eagleye_config.param.yaml",
+      "upstream_sha256": "ce392255e8747e23431477f0606ad4227df7f8c1d100d0333df690ea44b9baf6",
+      "reference_sha256": "d5bbc1c73a75c71ad754f51075f85055111c470295d9352a0d4153c0a5d2d66b"
+    },
+    {
+      "path": "/opt/autoware/autoware_launch/share/autoware_launch/config/localization/ekf_localizer.param.yaml",
+      "upstream_sha256": "b610e9fce8db7f939bfa693facbb19b18961b280fc46e9dcac2f11a3384de653",
+      "reference_sha256": "8c300b7b192a7a8e7494b076bbf361cf5451ee358470ee0f461453afd0dfe970"
+    },
+    {
+      "path": "/opt/autoware/autoware_launch/share/autoware_launch/config/localization/ndt_scan_matcher/ndt_scan_matcher.param.yaml",
+      "upstream_sha256": "d71038629e3793793e0276b0ce49aa5c70e22d4c99273ba612e5cfef4da3fae8",
+      "reference_sha256": "cd14fee2787f6e407384ed7c311857022eafb7c5570dd0a3e007612efc2e8ca3"
+    },
+    {
+      "path": "/opt/autoware/eagleye_rt/share/eagleye_rt/launch/eagleye_rt.launch.xml",
+      "upstream_sha256": "504f08078efb1ab1c9d702bfd9e25ed3d9a3eb6ab69a6dc649bebd2a2b603de5",
+      "reference_sha256": "9c9f640b004770679af18ee3b7e78ebc07d14a61bc095e959304c27ab6abe9c9"
+    },
+    {
+      "path": "/opt/autoware/tier4_localization_launch/share/tier4_localization_launch/launch/pose_twist_estimator/eagleye/eagleye_rt.launch.xml",
+      "upstream_sha256": "9d9e3491bbd594f4a97c7cbcecf17d17f39ce8980df82eff8d9589164ba62ca0",
+      "reference_sha256": "34391285a90b3a2cb4df3a828cc0c030c5e60829a73cffcb297ea67fdf09e25e"
+    }
+  ],
+  "removed": [],
+  "base_file_count": 8534,
+  "reference_file_count": 8534
+}

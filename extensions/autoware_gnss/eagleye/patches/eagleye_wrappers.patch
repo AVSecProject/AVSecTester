@@ -1,0 +1,777 @@
+--- a/eagleye_rt/src/position_node.cpp
++++ b/eagleye_rt/src/position_node.cpp
+@@ -29,6 +29,8 @@
+  */
+ 
+ #include "rclcpp/rclcpp.hpp"
++#include "consumption_trace.hpp"
++#include "stamp_join.hpp"
+ #include "eagleye_coordinate/eagleye_coordinate.hpp"
+ #include "eagleye_navigation/eagleye_navigation.hpp"
+ 
+@@ -62,34 +64,51 @@
+ 
+ std::string node_name = "eagleye_position";
+ 
++using AlignedJoin = measured_time::Join<geometry_msgs::msg::Vector3Stamped, rtklib_msgs::msg::RtklibNav, geometry_msgs::msg::TwistStamped, eagleye_msgs::msg::VelocityScaleFactor, eagleye_msgs::msg::Distance, eagleye_msgs::msg::Heading>;
++static AlignedJoin aligned_join;
++static void aligned_drain();
++static measured_time::History<eagleye_msgs::msg::StatusStamped> aligned_history_velocity_status;
++
+ void rtklib_nav_callback(const rtklib_msgs::msg::RtklibNav::ConstSharedPtr msg)
+ {
+   rtklib_nav = *msg;
++  aligned_join.input<0>(*msg);
++  aligned_drain();
+ }
+ 
+ void velocity_callback(const geometry_msgs::msg::TwistStamped::ConstSharedPtr msg)
+ {
+   velocity = *msg;
++  aligned_join.input<1>(*msg);
++  aligned_drain();
+ }
+ 
+ void velocity_status_callback(const eagleye_msgs::msg::StatusStamped::ConstSharedPtr msg)
+ {
+   velocity_status = *msg;
++  aligned_history_velocity_status.put(*msg);
++  aligned_drain();
+ }
+ 
+ void velocity_scale_factor_callback(const eagleye_msgs::msg::VelocityScaleFactor::ConstSharedPtr msg)
+ {
+   velocity_scale_factor = *msg;
++  aligned_join.input<2>(*msg);
++  aligned_drain();
+ }
+ 
+ void distance_callback(const eagleye_msgs::msg::Distance::ConstSharedPtr msg)
+ {
+   distance = *msg;
++  aligned_join.input<3>(*msg);
++  aligned_drain();
+ }
+ 
+ void heading_interpolate_3rd_callback(const eagleye_msgs::msg::Heading::ConstSharedPtr msg)
+ {
+   heading_interpolate_3rd = *msg;
++  aligned_join.input<4>(*msg);
++  aligned_drain();
+ }
+ 
+ void gga_callback(const nmea_msgs::msg::Gpgga::ConstSharedPtr msg)
+@@ -120,7 +139,7 @@
+   }
+ }
+ 
+-void enu_vel_callback(const geometry_msgs::msg::Vector3Stamped::ConstSharedPtr msg)
++void aligned_process_trigger(const geometry_msgs::msg::Vector3Stamped::ConstSharedPtr msg)
+ {
+   if(use_can_less_mode && !velocity_status.status.enabled_status) return;
+ 
+@@ -144,11 +163,57 @@
+   else if (use_gnss_mode == "nmea" || use_gnss_mode == "NMEA") // use NMEA mode
+     position_estimate(gga, velocity, velocity_enable_status, distance, heading_interpolate_3rd, enu_vel,
+       position_parameter, &position_status, &enu_absolute_pos);
++  // Diagnostic-only snapshot of the real native position history after its update.
++  static unsigned bias_snapshot_updates = 0;
++  if (enu_absolute_pos.status.estimate_status && (++bias_snapshot_updates % 100 == 1)) {
++    const auto n = position_status.distance_buffer.size();
++    const auto stamp = consumed_ns(msg->header.stamp);
++    RCLCPP_INFO(rclcpp::get_logger(node_name), "[EAGLEYE_POSITION_HISTORY] kind=header t=%lld n=%zu rel_x=%.17g rel_y=%.17g out_x=%.17g out_y=%.17g base_x=%.17g base_y=%.17g base_z=%.17g",
++      stamp, n, position_status.enu_relative_pos_x, position_status.enu_relative_pos_y,
++      enu_absolute_pos.enu_pos.x, enu_absolute_pos.enu_pos.y,
++      enu_absolute_pos.ecef_base_pos.x, enu_absolute_pos.ecef_base_pos.y, enu_absolute_pos.ecef_base_pos.z);
++    for (std::size_t i = 0; i < n; ++i) {
++      RCLCPP_INFO(rclcpp::get_logger(node_name), "[EAGLEYE_POSITION_HISTORY] kind=row t=%lld i=%zu pos_x=%.17g pos_y=%.17g rel_x=%.17g rel_y=%.17g distance=%.17g speed=%.17g",
++        stamp, i, position_status.enu_pos_x_buffer[i], position_status.enu_pos_y_buffer[i],
++        position_status.enu_relative_pos_x_buffer[i], position_status.enu_relative_pos_y_buffer[i],
++        position_status.distance_buffer[i], position_status.correction_velocity_buffer[i]);
++    }
++  }
++  if (consumed_trace_tick()) {
++    RCLCPP_INFO(rclcpp::get_logger(node_name), "[EAGLEYE_CONSUMED] kind=position t=%lld nav=%lld nav_tow=%u velocity=%lld scale=%lld distance=%lld heading=%lld nav_x=%.17g nav_y=%.17g nav_z=%.17g vx=%.17g vy=%.17g speed=%.17g heading_rad=%.17g distance_m=%.17g out_x=%.17g out_y=%.17g estimate=%d enabled=%d",
++      consumed_ns(msg->header.stamp), consumed_ns(rtklib_nav.header.stamp), static_cast<unsigned>(rtklib_nav.tow),
++      consumed_ns(velocity.header.stamp), consumed_ns(velocity_scale_factor.header.stamp), consumed_ns(distance.header.stamp), consumed_ns(heading_interpolate_3rd.header.stamp),
++      rtklib_nav.ecef_pos.x, rtklib_nav.ecef_pos.y, rtklib_nav.ecef_pos.z, enu_vel.vector.x, enu_vel.vector.y, velocity.twist.linear.x, heading_interpolate_3rd.heading_angle, distance.distance,
++      enu_absolute_pos.enu_pos.x, enu_absolute_pos.enu_pos.y, enu_absolute_pos.status.estimate_status, enu_absolute_pos.status.enabled_status);
++  }
+   if (enu_absolute_pos.status.estimate_status == true)
+   {
+     pub->publish(enu_absolute_pos);
+   }
+   enu_absolute_pos.status.estimate_status = false;
++}
++
++static void aligned_drain() {
++  while (auto item = aligned_join.pop()) {
++    const auto &trigger = std::get<0>(*item);
++    const auto time_ns = measured_time::stamp(trigger);
++    rtklib_nav = std::get<1>(*item);
++    velocity = std::get<2>(*item);
++    velocity_scale_factor = std::get<3>(*item);
++    distance = std::get<4>(*item);
++    heading_interpolate_3rd = std::get<5>(*item);
++    velocity_status = aligned_history_velocity_status.causal(time_ns, true);
++    aligned_process_trigger(std::make_shared<geometry_msgs::msg::Vector3Stamped>(trigger));
++    if (aligned_join.processed == 1 || aligned_join.processed % 100 == 0) {
++      RCLCPP_INFO(rclcpp::get_logger(node_name), "[EAGLEYE_JOIN] kind=position processed=%llu dropped=%llu late=%llu out_of_order=%llu waiting=%zu",
++        static_cast<unsigned long long>(aligned_join.processed), static_cast<unsigned long long>(aligned_join.dropped),
++        static_cast<unsigned long long>(aligned_join.late), static_cast<unsigned long long>(aligned_join.out_of_order), aligned_join.waiting());
++    }
++  }
++}
++void enu_vel_callback(const geometry_msgs::msg::Vector3Stamped::ConstSharedPtr msg) {
++  aligned_join.trigger(*msg);
++  aligned_drain();
+ }
+ 
+ int main(int argc, char** argv)
+@@ -218,6 +283,10 @@
+   }
+ 
+ 
++  if (use_can_less_mode || !(use_gnss_mode == "rtklib" || use_gnss_mode == "RTKLIB")) {
++    RCLCPP_ERROR(rclcpp::get_logger(node_name), "Aligned candidate supports RTKLIB with wheel velocity only");
++    return 2;
++  }
+   auto sub1 = node->create_subscription<geometry_msgs::msg::Vector3Stamped>("enu_vel", 1000, enu_vel_callback);
+   auto sub2 = node->create_subscription<rtklib_msgs::msg::RtklibNav>(subscribe_rtklib_nav_topic_name, 1000, rtklib_nav_callback);
+   auto sub3 = node->create_subscription<geometry_msgs::msg::TwistStamped>("velocity", rclcpp::QoS(10), velocity_callback);
+--- a/eagleye_rt/src/trajectory_node.cpp
++++ b/eagleye_rt/src/trajectory_node.cpp
+@@ -29,6 +29,8 @@
+  */
+ 
+ #include "rclcpp/rclcpp.hpp"
++#include "consumption_trace.hpp"
++#include "stamp_join.hpp"
+ #include "eagleye_coordinate/eagleye_coordinate.hpp"
+ #include "eagleye_navigation/eagleye_navigation.hpp"
+ 
+@@ -64,39 +66,60 @@
+ 
+ static std::string node_name = "eagleye_trajectory";
+ 
++using AlignedJoin = measured_time::Join<sensor_msgs::msg::Imu, geometry_msgs::msg::TwistStamped, eagleye_msgs::msg::VelocityScaleFactor, eagleye_msgs::msg::Heading, eagleye_msgs::msg::Pitching>;
++static AlignedJoin aligned_join;
++static void aligned_drain();
++static measured_time::History<eagleye_msgs::msg::YawrateOffset> aligned_history_yaw_rate_offset_stop;
++static measured_time::History<eagleye_msgs::msg::YawrateOffset> aligned_history_yaw_rate_offset_2nd;
++static measured_time::History<eagleye_msgs::msg::StatusStamped> aligned_history_velocity_status;
++
+ void correction_velocity_callback(const geometry_msgs::msg::TwistStamped::ConstSharedPtr msg)
+ {
+   correction_velocity = *msg;
++  aligned_join.input<0>(*msg);
++  aligned_drain();
+ }
+ 
+ void velocity_status_callback(const eagleye_msgs::msg::StatusStamped::ConstSharedPtr msg)
+ {
+   velocity_status = *msg;
++  aligned_history_velocity_status.put(*msg);
++  aligned_drain();
+ }
+ 
+ void velocity_scale_factor_callback(const eagleye_msgs::msg::VelocityScaleFactor::ConstSharedPtr msg)
+ {
+   velocity_scale_factor = *msg;
++  aligned_join.input<1>(*msg);
++  aligned_drain();
+ }
+ 
+ void heading_interpolate_3rd_callback(const eagleye_msgs::msg::Heading::ConstSharedPtr msg)
+ {
+   heading_interpolate_3rd = *msg;
++  aligned_join.input<2>(*msg);
++  aligned_drain();
+ }
+ 
+ void yaw_rate_offset_stop_callback(const eagleye_msgs::msg::YawrateOffset::ConstSharedPtr msg)
+ {
+   yaw_rate_offset_stop = *msg;
++  aligned_history_yaw_rate_offset_stop.put(*msg);
++  aligned_drain();
+ }
+ 
+ void yaw_rate_offset_2nd_callback(const eagleye_msgs::msg::YawrateOffset::ConstSharedPtr msg)
+ {
+   yaw_rate_offset_2nd = *msg;
++  aligned_history_yaw_rate_offset_2nd.put(*msg);
++  aligned_drain();
+ }
+ 
+ void pitching_callback(const eagleye_msgs::msg::Pitching::ConstSharedPtr msg)
+ {
+   pitching = *msg;
++  aligned_join.input<3>(*msg);
++  aligned_drain();
+ }
+ 
+ void velocity_callback(const geometry_msgs::msg::TwistStamped::ConstSharedPtr msg)
+@@ -126,7 +149,7 @@
+   if (velocity_time != velocity_time_last) velocity_time_last = velocity_time;
+ }
+ 
+-void imu_callback(const sensor_msgs::msg::Imu::ConstSharedPtr msg)
++void aligned_process_trigger(const sensor_msgs::msg::Imu::ConstSharedPtr msg)
+ {
+   if(use_can_less_mode && !velocity_status.status.enabled_status) return;
+ 
+@@ -155,6 +178,11 @@
+     trajectory3d_estimate(imu,correction_velocity,velocity_enable_status,heading_interpolate_3rd,yaw_rate_offset_stop,yaw_rate_offset_2nd,pitching,
+       trajectory_parameter,&trajectory_status,&enu_vel,&enu_relative_pos,&eagleye_twist, &eagleye_twist_with_covariance);
+ 
++    if (consumed_trace_tick()) {
++      RCLCPP_INFO(rclcpp::get_logger(node_name), "[EAGLEYE_CONSUMED] kind=trajectory t=%lld velocity=%lld scale=%lld heading=%lld pitch=%lld gyro_bias=%lld speed=%.17g heading_rad=%.17g pitch_rad=%.17g imu_wz=%.17g bias=%.17g out_vx=%.17g out_vy=%.17g out_vz=%.17g",
++        consumed_ns(msg->header.stamp), consumed_ns(correction_velocity.header.stamp), consumed_ns(velocity_scale_factor.header.stamp), consumed_ns(heading_interpolate_3rd.header.stamp), consumed_ns(pitching.header.stamp), consumed_ns(yaw_rate_offset_2nd.header.stamp),
++        correction_velocity.twist.linear.x, heading_interpolate_3rd.heading_angle, pitching.pitching_angle, imu.angular_velocity.z, yaw_rate_offset_2nd.yaw_rate_offset, enu_vel.vector.x, enu_vel.vector.y, enu_vel.vector.z);
++    }
+     if (heading_interpolate_3rd.status.enabled_status)
+     {
+       pub1->publish(enu_vel);
+@@ -163,6 +191,31 @@
+     pub3->publish(eagleye_twist);
+     pub4->publish(eagleye_twist_with_covariance);
+   }
++}
++
++static void aligned_drain() {
++  while (auto item = aligned_join.pop()) {
++    const auto &trigger = std::get<0>(*item);
++    const auto time_ns = measured_time::stamp(trigger);
++    correction_velocity = std::get<1>(*item);
++    velocity_scale_factor = std::get<2>(*item);
++    heading_interpolate_3rd = std::get<3>(*item);
++    pitching = std::get<4>(*item);
++    yaw_rate_offset_stop = aligned_history_yaw_rate_offset_stop.causal(time_ns, true);
++    yaw_rate_offset_2nd = aligned_history_yaw_rate_offset_2nd.causal(time_ns, true);
++    velocity_status = aligned_history_velocity_status.causal(time_ns, true);
++    aligned_process_trigger(std::make_shared<sensor_msgs::msg::Imu>(trigger));
++    if (aligned_join.processed == 1 || aligned_join.processed % 100 == 0) {
++      RCLCPP_INFO(rclcpp::get_logger(node_name), "[EAGLEYE_JOIN] kind=trajectory processed=%llu dropped=%llu late=%llu out_of_order=%llu waiting=%zu",
++        static_cast<unsigned long long>(aligned_join.processed), static_cast<unsigned long long>(aligned_join.dropped),
++        static_cast<unsigned long long>(aligned_join.late), static_cast<unsigned long long>(aligned_join.out_of_order), aligned_join.waiting());
++    }
++  }
++}
++void imu_callback(const sensor_msgs::msg::Imu::ConstSharedPtr msg) {
++  if (!heading_interpolate_3rd.status.enabled_status) { aligned_process_trigger(msg); return; }
++  aligned_join.trigger(*msg);
++  aligned_drain();
+ }
+ 
+ int main(int argc, char** argv)
+--- a/eagleye_rt/src/heading_node.cpp
++++ b/eagleye_rt/src/heading_node.cpp
+@@ -29,6 +29,9 @@
+  */
+ 
+ #include "rclcpp/rclcpp.hpp"
++#include "consumption_trace.hpp"
++#include "heading_curve.hpp"
++#include "stamp_join.hpp"
+ #include "eagleye_coordinate/eagleye_coordinate.hpp"
+ #include "eagleye_navigation/eagleye_navigation.hpp"
+ 
+@@ -56,10 +59,23 @@
+ bool is_first_correction_velocity = false;
+ 
+ std::string node_name = "eagleye_heading";
++static std::string consumed_stage;
++static bool filter_curve_samples = false;
++
++using AlignedJoin = measured_time::Join<sensor_msgs::msg::Imu, rtklib_msgs::msg::RtklibNav, geometry_msgs::msg::TwistStamped>;
++static AlignedJoin aligned_join;
++static void aligned_drain();
++static measured_time::History<eagleye_msgs::msg::YawrateOffset> aligned_history_yaw_rate_offset_stop;
++static measured_time::History<eagleye_msgs::msg::YawrateOffset> aligned_history_yaw_rate_offset;
++static measured_time::History<eagleye_msgs::msg::Heading> aligned_history_heading_interpolate;
++static measured_time::History<eagleye_msgs::msg::SlipAngle> aligned_history_slip_angle;
++static measured_time::History<eagleye_msgs::msg::StatusStamped> aligned_history_velocity_status;
+ 
+ void rtklib_nav_callback(const rtklib_msgs::msg::RtklibNav::ConstSharedPtr msg)
+ {
+   rtklib_nav = *msg;
++  aligned_join.input<0>(*msg);
++  aligned_drain();
+ }
+ 
+ void velocity_callback(const geometry_msgs::msg::TwistStamped::ConstSharedPtr msg)
+@@ -72,6 +88,8 @@
+   {
+     is_first_correction_velocity = true;
+   }
++  aligned_join.input<1>(*msg);
++  aligned_drain();
+ }
+ 
+ void pose_callback(const geometry_msgs::msg::PoseStamped::ConstSharedPtr msg)
+@@ -89,26 +107,36 @@
+ void velocity_status_callback(const eagleye_msgs::msg::StatusStamped::ConstSharedPtr msg)
+ {
+   velocity_status = *msg;
++  aligned_history_velocity_status.put(*msg);
++  aligned_drain();
+ }
+ 
+ void yaw_rate_offset_stop_callback(const eagleye_msgs::msg::YawrateOffset::ConstSharedPtr msg)
+ {
+   yaw_rate_offset_stop = *msg;
++  aligned_history_yaw_rate_offset_stop.put(*msg);
++  aligned_drain();
+ }
+ 
+ void yaw_rate_offset_callback(const eagleye_msgs::msg::YawrateOffset::ConstSharedPtr msg)
+ {
+   yaw_rate_offset = *msg;
++  aligned_history_yaw_rate_offset.put(*msg);
++  aligned_drain();
+ }
+ 
+ void slip_angle_callback(const eagleye_msgs::msg::SlipAngle::ConstSharedPtr msg)
+ {
+   slip_angle = *msg;
++  aligned_history_slip_angle.put(*msg);
++  aligned_drain();
+ }
+ 
+ void heading_interpolate_callback(const eagleye_msgs::msg::Heading::ConstSharedPtr msg)
+ {
+   heading_interpolate = *msg;
++  aligned_history_heading_interpolate.put(*msg);
++  aligned_drain();
+ }
+ 
+ void rmc_callback(const nmea_msgs::msg::Gprmc::ConstSharedPtr msg)
+@@ -116,7 +144,7 @@
+   nmea_rmc = *msg;
+ }
+ 
+-void imu_callback(const sensor_msgs::msg::Imu::ConstSharedPtr msg)
++void aligned_process_trigger(const sensor_msgs::msg::Imu::ConstSharedPtr msg)
+ {
+   if (!is_first_correction_velocity)
+   {
+@@ -140,13 +168,22 @@
+   bool use_rtklib_mode = use_gnss_mode == "rtklib" || use_gnss_mode == "RTKLIB";
+   bool use_nmea_mode = use_gnss_mode == "nmea" || use_gnss_mode == "NMEA";
+   if (use_rtklib_mode && !use_multi_antenna_mode) // use RTKLIB mode
+-    heading_estimate(rtklib_nav,imu,velocity,yaw_rate_offset_stop,yaw_rate_offset,slip_angle,heading_interpolate,heading_parameter,&heading_status,&heading);
++  {
++    if (filter_curve_samples) heading_estimate_curve_filtered(rtklib_nav,imu,velocity,yaw_rate_offset_stop,yaw_rate_offset,slip_angle,heading_interpolate,heading_parameter,&heading_status,&heading);
++    else heading_estimate(rtklib_nav,imu,velocity,yaw_rate_offset_stop,yaw_rate_offset,slip_angle,heading_interpolate,heading_parameter,&heading_status,&heading);
++  }
+   else if (use_nmea_mode && !use_multi_antenna_mode) // use NMEA mode
+     heading_estimate(nmea_rmc,imu,velocity,yaw_rate_offset_stop,yaw_rate_offset,slip_angle,heading_interpolate,heading_parameter,&heading_status,&heading);
+   else if (use_multi_antenna_mode)
+     heading_estimate(multi_antenna_heading, imu, velocity, yaw_rate_offset_stop, yaw_rate_offset, slip_angle,
+       heading_interpolate, heading_parameter, &heading_status, &heading);
+ 
++  if (consumed_trace_tick()) {
++    RCLCPP_INFO(rclcpp::get_logger(node_name), "[EAGLEYE_CONSUMED] kind=heading stage=%s t=%lld nav=%lld nav_tow=%u velocity=%lld gyro_stop=%lld gyro_bias=%lld feedback=%lld slip=%lld imu_wz=%.17g bias=%.17g stop_bias=%.17g out_heading=%.17g estimate=%d enabled=%d",
++      consumed_stage.c_str(), consumed_ns(msg->header.stamp), consumed_ns(rtklib_nav.header.stamp), static_cast<unsigned>(rtklib_nav.tow), consumed_ns(velocity.header.stamp),
++      consumed_ns(yaw_rate_offset_stop.header.stamp), consumed_ns(yaw_rate_offset.header.stamp), consumed_ns(heading_interpolate.header.stamp), consumed_ns(slip_angle.header.stamp),
++      imu.angular_velocity.z, yaw_rate_offset.yaw_rate_offset, yaw_rate_offset_stop.yaw_rate_offset, heading.heading_angle, heading.status.estimate_status, heading.status.enabled_status);
++  }
+   if (heading.status.estimate_status == true || use_multi_antenna_mode)
+   {
+     pub->publish(heading);
+@@ -154,9 +191,35 @@
+   heading.status.estimate_status = false;
+ }
+ 
++static void aligned_drain() {
++  while (auto item = aligned_join.pop()) {
++    const auto &trigger = std::get<0>(*item);
++    const auto time_ns = measured_time::stamp(trigger);
++    rtklib_nav = std::get<1>(*item);
++    velocity = std::get<2>(*item);
++    yaw_rate_offset_stop = aligned_history_yaw_rate_offset_stop.causal(time_ns, true);
++    yaw_rate_offset = aligned_history_yaw_rate_offset.causal(time_ns, true);
++    heading_interpolate = aligned_history_heading_interpolate.causal(time_ns, true);
++    slip_angle = aligned_history_slip_angle.causal(time_ns, true);
++    velocity_status = aligned_history_velocity_status.causal(time_ns, true);
++    aligned_process_trigger(std::make_shared<sensor_msgs::msg::Imu>(trigger));
++    if (aligned_join.processed == 1 || aligned_join.processed % 100 == 0) {
++      RCLCPP_INFO(rclcpp::get_logger(node_name), "[EAGLEYE_JOIN] kind=heading stage=%s processed=%llu dropped=%llu late=%llu out_of_order=%llu waiting=%zu",
++        consumed_stage.c_str(), static_cast<unsigned long long>(aligned_join.processed), static_cast<unsigned long long>(aligned_join.dropped),
++        static_cast<unsigned long long>(aligned_join.late), static_cast<unsigned long long>(aligned_join.out_of_order), aligned_join.waiting());
++    }
++  }
++}
++void imu_callback(const sensor_msgs::msg::Imu::ConstSharedPtr msg) {
++  if (!is_first_correction_velocity || !yaw_rate_offset_stop.status.enabled_status) { aligned_process_trigger(msg); return; }
++  aligned_join.trigger(*msg);
++  aligned_drain();
++}
++
+ int main(int argc, char** argv)
+ {
+   rclcpp::init(argc, argv);
++  consumed_stage = argc > 1 ? argv[1] : "unknown";
+   auto node = rclcpp::Node::make_shared(node_name);
+ 
+   std::string subscribe_rtklib_nav_topic_name = "gnss/rtklib_nav";
+@@ -173,6 +236,12 @@
+   try
+   {
+     YAML::Node conf = YAML::LoadFile(yaml_file);
++    if (conf["/**"]["ros__parameters"]["heading"]["filter_curve_samples"])
++      filter_curve_samples=conf["/**"]["ros__parameters"]["heading"]["filter_curve_samples"].as<bool>();
++    node->declare_parameter("filter_curve_samples",filter_curve_samples);
++    node->get_parameter("filter_curve_samples",filter_curve_samples);
++    RCLCPP_INFO(rclcpp::get_logger(node_name), "[EAGLEYE_HEADING_FILTER] stage=%s enabled=%d", consumed_stage.c_str(), filter_curve_samples);
++
+ 
+     use_gnss_mode = conf["/**"]["ros__parameters"]["use_gnss_mode"].as<std::string>();
+ 
+@@ -253,6 +322,10 @@
+     is_first_correction_velocity = true;
+   }
+ 
++  if (use_can_less_mode || !(use_gnss_mode == "rtklib" || use_gnss_mode == "RTKLIB")) {
++    RCLCPP_ERROR(rclcpp::get_logger(node_name), "Aligned candidate supports RTKLIB with wheel velocity only");
++    return 2;
++  }
+   auto sub1 = node->create_subscription<sensor_msgs::msg::Imu>("imu/data_tf_converted", 1000, imu_callback);
+   auto sub2 = node->create_subscription<rtklib_msgs::msg::RtklibNav>(subscribe_rtklib_nav_topic_name, 1000, rtklib_nav_callback);
+   auto sub3 = node->create_subscription<nmea_msgs::msg::Gprmc>(subscribe_rmc_topic_name, 1000, rmc_callback);
+--- a/eagleye_rt/src/position_interpolate_node.cpp
++++ b/eagleye_rt/src/position_interpolate_node.cpp
+@@ -31,6 +31,10 @@
+ #include "rclcpp/rclcpp.hpp"
+ #include "eagleye_coordinate/eagleye_coordinate.hpp"
+ #include "eagleye_navigation/eagleye_navigation.hpp"
++// TRACE_BEGIN
++#include "interpolation_trace.hpp"
++#include "position_interpolate_fixed.hpp"
++// TRACE_END
+ 
+ static eagleye_msgs::msg::Position enu_absolute_pos;
+ static geometry_msgs::msg::Vector3Stamped enu_vel;
+@@ -77,8 +81,33 @@
+   enu_absolute_pos_interpolate.header.frame_id = "base_link";
+   eagleye_fix.header = msg->header;
+   eagleye_fix.header.frame_id = "gnss";
+-  position_interpolate_estimate(enu_absolute_pos,enu_vel,gnss_smooth_pos,height,position_interpolate_parameter,&position_interpolate_status,&enu_absolute_pos_interpolate,&eagleye_fix);
+-  if (enu_absolute_pos.status.enabled_status == true)
++// TRACE_BEGIN
++  const auto trace_pre_count=position_interpolate_status.position_estimate_status_count;
++  const auto trace_pre_last=position_interpolate_status.time_last;
++  const auto trace_pre_abs_last=position_interpolate_status.position_stamp_last;
++  const auto trace_pre_px=position_interpolate_status.provisional_enu_pos_x;
++  const auto trace_pre_py=position_interpolate_status.provisional_enu_pos_y;
++  const auto trace_pre_ox=enu_absolute_pos_interpolate.enu_pos.x;
++  const auto trace_pre_oy=enu_absolute_pos_interpolate.enu_pos.y;
++  const double trace_abs_t=rclcpp::Time(enu_absolute_pos.header.stamp).seconds();
++  const auto trace_pre_match=trace_match(position_interpolate_status,trace_abs_t);
++// TRACE_END
++  position_interpolate_estimate_initialized(enu_absolute_pos,enu_vel,gnss_smooth_pos,height,position_interpolate_parameter,&position_interpolate_status,&enu_absolute_pos_interpolate,&eagleye_fix);
++// TRACE_BEGIN
++  static unsigned trace_calls=0;
++  if (++trace_calls<=5000 && (enu_absolute_pos.status.enabled_status || trace_pre_count>0 || trace_calls%20==0)) {
++    const auto trace_post_match=trace_match(position_interpolate_status,trace_abs_t);
++    RCLCPP_INFO(rclcpp::get_logger("eagleye_position_interpolate"),
++      "[EAGLEYE_INTERPOLATION] kind=position t=%lld absolute=%lld smooth=%lld height=%lld absolute_enabled=%d absolute_estimate=%d absolute_x=%.17g absolute_y=%.17g vx=%.17g vy=%.17g pre_count=%d post_count=%d pre_last=%.17g pre_absolute_last=%.17g pre_px=%.17g pre_py=%.17g pre_out_x=%.17g pre_out_y=%.17g pre_match_i=%d pre_match_x=%.17g pre_match_y=%.17g post_match_i=%d post_match_x=%.17g post_match_y=%.17g post_px=%.17g post_py=%.17g out_x=%.17g out_y=%.17g out_enabled=%d out_estimate=%d buffers=%zu",
++      static_cast<long long>(trace_ns(msg->header.stamp)),static_cast<long long>(trace_ns(enu_absolute_pos.header.stamp)),static_cast<long long>(trace_ns(gnss_smooth_pos.header.stamp)),static_cast<long long>(trace_ns(height.header.stamp)),
++      enu_absolute_pos.status.enabled_status,enu_absolute_pos.status.estimate_status,enu_absolute_pos.enu_pos.x,enu_absolute_pos.enu_pos.y,enu_vel.vector.x,enu_vel.vector.y,
++      trace_pre_count,position_interpolate_status.position_estimate_status_count,trace_pre_last,trace_pre_abs_last,trace_pre_px,trace_pre_py,trace_pre_ox,trace_pre_oy,
++      trace_pre_match.index,trace_pre_match.x,trace_pre_match.y,trace_post_match.index,trace_post_match.x,trace_post_match.y,
++      position_interpolate_status.provisional_enu_pos_x,position_interpolate_status.provisional_enu_pos_y,enu_absolute_pos_interpolate.enu_pos.x,enu_absolute_pos_interpolate.enu_pos.y,
++      enu_absolute_pos_interpolate.status.enabled_status,enu_absolute_pos_interpolate.status.estimate_status,position_interpolate_status.imu_stamp_buffer.size());
++  }
++// TRACE_END
++  if (enu_absolute_pos.status.enabled_status == true && enu_absolute_pos_interpolate.status.enabled_status == true)
+   {
+     pub1->publish(enu_absolute_pos_interpolate);
+     pub2->publish(eagleye_fix);
+--- a/eagleye_rt/src/heading_interpolate_node.cpp
++++ b/eagleye_rt/src/heading_interpolate_node.cpp
+@@ -31,6 +31,11 @@
+ #include "rclcpp/rclcpp.hpp"
+ #include "eagleye_coordinate/eagleye_coordinate.hpp"
+ #include "eagleye_navigation/eagleye_navigation.hpp"
++// TRACE_BEGIN
++#include "interpolation_trace.hpp"
++#include "heading_history.hpp"
++static bool consistent_history=false;
++// TRACE_END
+ 
+ static sensor_msgs::msg::Imu imu;
+ static geometry_msgs::msg::TwistStamped velocity;
+@@ -85,8 +90,26 @@
+   imu = *msg;
+   heading_interpolate.header = msg->header;
+   heading_interpolate.header.frame_id = "base_link";
+-  heading_interpolate_estimate(imu,velocity,yaw_rate_offset_stop,yaw_rate_offset,heading,slip_angle,heading_interpolate_parameter,
+-    &heading_interpolate_status,&heading_interpolate);
++// TRACE_BEGIN
++  const auto trace_pre_count=heading_interpolate_status.heading_estimate_status_count;
++  const auto trace_pre_last=heading_interpolate_status.time_last;
++  const auto trace_pre_heading_last=heading_interpolate_status.heading_stamp_last;
++  const auto trace_pre_angle=heading_interpolate_status.provisional_heading_angle;
++// TRACE_END
++  if(consistent_history) heading_interpolate_consistent(imu,velocity,yaw_rate_offset_stop,yaw_rate_offset,heading,slip_angle,heading_interpolate_parameter,&heading_interpolate_status,&heading_interpolate);
++  else heading_interpolate_estimate(imu,velocity,yaw_rate_offset_stop,yaw_rate_offset,heading,slip_angle,heading_interpolate_parameter,&heading_interpolate_status,&heading_interpolate);
++// TRACE_BEGIN
++  static unsigned trace_calls=0;
++  if (++trace_calls<=5000) {
++    RCLCPP_INFO(rclcpp::get_logger("eagleye_heading_interpolate"),
++      "[EAGLEYE_INTERPOLATION] kind=heading stage=%s t=%lld velocity=%lld heading=%lld stop_bias=%lld bias=%lld slip=%lld speed=%.17g imu_wz=%.17g stop_bias_value=%.17g bias_value=%.17g slip_value=%.17g input_heading=%.17g input_enabled=%d input_estimate=%d pre_count=%d post_count=%d pre_last=%.17g pre_heading_last=%.17g pre_angle=%.17g post_angle=%.17g out_heading=%.17g out_enabled=%d out_estimate=%d buffers=%zu",
++      trace_stage.c_str(),static_cast<long long>(trace_ns(msg->header.stamp)),static_cast<long long>(trace_ns(velocity.header.stamp)),static_cast<long long>(trace_ns(heading.header.stamp)),static_cast<long long>(trace_ns(yaw_rate_offset_stop.header.stamp)),static_cast<long long>(trace_ns(yaw_rate_offset.header.stamp)),static_cast<long long>(trace_ns(slip_angle.header.stamp)),
++      velocity.twist.linear.x,imu.angular_velocity.z,yaw_rate_offset_stop.yaw_rate_offset,yaw_rate_offset.yaw_rate_offset,slip_angle.slip_angle,heading.heading_angle,
++      heading.status.enabled_status,heading.status.estimate_status,trace_pre_count,heading_interpolate_status.heading_estimate_status_count,trace_pre_last,trace_pre_heading_last,trace_pre_angle,
++      heading_interpolate_status.provisional_heading_angle,heading_interpolate.heading_angle,heading_interpolate.status.enabled_status,heading_interpolate.status.estimate_status,heading_interpolate_status.imu_stamp_buffer.size());
++  }
++// TRACE_END
++  RCLCPP_INFO(rclcpp::get_logger("eagleye_heading_history"),"[EAGLEYE_HEADING_HISTORY] stage=%s consistent=%d t=%lld heading=%lld count=%d angle=%.17g enabled=%d estimate=%d",trace_stage.c_str(),consistent_history,static_cast<long long>(trace_ns(imu.header.stamp)),static_cast<long long>(trace_ns(heading.header.stamp)),heading_interpolate_status.heading_estimate_status_count,heading_interpolate.heading_angle,heading_interpolate.status.enabled_status,heading_interpolate.status.estimate_status);
+   pub->publish(heading_interpolate);
+ }
+ 
+@@ -108,6 +131,9 @@
+     heading_interpolate_parameter.stop_judgment_threshold = conf["/**"]["ros__parameters"]["common"]["stop_judgment_threshold"].as<double>();
+     heading_interpolate_parameter.sync_search_period = conf["/**"]["ros__parameters"]["heading_interpolate"]["sync_search_period"].as<double>();
+     heading_interpolate_parameter.proc_noise = conf["/**"]["ros__parameters"]["heading_interpolate"]["proc_noise"].as<double>();
++    auto option=conf["/**"]["ros__parameters"]["heading_interpolate"]["consistent_history"];
++    consistent_history=option?option.as<bool>():false;
++    node->declare_parameter("consistent_history",consistent_history);
+ 
+     std::cout << "imu_rate " << heading_interpolate_parameter.imu_rate << std::endl;
+     std::cout << "stop_judgment_threshold " << heading_interpolate_parameter.stop_judgment_threshold << std::endl;
+@@ -126,6 +152,9 @@
+ 
+   if (argc > 2)
+   {
++// TRACE_BEGIN
++    trace_stage=argv[1];
++// TRACE_END
+     if (strcmp(argv[1], "1st") == 0)
+     {
+       publish_topic_name = "heading_interpolate_1st";
+--- a/eagleye_rt/src/velocity_scale_factor_node.cpp
++++ b/eagleye_rt/src/velocity_scale_factor_node.cpp
+@@ -29,6 +29,7 @@
+  */
+ 
+ #include "rclcpp/rclcpp.hpp"
++#include "stamp_join.hpp"
+ #include "eagleye_coordinate/eagleye_coordinate.hpp"
+ #include "eagleye_navigation/eagleye_navigation.hpp"
+ 
+@@ -54,10 +55,20 @@
+ double _saved_velocity_scale_factor = 1.0;
+ double _previous_velocity_scale_factor = 1.0;
+ double _th_velocity_scale_factor_percent = 20;
++static bool _align_velocity_inputs=false;
++static bool _seen_native_nav=false;
++using VelocityInputJoin=measured_time::Join<sensor_msgs::msg::Imu,rtklib_msgs::msg::RtklibNav,geometry_msgs::msg::TwistStamped>;
++static VelocityInputJoin _velocity_input_join;
++static void drain_velocity_inputs();
++static long long stamp_ns(const builtin_interfaces::msg::Time &t){return static_cast<long long>(t.sec)*1000000000LL+t.nanosec;}
++
+ 
+ void rtklib_nav_callback(const rtklib_msgs::msg::RtklibNav::ConstSharedPtr msg)
+ {
+   _rtklib_nav = *msg;
++  _seen_native_nav=_seen_native_nav || msg->tow!=0;
++  _velocity_input_join.input<0>(*msg);
++  drain_velocity_inputs();
+ }
+ 
+ void velocity_callback(const geometry_msgs::msg::TwistStamped::ConstSharedPtr msg)
+@@ -68,6 +79,8 @@
+   {
+     _is_first_move = true;
+   }
++  _velocity_input_join.input<1>(*msg);
++  drain_velocity_inputs();
+ }
+ 
+ void rmc_callback(const nmea_msgs::msg::Gprmc::ConstSharedPtr msg)
+@@ -75,7 +88,7 @@
+   _nmea_rmc = *msg;
+ }
+ 
+-void imu_callback(const sensor_msgs::msg::Imu::ConstSharedPtr msg)
++void process_imu(const sensor_msgs::msg::Imu::ConstSharedPtr msg)
+ {
+   double initial_velocity_scale_factor = _saved_velocity_scale_factor;
+ 
+@@ -127,6 +140,28 @@
+ 
+   _pub1->publish(_correction_velocity);
+   _pub2->publish(_velocity_scale_factor);
++}
++
++static void audit_velocity_inputs(const sensor_msgs::msg::Imu &trigger,bool joined){
++  static unsigned count=0;
++  if(count++<12000) RCLCPP_INFO(rclcpp::get_logger("eagleye_velocity_input_alignment"),
++    "[EAGLEYE_VELOCITY_INPUT] t=%lld raw=%lld nav=%lld joined=%d raw_x=%.17g scale=%.17g out_x=%.17g calibrated=%d dropped=%llu out_of_order=%llu",
++    stamp_ns(trigger.header.stamp),stamp_ns(_velocity.header.stamp),stamp_ns(_rtklib_nav.header.stamp),joined,
++    _velocity.twist.linear.x,_velocity_scale_factor.scale_factor,_correction_velocity.twist.linear.x,
++    _velocity_scale_factor.status.enabled_status,static_cast<unsigned long long>(_velocity_input_join.dropped),static_cast<unsigned long long>(_velocity_input_join.out_of_order));
++}
++static void drain_velocity_inputs(){
++  if(!_align_velocity_inputs)return;
++  while(auto item=_velocity_input_join.pop()){
++    const auto &trigger=std::get<0>(*item);
++    _rtklib_nav=std::get<1>(*item);_velocity=std::get<2>(*item);
++    process_imu(std::make_shared<sensor_msgs::msg::Imu>(trigger));audit_velocity_inputs(trigger,true);
++  }
++}
++void imu_callback(const sensor_msgs::msg::Imu::ConstSharedPtr msg){
++  const bool rtk=_use_gnss_mode=="rtklib" || _use_gnss_mode=="RTKLIB";
++  if(_align_velocity_inputs && rtk && _seen_native_nav){_velocity_input_join.trigger(*msg);drain_velocity_inputs();}
++  else{process_imu(msg);audit_velocity_inputs(*msg,false);}
+ }
+ 
+ void load_velocity_scale_factor(std::string txt_path)
+@@ -207,6 +242,11 @@
+   try
+   {
+     YAML::Node conf = YAML::LoadFile(yaml_file);
++    if(conf["/**"]["ros__parameters"]["velocity_scale_factor"]["align_measurements"])
++      _align_velocity_inputs=conf["/**"]["ros__parameters"]["velocity_scale_factor"]["align_measurements"].as<bool>();
++    node->declare_parameter("align_measurements",_align_velocity_inputs);
++    node->get_parameter("align_measurements",_align_velocity_inputs);
++
+ 
+     _use_gnss_mode = conf["/**"]["ros__parameters"]["use_gnss_mode"].as<std::string>();
+ 
+--- a/eagleye_rt/src/yaw_rate_offset_node.cpp
++++ b/eagleye_rt/src/yaw_rate_offset_node.cpp
+@@ -29,6 +29,8 @@
+  */
+ 
+ #include "rclcpp/rclcpp.hpp"
++#include "stamp_join.hpp"
++#include <yaml-cpp/yaml.h>
+ #include "eagleye_coordinate/eagleye_coordinate.hpp"
+ #include "eagleye_navigation/eagleye_navigation.hpp"
+ 
+@@ -47,10 +49,17 @@
+ static bool _use_can_less_mode = false;
+ 
+ double _previous_yaw_rate_offset = 0.0;
++static bool _align_inputs = false;
++static bool _aligned_started = false;
++static std::string _stage = "unknown";
++static measured_time::Join<sensor_msgs::msg::Imu,geometry_msgs::msg::TwistStamped,eagleye_msgs::msg::Heading,eagleye_msgs::msg::YawrateOffset> _join(256);
++static void aligned_drain();
++
+ 
+ void velocity_callback(const geometry_msgs::msg::TwistStamped::ConstSharedPtr msg)
+ {
+   _velocity = *msg;
++  if (_align_inputs) {_join.input<0>(*msg);aligned_drain();}
+ }
+ 
+ void velocity_status_callback(const eagleye_msgs::msg::StatusStamped::ConstSharedPtr msg)
+@@ -61,6 +70,7 @@
+ void yaw_rate_offset_stop_callback(const eagleye_msgs::msg::YawrateOffset::ConstSharedPtr msg)
+ {
+   _yaw_rate_offset_stop = *msg;
++  if (_align_inputs) {_join.input<2>(*msg);aligned_drain();}
+ }
+ 
+ void heading_interpolate_callback(const eagleye_msgs::msg::Heading::ConstSharedPtr msg)
+@@ -70,9 +80,10 @@
+   {
+     _is_first_heading = true;
+   }
+-}
+-
+-void imu_callback(const sensor_msgs::msg::Imu::ConstSharedPtr msg)
++  if (_align_inputs) {_join.input<1>(*msg);aligned_drain();}
++}
++
++void process_imu(const sensor_msgs::msg::Imu::ConstSharedPtr msg)
+ {
+   if (_is_first_heading == false) return;
+   if(_use_can_less_mode && !_velocity_status.status.enabled_status) return;
+@@ -92,8 +103,31 @@
+     _previous_yaw_rate_offset = _yaw_rate_offset_stop.yaw_rate_offset;
+   }
+ 
++  RCLCPP_INFO(rclcpp::get_logger("eagleye_yaw_bias_alignment"),
++    "[EAGLEYE_YAW_BIAS] stage=%s aligned=%d t=%lld heading=%lld velocity=%lld stop=%lld imu_wz=%.17g heading_angle=%.17g heading_estimate=%d stop_bias=%.17g out_bias=%.17g estimate=%d enabled=%d processed=%llu dropped=%llu late=%llu out_of_order=%llu",
++    _stage.c_str(),_align_inputs,static_cast<long long>(measured_time::stamp(_imu)),static_cast<long long>(measured_time::stamp(_heading_interpolate)),
++    static_cast<long long>(measured_time::stamp(_velocity)),static_cast<long long>(measured_time::stamp(_yaw_rate_offset_stop)),
++    _imu.angular_velocity.z,_heading_interpolate.heading_angle,_heading_interpolate.status.estimate_status,
++    _yaw_rate_offset_stop.yaw_rate_offset,_yaw_rate_offset.yaw_rate_offset,_yaw_rate_offset.status.estimate_status,_yaw_rate_offset.status.enabled_status,
++    static_cast<unsigned long long>(_join.processed),static_cast<unsigned long long>(_join.dropped),static_cast<unsigned long long>(_join.late),static_cast<unsigned long long>(_join.out_of_order));
+   _pub->publish(_yaw_rate_offset);
+   _yaw_rate_offset.status.estimate_status = false;
++}
++
++static void aligned_drain() {
++  while(auto item=_join.pop()) {
++    _velocity=std::get<1>(*item);
++    _heading_interpolate=std::get<2>(*item);
++    _yaw_rate_offset_stop=std::get<3>(*item);
++    if (!_aligned_started && !_heading_interpolate.status.enabled_status) continue;
++    _aligned_started=true;
++    process_imu(std::make_shared<sensor_msgs::msg::Imu>(std::get<0>(*item)));
++  }
++}
++void imu_callback(const sensor_msgs::msg::Imu::ConstSharedPtr msg) {
++  if (!_align_inputs) {process_imu(msg);return;}
++  _join.trigger(*msg);
++  aligned_drain();
+ }
+ 
+ int main(int argc, char** argv)
+@@ -108,6 +142,11 @@
+   node->declare_parameter("yaml_file",yaml_file);
+   node->get_parameter("yaml_file",yaml_file);
+   std::cout << "yaml_file: " << yaml_file << std::endl;
++  _stage=argc>1?argv[1]:"unknown";
++  auto alignment_conf=YAML::LoadFile(yaml_file);
++  auto alignment_option=alignment_conf["/**"]["ros__parameters"]["yaw_rate_offset"]["align_inputs"];
++  _align_inputs=alignment_option?alignment_option.as<bool>():false;
++
+ 
+   if (argc > 2)
+   {
+--- a/eagleye_rt/src/slip_angle_node.cpp
++++ b/eagleye_rt/src/slip_angle_node.cpp
+@@ -31,6 +31,9 @@
+ #include "rclcpp/rclcpp.hpp"
+ #include "eagleye_coordinate/eagleye_coordinate.hpp"
+ #include "eagleye_navigation/eagleye_navigation.hpp"
++// SLIP_INPUT_TRACE_BEGIN
++static long long trace_stamp(const builtin_interfaces::msg::Time &s) { return static_cast<long long>(s.sec)*1000000000LL+s.nanosec; }
++// SLIP_INPUT_TRACE_END
+ 
+ static sensor_msgs::msg::Imu imu;
+ static geometry_msgs::msg::TwistStamped velocity;
+@@ -90,6 +93,16 @@
+   slip_angle.header = msg->header;
+   slip_angle.header.frame_id = "base_link";
+   slip_angle_estimate(imu,velocity,velocity_enable_status,yaw_rate_offset_stop,yaw_rate_offset_2nd,slip_angle_parameter,&slip_angle);
++  // SLIP_INPUT_TRACE_BEGIN
++  static unsigned trace_calls=0;
++  if (++trace_calls<=6000) {
++    RCLCPP_INFO(rclcpp::get_logger("eagleye_slip_angle"),
++      "[EAGLEYE_SLIP_INPUT] t=%lld velocity=%lld speed=%.17g imu_wz=%.17g bias=%.17g velocity_enabled=%d stop_bias_enabled=%d yaw_bias_enabled=%d coefficient=%.17g out_slip=%.17g out_enabled=%d",
++      trace_stamp(msg->header.stamp),trace_stamp(velocity.header.stamp),velocity.twist.linear.x,imu.angular_velocity.z,yaw_rate_offset_2nd.yaw_rate_offset,
++      velocity_enable_status.status.enabled_status,yaw_rate_offset_stop.status.enabled_status,yaw_rate_offset_2nd.status.enabled_status,
++      slip_angle.coefficient,slip_angle.slip_angle,slip_angle.status.enabled_status);
++  }
++  // SLIP_INPUT_TRACE_END
+   pub->publish(slip_angle);
+   slip_angle.status.estimate_status = false;
+ }
+@@ -120,6 +133,9 @@
+     exit(3);
+   }
+ 
++  // SLIP_VELOCITY_SUBSCRIPTION_BEGIN
++  auto sub_velocity = node->create_subscription<geometry_msgs::msg::TwistStamped>("velocity", rclcpp::QoS(10), velocity_callback);
++  // SLIP_VELOCITY_SUBSCRIPTION_END
+   auto sub1 = node->create_subscription<sensor_msgs::msg::Imu>("imu/data_tf_converted", rclcpp::QoS(10), imu_callback);  //ros::TransportHints().tcpNoDelay()
+   auto sub2 = node->create_subscription<eagleye_msgs::msg::VelocityScaleFactor>("velocity_scale_factor", rclcpp::QoS(10), velocity_scale_factor_callback);  //ros::TransportHints().tcpNoDelay()
+   auto sub3 = node->create_subscription<eagleye_msgs::msg::YawrateOffset>("yaw_rate_offset_stop", rclcpp::QoS(10), yaw_rate_offset_stop_callback);  //ros::TransportHints().tcpNoDelay()

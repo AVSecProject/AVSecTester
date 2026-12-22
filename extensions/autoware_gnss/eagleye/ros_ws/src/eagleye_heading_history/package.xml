@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<package format="3">
+<name>eagleye_heading_history</name><version>0.0.1</version>
+<description>Native node consumption diagnostics for framework experiments</description>
+<maintainer email="research@example.invalid">AVSecTester experiment</maintainer><license>BSD-3-Clause</license>
+<buildtool_depend>ament_cmake_auto</buildtool_depend>
+<depend>yaml_cpp_vendor</depend>
+<depend>tf2_eigen</depend>
+<depend>rclcpp</depend>
+<depend>std_msgs</depend>
+<depend>geometry_msgs</depend>
+<depend>geographic_msgs</depend>
+<depend>geodesy</depend>
+<depend>sensor_msgs</depend>
+<depend>nmea_msgs</depend>
+<depend>rtklib_msgs</depend>
+<depend>eagleye_msgs</depend>
+<depend>eagleye_coordinate</depend>
+<depend>eagleye_navigation</depend>
+<depend>tf2</depend>
+<depend>tf2_ros</depend>
+<depend>tf2_geometry_msgs</depend>
+<depend>tf2_sensor_msgs</depend>
+<depend>ublox_msgs</depend>
+<export><build_type>ament_cmake</build_type></export>
+</package>

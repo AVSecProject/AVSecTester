@@ -85,10 +85,19 @@ python extensions/autoware_gnss/tools/prepare_configuration.py \
   --gpu 0 --ros-domain-id 99 --carla-port 2480 --traffic-manager-port 8480
 ```
 
-The assets directory is the standard native CARLA Autoware assets layout with
-`map_tools/maps/Town10HD` and the traffic-light source/publisher in `run/`. Map downloads, model
-weights and machine-specific DDS profiles remain external inputs. Preserve the source/publisher
-pair and its wall-age policy when comparing runs. The two DDS files must be `cyclonedds.xml` and
+Create an owned assets overlay from an existing native map directory:
+
+```bash
+python extensions/autoware_gnss/tools/prepare_assets.py \
+  --native-map-directory /path/to/native/map_tools/maps/Town10HD \
+  --output /path/to/carla-autoware-assets
+```
+
+The overlay links the external map and copies the committed traffic-light source/publisher pair
+into `run/`, preserving this profile's 3 s wall-age bound and UNKNOWN fallback. It refuses to
+overwrite an existing assets directory. Map downloads, model weights and machine-specific DDS
+profiles remain external inputs. Preserve the source/publisher pair and its wall-age policy when
+comparing runs. The two DDS files must be `cyclonedds.xml` and
 `fastdds_profile.xml`; they must select an interface valid on the chosen host.
 
 The preparer writes a fresh `experiment.yaml` and binds route-audit paths, outputs, initialization

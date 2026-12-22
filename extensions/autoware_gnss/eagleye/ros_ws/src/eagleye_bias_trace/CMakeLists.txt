@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.14)
+project(eagleye_bias_trace)
+find_package(ament_cmake_auto REQUIRED)
+ament_auto_find_build_dependencies()
+ament_auto_add_executable(position src/position_node.cpp)
+target_include_directories(position PRIVATE src)
+target_link_libraries(position yaml-cpp)
+ament_auto_package()

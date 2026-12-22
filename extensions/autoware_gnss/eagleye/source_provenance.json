@@ -1,0 +1,120 @@
+{
+  "upstream_autoware_image": "ghcr.io/autowarefoundation/autoware@sha256:1db2988caa5dc5bae41548a8d556d0b57f55eb4dd63685426d94fd9c7a786034",
+  "carla_image": "carlasim/carla:1.0@sha256:39681ed1eff895b6a813587285c51b687d7739ef8eeabcf51e38771d7b5b0263",
+  "reference_image_id": "sha256:bf7cee45bc5022098e7df680919dac50a8e8fa2f1ece5ab8c3ca44de6c26e177",
+  "eagleye_upstream_revision": "575136ebba99892946d36d8398f228aee2136af0",
+  "ekf_upstream_revision": "f25f83c632c1984ec276c894c41857d4abc0dad8",
+  "source_text_and_configuration": [
+    {
+      "source": "/opt/eagleye_ws/install/lib/python3.12/site-packages/eagleye_carla_adapter/__init__.py",
+      "path": "ros_ws/src/eagleye_carla_adapter/eagleye_carla_adapter/__init__.py",
+      "sha256": "9429e19cc2664090dd12a4d25442fff450be72a7a827e816dce6ca8d488aad6d"
+    },
+    {
+      "source": "/opt/eagleye_ws/install/lib/python3.12/site-packages/eagleye_carla_adapter/covariance_scaling.py",
+      "path": "ros_ws/src/eagleye_carla_adapter/eagleye_carla_adapter/covariance_scaling.py",
+      "sha256": "d565d6ad210ebb03cd19143797d9130078bf7fd174d14c8fd714ac90d2b91999"
+    },
+    {
+      "source": "/opt/eagleye_ws/install/lib/python3.12/site-packages/eagleye_carla_adapter/geodesy.py",
+      "path": "ros_ws/src/eagleye_carla_adapter/eagleye_carla_adapter/geodesy.py",
+      "sha256": "540b0ee2769d7ed3388a7cce0edaed70b55845c62c60cbf24961289fa104a1a7"
+    },
+    {
+      "source": "/opt/eagleye_ws/install/lib/python3.12/site-packages/eagleye_carla_adapter/gnss_input.py",
+      "path": "ros_ws/src/eagleye_carla_adapter/eagleye_carla_adapter/gnss_input.py",
+      "sha256": "e8019febd350e4dd97fa864465cb89f243ca623e1bfc5963bdb1e6a9da2135e8"
+    },
+    {
+      "source": "/opt/eagleye_ws/install/lib/python3.12/site-packages/eagleye_carla_adapter/handoff_gate.py",
+      "path": "ros_ws/src/eagleye_carla_adapter/eagleye_carla_adapter/handoff_gate.py",
+      "sha256": "037463d42f295790f16a55f3df9ba32d2cf2676063e90a1c7a7876ef8021e840"
+    },
+    {
+      "source": "/opt/eagleye_ws/install/lib/python3.12/site-packages/eagleye_carla_adapter/ideal_velocity.py",
+      "path": "ros_ws/src/eagleye_carla_adapter/eagleye_carla_adapter/ideal_velocity.py",
+      "sha256": "e57030b2de7ad03591baa7186e388e9135a7ee277e371da27a9eefd659358653"
+    },
+    {
+      "source": "/opt/eagleye_ws/install/lib/python3.12/site-packages/eagleye_carla_adapter/kinematics.py",
+      "path": "ros_ws/src/eagleye_carla_adapter/eagleye_carla_adapter/kinematics.py",
+      "sha256": "1d95b739f97d56877529a19e656befbde303140d998446d8c6c2b81e7b77959b"
+    },
+    {
+      "source": "/opt/eagleye_ws/install/lib/python3.12/site-packages/eagleye_carla_adapter/ndt_warmup_handoff.py",
+      "path": "ros_ws/src/eagleye_carla_adapter/eagleye_carla_adapter/ndt_warmup_handoff.py",
+      "sha256": "21e1892466035435148bea7fe7a84dee0f49911d194b004d90f0c78c102f5822"
+    },
+    {
+      "source": "/opt/eagleye_ws/install/lib/python3.12/site-packages/eagleye_carla_adapter/planar_input.py",
+      "path": "ros_ws/src/eagleye_carla_adapter/eagleye_carla_adapter/planar_input.py",
+      "sha256": "2bae0e6c377381c6197357880b8a8b027b4902492b55eab535bc8f996bebc412"
+    },
+    {
+      "source": "/opt/eagleye_ws/install/lib/python3.12/site-packages/eagleye_carla_adapter/planar_reference.py",
+      "path": "ros_ws/src/eagleye_carla_adapter/eagleye_carla_adapter/planar_reference.py",
+      "sha256": "af61ea62a845d00b7f50c2060b903b15fbbfd03628e0c459dfc2b0cc2dbe37d2"
+    },
+    {
+      "source": "/opt/eagleye_ws/install/lib/python3.12/site-packages/eagleye_carla_adapter/pose_reference.py",
+      "path": "ros_ws/src/eagleye_carla_adapter/eagleye_carla_adapter/pose_reference.py",
+      "sha256": "132fb01d1de2da7374965bc97678a28f9b755d0543f76838a8163f4c49b15aed"
+    },
+    {
+      "source": "/opt/eagleye_ws/install/lib/python3.12/site-packages/eagleye_carla_adapter/pose_reference_node.py",
+      "path": "ros_ws/src/eagleye_carla_adapter/eagleye_carla_adapter/pose_reference_node.py",
+      "sha256": "84c940cef30c5f2120c18763b1949b63d44c8bc14f849a63bac5912141bc85c1"
+    },
+    {
+      "source": "/opt/eagleye_ws/install/lib/python3.12/site-packages/eagleye_carla_adapter/source_health.py",
+      "path": "ros_ws/src/eagleye_carla_adapter/eagleye_carla_adapter/source_health.py",
+      "sha256": "a6a5e9df3edf88674b6f1597cc1a9a391d223be6548bb0a427e629e751cbfa08"
+    },
+    {
+      "source": "/opt/eagleye_ws/install/lib/python3.12/site-packages/eagleye_carla_adapter/spatial_reference.py",
+      "path": "ros_ws/src/eagleye_carla_adapter/eagleye_carla_adapter/spatial_reference.py",
+      "sha256": "a12608d1cf552534504677dea8715f4bf78e7e6ba74018653945c8c85ba05c10"
+    },
+    {
+      "source": "/opt/eagleye_ws/install/lib/python3.12/site-packages/eagleye_carla_adapter/synchronizer.py",
+      "path": "ros_ws/src/eagleye_carla_adapter/eagleye_carla_adapter/synchronizer.py",
+      "sha256": "0d597e667013a86ee994199e83d957e9c42617cbc4aee6a1a1899b6a8d992589"
+    },
+    {
+      "source": "/opt/autoware/autoware_launch/share/autoware_launch/config/localization/eagleye_config.param.yaml",
+      "path": "runtime_overrides/eagleye_config.param.yaml",
+      "sha256": "d5bbc1c73a75c71ad754f51075f85055111c470295d9352a0d4153c0a5d2d66b"
+    },
+    {
+      "source": "/opt/autoware/autoware_launch/share/autoware_launch/config/localization/ndt_scan_matcher/ndt_scan_matcher.param.yaml",
+      "path": "runtime_overrides/ndt_scan_matcher.param.yaml",
+      "sha256": "cd14fee2787f6e407384ed7c311857022eafb7c5570dd0a3e007612efc2e8ca3"
+    },
+    {
+      "source": "/opt/autoware/autoware_launch/share/autoware_launch/config/localization/ekf_localizer.param.yaml",
+      "path": "runtime_overrides/ekf_localizer.param.yaml",
+      "sha256": "8c300b7b192a7a8e7494b076bbf361cf5451ee358470ee0f461453afd0dfe970"
+    },
+    {
+      "source": "/opt/autoware/autoware_launch/share/autoware_launch/config/system/diagnostics/autoware-carla.yaml",
+      "path": "runtime_overrides/autoware-carla.yaml",
+      "sha256": "5fe088f84d74605e92e5fbdbfe6dc9ee77536099898b2198b149d6f6a668e74e"
+    },
+    {
+      "source": "/opt/eagleye_ws/install/share/eagleye_carla_sensor_kit_launch/launch/sensing.launch.xml",
+      "path": "runtime_overrides/sensing.launch.xml",
+      "sha256": "b04649cd5fe49930b30a493e9164c7276feb0783f987eb325844fa1e62d74aa9"
+    },
+    {
+      "source": "/opt/autoware/eagleye_rt/share/eagleye_rt/launch/eagleye_rt.launch.xml",
+      "path": "runtime_overrides/eagleye_rt.launch.xml",
+      "sha256": "9c9f640b004770679af18ee3b7e78ebc07d14a61bc095e959304c27ab6abe9c9"
+    },
+    {
+      "source": "/opt/autoware/tier4_localization_launch/share/tier4_localization_launch/launch/pose_twist_estimator/eagleye/eagleye_rt.launch.xml",
+      "path": "runtime_overrides/tier4_eagleye.launch.xml",
+      "sha256": "34391285a90b3a2cb4df3a828cc0c030c5e60829a73cffcb297ea67fdf09e25e"
+    }
+  ],
+  "scope": "Source/configuration provenance only; no experiment results or native binaries. Exported source/config text is from the frozen reference image, not a newly rebuilt image."
+}

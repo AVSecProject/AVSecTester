@@ -1,0 +1,54 @@
+{
+  "upstream_revision": "575136ebba99892946d36d8398f228aee2136af0",
+  "files": [
+    {
+      "upstream_file": "eagleye_rt/src/position_node.cpp",
+      "upstream_sha256": "3660f256ee22c5771e3a1d755c3c503938bc63c6dcc482ed70af38402126acbf",
+      "curated_file": "ros_ws/src/eagleye_bias_trace/src/position_node.cpp",
+      "curated_sha256": "1bbf2a0b2372837d6d7ffe79b3cc83df2c09e444f78035e2bcf15054e41846f4"
+    },
+    {
+      "upstream_file": "eagleye_rt/src/trajectory_node.cpp",
+      "upstream_sha256": "b2d0015ce788337a2b1630d29a673d4b41af526a6f522c0b6d82bfa8d61495d7",
+      "curated_file": "ros_ws/src/eagleye_consumption_trace/src/trajectory_node.cpp",
+      "curated_sha256": "ba2b61e9123ec0da8420ad850d2b4180a3e2313048dd19fdf4eb313a5826e821"
+    },
+    {
+      "upstream_file": "eagleye_rt/src/heading_node.cpp",
+      "upstream_sha256": "187efe5ff238c78e7d9654532625a8e13e9e3e37d2f2d457eb3633410e11a037",
+      "curated_file": "ros_ws/src/eagleye_heading_curve_filter/src/heading_node.cpp",
+      "curated_sha256": "71aef1d27037a8b31794c74a6763268a12ed441d0237ee478198464ec3f839dd"
+    },
+    {
+      "upstream_file": "eagleye_rt/src/position_interpolate_node.cpp",
+      "upstream_sha256": "6d1ea37d70796ee39dc8a578d0c5216e07a777fa8d946b1ccd5476bea213095e",
+      "curated_file": "ros_ws/src/eagleye_position_init_fix/src/position_interpolate_node.cpp",
+      "curated_sha256": "0f139af33b53e76c382069f295728197b3cadd37f3f36dd3f771587f860a2a37"
+    },
+    {
+      "upstream_file": "eagleye_rt/src/heading_interpolate_node.cpp",
+      "upstream_sha256": "6ff568acc6a75bbfdc486082039326674abcd0d221052551de9503a497002528",
+      "curated_file": "ros_ws/src/eagleye_heading_history/src/heading_interpolate_node.cpp",
+      "curated_sha256": "24cbae1fc6e6133f3d0f3141905ce54b6f5c0cfd0cebf89162d34fb067848593"
+    },
+    {
+      "upstream_file": "eagleye_rt/src/velocity_scale_factor_node.cpp",
+      "upstream_sha256": "433dd5e2874aab9dada1a924f9821cc9089d0a900edce39067f6fdb5173a2d7a",
+      "curated_file": "ros_ws/src/eagleye_velocity_input_alignment/src/velocity_scale_factor_node.cpp",
+      "curated_sha256": "4de169bd44447ad7edee6e7ed1c7ce1f9069d93ec14a8919d512d6c97d815456"
+    },
+    {
+      "upstream_file": "eagleye_rt/src/yaw_rate_offset_node.cpp",
+      "upstream_sha256": "479c271b0cdc2cb5931a5b75bcd4ae9053a02356910c2c5d8a7e90a2dd55bc2f",
+      "curated_file": "ros_ws/src/eagleye_gyro_bias_alignment/src/yaw_rate_offset_node.cpp",
+      "curated_sha256": "15e4351903714cde561bec442e6fa36f68ae6d7bf71ec2130cdf63ec95517ca7"
+    },
+    {
+      "upstream_file": "eagleye_rt/src/slip_angle_node.cpp",
+      "upstream_sha256": "2c67c7ccd54295692243f500e3edc02a3bfdf54371d7edd7738534913210f277",
+      "curated_file": "ros_ws/src/eagleye_slip_input_fix/src/slip_angle_node.cpp",
+      "curated_sha256": "88d1a1d4e376fbbcf5b830ba518f8f20395031c6320ea47490a3555a532be0cd"
+    }
+  ],
+  "scope": "Review-only wrapper diffs; helper implementations and package wiring are in ros_ws/src. Docker builds the complete curated source, not these review patches."
+}

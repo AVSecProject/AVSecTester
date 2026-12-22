@@ -1,0 +1,9 @@
+{
+  "eagleye_config.param.yaml": "/opt/autoware/autoware_launch/share/autoware_launch/config/localization/eagleye_config.param.yaml",
+  "ndt_scan_matcher.param.yaml": "/opt/autoware/autoware_launch/share/autoware_launch/config/localization/ndt_scan_matcher/ndt_scan_matcher.param.yaml",
+  "ekf_localizer.param.yaml": "/opt/autoware/autoware_launch/share/autoware_launch/config/localization/ekf_localizer.param.yaml",
+  "autoware-carla.yaml": "/opt/autoware/autoware_launch/share/autoware_launch/config/system/diagnostics/autoware-carla.yaml",
+  "sensing.launch.xml": "/opt/eagleye_ws/install/share/eagleye_carla_sensor_kit_launch/launch/sensing.launch.xml",
+  "eagleye_rt.launch.xml": "/opt/autoware/eagleye_rt/share/eagleye_rt/launch/eagleye_rt.launch.xml",
+  "tier4_eagleye.launch.xml": "/opt/autoware/tier4_localization_launch/share/tier4_localization_launch/launch/pose_twist_estimator/eagleye/eagleye_rt.launch.xml"
+}
