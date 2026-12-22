@@ -36,6 +36,14 @@ PORT = int(os.environ.get("OP_SERVICE_PORT", "5599"))
 FRAME_BYTES = H * W * 3
 REQUEST_BYTES = 4 + 2 * FRAME_BYTES
 WARMUP_TIMEOUT_S = float(os.environ.get("OP_WARMUP_TIMEOUT_S", "300"))
+# Settle-and-read: an injected frame needs several camerad->VisionIPC->modeld frames to
+# propagate, and the recurrent model a few more to converge on the held static input. Reading
+# the first changed frameId returns a transitional temporal pair (huge apparent motion -> a wild
+# path), so instead consume fresh frames until the planned path stops moving.
+SETTLE_MIN_FRAMES = int(os.environ.get("OP_SETTLE_MIN_FRAMES", "4"))
+SETTLE_MAX_FRAMES = int(os.environ.get("OP_SETTLE_MAX_FRAMES", "12"))
+SETTLE_TOL_M = float(os.environ.get("OP_SETTLE_TOL_M", "0.3"))
+FRAME_TIMEOUT_S = float(os.environ.get("OP_FRAME_TIMEOUT_S", "5.0"))
 
 
 def _recv_exact(conn: socket.socket, count: int) -> bytes | None:
@@ -48,6 +56,31 @@ def _recv_exact(conn: socket.socket, count: int) -> bytes | None:
         chunks.append(block)
         got += len(block)
     return b"".join(chunks)
+
+
+def _path_from_model(md) -> np.ndarray:
+    """modelV2.position -> a (33, 3) xyz path array."""
+    pos = md.position
+    path = np.zeros((33, 3), np.float32)
+    xs = np.asarray(list(pos.x), np.float32)
+    ys = np.asarray(list(pos.y), np.float32)
+    zs = np.asarray(list(pos.z), np.float32)
+    n = min(33, len(xs))
+    path[:n, 0] = xs[:n]
+    path[:n, 1] = ys[:n]
+    path[:n, 2] = zs[:n]
+    return path
+
+
+def _next_model_path(sm, last_frame_id: int):
+    """Block for the next modelV2 with a new frameId; return (frame_id, path) or None on timeout."""
+    deadline = time.monotonic() + FRAME_TIMEOUT_S
+    while time.monotonic() < deadline:
+        sm.update(100)
+        if sm.updated["modelV2"] and sm["modelV2"].frameId != last_frame_id:
+            md = sm["modelV2"]
+            return int(md.frameId), _path_from_model(md)
+    return None
 
 
 class OpServiceBridge(ExternalBridge):
@@ -95,25 +128,27 @@ class OpServiceBridge(ExternalBridge):
             wide = np.frombuffer(payload, np.uint8, FRAME_BYTES, 4 + FRAME_BYTES).reshape(H, W, 3)
             world.set_speed(speed)
             world.set_frame(np.ascontiguousarray(road), np.ascontiguousarray(wide))
-            # Wait for the next fresh modelV2 that reflects the injected frame.
-            last = sm["modelV2"].frameId
-            deadline = time.monotonic() + 5.0
-            while time.monotonic() < deadline:
-                sm.update(100)
-                if sm.updated["modelV2"] and sm["modelV2"].frameId != last:
+            # Settle on the injected frame: consume fresh modelV2 frames until the planned path
+            # stops moving (a floor of SETTLE_MIN_FRAMES flushes the pipeline first, a ceiling of
+            # SETTLE_MAX_FRAMES bounds the wait). Returns the converged path, not the transitional
+            # first-change one.
+            frame_id = sm["modelV2"].frameId
+            path = _path_from_model(sm["modelV2"])
+            prev_path = None
+            for consumed in range(SETTLE_MAX_FRAMES):
+                nxt = _next_model_path(sm, frame_id)
+                if nxt is None:
                     break
-            md = sm["modelV2"]
-            pos = md.position
-            path = np.zeros((33, 3), np.float32)
-            xs = np.asarray(list(pos.x), np.float32)
-            ys = np.asarray(list(pos.y), np.float32)
-            zs = np.asarray(list(pos.z), np.float32)
-            n = min(33, len(xs))
-            path[:n, 0] = xs[:n]
-            path[:n, 1] = ys[:n]
-            path[:n, 2] = zs[:n]
+                frame_id, path = nxt
+                if (
+                    consumed + 1 >= SETTLE_MIN_FRAMES
+                    and prev_path is not None
+                    and np.linalg.norm(path - prev_path, axis=1).mean() < SETTLE_TOL_M
+                ):
+                    break
+                prev_path = path
             controls = np.asarray(world.last_controls, np.float32)
-            conn.sendall(struct.pack(">i", int(md.frameId)) + path.tobytes() + controls.tobytes())
+            conn.sendall(struct.pack(">i", frame_id) + path.tobytes() + controls.tobytes())
 
 
 def main() -> int:
