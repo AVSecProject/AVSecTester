@@ -20,14 +20,18 @@ from .constants import CONTEXT_IMAGES, FEATURE_INTERVAL_US, HIDDEN_SLICE, T_IDXS
 
 
 def camera_rgb(payload: Any) -> np.ndarray:
-    """Return the HWC uint8 RGB pixels of one camera payload."""
+    """Return the HWC uint8 RGB pixels of one camera payload.
+
+    Accepts image wrappers exposing ``rgb_image`` and raw arrays, in uint8 or 0-255 float (some
+    simulators deliver float RGB), casting to uint8 as the framework's ``read_camera_rgb`` does.
+    """
     image = getattr(payload, "rgb_image", None)
     if image is None and isinstance(payload, np.ndarray):
         image = payload
     pixels = np.asarray(image) if image is not None else np.empty(0)
-    if pixels.ndim != 3 or pixels.shape[2] < 3 or pixels.dtype != np.uint8:
-        raise ValueError("openpilot requires HWC uint8 RGB camera acquisitions")
-    return pixels[:, :, :3]
+    if pixels.ndim != 3 or pixels.shape[2] < 3:
+        raise ValueError("openpilot requires HWC RGB camera acquisitions")
+    return pixels[:, :, :3].astype(np.uint8)
 
 
 def context_times(time_us: int) -> tuple[int, ...]:
