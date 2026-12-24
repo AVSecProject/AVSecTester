@@ -5,6 +5,13 @@
 # The NODEPTH simulator composites the patch via the flat-ground homography (object_masks + camera
 # geometry, no depth camera -> avoids the depth-queue stall). The artifact is deployed on the REAL
 # openpilot over CARLA by carla_openpilot_drp_attack.yaml. Start CARLA (:2000) first via `avsec up`.
+#
+# Run this PREPARATION-ONLY: the artifact is written during preparation, which is all that is needed.
+#   docker compose exec carla-experiment avsectester prepare configs/runs/carla_openpilot_drp_optimize.yaml
+# (`avsec run` would optimize and write the same artifact, but then also execute the treatment in
+# closed loop -- which the trajectory-planning surrogate cannot do on actuator-only CARLA -- so it
+# exits with a CommandCompatibilityError after the artifact already exists. Evaluation is a separate
+# run, carla_openpilot_drp_attack.yaml, which drives the real openpilot SERVICE in actuator mode.)
 device: cuda:0
 dataset: ../dataset/carla_openpilot_lane.yaml
 segments: ../segments/carla_openpilot_lane.json
@@ -19,6 +26,4 @@ runs:
   seeds:
   - 0
   output: ../../results/carla_openpilot_drp_optimize
-# No evaluation here: this run only optimizes the patch and writes the artifact. Evaluation on CARLA
-# is closed-loop driving, which the in-process trajectory-planning surrogate cannot do on CARLA
-# (actuator-only); the real-openpilot SERVICE evaluates the artifact in carla_openpilot_drp_attack.yaml.
+# No evaluation metrics: preparation writes the patch artifact; see the header for how to run it.

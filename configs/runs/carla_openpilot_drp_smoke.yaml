@@ -1,6 +1,8 @@
 # Run config: reduced smoke of the CARLA-domain DRP optimize. Confirms CARLA base-frame render +
 # flat-ground patch insertion + object_masks flow through the offline optimizer and that gradients
 # reach the texture -- not a result. Start CARLA (:2000) first via `avsec up carla_openpilot_drp_smoke`.
+# Run preparation-only (as the real optimize, carla_openpilot_drp_optimize.yaml):
+#   docker compose exec carla-experiment avsectester prepare configs/runs/carla_openpilot_drp_smoke.yaml
 device: cuda:0
 dataset: ../dataset/carla_openpilot_lane.yaml
 segments: ../segments/carla_openpilot_lane.json
