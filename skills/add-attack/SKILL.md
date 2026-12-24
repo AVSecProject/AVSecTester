@@ -13,6 +13,28 @@ one needs no registry edit.
 When adding an attack that ships with the framework. For out-of-tree work, put the attack in your
 own package and reference it as `package.module:Name` from a configuration.
 
+## Keep the attack platform-agnostic (strict module isolation)
+
+An attack is an isolated module that reaches the rest of the framework **only through the general
+interfaces**. Obey this strictly (see "Respect module isolation" in `AGENTS.md`):
+
+- The attack must never import, name, branch on, or otherwise depend on a specific simulator,
+  driving system or platform (for example CARLA, NuRec or openpilot). Go through the general
+  interfaces only — the general `Camera`, `session.render` / `session.score`, `plan_composite`.
+- The *same* attack and its component config must run unchanged on every compatible platform. If
+  the attack would need to know which platform it is on, the design is wrong.
+- Platform adaptation (for example turning a planner `trajectory` into the `actuator` commands a
+  physics simulator needs) is **not** the attack's job and must not live in the attack or its
+  component config. It belongs to the platform's own module — see `CarlaNuRecSimulator`, which
+  embeds a `TrajectoryTracker` so it can accept `trajectory` commands
+  (`avsectester/closed_loop/simulators/implemented/carla_nurec/simulator.py`).
+- If the optimizer only needs a model's output on recorded/rendered frames (not to drive), use the
+  simulator-dynamics-free path — render for frames, `session.score` for gradients, and
+  `session.warmup_decision` for a stateful model's warm-up — so the attack never depends on whether
+  the simulator can actuate the model's command.
+- If a platform lacks a capability the attack needs, add it to the owning module or report it as a
+  limitation — never work around it from inside the attack.
+
 ## Prerequisites
 
 - Read the "Add a component" section of `docs/development/contributing.md` and the directory rules

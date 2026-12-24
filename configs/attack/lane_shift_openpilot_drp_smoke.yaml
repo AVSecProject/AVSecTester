@@ -20,8 +20,8 @@ options:
       texture_rows: 192
       texture_columns: 120
       min_visible_pixels: 100
-      gray_min: 0.0
-      gray_max: 1.0
+      gray_min: 0.066          # DRP valid-luminance floor (YUV_MIN)
+      gray_max: 0.746          # DRP valid-luminance ceiling (YUV_MAX)
       gradient_frames: 2
       progress_interval: 1
       optimizer:

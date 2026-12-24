@@ -20,7 +20,6 @@ from avsectester.attacks.insertion import InsertObject
 from avsectester.attacks.optimization import (
     AdversarialSample, DataSource, OptimizationObjective, Perturbation, PGD, Scorer,
 )
-from avsectester.data_types import read_camera_rgb
 from avsectester.execution.services import ClosedLoopSession, RenderRequest
 from avsectester.rendering import PlacedObject, plan_composite
 from avsectester.segments import ScenarioSegment
@@ -35,6 +34,30 @@ from .drp_motion import (
 if TYPE_CHECKING:
     import torch
     from .attack import LaneShiftPatchAttack
+
+
+# Boundary band (pixels) tolerated when checking the composite baseline against the recorded model
+# input: a non-reproducible renderer's patch mask can shift sub-pixel between the warm-up decision
+# and the compositing render, so only the background outside this band must match exactly.
+_COMPOSITE_BOUNDARY_MARGIN_PX = 3
+
+
+def _dilate_mask(mask: np.ndarray, margin: int) -> np.ndarray:
+    """Grow a boolean mask by ``margin`` pixels with a 4-connected dilation (no SciPy dependency)."""
+    out = np.asarray(mask, dtype=bool)
+    for _ in range(max(0, int(margin))):
+        grown = out.copy()
+        grown[1:, :] |= out[:-1, :]
+        grown[:-1, :] |= out[1:, :]
+        grown[:, 1:] |= out[:, :-1]
+        grown[:, :-1] |= out[:, 1:]
+        out = grown
+    return out
+
+
+def _erode_mask(mask: np.ndarray, margin: int) -> np.ndarray:
+    """Shrink a boolean mask by ``margin`` pixels (dilation of its complement)."""
+    return ~_dilate_mask(~np.asarray(mask, dtype=bool), margin)
 
 
 @dataclass(frozen=True)
@@ -341,14 +364,13 @@ def _sites(
         if not plan.visible_mask.any():
             rows.append(row)
             continue
-        clean = session.render(RenderRequest(
-            segment.scenario_id, frame, selected.camera_id,
-            environment=context.environment,
-        ))
-        rgb = read_camera_rgb(clean.observation, selected.camera_id)
-        if rgb is None:
-            raise ValueError("Openpilot camera has no unaltered RGB pixels")
-        background = torch.as_tensor(rgb[1].copy()).permute(2, 0, 1).float() / 255
+        # Background = the frame openpilot actually saw (the recorded model input), not a second
+        # render. A simulator's renderer need not be bit-reproducible between the warm-up decision
+        # and a later render (CARLA's UE5 is not; NuRec is), so re-rendering would desynchronize the
+        # scorer's edit-delta from the recorded model input. The opaque patch overwrites its interior
+        # regardless of the background, so the baseline reconstructs the model input exactly off the
+        # patch boundary (only the antialiased edge double-blends; see the boundary-band check below).
+        background = torch.as_tensor(np.asarray(selected.image_hwc).copy()).permute(2, 0, 1).float() / 255
         with torch.no_grad():
             baseline = plan.composite(
                 background, {(ROAD_PATCH_ID, 0): initial_chw},
@@ -358,16 +380,29 @@ def _sites(
         if actual.dtype != np.uint8 or actual.shape != proposed.shape:
             raise ValueError("Selected openpilot image has the wrong RGB shape or type")
         difference = np.abs(proposed.astype(np.int16) - actual.astype(np.int16))
-        largest = int(difference.max())
+        changed = np.any(difference != 0, axis=2)
+        # Exactness is required everywhere except a thin band straddling the patch boundary. Two
+        # effects live only in that band and are harmless to the scorer's edit-delta: (1) a
+        # non-reproducible renderer's patch mask can shift sub-pixel between the warm-up decision and
+        # this render (CARLA's UE5 does; NuRec does not), and (2) compositing the patch onto the
+        # recorded frame -- which already carries the patch -- double-blends its antialiased edge.
+        # The far background (the delta's zero region) and the patch interior (the initial texture
+        # the scorer replaces) must still match exactly, so only off-band differences are a fault.
+        margin = _COMPOSITE_BOUNDARY_MARGIN_PX
+        patch_mask = np.asarray(mask).astype(bool)
+        boundary_band = _dilate_mask(patch_mask, margin) & ~_erode_mask(patch_mask, margin)
+        offband = changed & ~boundary_band
+        largest = int(np.where(offband[..., None], difference, 0).max())
+        offband_pixels = int(np.count_nonzero(offband))
         row["uint8_max_difference"] = largest
-        row["uint8_changed_pixels"] = int(np.count_nonzero(np.any(difference != 0, axis=2)))
+        row["uint8_changed_pixels"] = offband_pixels
         row["status"] = "matched" if largest == 0 else "pixel_mismatch"
         rows.append(row)
         if largest:
             raise ValueError(
-                f"Openpilot input image {selected.image_index} differs from patch composite "
-                f"at frame {frame.position} by {largest} uint8 levels across "
-                f"{row['uint8_changed_pixels']} pixels"
+                f"Openpilot input image {selected.image_index} differs from the recorded model "
+                f"input at frame {frame.position} by {largest} uint8 levels across "
+                f"{offband_pixels} pixels outside the patch boundary"
             )
         base_site = _PatchSite(
             selected.camera_id, selected.capture_time_s, selected.image_index,
@@ -544,7 +579,7 @@ def _optimize_drp_closed_loop(
                     segment.start.position, segment.stop.position,
                     attack.attack_frame_count, attack.approach_fraction,
                 ):
-                    decision = session.first_decision(
+                    decision = session.warmup_decision(
                         segment, frames[index], (attack.camera_id,),
                         environment=context.environment, attack=attack,
                         artifacts={"texture": initial},
@@ -695,7 +730,7 @@ def optimize_patch(
                     segment.start.position, segment.stop.position,
                     attack.attack_frame_count, attack.approach_fraction,
                 ):
-                    decision = session.first_decision(
+                    decision = session.warmup_decision(
                         segment, frames[index], (attack.camera_id,),
                         environment=context.environment, attack=attack,
                         artifacts={"texture": initial},

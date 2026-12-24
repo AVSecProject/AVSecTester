@@ -1,0 +1,39 @@
+# Component config (attack). Reduced smoke of the CARLA-domain DRP optimize: proves CARLA base-frame
+# render + patch insertion + object_masks flow through the offline optimizer and that gradients
+# reach the texture. Tiny texture, 2 epochs -- not a result, just a plumbing check.
+type: avsectester.attacks.implemented.lane_shift_patch_attack:LaneShiftPatchAttack
+options:
+  camera_id: camera-0-0
+  direction: right
+  shift_m: 1.5
+  attack_frame_count: 2
+  approach_fraction: 0.85
+  target_points: [2, 10]
+  target_output: plan
+  length_m: 16.0
+  width_m: 3.5
+  lift_m: 0.03
+  drift_offsets_m: [0.0]
+  optimization:
+    type: avsectester.attacks.implemented.lane_shift_patch_attack.offline:LanePatchOptimization
+    options:
+      device: cuda:0
+      texture_rows: 48
+      texture_columns: 30
+      min_visible_pixels: 20
+      gray_min: 0.066
+      gray_max: 0.746
+      gradient_frames: 2
+      progress_interval: 1
+      closed_loop: true
+      wheelbase_m: 2.65
+      lookahead_m: 12.0
+      motion_substep_s: 0.05
+      optimizer:
+        type: avsectester.attacks.optimization:PGD
+        options:
+          epochs: 2
+          batch_size: 1
+          step_size: 0.1
+          tv_weight: 0.0
+          seed: 0

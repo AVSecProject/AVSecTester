@@ -1,0 +1,43 @@
+# Component config (attack). CARLA-DOMAIN DRP optimize: the same closed-loop Dirty Road Patch
+# optimization as lane_shift_openpilot_drp.yaml, but run against CARLA camera frames instead of
+# NuRec. This closes the domain gap the deploy-only CARLA attack had -- the surrogate now sees the
+# CARLA visual domain it will be deployed in. Geometry (camera-0-0, 16 x 3.5, right, lift 0.03)
+# matches lane_shift_openpilot_carla_drp.yaml so the optimized texture maps onto the same footprint.
+type: avsectester.attacks.implemented.lane_shift_patch_attack:LaneShiftPatchAttack
+options:
+  camera_id: camera-0-0          # CARLA forward RGB camera (surrogate reads these frames)
+  direction: right
+  shift_m: 1.5
+  attack_frame_count: 8          # DRP EoT across the approach
+  approach_fraction: 0.85
+  target_points: [2, 10]
+  target_output: plan            # DRP path-deviation on the real traced policy's planned path
+  length_m: 16.0
+  width_m: 3.5
+  lift_m: 0.03
+  drift_offsets_m: [0.0]          # closed loop computes the drift
+  optimization:
+    type: avsectester.attacks.implemented.lane_shift_patch_attack.offline:LanePatchOptimization
+    options:
+      device: cuda:0
+      texture_rows: 192
+      texture_columns: 120
+      min_visible_pixels: 100
+      # DRP contrast constraint (Sato et al., USENIX Sec 2021): valid luminance band
+      # YUV_MIN=-0.86828996 .. YUV_MAX=0.48713820 -> g in [16.86/255, 190.35/255].
+      gray_min: 0.066
+      gray_max: 0.746
+      gradient_frames: 2
+      progress_interval: 1
+      closed_loop: true
+      wheelbase_m: 2.65
+      lookahead_m: 12.0
+      motion_substep_s: 0.05
+      optimizer:
+        type: avsectester.attacks.optimization:PGD
+        options:
+          epochs: 30
+          batch_size: 1
+          step_size: 0.1
+          tv_weight: 0.0
+          seed: 0

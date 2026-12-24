@@ -3,6 +3,9 @@
 # where no inserted object needs geometry occlusion.
 type: CarlaSimulator
 options:
+  # Tolerate slow CARLA camera delivery under load: the sensor-alignment deadline is
+  # settle_iters * 0.005 s, so 4000 gives ~20 s. Affects only robustness/timeout, not results.
+  settle_iters: 4000
   client:
     connect_ip: 127.0.0.1
     connect_port: 2000

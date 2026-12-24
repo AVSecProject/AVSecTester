@@ -26,8 +26,12 @@ options:
       texture_rows: 192
       texture_columns: 120
       min_visible_pixels: 100
-      gray_min: 0.0              # full-contrast texture: maximal adversarial pixel freedom
-      gray_max: 1.0             #   (the DRP patch is an unrestricted road decal)
+      # DRP contrast constraint (Sato et al., USENIX Sec 2021): the patch is hard-clipped to the
+      # camera's valid luminance band YUV_MIN=-0.86828996 .. YUV_MAX=0.48713820 (config.py), i.e.
+      # a realistic "dirty road patch" never reaches pure black or pure white. Mapped into our
+      # [0,1] grayscale (openpilot normalizes Y_norm=(g*255-128)/128): g in [16.86/255, 190.35/255].
+      gray_min: 0.066           # = (YUV_MIN*128+128)/255  (floor; no pure black)
+      gray_max: 0.746           # = (YUV_MAX*128+128)/255  (ceiling; no pure white)
       gradient_frames: 2         # newest temporal-context images per decision (proven stable)
       progress_interval: 1
       closed_loop: true          # DRP closed-loop motion model: re-simulate the drift each epoch

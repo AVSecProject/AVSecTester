@@ -55,6 +55,7 @@ class CandidateRequest:
     artifacts: Any = None
     output_path: str | Path | None = None
     terminate_when: Callable[[StepRecord], bool] | None = None
+    open_loop: bool = False
 
     def __post_init__(self) -> None:
         require_nonnegative_integer(self.seed, "seed")
@@ -672,6 +673,7 @@ class ClosedLoopSession:
                 avstack = self._avstack(resources)
                 run_request = RunRequest(
                     request.decision_steps, hooks=HookSet(seed=self.seed),
+                    open_loop=request.open_loop,
                     attacks=attacks, recording=request.recording,
                     output_path=request.output_path, start=start, initialization=initialization,
                     environment=request.environment, deployment=deployment,
@@ -687,14 +689,34 @@ class ClosedLoopSession:
                 stop_unstarted_attacks(attacks, start.frame, error)
             raise
 
+    def warmup_decision(
+        self, segment: ScenarioSegment, start: FrameReference, sensor_ids: Sequence[str], *,
+        environment: Mapping[str, Any], attack: Any = None, artifacts: Any = None,
+    ) -> FirstDecision:
+        """Open-loop ``first_decision``: warm up and capture the first decision without driving.
+
+        Identical result to ``first_decision`` (the model-visible observation and the driving
+        system's component log, including a stateful model's warmed recurrent state), but the
+        driver's command is never validated against or applied to the simulator. The ego follows
+        its recorded/prescribed motion. This is the simulator-dynamics-free warm-up: it works on
+        any simulator regardless of the command type the driving system produces (e.g. a
+        trajectory-planning model on an actuator-only simulator), because no command is executed.
+        """
+        return self.first_decision(
+            segment, start, sensor_ids, environment=environment,
+            attack=attack, artifacts=artifacts, open_loop=True)
+
     def first_decision(
         self, segment: ScenarioSegment, start: FrameReference, sensor_ids: Sequence[str], *,
         environment: Mapping[str, Any], attack: Any = None, artifacts: Any = None,
+        open_loop: bool = False,
     ) -> FirstDecision:
         """Roll out ``segment`` from ``start`` and end after the first decision.
 
         The shortened window keeps the segment's stop, target and part. The recorded
         model-input captures of ``sensor_ids`` restore the delivered camera history.
+        ``open_loop=True`` captures the decision without executing the driver's command; prefer
+        ``warmup_decision`` for that.
         """
         sensors = tuple(sensor_ids)
         if not sensors or any(not isinstance(sensor, str) or not sensor for sensor in sensors):
@@ -709,6 +731,7 @@ class ClosedLoopSession:
                 sensor_ids=sensors, representations=("model_input",), every_n_captures=1,
             ),
             attack=attack, artifacts=artifacts, terminate_when=lambda step: True,
+            open_loop=open_loop,
         ))
         if log.status != "completed" or len(log.steps) != 1:
             raise RuntimeError(f"First-decision rollout failed: {log.status}")

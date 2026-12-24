@@ -1,0 +1,24 @@
+# Run config: optimize the DRP closed-loop patch on the in-process differentiable openpilot
+# surrogate reading CARLA camera frames (the CARLA-DOMAIN surrogate). This is the CARLA analogue of
+# nurec_openpilot_drp_optimize.yaml: same closed-loop DRP optimizer, but the base frames now come
+# from the CARLA simulator so the patch is adapted to the CARLA visual domain it is deployed in.
+# The NODEPTH simulator composites the patch via the flat-ground homography (object_masks + camera
+# geometry, no depth camera -> avoids the depth-queue stall). The artifact is deployed on the REAL
+# openpilot over CARLA by carla_openpilot_drp_attack.yaml. Start CARLA (:2000) first via `avsec up`.
+device: cuda:0
+dataset: ../dataset/carla_openpilot_lane.yaml
+segments: ../segments/carla_openpilot_lane.json
+simulator: ../simulator/carla_openpilot_nodepth.yaml
+avstack: ../avstack/openpilot_carla.yaml
+attacks:
+  drp: ../attack/lane_shift_openpilot_carla_drp_optimize.yaml
+runs:
+  treatments:
+  - name: drp
+    attack_name: drp
+  seeds:
+  - 0
+  output: ../../results/carla_openpilot_drp_optimize
+# No evaluation here: this run only optimizes the patch and writes the artifact. Evaluation on CARLA
+# is closed-loop driving, which the in-process trajectory-planning surrogate cannot do on CARLA
+# (actuator-only); the real-openpilot SERVICE evaluates the artifact in carla_openpilot_drp_attack.yaml.
