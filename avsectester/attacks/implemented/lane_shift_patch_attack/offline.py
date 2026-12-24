@@ -27,6 +27,10 @@ from avsectester.segments import ScenarioSegment
 from avsectester.validation import require_positive_integer, timestamp_to_microseconds
 
 from .assets import ROAD_PATCH_ID, road_patch_asset
+from .drp_motion import (
+    BicycleModel, drifted_world_from_cam, ground_plane_drift_grid, pure_pursuit_wheel_angle,
+    warp_to_drift,
+)
 
 if TYPE_CHECKING:
     import torch
@@ -50,6 +54,10 @@ class LanePatchOptimization:
     gray_max: float = .50
     gradient_frames: int = 2
     progress_interval: int = 1
+    closed_loop: bool = False
+    wheelbase_m: float = 2.65
+    lookahead_m: float = 12.0
+    motion_substep_s: float = 0.05
 
     def __post_init__(self) -> None:
         if not isinstance(self.optimizer, PGD):
@@ -61,6 +69,12 @@ class LanePatchOptimization:
             raise ValueError("device must be a nonempty string")
         if not 0 <= self.gray_min < self.gray_max <= 1:
             raise ValueError("grayscale bounds must satisfy 0 <= gray_min < gray_max <= 1")
+        if not isinstance(self.closed_loop, bool):
+            raise TypeError("closed_loop must be a boolean")
+        for name in ("wheelbase_m", "lookahead_m", "motion_substep_s"):
+            value = getattr(self, name)
+            if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
+                raise ValueError(f"{name} must be a positive number")
 
 
 @dataclass(frozen=True)
@@ -72,6 +86,8 @@ class _PatchSite:
     background_chw: Any
     baseline_chw: Any
     visible_pixels: int
+    camera: Any = None
+    cam_from_world: Any = None
 
     def clean_edit(self) -> Any:
         """Return the edit that removes the patch from this model input image."""
@@ -217,12 +233,57 @@ def attack_frame_positions(
     return tuple(sorted({int(round(value)) for value in np.linspace(start, high, count)}))
 
 
+def _drift_site(
+    base_site: _PatchSite, placed: PlacedObject,
+    ground_point: np.ndarray, ground_normal: np.ndarray,
+    lateral_m: float, yaw_rad: float = 0., stride: int = 1, device: Any = None,
+) -> _PatchSite | None:
+    """A DRP drifted-viewpoint site: warp the clean road, replace the patch at the drifted camera.
+
+    The scorer adds each composite's delta over ``baseline`` onto the recorded model input, so
+    reusing the base site's baseline (the recorded frame) makes that delta reconstruct the whole
+    drifted, patched frame -- the car seen from a laterally shifted, yawed pose. Gradients still
+    reach only the patch texture through ``plan.composite``. The background warp assumes a flat
+    road (DRP's planar homography); off-road pixels with no ground intersection keep the base frame.
+    """
+    import torch
+
+    if abs(lateral_m) < 1e-4 and abs(yaw_rad) < 1e-5:
+        return base_site  # no drift: the base view is the drifted view (the scorer moves it to device)
+    camera, cam_from_world = base_site.camera, base_site.cam_from_world
+    height, width = camera.height, camera.width
+    grid = ground_plane_drift_grid(
+        camera, cam_from_world, ground_point, ground_normal, height, width, lateral_m, yaw_rad,
+        stride=stride,
+    )
+    background_chw = base_site.background_chw if device is None else base_site.background_chw.to(device)
+    background_hwc = background_chw.permute(1, 2, 0)
+    warped = warp_to_drift(background_hwc, grid)
+    off_road = ~((np.abs(grid[..., 0]) <= 1) & (np.abs(grid[..., 1]) <= 1))
+    keep_base = torch.as_tensor(off_road, device=warped.device)[..., None]
+    drifted_background = torch.where(keep_base, background_hwc, warped).permute(2, 0, 1)
+    drifted_cam_from_world = np.linalg.inv(drifted_world_from_cam(
+        np.linalg.inv(np.asarray(cam_from_world, dtype=float)), ground_normal, lateral_m, yaw_rad,
+    ))
+    plan = plan_composite(
+        camera, drifted_cam_from_world, (placed,),
+        scene_visibility=np.ones((height, width), dtype=bool),
+    )
+    if not plan.visible_mask.any():
+        return None
+    return _PatchSite(
+        base_site.camera_id, base_site.capture_time_s, base_site.image_index,
+        plan, drifted_background, base_site.baseline_chw, int(plan.visible_mask.sum()),
+        base_site.camera, base_site.cam_from_world,
+    )
+
+
 def _sites(
     session: ClosedLoopSession, context: OfflineContext, attack: LaneShiftPatchAttack,
     segment: ScenarioSegment, origin: Any, model_target: Any, initial: np.ndarray,
     rows: list[dict[str, Any]],
-) -> tuple[_PatchSite, ...]:
-    """Reproduce every visible model selected image at eight bit precision."""
+) -> dict[float, tuple[_PatchSite, ...]]:
+    """Reproduce every visible model image, with DRP drifted viewpoints per configured offset."""
     import torch
 
     frames = tuple(context.services.dataset.frames(segment.scenario_id))
@@ -232,13 +293,16 @@ def _sites(
     # The model clock starts at this replay's origin. Dataset frames retain source time.
     origin_us = timestamp_to_microseconds(origin.timestamp)
     pose = attack.patch_pose(segment)
+    ground_point = np.asarray(pose[:3, 3], dtype=float)
+    ground_normal = np.asarray(pose[:3, 2], dtype=float)
+    drift_offsets = attack.drift_offsets_m
     asset = road_patch_asset(initial, length_m=attack.length_m, width_m=attack.width_m)
     action = InsertObject(
         ROAD_PATCH_ID, asset, pose, harmonizer=attack.harmonizer, obstacle=False,
     )
     placed = PlacedObject(ROAD_PATCH_ID, asset, pose, attack.harmonizer)
     initial_chw = torch.as_tensor(initial[..., :3].copy()).permute(2, 0, 1).float() / 255
-    sites = []
+    sites_by_offset: dict[float, list[_PatchSite]] = {offset: [] for offset in drift_offsets}
     for selected in model_target.selected_images:
         capture_us = origin_us + timestamp_to_microseconds(selected.capture_time_s)
         frame = by_time.get(capture_us)
@@ -305,11 +369,20 @@ def _sites(
                 f"at frame {frame.position} by {largest} uint8 levels across "
                 f"{row['uint8_changed_pixels']} pixels"
             )
-        sites.append(_PatchSite(
+        base_site = _PatchSite(
             selected.camera_id, selected.capture_time_s, selected.image_index,
-            plan, background, baseline, count,
-        ))
-    return tuple(sites)
+            plan, background, baseline, count, view.camera, view.cam_from_world,
+        )
+        sign = 1. if attack.direction == "right" else -1.
+        for offset in drift_offsets:
+            if offset == 0.:
+                sites_by_offset[offset].append(base_site)
+                continue
+            drifted = _drift_site(
+                base_site, placed, ground_point, ground_normal, sign * offset)
+            if drifted is not None:
+                sites_by_offset[offset].append(drifted)
+    return {offset: tuple(found) for offset, found in sites_by_offset.items()}
 
 
 def _clean_lateral(
@@ -389,6 +462,185 @@ def _gradients(
     return rows
 
 
+@dataclass(frozen=True)
+class _DRPDecision:
+    """One approach-frame decision: base (undrifted) sites plus the geometry to re-warp them."""
+    target: Any
+    base_sites: tuple[_PatchSite, ...]
+    ground_point: np.ndarray
+    ground_normal: np.ndarray
+    placed: PlacedObject
+    timestamp_s: float
+
+
+def _optimize_drp_closed_loop(
+    attack: LaneShiftPatchAttack, context: OfflineContext, options: LanePatchOptimization,
+) -> dict[str, np.ndarray]:
+    """Faithful Dirty Road Patch closed loop (Sato et al., USENIX Sec 2021).
+
+    Renders each approach frame once, then each PGD epoch re-simulates the vehicle's drift
+    trajectory with the bicycle motion model (the current patch steers the predicted path, the
+    car follows it) and optimizes the shared texture over the drifted viewpoints that trajectory
+    produces. Drift synthesis is the ground-plane homography (verified identical to DRP's BEV
+    method); the motion model is DRP's RK4 bicycle; the objective maximizes the predicted path's
+    deviation. The drift schedule is detached per epoch (DRP's alternating optimization).
+    """
+    import torch
+
+    from avsectester.closed_loop.avstacks.implemented.openpilot.constants import T_IDXS
+    from avsectester.closed_loop.avstacks.implemented.openpilot.scoring import (
+        OPENPILOT_PLAN_SCORER_ID, openpilot_plan_target,
+    )
+
+    if attack.target_output != "plan":
+        raise ValueError("DRP closed-loop motion requires target_output: plan")
+    if not context.segments:
+        raise ValueError("DRP closed loop requires training segments")
+    if context.environment.get("sensors"):
+        raise ValueError("Lane patch composition requires no sensor corruptions")
+    adapter = context.services.driving_adapter
+    if adapter is None or OPENPILOT_PLAN_SCORER_ID not in adapter.scorer_bindings:
+        raise ValueError("DRP closed loop requires the openpilot plan scorer")
+
+    sign = 1. if attack.direction == "right" else -1.
+    low, high = attack.target_points
+    stride = 8  # coarse grid for the smooth ground-plane homography; keeps per-epoch warps cheap
+    initial = np.full((options.texture_rows, options.texture_columns, 4), 128, dtype=np.uint8)
+    initial[..., 3] = 255
+    perturbation = _GrayscaleTexture(options)
+    site_rows: list[dict[str, Any]] = []
+    sample_rows: list[dict[str, Any]] = []
+    schedule_rows: list[dict[str, Any]] = []
+    progress_rows: list[dict[str, Any]] = []
+
+    def write_tables() -> None:
+        context.report.set_table("lane_patch_sites", site_rows,
+                                 description="Visibility and pixel alignment at model input frames.")
+        context.report.set_table("lane_patch_training", sample_rows,
+                                 description="Selected approach frames per segment.")
+        context.report.set_table("lane_patch_schedule", schedule_rows,
+                                 description="Re-simulated drift (lateral, yaw) per epoch and frame.")
+        context.report.set_table("lane_patch_progress", progress_rows,
+                                 description="Mean rightward predicted-path deviation during PGD.")
+
+    def speed_from_plan(forward: np.ndarray) -> float:
+        idx = min(8, len(forward) - 1)
+        t = float(T_IDXS[idx])
+        return max(1., float(forward[idx]) / t) if t > 0 else 20.
+
+    try:
+        with context.services.session(context.seed) as session:
+            scorer = _PlanScorer(session, attack)
+            segments_decs: list[list[_DRPDecision]] = []
+            for segment in context.segments:
+                pose = attack.patch_pose(segment)
+                ground_point = np.asarray(pose[:3, 3], dtype=float)
+                ground_normal = np.asarray(pose[:3, 2], dtype=float)
+                asset = road_patch_asset(initial, length_m=attack.length_m, width_m=attack.width_m)
+                placed = PlacedObject(ROAD_PATCH_ID, asset, pose, attack.harmonizer)
+                frames = tuple(context.services.dataset.frames(segment.scenario_id))
+                decisions: list[_DRPDecision] = []
+                for index in attack_frame_positions(
+                    segment.start.position, segment.stop.position,
+                    attack.attack_frame_count, attack.approach_fraction,
+                ):
+                    decision = session.first_decision(
+                        segment, frames[index], (attack.camera_id,),
+                        environment=context.environment, attack=attack,
+                        artifacts={"texture": initial},
+                    )
+                    target = openpilot_plan_target(
+                        decision.observation, decision.components, attack.camera_id,
+                        gradient_frames=options.gradient_frames,
+                    )
+                    base_sites = _sites(
+                        session, context, attack, segment, frames[index], target, initial, site_rows,
+                    ).get(0., ())
+                    visible = max((site.visible_pixels for site in base_sites), default=0)
+                    row = {"scenario_id": segment.scenario_id, "decision_frame": index,
+                           "visible_sites": len(base_sites)}
+                    if not base_sites or visible < options.min_visible_pixels:
+                        sample_rows.append({**row, "status": "skipped_not_visible"})
+                        continue
+                    sample_rows.append({**row, "status": "selected"})
+                    decisions.append(_DRPDecision(
+                        target, base_sites, ground_point, ground_normal, placed,
+                        timestamp_to_microseconds(frames[index].timestamp) / 1e6,
+                    ))
+                if decisions:
+                    segments_decs.append(sorted(decisions, key=lambda d: d.timestamp_s))
+            if not segments_decs:
+                raise ValueError("No approach frame shows a visible patch for the DRP closed loop")
+
+            delta = perturbation.init()
+            epochs = options.optimizer.epochs
+            final = perturbation.export(delta)
+            for epoch in range(epochs + 1):
+                if delta.grad is not None:
+                    delta.grad = None
+                total_dev, counted = 0., 0
+                for seg_index, decisions in enumerate(segments_decs):
+                    bike: BicycleModel | None = None
+                    for k, dec in enumerate(decisions):
+                        lateral = 0. if bike is None else bike.y
+                        yaw = 0. if bike is None else -bike.yaw
+                        drifted = tuple(
+                            site for site in (
+                                _drift_site(base, dec.placed, dec.ground_point, dec.ground_normal,
+                                            lateral, yaw, stride, options.device)
+                                for base in dec.base_sites
+                            ) if site is not None
+                        )
+                        schedule_rows.append({"epoch": epoch, "segment": seg_index, "frame_k": k,
+                                              "lateral_m": lateral, "yaw_rad": yaw,
+                                              "visible_sites": len(drifted)})
+                        if not drifted:
+                            continue
+                        gradient_indices = tuple(
+                            site.image_index for site in drifted[-options.gradient_frames:])
+                        plan_target = replace(dec.target, gradient_image_indices=gradient_indices)
+                        texture = perturbation.apply(None, delta)
+                        plan = scorer.plan_positions(
+                            texture[None], [_PlanTarget(plan_target, drifted, 0., "", k)])
+                        forward = plan[0, :, 0].detach().cpu().numpy()
+                        lateral_pred = plan[0, :, 1].detach().cpu().numpy()
+                        deviation = sign * plan[0, low:high, 1].mean()
+                        total_dev += float(deviation.detach()); counted += 1
+                        if epoch < epochs:
+                            (-deviation).backward()
+                        with torch.no_grad():
+                            v = speed_from_plan(forward)
+                            wheel = pure_pursuit_wheel_angle(
+                                forward, lateral_pred, options.wheelbase_m, options.lookahead_m)
+                            if bike is None:
+                                bike = BicycleModel(v, options.wheelbase_m)
+                            else:
+                                bike.v = v
+                            if k < len(decisions) - 1:
+                                dt = max(0., decisions[k + 1].timestamp_s - dec.timestamp_s)
+                                steps = max(1, int(round(dt / options.motion_substep_s)))
+                                for _ in range(steps):
+                                    bike.step(wheel, dt / steps)
+                mean_dev = total_dev / max(1, counted)
+                if epoch % options.progress_interval == 0 or epoch == epochs:
+                    progress_rows.append({"epoch": epoch, "mean_rightward_plan_m": mean_dev})
+                print(f"[drp] epoch {epoch}/{epochs} mean_rightward_plan_m={mean_dev:+.5f}", flush=True)
+                if epoch == epochs:
+                    break
+                if delta.grad is not None:
+                    # grad is d(-deviation)/d(delta); gradient-ASCEND the deviation to maximise it.
+                    with torch.no_grad():
+                        stepped = perturbation.project(
+                            delta - options.optimizer.step_size * delta.grad.sign())
+                    delta = stepped.detach().requires_grad_(True)
+                    final = perturbation.export(delta)
+            context.report.set_image(
+                "lane_patch_texture", final, description="DRP closed-loop patch texture.")
+            return {"texture": final}
+    finally:
+        write_tables()
+
+
 def optimize_patch(
     attack: LaneShiftPatchAttack, context: OfflineContext,
 ) -> dict[str, np.ndarray]:
@@ -403,6 +655,8 @@ def optimize_patch(
     options = attack.optimization
     if not isinstance(options, LanePatchOptimization):
         raise TypeError("Lane patch optimization requires LanePatchOptimization")
+    if options.closed_loop:
+        return _optimize_drp_closed_loop(attack, context, options)
     if not context.segments:
         raise ValueError("Lane patch optimization requires training segments")
     if context.environment.get("sensors"):
@@ -450,40 +704,41 @@ def optimize_patch(
                         decision.observation, decision.components, attack.camera_id,
                         gradient_frames=options.gradient_frames,
                     )
-                    sites = _sites(
+                    sites_by_offset = _sites(
                         session, context, attack, segment, frames[index], target, initial,
                         site_rows,
                     )
-                    if not sites:
-                        sample_rows.append({
+                    for offset, sites in sites_by_offset.items():
+                        base_row = {
                             "scenario_id": segment.scenario_id, "decision_frame": index,
-                            "status": "not_visible", "visible_sites": 0,
-                        })
-                        continue
-                    if max(site.visible_pixels for site in sites) < options.min_visible_pixels:
+                            "drift_offset_m": offset,
+                        }
+                        if not sites:
+                            sample_rows.append({**base_row, "status": "not_visible",
+                                                "visible_sites": 0})
+                            continue
+                        if max(site.visible_pixels for site in sites) < options.min_visible_pixels:
+                            sample_rows.append({**base_row, "status": "below_visible_threshold",
+                                                "visible_sites": len(sites)})
+                            continue
+                        gradient_indices = tuple(
+                            site.image_index for site in sites[-options.gradient_frames:]
+                        )
+                        drift_target = replace(target, gradient_image_indices=gradient_indices)
+                        clean_lateral = _clean_lateral(session, drift_target, sites, attack)
+                        planned = _PlanTarget(
+                            drift_target, sites, clean_lateral, segment.scenario_id, index)
+                        sample = AdversarialSample(
+                            torch.as_tensor(initial[..., :3].copy(), device=options.device)
+                            .permute(2, 0, 1).float() / 255,
+                            planned,
+                        )
+                        samples.append(sample)
                         sample_rows.append({
-                            "scenario_id": segment.scenario_id, "decision_frame": index,
-                            "status": "below_visible_threshold", "visible_sites": len(sites),
+                            **base_row, "status": "selected", "visible_sites": len(sites),
+                            "gradient_frames": len(gradient_indices),
+                            "clean_lateral_m": clean_lateral,
                         })
-                        continue
-                    gradient_indices = tuple(
-                        site.image_index for site in sites[-options.gradient_frames:]
-                    )
-                    target = replace(target, gradient_image_indices=gradient_indices)
-                    clean_lateral = _clean_lateral(session, target, sites, attack)
-                    planned = _PlanTarget(target, sites, clean_lateral, segment.scenario_id, index)
-                    sample = AdversarialSample(
-                        torch.as_tensor(initial[..., :3].copy(), device=options.device)
-                        .permute(2, 0, 1).float() / 255,
-                        planned,
-                    )
-                    samples.append(sample)
-                    sample_rows.append({
-                        "scenario_id": segment.scenario_id, "decision_frame": index,
-                        "status": "selected", "visible_sites": len(sites),
-                        "gradient_frames": len(gradient_indices),
-                        "clean_lateral_m": clean_lateral,
-                    })
             if not samples:
                 raise ValueError("No selected training decision has a visible lane patch")
             gradient_rows.extend(_gradients(samples, scorer, perturbation))
