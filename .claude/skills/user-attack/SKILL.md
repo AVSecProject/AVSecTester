@@ -8,6 +8,26 @@ description: Write an attack in a user package and run it on a copy of a supplie
 Use this skill for an attack that does not ship with the framework. An attack that ships with the
 framework follows the add-builtin-component skill.
 
+## Keep the attack platform-agnostic
+
+An attack reaches the rest of the framework only through the general interfaces, so the same attack
+and its component config run unchanged on every compatible platform:
+
+- Never import, name or branch on a specific simulator, driving system or platform (for example
+  CARLA, NuRec or openpilot). Go through the general interfaces only: the general `Camera`, the
+  `session.render` and `session.score` calls, and `plan_composite`. If the attack would need to
+  know which platform it is on, the design is wrong.
+- Platform adaptation (for example turning a planner `trajectory` into the `actuator` commands a
+  physics simulator needs) belongs to the platform's own module, never the attack or its config.
+  See the `TrajectoryTracker` embedded in `CarlaNuRecSimulator`
+  (`avsectester/closed_loop/simulators/implemented/carla_nurec/simulator.py`).
+- If the optimizer only needs the model's output on recorded or rendered frames, use the
+  dynamics-free path: `session.render` for frames, `session.score` for gradients, and
+  `session.warmup_decision` to warm up a stateful model. The attack then never depends on whether
+  the simulator can actuate the model's command.
+- If a platform lacks a capability the attack needs, add it to the owning module or report it as a
+  limitation. Never work around it from inside the attack.
+
 ## Steps
 
 1. Create a package directly below the checkout root, as
