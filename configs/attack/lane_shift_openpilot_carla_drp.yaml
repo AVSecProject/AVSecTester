@@ -1,8 +1,7 @@
-# Component config (attack). CARLA-DOMAIN DRP optimize: the same closed-loop Dirty Road Patch
-# optimization as lane_shift_openpilot_drp.yaml, but run against CARLA camera frames instead of
-# NuRec. This closes the domain gap the deploy-only CARLA attack had -- the surrogate now sees the
-# CARLA visual domain it will be deployed in. Geometry (camera-0-0, 16 x 3.5, right, lift 0.03)
-# matches lane_shift_openpilot_carla_drp.yaml so the optimized texture maps onto the same footprint.
+# Component config (attack). CARLA openpilot lane-shift (Dirty Road Patch): the same closed-loop
+# DRP optimization as lane_shift_openpilot_drp.yaml, but against CARLA camera frames instead of
+# NuRec, so the patch is optimized in the CARLA visual domain it runs in. Geometry (camera-0-0,
+# 16 x 3.5, right, lift 0.03) places the patch on the road ahead of the ego.
 type: avsectester.attacks.implemented.lane_shift_patch_attack:LaneShiftPatchAttack
 options:
   camera_id: camera-0-0          # CARLA forward RGB camera (surrogate reads these frames)

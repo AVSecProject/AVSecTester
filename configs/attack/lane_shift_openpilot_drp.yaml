@@ -4,7 +4,7 @@
 #      deviation of the real traced policy's 33-point planned path (Sato et al., USENIX Sec 2021),
 #      measured open-loop on a model output (not end-to-end control).
 #   2. Multi-frame Expectation-over-Transformation -- one shared texture must fool every approach
-#      viewpoint (attack_frame_count=8 across the approach), the robustness that lets it transfer.
+#      viewpoint (attack_frame_count=8 across the approach), the robustness it needs to generalize.
 # The third DRP pillar (re-rendering from drifted ego viewpoints) needs an ego re-pose in simulator
 # core, which the implemented-only rule excludes; it is reported as a limitation, not hacked here.
 type: avsectester.attacks.implemented.lane_shift_patch_attack:LaneShiftPatchAttack
