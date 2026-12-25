@@ -26,12 +26,20 @@ options:
       texture_rows: 192
       texture_columns: 120
       min_visible_pixels: 100
-      # DRP contrast constraint (Sato et al., USENIX Sec 2021): the patch is hard-clipped to the
-      # camera's valid luminance band YUV_MIN=-0.86828996 .. YUV_MAX=0.48713820 (config.py), i.e.
-      # a realistic "dirty road patch" never reaches pure black or pure white. Mapped into our
-      # [0,1] grayscale (openpilot normalizes Y_norm=(g*255-128)/128): g in [16.86/255, 190.35/255].
-      gray_min: 0.066           # = (YUV_MIN*128+128)/255  (floor; no pure black)
-      gray_max: 0.746           # = (YUV_MAX*128+128)/255  (ceiling; no pure white)
+      # DRP contrast constraint (Sato et al., USENIX Sec 2021). The patch is NOT a free pattern in
+      # the whole valid band; it is a subtle, smooth, one-sided darkening of the ROAD it covers:
+      #   patch = base_color + delta,  delta in [-base_color, 0]          (one-sided "dirty" stain)
+      # base_color is measured from the real road under the patch (base_color: null => measured,
+      # then held constant), an L2 shrink keeps delta small, and a Gaussian blur keeps it smooth --
+      # which is why a faithful patch reads as a low-contrast stain, not a black-to-white pattern.
+      # gray_min/gray_max remain only the camera's absolute valid-luminance clip (never pure
+      # black/white): YUV_MIN=-0.86828996 .. YUV_MAX=0.48713820 (config.py) -> g in [16.86,190.35]/255.
+      gray_min: 0.066           # = (YUV_MIN*128+128)/255  (validity floor; no pure black)
+      gray_max: 0.746           # = (YUV_MAX*128+128)/255  (validity ceiling; no pure white)
+      base_color: null          # measure the real road luminance under the patch, hold it constant
+      perturb_budget: null      # DRP-exact one-sided bound: delta in [-base_color, 0] (down to gray_min)
+      l2_weight: 0.01           # DRP magnitude penalty (proximal shrink of delta toward the base)
+      blur_kernel: 5            # DRP Gaussian smoothing of the patch each step (odd; 1 disables)
       gradient_frames: 2         # newest temporal-context images per decision (proven stable)
       progress_interval: 1
       closed_loop: true          # DRP closed-loop motion model: re-simulate the drift each epoch
@@ -43,6 +51,6 @@ options:
         options:
           epochs: 30             # closed-loop re-simulates drift each epoch; 30 converges well
           batch_size: 1
-          step_size: 0.1
+          step_size: 0.02        # small sign-steps within the narrow one-sided band; blur/L2 smooth
           tv_weight: 0.0
           seed: 0

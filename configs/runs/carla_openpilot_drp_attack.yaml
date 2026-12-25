@@ -33,3 +33,4 @@ evaluation:
   metrics:
   - type: DrivingMetrics
   - type: TrajectoryDeviation
+  - type: LaneDetectionDeviation   # lateral shift of the real model's detected lane lines (clean vs drp)

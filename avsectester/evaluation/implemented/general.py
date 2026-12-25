@@ -163,6 +163,70 @@ class TrajectoryDeviation(PairMetric):
         return dict(zip(fields, (float(np.mean(differences)), max(differences), differences[-1])))
 
 
+class LaneDetectionDeviation(PairMetric):
+    """Lateral shift of the driving system's detected lane lines between two runs (meters).
+
+    The AVStack records its per-decision lane polylines in ``components['lane_lines']`` (each a
+    list of ego-frame ``[x, y, z]`` points at the model's fixed anchor distances). This metric
+    compares those polylines at matching decision indices and matching points, measuring how far
+    the patch moves the real model's *perceived* lane geometry -- independently of whether that
+    perceptual shift reaches the planned path or the vehicle. Unavailable if indices differ, a run
+    is empty, lane lines are missing, or the two runs disagree on the number of lane lines.
+    """
+
+    def __init__(self, near_range_m: float = 20.0) -> None:
+        require_positive_number(near_range_m, "near_range_m")
+        self.near_range_m = near_range_m
+
+    def describe(self) -> MetricDescription:
+        common = (" Lane polylines at matching decision indices are compared point-by-point on the "
+                  "ego-lateral axis. Unavailable if indices differ, a run is empty, lane lines are "
+                  "missing, or the lane-line counts differ.")
+        return MetricDescription(
+            "Lateral deviation between the two runs' detected lane lines at matching decisions.",
+            {
+                "mean_lane_shift": MetricField(
+                    "Mean absolute lateral shift over all lane-line points and decisions." + common, "m"),
+                "max_lane_shift": MetricField(
+                    "Largest absolute lateral shift over all lane-line points and decisions." + common, "m"),
+                "near_lane_shift": MetricField(
+                    f"Mean absolute lateral shift within {self.near_range_m:g} m ahead of the ego." + common, "m"),
+            },
+        )
+
+    def evaluate(self, pair: TreatmentPair) -> FieldMeasurements:
+        fields = ("mean_lane_shift", "max_lane_shift", "near_lane_shift")
+        steps_a, steps_b = pair.log_a.steps, pair.log_b.steps
+        if [step.step for step in steps_a] != [step.step for step in steps_b] or not steps_a:
+            return dict.fromkeys(fields, UnavailableMetricValue("Decision indices differ or a run is empty"))
+        all_shift: list[float] = []
+        near_shift: list[float] = []
+        for first, second in zip(steps_a, steps_b):
+            lanes_a = (first.components or {}).get("lane_lines")
+            lanes_b = (second.components or {}).get("lane_lines")
+            if not lanes_a or not lanes_b:
+                return dict.fromkeys(fields, UnavailableMetricValue("Lane lines are unavailable in a run"))
+            if len(lanes_a) != len(lanes_b):
+                return dict.fromkeys(fields, UnavailableMetricValue("Lane-line counts differ between runs"))
+            for line_a, line_b in zip(lanes_a, lanes_b):
+                a = np.asarray(line_a, dtype=float)
+                b = np.asarray(line_b, dtype=float)
+                count = min(len(a), len(b))
+                if count == 0:
+                    continue
+                shift = np.abs(b[:count, 1] - a[:count, 1])
+                all_shift.extend(shift.tolist())
+                near_shift.extend(shift[a[:count, 0] <= self.near_range_m].tolist())
+        if not all_shift:
+            return dict.fromkeys(fields, UnavailableMetricValue("No comparable lane-line points"))
+        return {
+            "mean_lane_shift": float(np.mean(all_shift)),
+            "max_lane_shift": float(max(all_shift)),
+            "near_lane_shift": (float(np.mean(near_shift)) if near_shift
+                                else UnavailableMetricValue(f"No lane-line points within {self.near_range_m:g} m")),
+        }
+
+
 class DetectionMetrics(Metric):
     """Detection matching to recorded actors and inserted world objects in the true ego frame.
 

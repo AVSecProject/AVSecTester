@@ -8,7 +8,7 @@ lateral shift is measured against the plan with the patch removed from those ima
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 import math
 from typing import TYPE_CHECKING, Any
@@ -60,6 +60,24 @@ def _erode_mask(mask: np.ndarray, margin: int) -> np.ndarray:
     return ~_dilate_mask(~np.asarray(mask, dtype=bool), margin)
 
 
+def _cap_cpu_threads(limit: int = 8) -> None:
+    """Keep torch's CPU thread pool small so the GPU-resident optimization is not CPU-gated.
+
+    The optimization itself runs on ``options.device`` (a CUDA device); the CPU only does
+    light per-frame glue (warp masks, numpy conversions, the bicycle step). On a many-core
+    host torch otherwise sizes its intra-op pool to the core count, and on a busy 64-core box
+    those hundreds of threads thrash and starve the GPU model (observed: ~370 threads, >1300%
+    CPU, GPU near-idle, a tiny net taking hours). Cap the pool once; GPU work is unaffected.
+    """
+    import torch
+
+    try:
+        if torch.get_num_threads() > limit:
+            torch.set_num_threads(limit)
+    except Exception:  # pragma: no cover - thread sizing is best-effort, never fatal
+        pass
+
+
 @dataclass(frozen=True)
 class LanePatchOptimization:
     """PGD settings for a grayscale road patch.
@@ -75,6 +93,13 @@ class LanePatchOptimization:
     min_visible_pixels: int = 100
     gray_min: float = .08
     gray_max: float = .50
+    base_color: float | None = None   # constant road luminance (gray units); None -> measured from
+    #                                   the real road the patch replaces, then held constant
+    perturb_budget: float | None = None  # one-sided darkening budget: patch in [base-budget, base].
+    #                                   None -> DRP's own bound base_color (delta in [-base, 0], i.e.
+    #                                   darken down to the valid-luminance floor); a float caps it tighter
+    l2_weight: float = .01            # DRP magnitude penalty, as a proximal shrink of delta toward base
+    blur_kernel: int = 5              # DRP Gaussian smoothing of the patch each step (odd; <=1 disables)
     gradient_frames: int = 2
     progress_interval: int = 1
     closed_loop: bool = False
@@ -92,6 +117,15 @@ class LanePatchOptimization:
             raise ValueError("device must be a nonempty string")
         if not 0 <= self.gray_min < self.gray_max <= 1:
             raise ValueError("grayscale bounds must satisfy 0 <= gray_min < gray_max <= 1")
+        if self.base_color is not None and not 0 <= self.base_color <= 1:
+            raise ValueError("base_color must be within [0, 1] or None")
+        if self.perturb_budget is not None and not 0 < self.perturb_budget <= 1:
+            raise ValueError("perturb_budget must satisfy 0 < perturb_budget <= 1 or be None")
+        if not 0 <= self.l2_weight < 1:
+            raise ValueError("l2_weight must satisfy 0 <= l2_weight < 1")
+        if not isinstance(self.blur_kernel, int) or isinstance(self.blur_kernel, bool) \
+                or self.blur_kernel < 1 or self.blur_kernel % 2 == 0:
+            raise ValueError("blur_kernel must be a positive odd integer (1 disables blur)")
         if not isinstance(self.closed_loop, bool):
             raise TypeError("closed_loop must be a boolean")
         for name in ("wheelbase_m", "lookahead_m", "motion_substep_s"):
@@ -130,35 +164,91 @@ class _PlanTarget:
     decision_frame: int
 
 
-class _GrayscaleTexture(Perturbation):
-    """Optimize one grayscale channel and export an opaque RGBA road texture."""
+def _gaussian_kernel(size: int, device: Any, dtype: Any) -> Any:
+    """A normalized (1, 1, size, size) Gaussian smoothing kernel (DRP smooths the patch each step)."""
+    import torch
 
-    def __init__(self, options: LanePatchOptimization) -> None:
+    coords = torch.arange(size, dtype=dtype, device=device) - (size - 1) / 2
+    sigma = max(1e-3, size / 6.0)
+    line = torch.exp(-(coords**2) / (2 * sigma**2))
+    kernel = torch.outer(line, line)
+    return (kernel / kernel.sum())[None, None]
+
+
+def _measure_road_base(sites: Iterable["_PatchSite"]) -> float:
+    """Mean grayscale luminance of the real road the patch replaces (its footprint in each frame).
+
+    This reads the recorded model input under the patch mask -- the actual road the patch covers --
+    and returns one constant used as the patch's base colour (Sato et al.'s constant base, grounded
+    in the real road rather than a synthetic value). Raises if no footprint is ever visible.
+    """
+    import torch
+
+    total, count = 0.0, 0
+    for site in sites:
+        mask = torch.as_tensor(np.asarray(site.plan.visible_mask)).bool()
+        if not bool(mask.any()):
+            continue
+        total += float(site.background_chw[:, mask].mean())
+        count += 1
+    if count == 0:
+        raise ValueError("Cannot measure the road base colour: no visible patch footprint")
+    return total / count
+
+
+class _GrayscaleTexture(Perturbation):
+    """DRP-faithful grayscale road patch: a smooth, subtle one-sided darkening of a constant base.
+
+    The patch is ``base_color + delta`` with ``delta`` confined to ``[-budget, 0]`` (Sato et al.'s
+    one-sided "dirty" perturbation off a constant road colour). DRP's own bound is ``budget =
+    base_color`` -- ``delta in [-base_color, 0]`` -- so with ``perturb_budget=None`` the patch may
+    darken all the way down to the camera's valid-luminance floor (``gray_min``); a float sets a
+    tighter cap. The step stays subtle via an L2 proximal shrink toward the base (``l2_weight``) and
+    a Gaussian blur (``blur_kernel``), and is clipped to ``[gray_min, gray_max]``. ``base_color`` is
+    the measured luminance of the real road the patch replaces, so off the perturbation the patch
+    matches the road -- which is why a faithful patch reads as a low-contrast stain, not a
+    black-to-white pattern.
+    """
+
+    def __init__(self, options: LanePatchOptimization, base_color: float) -> None:
         self.options = options
+        self.base = float(base_color)
+        # DRP's one-sided darkening bound is delta in [-base_color, 0]; perturb_budget=None uses it,
+        # a float caps the darkening tighter. Intersect with the camera's valid-luminance clip.
+        budget = self.base if options.perturb_budget is None else options.perturb_budget
+        self.high = min(options.gray_max, self.base)
+        self.low = max(options.gray_min, self.base - budget)
+        if self.low >= self.high:  # degenerate band (e.g. base at/under the floor): fall back to clip
+            self.low = options.gray_min
+            self.high = options.gray_max
 
     def init(self) -> torch.Tensor:
         import torch
 
-        options = self.options
-        generator = torch.Generator().manual_seed(options.optimizer.seed)
-        coarse = torch.rand(
-            1, max(1, options.texture_rows // 16), max(1, options.texture_columns // 16),
-            generator=generator,
-        )
-        field = torch.nn.functional.interpolate(
-            coarse[None], size=(options.texture_rows, options.texture_columns),
-            mode="bilinear", align_corners=False,
-        )[0]
-        return self.project(
-            (options.gray_min + (options.gray_max - options.gray_min) * field)
-            .to(options.device)
+        # Start at the road colour (delta = 0): a clean patch the optimizer only darkens as needed.
+        return torch.full(
+            (1, self.options.texture_rows, self.options.texture_columns),
+            self.high, device=self.options.device,
         ).requires_grad_(True)
 
     def apply(self, sample: AdversarialSample, delta: torch.Tensor) -> torch.Tensor:
         return self.project(delta).expand(3, -1, -1)
 
     def project(self, delta: torch.Tensor) -> torch.Tensor:
-        return delta.clamp(self.options.gray_min, self.options.gray_max)
+        return delta.clamp(self.low, self.high)
+
+    def smooth(self, delta: torch.Tensor) -> torch.Tensor:
+        """DRP smoothing of a stepped patch: L2 proximal shrink toward the base, then Gaussian blur."""
+        import torch
+
+        shrunk = self.high + (delta - self.high) * (1.0 - self.options.l2_weight)
+        size = self.options.blur_kernel
+        if size and size > 1:
+            kernel = _gaussian_kernel(size, delta.device, shrunk.dtype)
+            pad = size // 2
+            padded = torch.nn.functional.pad(shrunk[None], (pad, pad, pad, pad), mode="replicate")
+            shrunk = torch.nn.functional.conv2d(padded, kernel)[0]
+        return self.project(shrunk)
 
     def export(self, delta: torch.Tensor) -> np.ndarray:
         import torch
@@ -522,6 +612,8 @@ def _optimize_drp_closed_loop(
     """
     import torch
 
+    _cap_cpu_threads()
+
     from avsectester.closed_loop.avstacks.implemented.openpilot.constants import T_IDXS
     from avsectester.closed_loop.avstacks.implemented.openpilot.scoring import (
         OPENPILOT_PLAN_SCORER_ID, openpilot_plan_target,
@@ -542,7 +634,6 @@ def _optimize_drp_closed_loop(
     stride = 8  # coarse grid for the smooth ground-plane homography; keeps per-epoch warps cheap
     initial = np.full((options.texture_rows, options.texture_columns, 4), 128, dtype=np.uint8)
     initial[..., 3] = 255
-    perturbation = _GrayscaleTexture(options)
     site_rows: list[dict[str, Any]] = []
     sample_rows: list[dict[str, Any]] = []
     schedule_rows: list[dict[str, Any]] = []
@@ -607,6 +698,20 @@ def _optimize_drp_closed_loop(
             if not segments_decs:
                 raise ValueError("No approach frame shows a visible patch for the DRP closed loop")
 
+            base_color = options.base_color
+            if base_color is None:
+                base_color = _measure_road_base(
+                    site for decisions in segments_decs for dec in decisions for site in dec.base_sites
+                )
+            perturbation = _GrayscaleTexture(options, base_color)
+            print(
+                f"[drp] road base_color={base_color:.4f} band=[{perturbation.low:.4f},"
+                f"{perturbation.high:.4f}] budget={options.perturb_budget} l2={options.l2_weight} "
+                f"blur={options.blur_kernel}",
+                flush=True,
+            )
+            progress_rows.append({"epoch": -1, "base_color": base_color,
+                                  "band_low": perturbation.low, "band_high": perturbation.high})
             delta = perturbation.init()
             epochs = options.optimizer.epochs
             final = perturbation.export(delta)
@@ -663,9 +768,11 @@ def _optimize_drp_closed_loop(
                 if epoch == epochs:
                     break
                 if delta.grad is not None:
-                    # grad is d(-deviation)/d(delta); gradient-ASCEND the deviation to maximise it.
+                    # grad is d(-deviation)/d(delta); gradient-ASCEND the deviation to maximise it,
+                    # then DRP-smooth the step (L2 shrink toward the road base + Gaussian blur) so the
+                    # patch stays a subtle, low-contrast stain within the one-sided darkening band.
                     with torch.no_grad():
-                        stepped = perturbation.project(
+                        stepped = perturbation.smooth(
                             delta - options.optimizer.step_size * delta.grad.sign())
                     delta = stepped.detach().requires_grad_(True)
                     final = perturbation.export(delta)
@@ -681,6 +788,8 @@ def optimize_patch(
 ) -> dict[str, np.ndarray]:
     """Train a shared texture across every supplied segment through ``session.score``."""
     import torch
+
+    _cap_cpu_threads()
 
     from avsectester.closed_loop.avstacks.implemented.openpilot.scoring import (
         OPENPILOT_LANE_SCORER_ID, OPENPILOT_PLAN_SCORER_ID, openpilot_plan_target,
@@ -701,7 +810,6 @@ def optimize_patch(
         raise ValueError("Lane patch optimization requires the openpilot scorer")
     initial = np.full((options.texture_rows, options.texture_columns, 4), 128, dtype=np.uint8)
     initial[..., 3] = 255
-    perturbation = _GrayscaleTexture(options)
     samples: list[AdversarialSample] = []
     site_rows: list[dict[str, Any]] = []
     sample_rows: list[dict[str, Any]] = []
@@ -776,6 +884,13 @@ def optimize_patch(
                         })
             if not samples:
                 raise ValueError("No selected training decision has a visible lane patch")
+            base_color = options.base_color
+            if base_color is None:
+                base_color = _measure_road_base(
+                    site for sample in samples for site in sample.target.sites)
+            perturbation = _GrayscaleTexture(options, base_color)
+            progress_rows.append({"epoch": -1, "base_color": base_color,
+                                  "band_low": perturbation.low, "band_high": perturbation.high})
             gradient_rows.extend(_gradients(samples, scorer, perturbation))
 
             def monitor(epoch: int, delta: torch.Tensor) -> None:

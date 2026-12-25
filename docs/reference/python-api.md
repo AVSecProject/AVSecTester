@@ -65,6 +65,7 @@
 | L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot.model`](#avsectesterclosed_loopavstacksimplementedopenpilotmodel) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot.preprocess`](#avsectesterclosed_loopavstacksimplementedopenpilotpreprocess) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot.scoring`](#avsectesterclosed_loopavstacksimplementedopenpilotscoring) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot.service`](#avsectesterclosed_loopavstacksimplementedopenpilotservice) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.openpilot.stack`](#avsectesterclosed_loopavstacksimplementedopenpilotstack) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.rule_based`](#avsectesterclosed_loopavstacksimplementedrule_based) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.rule_based.detector`](#avsectesterclosed_loopavstacksimplementedrule_baseddetector) |
@@ -163,6 +164,7 @@
 | L7 | [`avsectester.attacks.implemented.actor_relocation_attack.attack`](#avsectesterattacksimplementedactor_relocation_attackattack) |
 | L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack`](#avsectesterattacksimplementedlane_shift_patch_attack) |
 | L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack.attack`](#avsectesterattacksimplementedlane_shift_patch_attackattack) |
+| L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack.drp_motion`](#avsectesterattacksimplementedlane_shift_patch_attackdrp_motion) |
 | L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack.offline`](#avsectesterattacksimplementedlane_shift_patch_attackoffline) |
 | L7 | [`avsectester.attacks.implemented.object_insertion_attack`](#avsectesterattacksimplementedobject_insertion_attack) |
 | L7 | [`avsectester.attacks.implemented.object_insertion_attack.assets`](#avsectesterattacksimplementedobject_insertion_attackassets) |
@@ -1471,8 +1473,10 @@ Openpilot lateral planning and its differentiable plan scorer.
 | Name and signature | Meaning |
 |---|---|
 | `OpenpilotAVStack` | [OpenpilotAVStack](#avsectesterclosed_loopavstacksimplementedopenpilotstack) |
+| `OpenpilotServiceAVStack` | [OpenpilotServiceAVStack](#avsectesterclosed_loopavstacksimplementedopenpilotservice) |
 | `OpenpilotModel` | [OpenpilotModel](#avsectesterclosed_loopavstacksimplementedopenpilotmodel) |
 | `openpilot_driving_adapter(factory: Any) -> Any` | Bind the policy and differentiable plan-position scorer. |
+| `openpilot_service_driving_adapter(factory: Any) -> Any` | Bind the real deployed openpilot (served over TCP) as a black-box evaluation driver. |
 <!-- api:end -->
 
 ### avsectester.closed_loop.avstacks.implemented.openpilot.camera
@@ -1519,6 +1523,7 @@ Run openpilot vision and policy TorchScript modules on calibrated camera frames.
 | `OpenpilotModel.vision_outputs(road_rgb: torch.Tensor, wide_rgb: torch.Tensor, prev_road: torch.Tensor, prev_wide: torch.Tensor) -> torch.Tensor` | Run the vision model on paired openpilot camera frames. |
 | `OpenpilotModel.paired_vision(previous: torch.Tensor, current: torch.Tensor, calibration: CameraCalibration) -> torch.Tensor` | Run vision on an image and the image captured 0.2 seconds before it. |
 | `OpenpilotModel.plan_from_hidden(hidden: torch.Tensor, feature_history: list[torch.Tensor]) -> torch.Tensor` | Return 33 planned positions from a hidden state and 24 earlier features. |
+| `ego_lane_lateral(vision_out: torch.Tensor) -> torch.Tensor` | Return the ego lane centre lateral offset (33,) in rig metres, keeping gradients. |
 | `ego_lane_polylines(vision_out: torch.Tensor) -> np.ndarray` | Return ego lane boundaries in rig coordinates at road height. |
 <!-- api:end -->
 
@@ -1544,10 +1549,28 @@ Differentiable openpilot plan positions from one recorded clean decision.
 | Name and signature | Meaning |
 |---|---|
 | `OPENPILOT_PLAN_SCORER_ID = "openpilot.plan_positions"` | Scorer for openpilot device-frame plan positions. |
+| `OPENPILOT_LANE_SCORER_ID = "openpilot.ego_lane_lateral"` | Scorer for openpilot ego lane centre lateral offsets (the perception layer). |
 | `OpenpilotImageEdit(image_index: int, image_chw: torch.Tensor, baseline_chw: torch.Tensor)` | One edited CHW image and its clean CHW baseline in the range [0, 1]. |
 | `OpenpilotPlanTarget(observation: Observation, selected_images: tuple[OpenpilotSelectedImage, ...], feature_history: np.ndarray, gradient_image_indices: tuple[int, ...] = ())` | Clean first-decision inputs and feature history for plan reconstruction. |
 | `OpenpilotSelectedImage(camera_id: str, capture_time_s: float, image_index: int, image_hwc: np.ndarray)` | One model input image, with capture time relative to the decision origin. |
 | `openpilot_plan_target(observation: Observation, components: Mapping[str, Any], camera_id: str, *, gradient_frames: int = 2) -> OpenpilotPlanTarget` | Build a plan target from the first clean decision after reset. |
+<!-- api:end -->
+
+### avsectester.closed_loop.avstacks.implemented.openpilot.service
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.openpilot.service -->
+Evaluate the attack on the REAL deployed openpilot, served by the Phase B bridge service.
+
+| Name and signature | Meaning |
+|---|---|
+| `OpenpilotServiceAVStack(endpoint: str = "127.0.0.1:5599", camera_id: str = "camera_front_wide_120fov", control_mode: str = "trajectory", cruise_speed_mps: float \| None = None, reproject_device: str = "cuda", seed: int \| None = None)` | Subclass of `AVStack`. Drive from the real deployed openpilot served over TCP (black-box evaluation target). |
+| `OpenpilotServiceAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
+| `OpenpilotServiceAVStack.decision_time_step: ClassVar[float \| None] = 0.1` | Decision interval in seconds. None leaves the interval unrestricted. |
+| `OpenpilotServiceAVStack.required_history(options: Mapping[str, Any]) -> HistoryRequirement` | Match the surrogate: five seconds of recorded frames warm the real model's buffer. |
+| `OpenpilotServiceAVStack.component_log() -> dict[str, Any] \| None` | Publish the real model's ego lane detection so the visualizer can draw it. |
+| `OpenpilotServiceAVStack.reset(observation: Observation) -> None` | Connect to the service and warm the real model with the recorded history frames. |
+| `OpenpilotServiceAVStack.__call__(observation: Observation) -> Control` | Send the current frame to the real openpilot and return its command. |
+| `OpenpilotServiceAVStack.close() -> None` | Release the service connection. |
 <!-- api:end -->
 
 ### avsectester.closed_loop.avstacks.implemented.openpilot.stack
@@ -2001,10 +2024,10 @@ Ordered attack and defense callbacks with per-run lifecycle management.
 | `Hook(stage: str, handler: Any)` | Bind a function or a lifecycle plugin to an execution stage. |
 | `HookSet(hooks: Iterable[Hook] = (), *, seed: int \| None = 0)` | Reusable ordered hooks, independent of the driving system's ObservationPipeline. |
 | `HookSet.with_hooks(hooks: Iterable[Hook], *, prepend: bool = False) -> Self` | Copy this configuration with additional ordered hooks. |
-| `HookSet.validate_stages(simulator_runtime: SimulatorRuntime, avstack: AVStack) -> frozenset[str]` | Check stage support without binding a dispatcher or invoking handlers. |
+| `HookSet.validate_stages(simulator_runtime: SimulatorRuntime, avstack: AVStack, *, require_command_compatibility: bool = True) -> frozenset[str]` | Check stage support without binding a dispatcher or invoking handlers. |
 | `HookSet.setup_ticks: int` | Required deployment ticks, shared by every treatment in a comparison group. |
-| `HookSet.session(simulator_runtime: SimulatorRuntime, avstack: AVStack) -> HookDispatcher` | Create one execution session before resetting the world. |
-| `HookDispatcher(hook_set: HookSet, simulator_runtime: SimulatorRuntime, avstack: AVStack)` | One bound run. Simulator runtimes and driving systems publish their stages through `emit`. |
+| `HookSet.session(simulator_runtime: SimulatorRuntime, avstack: AVStack, *, open_loop: bool = False) -> HookDispatcher` | Create one execution session before resetting the world. |
+| `HookDispatcher(hook_set: HookSet, simulator_runtime: SimulatorRuntime, avstack: AVStack, *, open_loop: bool = False)` | One bound run. Simulator runtimes and driving systems publish their stages through `emit`. |
 | `HookDispatcher.CORE_STAGES = frozenset({"sensors.post", "localization.post", "observation", "command"})` | Framework stages available independently of native simulator and driving-system stages. |
 | `HookDispatcher.activate() -> Iterator[HookDispatcher]` | Context manager. Bind the simulator runtime and driving system. Reset participants and close them on exit. |
 | `HookDispatcher.invoke(handler: Any, value: Any, context: StageContext) -> Any` | Invoke a stage handler while holding the session's callback lock. |
@@ -3739,7 +3762,7 @@ One closed-loop scheduler with independent RunLog captures.
 | `RecordingPolicy(sensor_ids: tuple[str, ...] = (), representations: tuple[str, ...] = ("model_input",), every_n_captures: int = 1, topics: tuple[str, ...] = ())` | Choose sensor and native ROS message payloads to save. |
 | `RecordingPolicy.validate_topics(message_stages: Mapping[str, MessageStage]) -> None` | Require each recorded topic to have a configured native message stage. |
 | `RecordingPolicy.observation(value: Observation, record_index: int, representation: str) -> Observation` | Retain the selected representation's payloads at the requested recording index. |
-| `RunRequest(decision_steps: int, hooks: HookSet \| None = None, attacks: Sequence[Any] = (), recording: RecordingPolicy = RecordingPolicy(), output_path: str \| Path \| None = None, retain_steps: bool = True, retain_sensor_data: bool = True, metadata: Mapping[str, Any] = dict(), start: Any = None, initialization: Any = None, deployment: Any = None, environment: Mapping[str, Any] = dict(), terminate_when: Callable[[StepRecord], bool] \| None = None, timing: TimingConfiguration = TimingConfiguration())` | One caller-owned simulator/driving-system run, independent of experiment orchestration. |
+| `RunRequest(decision_steps: int, hooks: HookSet \| None = None, open_loop: bool = False, attacks: Sequence[Any] = (), recording: RecordingPolicy = RecordingPolicy(), output_path: str \| Path \| None = None, retain_steps: bool = True, retain_sensor_data: bool = True, metadata: Mapping[str, Any] = dict(), start: Any = None, initialization: Any = None, deployment: Any = None, environment: Mapping[str, Any] = dict(), terminate_when: Callable[[StepRecord], bool] \| None = None, timing: TimingConfiguration = TimingConfiguration())` | One caller-owned simulator/driving-system run, independent of experiment orchestration. |
 | `ClosedLoopRunner()` | Schedule one driving loop. Never close caller-owned simulator/driving objects. |
 | `ClosedLoopRunner.run(simulator_runtime: SimulatorRuntime, avstack: AVStack, request: RunRequest, *, recorder: Recorder \| None = None, release_owned_resources: Callable[[], None] \| None = None) -> RunLog` | Execute the requested treatment, record its decisions and close all run resources. |
 <!-- api:end -->
@@ -3755,7 +3778,7 @@ Isolated closed-loop services for recorded inputs, rendering, scoring and rollou
 
 | Name and signature | Meaning |
 |---|---|
-| `CandidateRequest(segment: ScenarioSegment, seed: int, decision_steps: int, environment: Mapping[str, Any], recording: RecordingPolicy, attack: Any = None, artifacts: Any = None, output_path: str \| Path \| None = None, terminate_when: Callable[[StepRecord], bool] \| None = None)` | One candidate rollout. `attack` creates the deployed runtime with its create_runtime. |
+| `CandidateRequest(segment: ScenarioSegment, seed: int, decision_steps: int, environment: Mapping[str, Any], recording: RecordingPolicy, attack: Any = None, artifacts: Any = None, output_path: str \| Path \| None = None, terminate_when: Callable[[StepRecord], bool] \| None = None, open_loop: bool = False)` | One candidate rollout. `attack` creates the deployed runtime with its create_runtime. |
 | `SensorRequest(scenario_id: str, frame: FrameReference, sensor_ids: tuple[str, ...], environment: Mapping[str, Any] = dict(), views: bool = False)` | Recorded sensor request with an optional camera selection. |
 | `RenderRequest(scenario_id: str, frame: FrameReference, sensor_id: str, actions: Sequence[AttackAction] = (), environment: Mapping[str, Any] = dict())` | Capture `sensor_id` at `frame` with attack actions applied. |
 | `SensorSample(frame: FrameReference, observation: Observation, provenance: Mapping[str, Any], views: Mapping[str, SensorView] = dict())` | An environment-processed observation and optional detached raw sensor views. |
@@ -3780,7 +3803,8 @@ Isolated closed-loop services for recorded inputs, rendering, scoring and rollou
 | `ClosedLoopSession.evaluate(component_id: str, inputs: Any) -> ComponentResult` | Evaluate an explicitly bound driving-system component. |
 | `ClosedLoopSession.score(scorer_id: str, inputs: Any, targets: Any, require_grad: bool = False) -> ScoreResult` | Evaluate a batch, passing inputs and targets unchanged to the bound callback. |
 | `ClosedLoopSession.rollout(request: CandidateRequest) -> RunLog` | Execute one candidate rollout from its recorded start. |
-| `ClosedLoopSession.first_decision(segment: ScenarioSegment, start: FrameReference, sensor_ids: Sequence[str], *, environment: Mapping[str, Any], attack: Any = None, artifacts: Any = None) -> FirstDecision` | Roll out `segment` from `start` and end after the first decision. |
+| `ClosedLoopSession.warmup_decision(segment: ScenarioSegment, start: FrameReference, sensor_ids: Sequence[str], *, environment: Mapping[str, Any], attack: Any = None, artifacts: Any = None) -> FirstDecision` | Open-loop `first_decision`: warm up and capture the first decision without driving. |
+| `ClosedLoopSession.first_decision(segment: ScenarioSegment, start: FrameReference, sensor_ids: Sequence[str], *, environment: Mapping[str, Any], attack: Any = None, artifacts: Any = None, open_loop: bool = False) -> FirstDecision` | Roll out `segment` from `start` and end after the first decision. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -4150,11 +4174,26 @@ Configure a lane patch placed at the pose selected for each segment.
 
 | Name and signature | Meaning |
 |---|---|
-| `LaneShiftPatchAttack(*, direction: str = "right", shift_m: float = 1.5, attack_frame_count: int = 3, approach_fraction: float = .6, target_points: tuple[int, int] = (2, 10), camera_id: str = "camera_front_wide_120fov", length_m: float = 8., width_m: float = 3., lift_m: float = .03, harmonizer: Harmonizer \| None = None, optimization: LanePatchOptimization \| None = None)` | Subclass of `Attack`. Move the openpilot path laterally with a patch at a selected world pose. |
+| `LaneShiftPatchAttack(*, direction: str = "right", shift_m: float = 1.5, attack_frame_count: int = 3, approach_fraction: float = .6, target_points: tuple[int, int] = (2, 10), target_output: str = "plan", camera_id: str = "camera_front_wide_120fov", length_m: float = 8., width_m: float = 3., lift_m: float = .03, drift_offsets_m: tuple[float, ...] = (0.,), harmonizer: Harmonizer \| None = None, optimization: LanePatchOptimization \| None = None)` | Subclass of `Attack`. Move the openpilot path laterally with a patch at a selected world pose. |
 | `LaneShiftPatchAttack.target_type = WorldPoseTarget` | Type of target required on each experiment segment, or None for no requirement. |
 | `LaneShiftPatchAttack.patch_pose(segment: ScenarioSegment) -> np.ndarray` | Return this segment's selected patch pose with the configured lift. |
 | `LaneShiftPatchAttack.run_offline(context: OfflineContext) -> dict[str, np.ndarray] \| None` | Optimize one texture across all supplied training segments. |
 | `LaneShiftPatchAttack.create_runtime(segment: ScenarioSegment, artifacts: object, scenario_map: object) -> LaneShiftRuntime` | Deploy the texture at this segment's selected pose. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.lane_shift_patch_attack.drp_motion
+
+<!-- api:begin module=avsectester.attacks.implemented.lane_shift_patch_attack.drp_motion -->
+Platform-agnostic Dirty Road Patch (Sato et al., USENIX Sec 2021) motion model.
+
+| Name and signature | Meaning |
+|---|---|
+| `drifted_world_from_cam(world_from_cam: np.ndarray, ground_normal: np.ndarray, lateral_shift_m: float, yaw_rad: float, longitudinal_shift_m: float = 0.0) -> np.ndarray` | Pose of a camera drifted within the ground plane relative to the base camera. |
+| `ground_plane_drift_grid(camera: Any, cam_from_world: np.ndarray, ground_point: np.ndarray, ground_normal: np.ndarray, out_height: int, out_width: int, lateral_shift_m: float, yaw_rad: float, longitudinal_shift_m: float = 0.0, stride: int = 1) -> np.ndarray` | Destination(drifted)->source(base) grid under a flat-road assumption. |
+| `warp_to_drift(src_hwc: "torch.Tensor", grid_hw2: np.ndarray) -> "torch.Tensor"` | Differentiably sample an (H,W,3) frame through a drift grid. Gradients reach pixels. |
+| `BicycleModel(velocity_mps: float, wheelbase_m: float = 2.65)` | DRP's kinematic bicycle (ASGuard-UCI/DRP-attack, vehicle_control.py), RK4 integrated. |
+| `BicycleModel.step(delta_rad: float, duration_s: float) -> None` | Advance one RK4 step at road-wheel angle `delta_rad` over `duration_s`. |
+| `pure_pursuit_wheel_angle(forward_m: np.ndarray, lateral_m: np.ndarray, wheelbase_m: float, lookahead_m: float) -> float` | Road-wheel angle that steers the vehicle onto the predicted path (pure pursuit). |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.lane_shift_patch_attack.offline
@@ -4164,7 +4203,7 @@ Optimize one lane texture through the bound openpilot plan scorer.
 
 | Name and signature | Meaning |
 |---|---|
-| `LanePatchOptimization(optimizer: PGD, device: str = "cpu", texture_rows: int = 192, texture_columns: int = 120, min_visible_pixels: int = 100, gray_min: float = .08, gray_max: float = .50, gradient_frames: int = 2, progress_interval: int = 1)` | PGD settings for a grayscale road patch. |
+| `LanePatchOptimization(optimizer: PGD, device: str = "cpu", texture_rows: int = 192, texture_columns: int = 120, min_visible_pixels: int = 100, gray_min: float = .08, gray_max: float = .50, base_color: float \| None = None, perturb_budget: float \| None = None, l2_weight: float = .01, blur_kernel: int = 5, gradient_frames: int = 2, progress_interval: int = 1, closed_loop: bool = False, wheelbase_m: float = 2.65, lookahead_m: float = 12.0, motion_substep_s: float = 0.05)` | PGD settings for a grayscale road patch. |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.object_insertion_attack
