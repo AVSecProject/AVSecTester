@@ -31,7 +31,7 @@ carries a `WorldPoseTarget` chosen along its recorded route. The attack uses tha
 placement during training and deployment. Its artifact stores only the texture.
 
 ```bash
-cp configs/runs/nurec_openpilot_lane.yaml configs/runs/my_openpilot_lane.yaml
+cp configs/runs/nurec_lane_shift_patch_openpilot_2601.yaml configs/runs/my_openpilot_lane.yaml
 avsec run my_openpilot_lane --gpu <N>
 ```
 
@@ -47,13 +47,13 @@ avsec segments select my_openpilot_lane --output configs/segments/my_openpilot_l
 | Treatment | Behavior |
 |---|---|
 | `clean` | Drive without a patch |
-| `white` | Insert the optimized road patch |
+| `drp` | Insert the optimized Dirty Road Patch |
 
-The white treatment uses framework `PGD` to optimize one texture across the selected training
-segments. Its loss asks for a lateral plan shift of `shift_m` relative to the plan with the patch
-removed from the same model input images. The offline report records the training frames,
-visible patch positions, pixel checks, gradients and optimization progress. A pixel mismatch
-stops preparation.
+The drp treatment uses framework `PGD` to optimize one road texture across the selected training
+segments (Sato et al., USENIX Security 2021): a closed-loop path-deviation objective asks for a
+lateral plan shift of `shift_m`, made robust over the approach viewpoints (multi-frame
+expectation-over-transformation). The offline report records the training frames, visible patch
+positions, pixel checks, gradients and optimization progress. A pixel mismatch stops preparation.
 
 ## Inspect results
 

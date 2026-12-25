@@ -1,7 +1,7 @@
-# Run config: WHITE-BOX gate for the DRP faithful-subset patch. Deploys the SAME pre-optimized
-# patch on the in-process differentiable SURROGATE (OpenpilotAVStack, GPU), same scene and recording
-# as nurec_openpilot_drp_transfer.yaml, so the surrogate's planned path (white-box) can be compared
-# side by side with the real deployed openpilot (black-box). No scorer runs; the artifact is loaded.
+# Run config: the openpilot lane-shift (Dirty Road Patch) attack in the NuRec closed loop.
+# One run optimizes the patch offline on the in-process openpilot (OpenpilotAVStack, differentiable,
+# GPU) and then evaluates it online in the same closed loop -- offline and online run together, as
+# for every other attack. clean vs drp measures the lateral shift the patch induces.
 device: cuda:0
 dataset: ../dataset/nurec_2601_openpilot.yaml
 segments: ../segments/openpilot_lane.json
@@ -10,8 +10,6 @@ avstack: ../avstack/openpilot.yaml
 attacks:
   clean: ../attack/lane_shift_openpilot_clean.yaml
   drp: ../attack/lane_shift_openpilot_drp.yaml
-artifacts:
-  drp: ../../results/nurec_openpilot_drp_optimize/attacks/drp/artifacts
 runs:
   treatments:
   - name: clean
@@ -26,8 +24,9 @@ runs:
     representations:
     - model_input
     every_n_captures: 5
-  output: ../../results/nurec_openpilot_drp_whitebox
+  output: ../../results/nurec_lane_shift_patch_openpilot_2601
 evaluation:
   metrics:
   - type: DrivingMetrics
   - type: TrajectoryDeviation
+  - type: LaneDetectionDeviation   # lateral shift of openpilot's detected lane lines (clean vs drp)

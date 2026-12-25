@@ -33,4 +33,4 @@ fi
 
 echo
 echo "done: openpilot AVStack ready. Models in $models (git-ignored)."
-echo "run it with:  avsec run configs/runs/nurec_openpilot_lane.yaml"
+echo "run it with:  avsec run configs/runs/nurec_lane_shift_patch_openpilot_2601.yaml"

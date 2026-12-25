@@ -1,0 +1,35 @@
+# Run config: the openpilot lane-shift (Dirty Road Patch) attack in the CARLA closed loop.
+# Configuration-only bridge of the NuRec openpilot lane attack to CARLA: the attack, the
+# OpenpilotAVStack and the offline optimizer are simulator-agnostic (world-object insertion via
+# plan_composite), so only the dataset (CARLA recipe), simulator and camera id change. One run
+# optimizes the patch offline on the in-process openpilot reading CARLA frames and evaluates it
+# online in the same CARLA closed loop. Select segments first:
+#   avsec segments select carla_openpilot_lane --output configs/segments/carla_openpilot_lane.json
+device: cuda:0
+dataset: ../dataset/carla_openpilot_lane.yaml
+segments: ../segments/carla_openpilot_lane.json
+simulator: ../simulator/carla_openpilot_depth.yaml
+avstack: ../avstack/openpilot_carla.yaml
+attacks:
+  clean: ../attack/lane_shift_openpilot_carla_clean.yaml
+  drp: ../attack/lane_shift_openpilot_carla_drp.yaml
+runs:
+  treatments:
+  - name: clean
+    attack_name: clean
+  - name: drp
+    attack_name: drp
+  seeds:
+  - 0
+  recording:
+    sensor_ids:
+    - camera-0-0
+    representations:
+    - model_input
+    every_n_captures: 5
+  output: ../../results/carla_lane_shift_patch_openpilot
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: TrajectoryDeviation
+  - type: LaneDetectionDeviation   # lateral shift of openpilot's detected lane lines (clean vs drp)
