@@ -39,7 +39,7 @@ def _points(*points):
     return _CONVERSION.parse_points(_cloud([points]))
 
 
-def test_parse_carla_radar_fields():
+def test_parse_points():
     values = [(1., 2., 3., -4.), (-5., -6., 7., 8.)]
     cloud = _cloud([values])
     cloud.fields.reverse()
@@ -47,15 +47,10 @@ def test_parse_carla_radar_fields():
     assert points.dtype.itemsize == 28
     assert points.dtype.names == ("x", "y", "z", "velocity")
     np.testing.assert_array_equal(points.tolist(), values)
-
-
-def test_parse_big_endian_rows_with_padding():
     rows = [[(1., 2., 3., 4.)], [(5., 6., 7., 8.)]]
     points = _CONVERSION.parse_points(_cloud(rows, bigendian=True, row_padding=8))
     np.testing.assert_array_equal(points.tolist(), [row[0] for row in rows])
 
-
-def test_parse_requires_float32_radar_fields():
     cloud = _cloud([[(1., 2., 3., 4.)]])
     cloud.fields[0].datatype = 8
     with pytest.raises(ValueError, match="'x'.*float32"):

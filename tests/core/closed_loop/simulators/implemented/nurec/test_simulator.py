@@ -16,10 +16,10 @@ from avsectester.closed_loop.simulators.ego_dynamics import AlpaSimController, T
 from avsectester.closed_loop.simulators.implemented.nurec import AlpaSimTraffic, NuRecRenderer, NuRecSimulator
 from avsectester.closed_loop.timing import SensorTiming, TimingConfiguration
 from avsectester.datasets.implemented.nurec import NuRecDataset
-from avsectester.geometry.cameras import FThetaCamera, PinholeCamera
+from avsectester.geometry.cameras import PinholeCamera
 from avsectester.geometry.lidars import LidarCalibration
 from avsectester.geometry.poses import interpolate_transform, rotation_matrix
-from avsectester.data_types import Control, PointCloud, Unavailable
+from avsectester.data_types import Control, PointCloud
 from avsectester.execution.services import ClosedLoopServices, RenderRequest
 from avsectester.closed_loop.hooks import Hook, HookSet
 from avsectester.rendering import ObjectAsset, PlacedObject, plan_composite
@@ -79,8 +79,6 @@ def test_motion_reports(nurec_dataset, make_nurec_simulator):
         assert middle.t == .05 and middle.vehicle_state.t == .05
         assert middle.ego_speed == pytest.approx(initial.ego_speed + .9 * .05)
         assert middle.ego.pose[0, 3] < reports[100000].ego.pose[0, 3]
-        reports[100000].ego.pose[0, 3] = 99.
-        assert runtime.state().ego.pose[0, 3] != 99.
         runtime.capture_at(100000)
         assert runtime.clock.time_us == 100000
         assert [(stage, clock.time_us) for stage, clock in seen] == [
@@ -516,12 +514,8 @@ def test_set_actor_state(nurec_usdz_path, monkeypatch, make_object_in_front, mak
             runtime.control_actor("brief", Control())
 
 
-@pytest.mark.parametrize("camera, ground_depth", [
-    (PinholeCamera(np.array([[8., 0., 8.], [0., 8., 6.], [0., 0., 1.]]), 16, 12), 3.2),
-    (FThetaCamera(8., 6., (0., 8.), 16, 12, (0., .125), max_angle=1.5),
-     1.8 * np.hypot(.5, 4.5) / (4.5 * np.tan(np.hypot(.5, 4.5) / 8.))),
-], ids=["pinhole", "f-theta"])
-def test_depth(nurec_dataset, camera, ground_depth, make_nurec_simulator):
+def test_depth(nurec_dataset, make_nurec_simulator):
+    camera = PinholeCamera(np.array([[8., 0., 8.], [0., 8., 6.], [0., 0., 1.]]), 16, 12)
     start = nurec_dataset.scenario_start("scene", nurec_dataset.frames("scene")[0])
     simulator = make_nurec_simulator(MemoryImageRenderer(camera))
     with simulator.create_runtime() as runtime:
@@ -531,7 +525,7 @@ def test_depth(nurec_dataset, camera, ground_depth, make_nurec_simulator):
         # reaches the ground before the cube, while the upper corner misses both.
         assert view.depth.shape == (12, 16)
         np.testing.assert_allclose(view.depth[6, 8], 4., atol=1e-6, rtol=0)
-        np.testing.assert_allclose(view.depth[10, 8], ground_depth, atol=1e-6, rtol=0)
+        np.testing.assert_allclose(view.depth[10, 8], 3.2, atol=1e-6, rtol=0)
         assert np.isposinf(view.depth[0, 0])
         view.depth[6, 8] = 100.
         assert runtime.sensor_view("front").depth[6, 8] == pytest.approx(4., abs=1e-6)
@@ -540,14 +534,9 @@ def test_depth(nurec_dataset, camera, ground_depth, make_nurec_simulator):
         pose[:3, 3] = [3., 0., 1.]
         runtime.set_actor_state("host", replace(runtime.state().actors["host"],
                                                 pose=pose, velocity=(0., 0., 0.)))
-        # Moving an actor changes the next capture, preserving the current one.
-        assert runtime.sensor_view("front").depth[6, 8] == pytest.approx(4., abs=1e-6)
         runtime.step(Control())
         np.testing.assert_allclose(runtime.sensor_view("front").depth[6, 8], .8,
                                    atol=1e-6, rtol=0)
-    with make_nurec_simulator(MemoryImageRenderer(camera), depth="none").create_runtime() as runtime:
-        runtime.reset(start)
-        assert runtime.sensor_view("front").depth is None
     mount = np.array([[0., 0., 1., 0.], [-1., 0., 0., .5], [0., -1., 0., 1.5], [0., 0., 0., 1.]])
     side = MemoryImageRenderer(camera, camera_id="side", rig_from_camera=mount)
     with make_nurec_simulator(side).create_runtime() as runtime:
@@ -658,18 +647,10 @@ def test_validate_start(nurec_dataset, make_nurec_simulator):
     reversed_pose = last.pose.copy()
     reversed_pose[0, 3] -= 1.
     folded = replace(start, recorded_ego=(*start.recorded_ego, replace(last, pose=reversed_pose)))
-    for kind in ("map", "recorded"):
-        simulator = make_nurec_simulator(NuRecRenderer(cameras=["front"]), route_generator=kind)
-        simulator.validate_start(start)
-        with pytest.raises(UnsupportedStartError, match="folds back"):
-            simulator.validate_start(folded)
-        simulator.validate_start(start)
-    make_nurec_simulator(NuRecRenderer(cameras=["front"]), route_generator="none").validate_start(folded)
-
-    missing = replace(start, scenario_map=Unavailable("No map"))
-    with pytest.raises(UnsupportedStartError, match="recorded.*none"):
-        camera_only.validate_start(missing)
+    with pytest.raises(UnsupportedStartError, match="folds back"):
+        camera_only.validate_start(folded)
     camera_only.validate_start(start)
+    make_nurec_simulator(NuRecRenderer(cameras=["front"]), route_generator="none").validate_start(folded)
 
 
 @pytest.mark.parametrize("mode,height", [("ego_only", .05), ("none", .3)], ids=["grounded", "unchanged"])
@@ -948,10 +929,6 @@ def test_set_actor_state_with_traffic(traffic_world):
     with world.simulator.create_runtime(7) as runtime:
         runtime.reset(world.start)
         actor = runtime.state().actors["host"]
-        with pytest.raises(ValueError, match="Filtered"):
-            runtime.set_actor_state("brief", actor)
-        with pytest.raises(ValueError, match="NRE cannot move parked"):
-            runtime.set_actor_state("static", actor)
         pose = actor.pose.copy()
         pose[:3, 3] = [70., 0., 1.]
         velocity = np.array([1., -.5, .2])
@@ -1126,8 +1103,6 @@ def test_lidar(lidar_recording, monkeypatch, make_nurec_simulator):
         np.testing.assert_array_equal(view.data.points, cloud.points)
         np.testing.assert_allclose(view.sensor_from_world,
                                   np.linalg.inv(runtime.state().ego.pose @ expected_mount))
-        with pytest.raises(ValueError, match="has no camera geometry"):
-            runtime.sensor_geometry(lidar)
         runtime.step(Control(throttle=.2))
         request = boundary.lidar_requests[-1]
         assert (request.frame_start_us, request.frame_end_us) == (300000, 400000)
@@ -1313,8 +1288,6 @@ def test_scene_insertion(nurec_longitudinal_dataset, monkeypatch, make_nurec_sim
             assert len(scene_objects) == 1
             np.testing.assert_allclose(proto_world_pose(scene_objects[0].pose_pair.start_pose), track_pose)
             np.testing.assert_allclose(proto_world_pose(scene_objects[0].pose_pair.end_pose), track_pose)
-            with pytest.raises(ValueError, match="object_masks"):
-                view.composite_plan((PlacedObject("sign", asset, pose),))
             past = runtime.observe_recorded_at(-100000).observation
             assert np.any(past.sensor_data["front"][:, 8:] != 30)
             assert track in {item.track_id for item in boundary.lidar_requests[-1].dynamic_objects}

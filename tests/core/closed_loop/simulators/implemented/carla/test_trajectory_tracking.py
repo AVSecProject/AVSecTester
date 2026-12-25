@@ -23,12 +23,5 @@ def test_trajectory_tracker_commands():
     hold = tracker.command(np.zeros_like(path), times, position, 0., 0., 0, dt=.05, **geometry)
     assert hold.brake == 1. and hold.throttle == 0.
     assert not tracker.identity.keys() & geometry.keys()
-
-
-@pytest.mark.parametrize("field", ["wheelbase_m", "max_wheel_angle_deg"])
-def test_trajectory_tracker_rejects_nonpositive_geometry(field):
-    geometry = {"wheelbase_m": 2.8, "max_wheel_angle_deg": 70., field: 0.}
-    path = np.array([[0., 0., 0.], [1., 0., 0.]])
-
-    with pytest.raises(ValueError, match=rf"{field} must be a positive number"):
-        TrajectoryTracker().command(path, np.array([0, 100000]), path[0], 0., 0., 0, **geometry)
+    with pytest.raises(ValueError, match="wheelbase_m must be a positive number"):
+        tracker.command(path, times, position, 0., 0., 0, dt=.05, **{**geometry, "wheelbase_m": 0.})

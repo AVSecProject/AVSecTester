@@ -27,6 +27,7 @@ preparation, per-run state and recorded evidence in their owning components. The
 | `models/` | Model weight locations. Weights are downloaded, not tracked |
 | `third_party/` | External implementation checkouts |
 | `website/` | Site configuration, pinned build dependencies, homepage source and media |
+| `.claude/skills/` | Agent procedures for recurring tasks |
 
 The framework package layout and import direction are defined in
 [dependency layers](../concepts/architecture.md#dependency-layers).
@@ -118,15 +119,18 @@ document. Elsewhere use one sentence and a link.
 | Supplied configuration list and the impact-must-be-measured statement | [Supplied examples](../examples/README.md) |
 | Hosted Autoware setup examples, ROS hooks and actor relocation workflow | [Hosted Autoware](../examples/hosted-autoware.md) |
 | Offline Scenic generation and generated CARLA recipe workflow | [Scenic scenarios](../examples/scenic-scenarios.md) |
-| Supplied attack workflows and treatment names | [Stop-sign patch attack](../examples/stop-sign-patch.md), [Physical patch](../examples/physical-patch.md), [Image object insertion](../examples/image-insertion.md), [Vehicle insertion](../examples/vehicle-insertion.md), [Phantom injection](../examples/phantom-injection.md), [Speed-feedback attack](../examples/speed-feedback-attack.md) |
+| Supplied attack workflows and treatment names | [Stop-sign patch attack](../examples/stop-sign-patch.md), [Physical patch](../examples/physical-patch.md), [Image object insertion](../examples/image-insertion.md), [Vehicle insertion](../examples/vehicle-insertion.md), [Phantom injection](../examples/phantom-injection.md) |
 | Leaderboard games, submission format and evaluation of submissions | [Leaderboard](../../leaderboard/README.md) |
 | Implemented-attack directory rules | [Attack implementations](../../avsectester/attacks/implemented/README.md) |
 | Unfinished work and Not yet implemented targets | [TODO](TODO.md) |
 | Defense status | [Defenses](../guides/defenses.md) |
 | Test commands, prerequisites and CI | [Tests](../../tests/README.md) |
+| Steps of recurring agent tasks | [Agent skills](../../AGENTS.md#skills) |
 | Site navigation | [website/mkdocs.yml](../../website/mkdocs.yml) |
 | Homepage text and media | [website/content/](../../website/content/) |
 | Homepage media sources | [Website media](../../scripts/README.md#website-media) |
+
+A skill follows the same rule. It orders the steps of one task and links each rule to its owner.
 
 Check API names, signatures, YAML keys, defaults and paths against source. Use `Simulator` for
 configuration, `SimulatorRuntime` for a live world, `AVStack` for driving, `DrivingAdapter` for

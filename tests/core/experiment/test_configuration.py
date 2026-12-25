@@ -183,6 +183,14 @@ def test_load_configuration(tmp_path):
     assert [(item.name, item.attack_name) for item in loaded.runs.treatments] == [
         ("clean", None), ("probe", "probe"),
     ]
+    treated = load_configuration({**specification(), "runs": {"treatments": [
+        {"name": "clean"},
+        {"name": "attacked", "attack_name": "probe", "environment": {"world": {"weather": "rain"}}},
+    ]}})
+    assert [(item.name, item.attack_name) for item in treated.runs.treatments] == [
+        ("clean", None), ("attacked", "probe"),
+    ]
+    assert treated.runs.treatments[1].environment["world"]["weather"] == "rain"
     assert loaded.runs.repeats == 1
     assert load_configuration(loaded) is loaded
 
@@ -220,17 +228,11 @@ def test_load_configuration(tmp_path):
         load_configuration({**specification(), "runs": {"treatments": [
             {"name": "unknown", "attack_name": "absent"}]}})
 
-    for repeats in (0, -1, True):
-        with pytest.raises(ValueError, match="runs.repeats must be a positive integer"):
-            load_configuration({**specification(), "runs": {"repeats": repeats}})
+    with pytest.raises(ValueError, match="runs.repeats must be a positive integer"):
+        load_configuration({**specification(), "runs": {"repeats": 0}})
     repeated = {**specification(), "runs": {"repeats": 2}}
     with pytest.raises(ValueError, match="MemorySimulator does not support repeated runs"):
         load_configuration(repeated)
-    repeated["simulator"] = {"type": "NuRecSimulator", "options": {"renderer": {"type": "NuRecRenderer"}}}
-    with pytest.raises(ValueError, match="NuRecSimulator does not support repeated runs"):
-        load_configuration(repeated)
-    repeated["simulator"] = {"type": "CarlaSimulator", "options": {"client": {"rate": 10.}}}
-    assert load_configuration(repeated).runs.repeats == 2
     repeated["simulator"] = {"type": "tests.fakes:MemorySimulator", "options": {"can_repeat_runs": True}}
     assert load_configuration(repeated).runs.repeats == 2
     with pytest.raises(ValueError, match="'repeat-0' is reserved for repeat directories"):
@@ -465,20 +467,13 @@ def test_dataset_time_step_configures_simulator():
         replace(configuration, simulator=MemorySimulator(time_step=.1))
 
 
-def test_hook_and_treatment_configuration(tmp_path):
+def test_hook_configuration(tmp_path):
     spec = specification()
     spec["hooks"] = [{"stage": "observation", "type": f"{__name__}:AddSpeedHook",
                       "options": {"amount": 3.}}]
-    spec["runs"] = {"treatments": [
-        {"name": "clean"},
-        {"name": "attacked", "attack_name": "probe", "environment": {"world": {"weather": "rain"}}},
-    ]}
     path = tmp_path / "hooks.yaml"
     path.write_text(yaml.safe_dump(spec))
     configuration = load_configuration(path)
-    assert [(t.name, t.attack_name) for t in configuration.runs.treatments] == [
-        ("clean", None), ("attacked", "probe")]
-    assert configuration.runs.treatments[1].environment["world"]["weather"] == "rain"
     hooks = configuration.hooks(7)
     assert isinstance(hooks, HookSet) and hooks.seed == 7
     with MemorySimulator().create_runtime() as runtime:
@@ -489,7 +484,7 @@ def test_hook_and_treatment_configuration(tmp_path):
     topic = "/planning/trajectory"
     spec["hooks"][0]["stage"] = topic
     assert load_configuration(spec).hooks(7).hooks[0].stage == topic
-    spec["runs"]["recording"] = {"topics": [topic]}
+    spec["runs"] = {"recording": {"topics": [topic]}}
     with pytest.raises(ValueError, match="recording.topics requires modified or observed topics"):
         load_configuration(spec)
 

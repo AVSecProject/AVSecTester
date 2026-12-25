@@ -1,6 +1,7 @@
-"""Check that the supplied radar recipe loads and agrees with the kit's ROS calibration."""
+"""Check that the supplied radar recipe agrees with the kit's ROS names and calibration."""
 
 from pathlib import Path
+from xml.etree import ElementTree
 
 import numpy as np
 import pytest
@@ -20,15 +21,13 @@ def radar_rig():
     return {entry["name"]: entry for entry in recipe.scenario["ego"]["ros_rig"]}
 
 
-def test_radar_recipe_loads(radar_rig):
-    radar = radar_rig["radar_front_center"]
-    assert radar["blueprint"] == "sensor.other.radar"
-    assert radar["parent"] == "base_link"
-    assert radar["ros"] is True
-    assert radar["blueprint_attributes"]["ros_name"] == "radar_front_center_link"
-    assert radar["blueprint_attributes"]["ros_topic_name"] == (
-        "/sensing/radar/front_center/pointcloud_raw"
-    )
+def test_radar_kit_names_match_carla_recipe(radar_rig):
+    attributes = radar_rig["radar_front_center"]["blueprint_attributes"]
+    launch = ElementTree.parse(_ROOT / "ros/avsectester_sensor_kit_launch/launch/radar.launch.xml")
+    remaps = {remap.get("from"): remap.get("to") for remap in launch.iter("remap")}
+    assert attributes["ros_topic_name"] == remaps["input/pointcloud"]
+    urdf = ElementTree.parse(_ROOT / "ros/avsectester_sensor_kit_description/urdf/sensors.xacro")
+    assert attributes["ros_name"] in {link.get("name") for link in urdf.iter("link")}
 
 
 def _carla_to_ros_pose(transform):

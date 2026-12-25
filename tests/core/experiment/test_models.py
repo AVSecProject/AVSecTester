@@ -20,7 +20,8 @@ def test_preparation_record():
             "weather": "rain", "lighting": {"street_lights": {"color": color}},
         }}),
     )
-    assert Experiment.prepare(configuration).preparation == {
+    prepared = Experiment.prepare(configuration)
+    assert prepared.preparation == {
         "seed": 3,
         "timing": {"decision_period_us": None, "sensors": {}, "pose_reporting_interval_us": 0,
                    "planner_delay_us": 0, "force_gt_duration_us": 0,
@@ -34,15 +35,5 @@ def test_preparation_record():
     }
     actual_color = configuration.runs.environment["world"]["lighting"]["street_lights"]["color"]
     assert actual_color == color and isinstance(actual_color, tuple)
-
-
-def test_prepared_experiment_rejects_changed_segments():
-    dataset = MemoryDataset(scenario_ids=("a", "b"))
-    first, *remaining = dataset_segments(dataset, max_segments=1)
-    config = ExperimentConfiguration(
-        dataset, MemorySimulator(), DrivingAdapter(lambda seed: ConstantAVStack()),
-        {"probe": MinimalAttack()}, segments=(first,),
-    )
-    prepared = Experiment.prepare(config)
     with pytest.raises(ValueError, match="Prepared segments differ from the configured segments"):
-        replace(prepared, configuration=replace(config, segments=remaining))
+        replace(prepared, configuration=replace(configuration, segments=prepared.segments[:1]))

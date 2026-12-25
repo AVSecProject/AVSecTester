@@ -38,6 +38,8 @@ def test_configure_carla_world(session):
     session.world.world_settings_overrides["max_substeps"] = 4
     with pytest.raises(RuntimeError, match="max_substeps differs.*expected 8, got 4"):
         session.configure()
+    with pytest.raises(ValueError, match="substepping must be a boolean"):
+        validated_client_settings({"substepping": 0})
 
 
 def test_carla_session_closes_only_owned_actors(session):
@@ -53,13 +55,11 @@ def test_carla_session_closes_only_owned_actors(session):
     assert not session.world.get_settings().synchronous_mode
 
 
-def test_carla_session_caches_level_top_until_world_replacement(session):
+def test_carla_session_level_top_z(session):
     session.world.level_boxes.extend([
         SimpleNamespace(location=CarlaVector(z=4.), extent=CarlaVector(z=15.)),
         SimpleNamespace(location=CarlaVector(z=8.), extent=CarlaVector(z=2.)),
     ])
-    assert session.level_top_z() == 19.
-    session.world.level_boxes.clear()
     assert session.level_top_z() == 19.
 
     session.load_opendrive_world("<OpenDRIVE/>")

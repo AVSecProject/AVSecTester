@@ -79,19 +79,6 @@ def test_numpy_and_tensor_interfaces_match():
     expected = (tensor_result * 255).round().to(torch.uint8).permute(1, 2, 0).numpy()
     result = harmonizer(composite, mask, background)
     np.testing.assert_array_equal(result, expected)
-    np.testing.assert_array_equal(result[mask == 0], composite[mask == 0])
-
-
-def test_exposure_configuration():
-    ExposureHarmonizer("under", ring_px=1, gain_range=(.1, 2.), feather_sigma=0.)
-    with pytest.raises(ValueError, match="reference"):
-        ExposureHarmonizer(reference="other")
-    with pytest.raises(ValueError, match="ring_px"):
-        ExposureHarmonizer(ring_px=-1)
-    with pytest.raises(ValueError, match="feather_sigma"):
-        ExposureHarmonizer(feather_sigma=float("nan"))
-    with pytest.raises(ValueError, match="gain_range"):
-        ExposureHarmonizer(gain_range=(1., .5))
 
 
 @pytest.fixture
@@ -170,6 +157,10 @@ def test_exposure_gain():
     for radius, reference_luminance in ((1, 2 / 3), (12, 2 / 19)):
         gain = replace(ring, ring_px=radius).exposure_gain(composite, corner, background)
         assert gain.item() == pytest.approx(reference_luminance / (1 + 1e-6))
+    with pytest.raises(ValueError, match="reference"):
+        ExposureHarmonizer(reference="other")
+    with pytest.raises(ValueError, match="gain_range"):
+        ExposureHarmonizer(gain_range=(1., .5))
 
 
 

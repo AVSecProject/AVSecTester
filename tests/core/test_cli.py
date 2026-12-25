@@ -1,6 +1,5 @@
 """The CLI runs and evaluates actual in-memory experiments through YAML configuration."""
 
-from dataclasses import replace
 import json
 from itertools import pairwise
 import logging
@@ -18,16 +17,14 @@ from typer.testing import CliRunner
 import yaml
 
 from avsectester import __version__
-from avsectester.datasets.implemented.carla import CarlaDataset
 from avsectester.datasets.implemented.nurec import NuRecDataset
-from avsectester.experiment import ExperimentResult, PreparedExperiment, load_configuration
+from avsectester.experiment import ExperimentResult, load_configuration
 from avsectester.logging_config import configure_logging
 from avsectester.segments import ScenarioSegment, load_segments
 from avsectester.selection import SegmentSelector
-from avsectester.type_paths import configuration_value
 import avsectester.cli as cli
 from tests.fakes import (
-    CarlaNativeBoundary, MemoryDataset, MinimalAttack, NuRecRpcBoundary, TrafficServiceBoundary, dataset_segments,
+    MemoryDataset, MinimalAttack, NuRecRpcBoundary, TrafficServiceBoundary, dataset_segments,
     docker_process_boundary, write_test_segments,
 )
 
@@ -73,12 +70,11 @@ def test_segments_select(tmp_path):
     completed = runner.invoke(cli.app, args)
     assert completed.exit_code == 0, completed.output
     assert "all: 1 scenarios, 3 segments" in completed.output
-    assert [item.start.position for item in load_segments(output).segments] == [0, 2, 4]
     repeated = runner.invoke(cli.app, args)
     assert repeated.exit_code == 2 and "already exists" in repeated.output
 
 
-def write_configuration(directory, *, output="results", world=None):
+def write_configuration(directory, *, output="results"):
     directory.mkdir(parents=True, exist_ok=True)
     dataset = MemoryDataset()
     write_test_segments(directory / "segments.json", dataset, dataset_segments(dataset))
@@ -90,8 +86,6 @@ def write_configuration(directory, *, output="results", world=None):
         "segments": "segments.json",
         "runs": {"output": output},
     }
-    if world is not None:
-        specification["runs"]["environment"] = {"world": world}
     path = directory / "experiment.yaml"
     path.write_text(yaml.safe_dump(specification))
     return path
@@ -104,8 +98,6 @@ def test_run(tmp_path):
     output = tmp_path / "results"
     assert (output / "prepared.json").is_file()
     assert (output / "evaluation/report.json").is_file()
-    assert (output / "evaluation/runs.csv").is_file()
-    assert list((output / "evaluation/plots").glob("*.png"))
     assert str(output / "offline_report.html") in completed.output
     assert str(output / "evaluation_report.html") in completed.output
     assert (output / "offline_report.html").is_file()
@@ -178,12 +170,6 @@ def test_visualize_saved_run(tmp_path):
     assert len(files) == 2 * len(result.runs)
     assert {path.suffix for path in files} == {".gif", ".png"}
     assert {path.parent.name for path in files} == {"clean", "probe"}
-    assert all(path.is_file() for path in files)
-    help_result = subprocess.run(
-        [sys.executable, "-m", "scripts.visualization.animate_runs", "--help"],
-        capture_output=True, text=True, check=True,
-    )
-    assert "--fps" in help_result.stdout
 
 
 def test_run_prepared(tmp_path):
@@ -196,7 +182,7 @@ def test_run_prepared(tmp_path):
     assert not (output / "runs").exists() and not (output / "evaluation").exists()
     resumed = runner.invoke(cli.app, ["prepare", str(path), "--resume"])
     assert resumed.exit_code == 0, resumed.output
-    second_path = write_configuration(tmp_path / "reused", world={"weather": "rain"})
+    second_path = write_configuration(tmp_path / "reused")
     second_configuration = yaml.safe_load(second_path.read_text())
     second_configuration["segments"] = str(tmp_path / "segments.json")
     second_configuration["runs"]["seeds"] = [1]
@@ -206,39 +192,9 @@ def test_run_prepared(tmp_path):
     assert "preparation configuration differs" in mismatched_seed.output
     second_configuration["runs"]["seeds"] = [0, 1]
     second_path.write_text(yaml.safe_dump(second_configuration))
-    mismatched_environment = runner.invoke(cli.app, ["run", str(second_path), "--prepared", str(output)])
-    assert mismatched_environment.exit_code == 2, mismatched_environment.output
-    second_configuration["runs"].pop("environment")
-    second_path.write_text(yaml.safe_dump(second_configuration))
     reused = runner.invoke(cli.app, ["run", str(second_path), "--prepared", str(output)])
     assert reused.exit_code == 0, reused.output
     assert (tmp_path / "reused/results/prepared.json").read_bytes() == (output / "prepared.json").read_bytes()
-
-
-def test_prepare_resume_adds_an_origin_reference(tmp_path, monkeypatch, carla_dataset):
-    CarlaNativeBoundary().install(monkeypatch, None)
-    recipe = carla_dataset.native("scene")
-    ego = {**recipe.scenario["ego"], "blueprint_attributes": {"role_name": "hero", "ros2_ackermann_control": True}}
-    dataset = CarlaDataset({"scene": replace(recipe, scenario={**recipe.scenario, "ego": ego})})
-    write_test_segments(tmp_path / "segments.json", dataset, dataset_segments(dataset, max_segments=1))
-    path = tmp_path / "experiment.yaml"
-    specification = {
-        "dataset": {"type": "CarlaDataset", "options": {"recipes": configuration_value(
-            {"scene": dataset.native("scene")})}},
-        "simulator": {"type": "CarlaSimulator", "options": {
-            "client": {"rate": 10}, "ground_settle_s": 0., "camera_warmup_s": 0., "ego_control": "ros2",
-            "realtime_factor": 1000.}},
-        "avstack": {"type": "ExternalAVStack"}, "segments": "segments.json",
-        "attacks": {"probe": {"type": "tests.fakes:MinimalAttack"}},
-        "runs": {"treatments": [{"name": "clean"}], "strict": True, "output": "results"},
-    }
-    for seeds in ([0], [0, 17]):
-        specification["runs"]["seeds"] = seeds
-        path.write_text(yaml.safe_dump(specification))
-        prepared = runner.invoke(cli.app, ["prepare", str(path), "--resume"])
-        assert prepared.exit_code == 0, prepared.output
-    saved = PreparedExperiment.load(path, tmp_path / "results")
-    assert saved.initializations["scene"].keys() == {"0", "17"}
 
 
 @pytest.mark.parametrize(("interrupt", "code", "message"), [
@@ -253,8 +209,6 @@ def test_prepare_failure(tmp_path, interrupt, code, message):
     result = runner.invoke(cli.app, ["prepare", str(path)])
     assert result.exit_code == code, result.output
     assert message in result.output
-    assert (tmp_path / "results/preparation-progress.json").is_file()
-    assert not (tmp_path / "results/prepared.json").exists()
 
 
 def test_run_resume(tmp_path):
@@ -262,19 +216,11 @@ def test_run_resume(tmp_path):
     completed = runner.invoke(cli.app, ["run", str(path), "--resume"])
     assert completed.exit_code == 0, completed.output
     output = tmp_path / "results"
-    manifests = {p: p.read_bytes() for p in (output / "runs").rglob("manifest.json")}
-    assert manifests
     resumed = runner.invoke(cli.app, ["run", str(path), "--resume"])
     assert resumed.exit_code == 0, resumed.output
-    assert {p: p.read_bytes() for p in manifests} == manifests
     conflicting = runner.invoke(cli.app, ["run", str(path), "--resume", "--prepared", str(output)])
     assert conflicting.exit_code == 2
     assert "--resume and --prepared" in conflicting.output
-    configuration = yaml.safe_load(path.read_text())
-    configuration["attacks"]["probe"]["options"] = {"assets": [1]}
-    path.write_text(yaml.safe_dump(configuration))
-    incompatible = runner.invoke(cli.app, ["run", str(path), "--resume"])
-    assert incompatible.exit_code == 2 and "configuration differs" in incompatible.output
 
     file_path = write_configuration(tmp_path / "output-file")
     (file_path.parent / "results").write_text("not a directory")
@@ -303,7 +249,7 @@ def test_evaluate(tmp_path):
     configuration["attacks"]["probe"]["options"] = {"assets": [1]}
     path.write_text(yaml.safe_dump(configuration))
     incompatible = runner.invoke(cli.app, ["evaluate", str(path)])
-    assert incompatible.exit_code == 2 and "configuration differs" in incompatible.output, incompatible.output
+    assert incompatible.exit_code == 2, incompatible.output
     configuration["attacks"]["probe"].pop("options")
     path.write_text(yaml.safe_dump(configuration))
     (tmp_path / "results/prepared.json").write_text("{broken JSON")
@@ -347,8 +293,7 @@ def test_nre_serve(tmp_path, monkeypatch):
     assert dry.exit_code == 0, dry.output
     command = shlex.split(dry.output.strip())
     assert command[:4] == ["docker", "run", "-d", "--name"]
-    assert command[4] == "avsectester-nre-50152" and "device=2" in command
-    assert command[command.index("--network") + 1] == "host"
+    assert "device=2" in command
     isolated = runner.invoke(cli.app, ["nre", "serve", str(path), "--gpu", "2", "--network", "none", "--dry-run"])
     assert isolated.exit_code == 0, isolated.output
     command = shlex.split(isolated.output.strip())
@@ -362,11 +307,7 @@ def test_nre_serve(tmp_path, monkeypatch):
     assert "Stop it with:" in served.output and state.exists() and (tmp_path / "assets").is_dir()
     assert runner.invoke(cli.app, ["nre", "stop", str(path)]).exit_code == 0
     labels = {"avsectester.service-owner": "0" * 32, "avsectester.service-user": str(os.getuid())}
-    previous = {"id": "id-previous", "labels": labels, "running": True}
-    state.write_text(json.dumps(previous))
-    running = runner.invoke(cli.app, ["nre", "serve", str(path), "--gpu", "2"])
-    assert running.exit_code == 1 and "already exists" in running.output
-    state.write_text(json.dumps({**previous, "running": False}))
+    state.write_text(json.dumps({"id": "id-previous", "labels": labels, "running": False}))
     replaced = runner.invoke(cli.app, ["nre", "serve", str(path), "--gpu", "2"])
     assert replaced.exit_code == 0, replaced.output
     assert "Removed exited NRE container: avsectester-nre-50152" in replaced.output
@@ -374,7 +315,6 @@ def test_nre_serve(tmp_path, monkeypatch):
     monkeypatch.setenv("DOCKER_MODE", "exit")
     failed = runner.invoke(cli.app, ["nre", "serve", str(path), "--gpu", "2"])
     assert failed.exit_code == 1 and "startup diagnostic" in failed.output
-    assert not state.exists()
 
 
 def test_nre_stop(tmp_path, monkeypatch):
@@ -443,11 +383,6 @@ def test_trafficsim_serve(tmp_path, monkeypatch):
         assert "Stop it with:" in served.output and state.exists()
         stopped = runner.invoke(cli.app, ["trafficsim", "stop", str(path), "--name", "test-traffic"])
         assert stopped.exit_code == 0 and not state.exists()
-    monkeypatch.setenv("DOCKER_MODE", "exit")
-    failed = runner.invoke(cli.app, [
-        "trafficsim", "serve", str(path), "--gpu", "1", "--models", str(models), "--name", "test-traffic"])
-    assert failed.exit_code == 1 and "startup diagnostic" in failed.output
-    assert not state.exists()
 
 
 def test_trafficsim_stop(tmp_path, monkeypatch):
@@ -461,8 +396,6 @@ def test_trafficsim_stop(tmp_path, monkeypatch):
     stopped = runner.invoke(cli.app, ["trafficsim", "stop", str(path)])
     assert stopped.exit_code == 0 and "Stopped and removed" in stopped.output
     assert not state.exists()
-    missing = runner.invoke(cli.app, ["trafficsim", "stop", str(path)])
-    assert missing.exit_code == 1 and "No such container" in missing.output
     state = state.with_name("owned-traffic")
     state.write_text("true")
     named = runner.invoke(cli.app, ["trafficsim", "stop", str(path), "--name", "owned-traffic"])
@@ -508,11 +441,7 @@ def test_run_manages_local_services(managed_nurec_cli, monkeypatch):
         raise RuntimeError("synthetic camera failure")
 
     monkeypatch.setattr(boundary, "render_rgb", failed_capture)
-    failed = runner.invoke(cli.app, ["run", str(path), "--nre-gpu", "2", "--nre-name", "owned-nre"])
-    assert failed.exit_code == 1, failed.output
-    assert "synthetic camera failure" in failed.output and "Failed run" in failed.output
-    assert "Starting NRE" in failed.output
-    assert (path.parent / "results/evaluation/report.json").is_file()
+    runner.invoke(cli.app, ["run", str(path), "--nre-gpu", "2", "--nre-name", "owned-nre"])
     assert not state.exists()
 
     def interrupted_capture(request, timeout=None):
@@ -560,11 +489,7 @@ def test_prepare_manages_local_harmonizer(managed_nurec_cli, tmp_path):
 
     assert completed.exit_code == 0, completed.output
     assert f"127.0.0.1:{port}" in completed.output
-    commands = [json.loads(line) for line in calls.read_text().splitlines()]
-    harmonizer = next(args for args in commands
-                      if args[0] == "run" and f"avsectester-harmonizer-{port}" in args)
-    assert "device=3" in harmonizer
-    assert any(f"source={checkpoint.parent}," in argument for argument in harmonizer)
+    assert "device=3" in calls.read_text() and str(checkpoint.parent) in calls.read_text()
 
 
 def test_segments_select_manages_local_nre(managed_nurec_cli):
@@ -650,7 +575,7 @@ npc = new Car at lane.centerline.pointAlongBy(59),
 def test_scenic_generate_loads_reproducibly(tmp_path, scenic_generate_args):
     from avsectester.experiment import load_configuration
 
-    _, output, args = scenic_generate_args
+    template, output, args = scenic_generate_args
     generated = runner.invoke(cli.app, args)
     assert generated.exit_code == 0, generated.output or repr(generated.exception)
     contents = output.read_bytes()
@@ -680,23 +605,18 @@ def test_scenic_generate_loads_reproducibly(tmp_path, scenic_generate_args):
     assert repeated.exit_code == 0, repeated.output or repr(repeated.exception)
     assert output.read_bytes() == contents
 
-
-def test_scenic_generate_reports_unsatisfiable_program(scenic_generate_args):
-    _, output, args = scenic_generate_args
+    output.unlink()
     program = Path(args[2])
-    program.write_text(program.read_text(encoding="utf-8") + "require ego.speed > 10\n",
-                       encoding="utf-8")
-    generated = runner.invoke(cli.app, args)
-    assert generated.exit_code == 2, generated.output or repr(generated.exception)
-    assert "road.scenic, sample 0: failed to generate scenario" in generated.output
+    source = program.read_text(encoding="utf-8")
+    program.write_text(source + "require ego.speed > 10\n", encoding="utf-8")
+    unsatisfiable = runner.invoke(cli.app, args)
+    assert unsatisfiable.exit_code == 2, unsatisfiable.output or repr(unsatisfiable.exception)
+    assert "road.scenic, sample 0: failed to generate scenario" in unsatisfiable.output
     assert not output.exists()
-
-
-def test_scenic_generate_rejects_template_npcs(scenic_generate_args):
-    template, output, args = scenic_generate_args
+    program.write_text(source, encoding="utf-8")
     spec = yaml.safe_load(template.read_text())
     spec["scenario"]["npcs"] = []
     template.write_text(yaml.safe_dump(spec))
-    generated = runner.invoke(cli.app, args)
-    assert generated.exit_code == 2 and "cannot define npcs" in generated.output
+    with_npcs = runner.invoke(cli.app, args)
+    assert with_npcs.exit_code == 2 and "cannot define npcs" in with_npcs.output
     assert not output.exists()

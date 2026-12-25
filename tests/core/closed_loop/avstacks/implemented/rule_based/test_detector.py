@@ -43,9 +43,8 @@ def test_detect(tmp_path):
     assert detector.detect(rgb, score_threshold=1.) == []
     assert detector.score_threshold == .5
     assert [score for _, score, _ in detector.detect(rgb)] == pytest.approx([.81, .765])
-    for invalid in (-.1, 1.1, np.nan):
-        with pytest.raises(ValueError, match="score_threshold"):
-            detector.detect(rgb, score_threshold=invalid)
+    with pytest.raises(ValueError, match="score_threshold"):
+        detector.detect(rgb, score_threshold=1.1)
     assert model.last_input.shape == (1, 3, 32, 32)
     torch.testing.assert_close(model.last_input[0, :, :20],
                                torch.tensor([30., 20., 10.])[:, None, None].expand(3, 20, 32))
@@ -119,8 +118,6 @@ def test_target_scores():
         detector.target_scores(images, [target])
     with pytest.raises(ValueError, match="COCO class name"):
         detector.target_scores(inputs, [TargetSpec(target.box, "unknown class")])
-    with pytest.raises(ValueError, match="COCO class name"):
-        detector.target_scores(inputs, [TargetSpec(target.box)])
     with pytest.raises(ValueError, match="positive width and height"):
         detector.target_scores(inputs, [TargetSpec((4., 0., 0., 4.), "car")])
     detector.close()

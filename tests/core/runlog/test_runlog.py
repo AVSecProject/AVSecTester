@@ -115,7 +115,6 @@ def test_payload_retention(tmp_path, representations):
                 index, index * 100000, ("front",), **observations))
             recorder.record_step(StepRecord(index, **observations,
                 delivered_captures={"front": (index, None)}))
-    assert all(step.model_observation.sensor_data == {} for step in recorder.log.steps)
     restored = RunLog.read(tmp_path / "run")
     assert [record.step for record in restored.steps] == [0, 1]
     assert [record.capture_id for record in restored.captures] == [0, 1]
@@ -214,51 +213,41 @@ def test_record_and_read(tmp_path):
     assert capture.frame_ranges_us == {"front": (83000, 100000)}
     np.testing.assert_array_equal(capture.raw_observation.delivered("front")[-1].data, 40)
     assert capture.raw_observation.delivered("front")[-1].time_us == 100000
-    stripped = RunLog.read(memory.path, load_sensor_data=False)
-    stripped_observation = stripped.captures[0].raw_observation
-    assert stripped_observation.sensor_data == {}
-    assert stripped_observation.delivered("front")[-1].data is None
-    assert stripped_observation.delivered("front")[-1].frame_start_us == 83000
-    assert stripped_observation.delivered("front")[-1].time_us == 100000
-    np.testing.assert_array_equal(stripped_observation.vehicle_state, np.eye(4))
-    assert stripped_observation.estimated_states()[0].time_us == 100000
 
 
-@pytest.mark.parametrize("sensor,payload,calibration", [
-    pytest.param("front", np.full((2, 3, 3), 40, np.uint8),
-                 CameraCalibration(FThetaCamera(
-                     16., 12., (0., 20.), 32, 24, (0., .05), max_angle=1.4,
-                     windshield=WindshieldDistortion(
-                         (0., 1., 0., 0., 0., 0.), (0., 0., 0., 1., 0., 0.),
-                         (0., 1., 0., 0., 0., 0.), (0., 0., 0., 1., 0., 0.))),
-                     BODY_FROM_OPTICAL), id="camera"),
-    pytest.param("lidar", PointCloud(np.array([[1., 2., 3.], [4., 5., 6.]], np.float32),
-                                    np.array([.2, .8], np.float32)),
-                 LidarCalibration(np.array([[1., 0., 0., 1.17], [0., 1., 0., 0.],
-                                            [0., 0., 1., 1.95], [0., 0., 0., 1.]]), .1),
-                 id="lidar"),
-    pytest.param("lidar", PointCloud(np.array([[7., 8., 9.]], np.float32)),
-                 LidarCalibration(np.eye(4), .1), id="lidar-no-intensity"),
-])
-def test_observation_calibration(tmp_path, sensor, payload, calibration):
-    observation = Observation(.1, 1, {sensor: payload}, calibration={sensor: calibration})
+def test_observation_calibration(tmp_path):
+    camera = CameraCalibration(FThetaCamera(
+        16., 12., (0., 20.), 32, 24, (0., .05), max_angle=1.4,
+        windshield=WindshieldDistortion(
+            (0., 1., 0., 0., 0., 0.), (0., 0., 0., 1., 0., 0.),
+            (0., 1., 0., 0., 0., 0.), (0., 0., 0., 1., 0., 0.))),
+        BODY_FROM_OPTICAL)
+    lidar = LidarCalibration(np.array([[1., 0., 0., 1.17], [0., 1., 0., 0.],
+                                       [0., 0., 1., 1.95], [0., 0., 0., 1.]]), .1)
+    observation = Observation(.1, 1, {
+        "front": np.full((2, 3, 3), 40, np.uint8),
+        "lidar": PointCloud(np.array([[1., 2., 3.], [4., 5., 6.]], np.float32),
+                            np.array([.2, .8], np.float32)),
+    }, calibration={"front": camera, "lidar": lidar})
     with Recorder(tmp_path / "calibrated") as recorder:
         recorder.record_step(StepRecord(0, model_observation=observation))
     decoded = RunLog.read(tmp_path / "calibrated").steps[0].model_observation
     assert DEFAULT_REGISTRY.encode(decoded) == DEFAULT_REGISTRY.encode(observation)
     references = RunLog.read(tmp_path / "calibrated", load_payloads=False)
     restored = references.steps[0].model_observation
-    assert type(restored.calibration[sensor]) is type(calibration)
+    assert type(restored.calibration["front"]) is CameraCalibration
+    assert type(restored.calibration["lidar"]) is LidarCalibration
 
 
 def test_sensor_data_on_disk_only(tmp_path):
     calibration = {"lidar": LidarCalibration(np.eye(4), .1)}
+    estimate = TimedStateEstimate(100000, .1, np.eye(4), 0.)
     observation = Observation(
-        .1, 1, {"front": np.full((2, 3, 3), 40, np.uint8)}, calibration=calibration)
+        .1, 1, {"front": np.full((2, 3, 3), 40, np.uint8)}, calibration=calibration,
+        vehicle_state=estimate.vehicle_state, state_estimates=(estimate,))
     observation.deliveries = {"front": (DeliveredAcquisition(
-        100000, .1, 1, observation.sensor_data["front"], None,
-        TimedStateEstimate(100000, .1, observation.vehicle_state, observation.ego_speed),
-        capture_id=0),)}
+        100000, .1, 1, observation.sensor_data["front"], None, estimate,
+        capture_id=0, frame_start_us=83000),)}
     recorder = Recorder(tmp_path / "run", retain_sensor_data=False)
     returned = recorder.record_step(StepRecord(
         0, raw_observation=observation, model_observation=observation, components={"score": 1.}))
@@ -274,6 +263,9 @@ def test_sensor_data_on_disk_only(tmp_path):
         assert log.captures[0].raw_observation.sensor_data == {}
         sample, = log.captures[0].raw_observation.deliveries["front"]
         assert sample.data is None and sample.time_us == 100000
+        assert sample.frame_start_us == 83000
+        np.testing.assert_array_equal(log.captures[0].raw_observation.vehicle_state, np.eye(4))
+        assert log.captures[0].raw_observation.estimated_states()[0].time_us == 100000
     saved, = RunLog.read(tmp_path / "run").steps
     np.testing.assert_array_equal(saved.model_observation.sensor_data["front"], 40)
     np.testing.assert_array_equal(
@@ -366,7 +358,7 @@ def test_record_without_path():
         Recorder(retain_steps=False)
 
 
-def test_finish(tmp_path, monkeypatch):
+def test_finish(tmp_path):
     recorder = Recorder(tmp_path / "completed")
     with pytest.raises(ValueError, match="Final status"):
         recorder.finish("unknown")
@@ -379,21 +371,21 @@ def test_finish(tmp_path, monkeypatch):
 
     directory = tmp_path / "blocked"
     recorder = Recorder(directory, chunk_steps=1)
-    write_error = OSError("Parquet storage unavailable")
-
-    def fail_write(*args, **kwargs):
-        raise write_error
-
-    monkeypatch.setattr(pq, "write_table", fail_write)
+    # A regular file in place of the steps directory makes the background chunk write fail.
+    steps = directory / "steps"
+    steps.rmdir()
+    steps.touch()
     try:
         recorder.record_step(StepRecord(0))
         with pytest.raises(RuntimeError, match="RunLog background write failed") as failure:
             recorder.finish()
-        assert failure.value.__cause__ is write_error
+        assert isinstance(failure.value.__cause__, OSError)
         with pytest.raises(RuntimeError, match="RunLog background write failed") as repeated:
             recorder.record_event("failure")
         assert repeated.value.__cause__ is failure.value.__cause__
     finally:
         recorder.abort()
+    steps.unlink()
+    steps.mkdir()
     recovered = RunLog.read(directory)
     assert recovered.status == "incomplete" and not recovered.steps

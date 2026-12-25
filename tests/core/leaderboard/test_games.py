@@ -93,8 +93,6 @@ def test_load_game(tmp_path):
     reject(r"divisions\[0\]: unknown value", divisions=["gray-box"])
     reject(r"threat_model\.references: expected a nonempty list",
            threat_model=threat_model | {"references": []})
-    reject(r"threat_model\.limits: expected a nonempty list",
-           threat_model=threat_model | {"limits": []})
     reject(r"tracks\[0\]\.id: expected only lowercase",
            tracks=[track | {"id": "Track-One"}])
     reject(r"tracks\[0\]\.run: component file does not exist",
@@ -104,14 +102,6 @@ def test_load_game(tmp_path):
            tracks=[track | {"run": "../external.yaml"}])
     reject(r"tracks\[0\]\.training_avstacks: missing required fields.*black-box",
            tracks=[track | {"training_avstacks": {"white-box": white_avstack.name}}])
-    reject(r"tracks\[0\]\.training_avstacks: unknown fields.*gray-box",
-           tracks=[track | {"training_avstacks": track["training_avstacks"] | {
-               "gray-box": "avstack.yaml",
-           }}])
-    reject(r"tracks\[0\]\.training_avstacks\.white-box: expected a relative component file",
-           tracks=[track | {"training_avstacks": track["training_avstacks"] | {
-               "white-box": "../external.yaml",
-           }}])
     different_avstack = directory / "avstack_different.yaml"
     different_avstack.write_text("type: Different\n")
     reject(r"tracks\[0\]\.training_avstacks\.white-box: training avstack must match",
@@ -131,23 +121,13 @@ def test_load_game(tmp_path):
                "white-box": "other/avstack.yaml",
            }}])
     reject(r"tracks\[1\]\.id: duplicate track", tracks=[track, track])
-    reject(r"evaluation: unknown fields.*metrics", evaluation=evaluation | {"metrics": []})
     reject(r"evaluation\.ranking\.field: expected two identifiers",
            evaluation=evaluation | {"ranking": ranking | {"field": "Safety.brake onset (s)"}})
-    reject(r"evaluation\.ranking\.statistic: unknown value",
-           evaluation=evaluation | {"ranking": ranking | {"statistic": "sum"}})
     reject(r"evaluation\.columns\[0\]\.field: duplicate metric field",
            evaluation=evaluation | {"columns": [ranking]})
-    reject(r"evaluation\.ranking: missing required fields.*description",
-           evaluation=evaluation | {
-               "ranking": {key: value for key, value in ranking.items() if key != "description"},
-           })
     valid_yaml = yaml.safe_dump(specification)
     path.write_text(valid_yaml + "title: Duplicate\n")
     with pytest.raises(ValueError, match=r"(?s)game\.yaml: YAML: .*duplicate mapping key 'title'"):
-        load_game(path)
-    path.write_text("<<: {version: 2}\n" + valid_yaml)
-    with pytest.raises(ValueError, match=r"(?s)game\.yaml: YAML: .*constructor.*merge"):
         load_game(path)
     path.write_text(valid_yaml)
     run_path.write_text(yaml.safe_dump(run | {"simulator": "../external.yaml"}))

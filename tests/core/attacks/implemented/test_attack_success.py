@@ -20,8 +20,8 @@ def test_reference_and_failed_attacks(segment, make_log):
         return ComparisonGroup(replace(segment, target=target), 0, runs, scenario_map)
 
     stopping, running = make_log([4., 2., 0.]), make_log([4.] * 6)
-    values = AttackSuccess().evaluate(group({"clean": stopping, "stopped": stopping, "ran": running}))
-    assert values["ran"]["success"] is True and values["stopped"]["success"] is False
+    values = AttackSuccess().evaluate(group({"clean": stopping, "stopped": stopping}))
+    assert values["stopped"]["success"] is False
     assert isinstance(values["clean"]["success"], UnavailableMetricValue)
     # A reference run that crosses the line leaves no stop for the attack to suppress.
     failed = AttackSuccess().evaluate(group({"clean": running, "ran": running, "stopped": stopping}))

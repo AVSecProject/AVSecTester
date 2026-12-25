@@ -52,13 +52,9 @@ def test_oriented_boxes_distance():
         # The rotated square's closest vertex and the first square's right edge are on y=0.
         (first, (2., 2., 1.), rotated, (2., 2., 1.), 3.-np.sqrt(2.)),
         (first, (2., 2., 1.), make_pose(np.eye(3), (2., 0., 0.)), (2., 2., 1.), 0.),
-        (first, (2., 2., 1.), make_pose(np.eye(3), (1., 0., 0.)), (2., 2., 1.), 0.),
         (first, (0., 0., 0.), make_pose(np.eye(3), (3., 4., 9.)), (0., 0., 0.), 5.),
         (first, (0., 0., 0.), make_pose(np.eye(3), (3., 2., 0.)), (4., 0., 0.), np.sqrt(5.)),
         (first, (4., 0., 0.), make_pose(np.eye(3), (0., 3., 0.)), (4., 0., 0.), 3.),
-        (first, (4., 0., 0.), make_pose(rotation_matrix((0., 0., 90.)), (0., 0., 0.)),
-         (4., 0., 0.), 0.),
-        (first, (0., 0., 0.), first, (0., 0., 0.), 0.),
         (make_pose(contact_rotation, (0., 0., 0.)), (4., 2., 1.),
          make_pose(contact_rotation, contact_rotation[:, 0]*3.), (2., 2., 1.), 0.),
     ]

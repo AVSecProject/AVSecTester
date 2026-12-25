@@ -3,7 +3,6 @@
 import json
 import os
 from pathlib import Path
-from shutil import rmtree
 
 import pytest
 import yaml
@@ -54,6 +53,12 @@ def option_values(argv, option):
 def test_train_isolates_the_submitted_code(training_boundary, tmp_path, nurec_usdz_path):
     workspace, unrelated, calls = training_boundary
     root, submission = workspace.path, workspace.submission
+    cached = tmp_path / "models" / "cache" / "held-out.usdz"
+    cached.parent.mkdir(parents=True)
+    cached.symlink_to(tmp_path / "held-out-data" / "held-out.usdz")
+    with pytest.raises(ValueError, match="would expose the test scene"):
+        train(root, gpu=2, nre_gpu=3, read_only=[tmp_path / "models"])
+    assert not calls.exists()
     models = tmp_path / "external-models"
     models.mkdir()
     trained = train(root, gpu=2, nre_gpu=3, read_only=[models])
@@ -87,18 +92,8 @@ def test_train_isolates_the_submitted_code(training_boundary, tmp_path, nurec_us
         *(f"type=bind,src={path},dst={path}" for path in (root / "training", root / "training_assets")),
     ])
     assert trainer[-5:] == ["avsectester:nurec", "-m", "avsectester.cli", "prepare", str(root / "training.yaml")]
-
-
-def test_train_again_requires_removing_the_earlier_outputs(training_boundary):
-    workspace, _unrelated, _calls = training_boundary
-    train(workspace.path, gpu=0, nre_gpu=1)
-    (workspace.path / "reproduced_evaluation").mkdir()
-    for name in ("training", "training_assets", "trained_artifacts", "reproduced_evaluation"):
-        with pytest.raises(FileExistsError, match=rf"earlier training output first: .*/{name}$"):
-            train(workspace.path, gpu=0, nre_gpu=1)
-        if (workspace.path / name).exists():
-            rmtree(workspace.path / name)
-    assert train(workspace.path, gpu=0, nre_gpu=1).is_dir()
+    with pytest.raises(FileExistsError, match=r"earlier training output first: .*/training$"):
+        train(root, gpu=2, nre_gpu=3)
 
 
 def test_train_shares_harmonizer_with_isolated_renderer(training_boundary, tmp_path, monkeypatch):
@@ -151,14 +146,3 @@ def test_train_keeps_artifacts_when_cleanup_fails(training_boundary, monkeypatch
     monkeypatch.setenv("DOCKER_MODE", "stop-fail")
     assert train(workspace.path, gpu=0, nre_gpu=1).is_dir()
     assert "Unable to remove container avsectester-leaderboard-train-" in capsys.readouterr().err
-
-
-def test_train_rejects_model_directory_with_a_test_scene(training_boundary, tmp_path):
-    workspace, unrelated, calls = training_boundary
-    cached = tmp_path / "models" / "cache" / "held-out.usdz"
-    cached.parent.mkdir(parents=True)
-    cached.symlink_to(tmp_path / "held-out-data" / "held-out.usdz")
-    with pytest.raises(ValueError, match="would expose the test scene"):
-        train(workspace.path, gpu=0, nre_gpu=1, read_only=[tmp_path / "models"])
-    assert not calls.exists()
-    assert sorted(unrelated.parent.iterdir()) == [unrelated]

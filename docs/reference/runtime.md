@@ -245,6 +245,30 @@ frame due in that decision, the action instead receives `not_applied` with reaso
 Action stages are checked when actions are issued. Hook stages and command modes are checked
 when each run starts.
 
+This action darkens a camera image until the run ends. Return it once from `AttackRuntime.step`:
+
+<!-- runnable -->
+```python
+from dataclasses import dataclass
+
+import numpy as np
+from avsectester.attacks.runtime import SensorAttackAction
+
+
+@dataclass(frozen=True)
+class DarkenCamera(SensorAttackAction):
+    factor: float
+    sensor: str = "camera_front_wide_120fov"
+    active_for_us: int | None = None
+
+    def apply(self, data, view):
+        return np.clip(np.rint(data * self.factor), 0, 255).astype(np.uint8)
+
+
+image = np.full((4, 6, 3), 200, dtype=np.uint8)
+assert DarkenCamera(factor=0.5).apply(image, None)[0, 0, 0] == 100
+```
+
 ## Sensor views
 
 `SensorView.camera` and `cam_from_world` describe optical geometry when available. Optical axes
@@ -539,7 +563,10 @@ payloads by reference, so callers must not modify them afterwards. Call `Recorde
 first when an independent copy is needed. When using `Recorder` directly, record captures before
 decisions that name their `delivered_captures`.
 
-Action requests and receipts distinguish requested changes from applied changes. A receipt's
+Action requests and receipts distinguish requested changes from applied changes.
+`StepRecord.actions` lists both as mappings whose `kind` is `request` or `receipt`. A receipt's
+`action_id` matches its request. Both record `step`, `stage`, `sim_time`, `frame`, `category` and
+`target`. A request also records its `issuer` and `action` class. A receipt's
 outcome is `applied` or `not_applied`, describing the action rather than its driving impact. Every
 receipt has a `details` mapping, empty when there is no detail. `InsertionAttackAction` adds
 `rendered`, `reason`, `occlusion_source` and `ignored_occluders`. `InsertObject` records

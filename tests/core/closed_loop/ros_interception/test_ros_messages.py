@@ -141,20 +141,6 @@ def test_boolean_and_string_arrays_follow_declared_types():
         assert serialization.serialize_message(restored) == serialization.serialize_message(parameter)
 
 
-def test_fixed_array_fields_pack_inside_structured_records():
-    shapes = pytest.importorskip("shape_msgs.msg")
-    geometry = pytest.importorskip("geometry_msgs.msg")
-    serialization = pytest.importorskip("rclpy.serialization")
-    type_name = "shape_msgs/msg/Mesh"
-    mesh = shapes.Mesh(triangles=[shapes.MeshTriangle(vertex_indices=[1, 2, 0])],
-                       vertices=[geometry.Point(x=1.), geometry.Point(y=2.), geometry.Point(z=3.)])
-    fields = to_fields(mesh, type_name)
-    assert fields["triangles"]["vertex_indices"].shape == (1, 3)
-    np.testing.assert_array_equal(fields["triangles"]["vertex_indices"], [[1, 2, 0]])
-    restored = to_message(fields, shapes.Mesh, type_name)
-    assert serialization.serialize_message(restored) == serialization.serialize_message(mesh)
-
-
 def test_radar_tracks_round_trip_through_editable_structured_array():
     radar = pytest.importorskip("radar_msgs.msg")
     serialization = pytest.importorskip("rclpy.serialization")

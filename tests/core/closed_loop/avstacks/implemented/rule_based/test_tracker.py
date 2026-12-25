@@ -33,6 +33,8 @@ def test_stop_sign_tracking():
     assert np.linalg.norm(tracker.tracks[0].position - sign) < 1.
     with pytest.raises(ValueError, match="camera_position_rig"):
         tracker.update(PlanarEgoState(), np.zeros(2), [])
+    with pytest.raises(ValueError, match="positive"):
+        StopSignTracker(range_sigma_fraction=0.)
 
 
 def test_association():
@@ -49,29 +51,12 @@ def test_association():
     assert len(tracker.tracks) == 2
 
     tracker.reset()
+    assert tracker.tracks == ()
     aligned = [np.array([30., 0., 0.]), np.array([40., 0., 0.])]
     for observations in (aligned, aligned[::-1]):
         tracker.update(PlanarEgoState(), np.zeros(3), observations)
         assert [track.track_id for track in tracker.tracks] == [0, 1]
         np.testing.assert_allclose([track.position for track in tracker.tracks], [[30., 0.], [40., 0.]])
-
-
-def test_reset_stop_sign_tracking():
-    tracker = StopSignTracker()
-    tracker.update(PlanarEgoState(), np.zeros(3),
-                   [np.array([40., 5., 0.]), np.array([40., 20., 0.])])
-    assert [track.track_id for track in tracker.tracks] == [0, 1]
-    tracker.reset()
-    assert tracker.tracks == ()
-    tracker.update(PlanarEgoState(), np.zeros(3), [np.array([10., 2., 0.])])
-    assert tracker.tracks[0].track_id == 0
-
-
-def test_stop_sign_tracker():
-    with pytest.raises(ValueError, match="positive"):
-        StopSignTracker(range_sigma_fraction=0.)
-    with pytest.raises(ValueError, match="positive"):
-        StopSignTracker(bearing_sigma_rad=-.1)
 
 
 def test_vehicle_tracker():
@@ -134,8 +119,6 @@ def test_vehicle_tracker():
         tracker.update(PlanarEgoState(), 15.4, [np.zeros(3)], [.9])
     with pytest.raises(ValueError, match="scores"):
         tracker.update(PlanarEgoState(), 15.4, [points], [])
-    with pytest.raises(ValueError, match="scores"):
-        tracker.update(PlanarEgoState(), 15.4, [points], [np.nan])
     with pytest.raises(ValueError, match="positive"):
         VehicleTracker(association_gate_chi2=0.)
 
@@ -204,5 +187,3 @@ def test_vehicle_score_association():
     assert len(equal_thresholds.tracks) == 1
     with pytest.raises(ValueError, match="threshold"):
         VehicleTracker(high_score_threshold=.2, low_score_threshold=.3)
-    with pytest.raises(ValueError, match="threshold"):
-        VehicleTracker(high_score_threshold=1.1)

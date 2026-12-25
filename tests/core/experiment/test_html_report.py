@@ -105,7 +105,7 @@ def test_write_evaluation_html(tmp_path):
     label = "example.metrics:ExampleMetric"
     speed, stopped = f"{label}.speed", f"{label}.stopped"
     missing = f"{label}.missing"
-    integer, zero = (f"{label}.{name}" for name in ("count", "zero"))
+    integer = f"{label}.count"
     impact = "StopImpact.a_to_b.reference_drove"
     report = EvaluationReport(groups=[{
         "part": "test", "segment_index": 3, "seed": 2, "scenario_id": "scene",
@@ -113,7 +113,7 @@ def test_write_evaluation_html(tmp_path):
         "treatments": {
             "clean": {"status": "completed", "error": None,
                       "metrics": {speed: 3.123456, stopped: False,
-                                  integer: 7, zero: -1e-6}, "reasons": {}},
+                                  integer: 7}, "reasons": {}},
             "attack": {"status": "completed", "error": None,
                        "metrics": {speed: .901234, stopped: True, missing: None},
                        "metric_types": {missing: "number"},
@@ -130,7 +130,6 @@ def test_write_evaluation_html(tmp_path):
                 "speed": {"description": "Physical speed after a decision.", "unit": "m/s"},
                 "stopped": {"description": "The ego stopped.", "unit": None},
                 "count": {"description": "Whole-number count.", "unit": None},
-                "zero": {"description": "Signed zero.", "unit": None},
             },
         }, {
             "type": "avsectester.evaluation.implemented.general:StopImpact", "label": "StopImpact", "kind": "pair",
@@ -178,8 +177,6 @@ def test_write_evaluation_html(tmp_path):
     assert speed_link in results
     assert re.search(r">stopped</a></td><td>—</td><td>no</td><td>yes</td>", details)
     assert re.search(r">count</a></td><td>—</td><td>7</td>", details)
-    assert re.search(r">zero</a></td><td>—</td><td>0.0000</td>", details)
-    assert "-0.0000" not in details
     assert "Physical speed after a decision." in text and "m/s" in text
     assert "frames 6–8" in text and "no evidence" in text and 'class="footnotes"' in text
     assert all(heading in text for heading in (

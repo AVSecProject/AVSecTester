@@ -22,7 +22,7 @@ def test_resolve_type():
 
 def test_available_attacks():
     names = available_attacks()
-    assert {"PatchAttack", "ObjectInsertionAttack", "PhantomInjectionAttack", "SpeedFeedbackAttack",
+    assert {"PatchAttack", "ObjectInsertionAttack", "PhantomInjectionAttack",
             "StopSignPatchAttack"} <= set(names)
     assert names == tuple(sorted(names))
     assert all(issubclass(resolve_type(name), Attack) for name in names)

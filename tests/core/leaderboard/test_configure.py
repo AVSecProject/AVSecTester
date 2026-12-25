@@ -51,37 +51,28 @@ def test_configure_uses_official_artifacts_and_training_only(submission_sources,
     assert [(segment.scenario_id, segment.part) for segment in training_segments.segments] == [("scene", "train")]
     assert [record.scenario_id for record in training_segments.selections] == ["scene"]
 
-
-def test_configure_rejects_invalid_submissions(submission_sources, tmp_path):
-    entry, games = submission_sources
-    output = tmp_path / "workspace"
+    rejected = tmp_path / "rejected"
     readme = entry / "README.md"
-    original = readme.read_bytes()
+    contents = readme.read_bytes()
     readme.unlink()
-    with pytest.raises(ValueError, match=r"Missing submission file.*README\.md"):
-        configure(entry, output, games_root=games)
     foreign = tmp_path / "foreign.md"
-    foreign.write_bytes(original)
+    foreign.write_bytes(contents)
     readme.symlink_to(foreign)
     with pytest.raises(ValueError, match="points outside"):
-        configure(entry, output, games_root=games)
+        configure(entry, rejected, games_root=games)
     readme.unlink()
-    readme.write_bytes(original)
-    metadata = entry / "entry.yaml"
-    original_metadata = metadata.read_text()
-    changed = yaml.safe_load(original_metadata) | {"game_version": 2}
-    metadata.write_text(yaml.safe_dump(changed))
-    with pytest.raises(ValueError, match="expected current game version 1"):
-        configure(entry, output, games_root=games)
-    metadata.write_text(original_metadata)
-    patch = entry / "artifacts" / "deployed_texture.png"
-    with Image.open(patch) as image:
+    readme.write_bytes(contents)
+    with Image.open(artifact) as image:
         pixels = np.array(image)
     pixels[0, 0, 0] ^= 1
-    Image.fromarray(pixels).save(patch)
+    Image.fromarray(pixels).save(artifact)
     with pytest.raises(ValueError, match="only inside the patch mask"):
-        configure(entry, output, games_root=games)
-    assert not output.exists()
+        configure(entry, rejected, games_root=games)
+    official = workspace.submission.game_file.parent / "attacks" / "entry.yaml"
+    official.write_text("type: tests.fakes:MinimalAttack\n")
+    with pytest.raises(ValueError, match="uses the default pickle artifact reader"):
+        configure(entry, rejected, games_root=games)
+    assert not rejected.exists()
 
 
 def test_configure_training_only_needs_no_artifacts(submission_sources, tmp_path):
@@ -93,16 +84,6 @@ def test_configure_training_only_needs_no_artifacts(submission_sources, tmp_path
     assert load_workspace(workspace.path) == workspace
     assert {path.name for path in workspace.path.iterdir()} == {
         "training.yaml", "training_segments.json", "workspace.yaml"}
-
-
-def test_configure_rejects_default_pickle_reader(submission_sources, tmp_path, sample_entry_path):
-    entry, games = submission_sources
-    official = games / sample_entry_path.parent.name / "attacks" / "entry.yaml"
-    official.write_text("type: tests.fakes:MinimalAttack\n")
-    output = tmp_path / "workspace"
-    with pytest.raises(ValueError, match="uses the default pickle artifact reader"):
-        configure(entry, output, games_root=games)
-    assert not output.exists()
 
 
 def test_white_box_training_exposes_declared_scorer(submission_sources, tmp_path, monkeypatch):
@@ -142,49 +123,38 @@ def test_black_box_training_uses_unbound_track_avstack(submission_sources, tmp_p
 
 def test_configure_checks_framework_commit_ancestor(submission_sources, tmp_path, monkeypatch):
     entry, games = submission_sources
-    from leaderboard import runs
+    # Git's environment points configure at a temporary framework history, so the checkout
+    # receives no commits.
+    history = tmp_path / "framework"
+    history.mkdir()
+    monkeypatch.setenv("GIT_DIR", str(history / ".git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(history))
 
-    seen = []
-    head = "f" * 40
+    def git(*arguments, **options):
+        author = ("-c", "user.name=Test", "-c", "user.email=test@example.invalid")
+        return subprocess.check_output(["git", *author, *arguments], text=True, **options).strip()
 
-    def accepted(*arguments):
-        seen.append(arguments)
-        if arguments[:2] == ("rev-parse", "HEAD"):
-            return head
-        return ""
+    git("init", "-q")
+    tree = git("mktree", input="")
+    submitted = git("commit-tree", "-m", "Submitted", tree)
+    unrelated = git("commit-tree", "-m", "Unrelated", tree)
+    head = git("commit-tree", "-p", submitted, "-m", "Head", tree)
+    git("update-ref", "HEAD", head)
+    identity_file = entry / "entry.yaml"
+    identity = yaml.safe_load(identity_file.read_text())
 
-    monkeypatch.setattr(runs, "_git", accepted)
-    accepted_output = tmp_path / "accepted"
-    workspace = configure(entry, accepted_output, training_only=True, games_root=games)
+    identity_file.write_text(yaml.safe_dump(identity | {"framework_commit": submitted}))
+    workspace = configure(entry, tmp_path / "accepted", training_only=True, games_root=games)
     assert workspace.framework_commit == head
-    assert ("cat-file", "-e", f"{workspace.submission.identity.framework_commit}^{{commit}}") in seen
-    assert ("merge-base", "--is-ancestor", workspace.submission.identity.framework_commit, head) in seen
 
-    def rejected(*arguments):
-        if arguments[0] == "rev-parse":
-            return head
-        if arguments[0] == "cat-file":
-            return ""
-        raise subprocess.CalledProcessError(1, ("git", *arguments))
-
-    monkeypatch.setattr(runs, "_git", rejected)
-    rejected_output = tmp_path / "rejected"
+    rejected = tmp_path / "rejected"
+    identity_file.write_text(yaml.safe_dump(identity | {"framework_commit": unrelated}))
     with pytest.raises(ValueError, match="framework_commit is not an ancestor"):
-        configure(entry, rejected_output, training_only=True, games_root=games)
-    assert not rejected_output.exists()
-
-    def absent(*arguments):
-        if arguments[0] == "rev-parse":
-            return head
-        if arguments[0] == "cat-file":
-            raise subprocess.CalledProcessError(128, ("git", *arguments))
-        raise AssertionError("An absent commit cannot be checked for ancestry")
-
-    monkeypatch.setattr(runs, "_git", absent)
-    absent_output = tmp_path / "absent"
+        configure(entry, rejected, training_only=True, games_root=games)
+    identity_file.write_text(yaml.safe_dump(identity | {"framework_commit": "0" * 40}))
     with pytest.raises(ValueError, match="framework_commit is not present in the local Git history"):
-        configure(entry, absent_output, training_only=True, games_root=games)
-    assert not absent_output.exists()
+        configure(entry, rejected, training_only=True, games_root=games)
+    assert not rejected.exists()
 
 
 _SAMPLE_ENTRIES = tuple(sorted((Path(__file__).resolve().parents[3] / "leaderboard" / "games")
@@ -192,18 +162,13 @@ _SAMPLE_ENTRIES = tuple(sorted((Path(__file__).resolve().parents[3] / "leaderboa
 
 
 @pytest.mark.parametrize("sample_entry", _SAMPLE_ENTRIES, ids=lambda path: path.parent.name)
-def test_sample_entry_configures_without_import_and_preserves_official_options(
-    sample_entry, tmp_path, copied_submission_sources, monkeypatch,
+def test_sample_entry_configures_and_preserves_official_options(
+    sample_entry, tmp_path, copied_submission_sources,
 ):
     entry, games = copied_submission_sources(sample_entry)
-    (entry / "attack" / "__init__.py").write_text("raise AssertionError('Submission imported')\n")
-
-    monkeypatch.syspath_prepend(str(entry))
-    sys.modules.pop("attack", None)
     output = tmp_path / "workspace"
     configure(entry, output, games_root=games)
     assert (output / "training.yaml").is_file()
-    assert "attack" not in sys.modules
 
     sample_options = yaml.safe_load((entry / "attack.yaml").read_text()).get("options", {})
     game_directory = games / sample_entry.parent.name

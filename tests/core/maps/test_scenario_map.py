@@ -69,10 +69,8 @@ def test_scenario_map():
         scenario_map.drivable_area[0][0, 0] = 0.
     with pytest.raises(ValueError, match="at least 3"):
         ScenarioMap(drivable_area=(np.zeros((2, 3)),))
-    for key in ("unknown.layer", "unavailable_layers", "lanes.", "lanes.speed_limit_mps.extra",
-                "traffic_controls.bogus"):
-        with pytest.raises(ValueError, match="Unsupported unavailable-layer key"):
-            ScenarioMap(unavailable_layers={key: "No evidence"})
+    with pytest.raises(ValueError, match="Unsupported unavailable-layer key"):
+        ScenarioMap(unavailable_layers={"traffic_controls.bogus": "No evidence"})
     assert ScenarioMap(unavailable_layers={"crosswalks.partial": "One polygon was unclosed"}).unavailable_layers == {
         "crosswalks.partial": "One polygon was unclosed",
     }

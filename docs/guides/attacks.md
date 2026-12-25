@@ -104,6 +104,9 @@ rolls out from `frame` to the segment's stop and ends after the first decision. 
 model-visible observation with the recorded camera history of `sensor_ids` and the driving
 system's component log. White-box attacks use it to build scorer targets from that decision.
 
+`context.services.dataset` is the experiment's dataset. Its
+`scenario_map(segment.scenario_id)` returns a segment's semantic map for scoring candidates.
+
 Use `context.segments` for training and `context.validation_segments` for validation. See
 [Segments](segments.md) for assigning parts and configuring execution membership.
 

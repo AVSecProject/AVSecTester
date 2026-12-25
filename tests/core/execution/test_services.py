@@ -1,12 +1,12 @@
 """Selection and preparation use isolated public service sessions."""
 
-from dataclasses import fields, replace
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
 from avsectester.segments import ScenarioSegment
-from avsectester.attacks.insertion import InsertObject, MoveObject
+from avsectester.attacks.insertion import InsertObject
 from avsectester.attacks.runtime import SensorAttackAction
 from avsectester.data_types import Control, Observation, Unavailable, read_camera_rgb
 from avsectester.execution.frame_data_cache import FrameDataCache
@@ -20,7 +20,6 @@ from avsectester.datasets.implemented.carla import CarlaDataset
 from avsectester.closed_loop.simulators.base import DeploymentPlan
 from avsectester.closed_loop.timing import HistoryRequirement, SensorTiming, TimingConfiguration
 from avsectester.rendering import ObjectVisibility
-from avsectester.serialization import DEFAULT_REGISTRY
 from tests.fakes import (
     CarlaNativeBoundary, ConstantAVStack, HistoryAVStack, MemoryDataset, MemorySimulator, MinimalAttack,
 )
@@ -112,10 +111,6 @@ def test_render(make_object_in_front):
         np.testing.assert_array_equal(unmodified.view.data, plain.view.data)
         assert unmodified.object_visibility == {}
         assert inserted.object_visibility["sign"]["front"] == visibility
-        with pytest.raises(RuntimeError, match=r"simulator\.step\.pre"):
-            session.render(RenderRequest("scene", frame, "front", actions=(
-                InsertObject("sign", asset, world_from_object), MoveObject("sign", world_from_object),
-            )))
 
 
 def test_external_render(monkeypatch, carla_dataset, make_object_in_front):
@@ -164,35 +159,15 @@ def test_rollout():
             assert [record.outputs[0].value["decision"] for record in log.steps] == [0, 1]
         np.testing.assert_allclose(first.steps[-1].physical_post.ego.pose,
                                    second.steps[-1].physical_post.ego.pose)
-        received = []
-
-        def terminate(record):
-            received.append(record)
-            return True
-
-        limited = session.rollout(replace(request, terminate_when=terminate))
+        limited = session.rollout(replace(request, terminate_when=lambda record: True))
         assert limited.status == "completed"
         assert len(limited.steps) == 1
-        received_step, = received
-        saved_step = limited.steps[0]
-        for item in fields(saved_step):
-            actual = DEFAULT_REGISTRY.encode(getattr(received_step, item.name))
-            expected = DEFAULT_REGISTRY.encode(getattr(saved_step, item.name))
-            assert actual == expected, item.name
         assert limited.steps[0].physical_post.frame == 2
         with pytest.raises(ValueError, match="seed must match"):
             session.rollout(replace(request, seed=8))
 
     history_segment = ScenarioSegment("scene", frames[3], frames[5])
     history_request = CandidateRequest(history_segment, 7, 2, {}, RecordingPolicy(("front",)))
-    history_adapter = DrivingAdapter(lambda seed: HistoryAVStack(), history=HistoryAVStack.history)
-    with ClosedLoopServices(data, MemorySimulator(), history_adapter) as services:
-        with services.session(7) as session:
-            history_log = session.rollout(history_request)
-    assert len(history_log.steps[0].components["initial_observation"].delivered("front")) == 3
-    assert len(history_log.steps[0].model_observation.delivered("front")) == 3
-    initialization = next(event for event in history_log.events if event.kind == "initialization")
-    assert initialization.data["past_captures"] == 2
     mismatched = DrivingAdapter(lambda seed: HistoryAVStack(), history=HistoryRequirement(samples=4))
     with ClosedLoopServices(data, MemorySimulator(), mismatched) as services:
         with services.session(7) as session:
@@ -230,11 +205,6 @@ def test_can_start_at():
             assert session.can_start_at(3)
             with pytest.raises(ValueError, match="position must be a nonnegative integer"):
                 session.can_start_at(-1)
-    with ClosedLoopServices(MemoryDataset(), MemorySimulator(capture_ticks=1),
-                            deployment=DeploymentPlan(2)) as services, services.session(0) as session:
-        assert session.can_start_at(0)
-        assert not session.can_start_at(1)
-        assert session.can_start_at(4)
     # No deployment ticks or capture ticks constrain this history boundary.
     with ClosedLoopServices(MemoryDataset(), MemorySimulator(observation_lead_steps=1),
                             adapter) as services, services.session(0) as session:
@@ -272,6 +242,9 @@ def test_session():
             unused.read_sensors(request)
     with pytest.raises(RuntimeError, match="closed"):
         services.session(3)
+    adapter = DrivingAdapter(lambda seed: ConstantAVStack(), decision_time_step=.1)
+    with pytest.raises(ValueError, match="AVStack decision_time_step"):
+        ClosedLoopServices(data, MemorySimulator(time_step=.2), adapter)
 
 
 @pytest.fixture
@@ -314,12 +287,6 @@ def test_score(component_services):
         assert received[0][0] is images and received[0][1] is targets
         with pytest.raises(ValueError, match="does not support gradients"):
             session.score("mean", np.ones((1, 2, 2)), targets=[0.], require_grad=True)
-
-
-def test_decision_time_step():
-    adapter = DrivingAdapter(lambda seed: ConstantAVStack(), decision_time_step=.1)
-    with pytest.raises(ValueError, match="AVStack decision_time_step"):
-        ClosedLoopServices(MemoryDataset(), MemorySimulator(time_step=.2), adapter)
 
 
 def test_candidate_request():

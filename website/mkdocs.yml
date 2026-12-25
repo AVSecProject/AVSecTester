@@ -52,7 +52,6 @@ nav:
       - Object insertion attack: docs/examples/image-insertion.md
       - Vehicle insertion attack: docs/examples/vehicle-insertion.md
       - Phantom injection attack: docs/examples/phantom-injection.md
-      - Speed-feedback attack: docs/examples/speed-feedback-attack.md
       - Openpilot lane-patch attack: docs/examples/openpilot-lane-patch.md
   - Reference:
       - Configuration: docs/reference/configuration.md

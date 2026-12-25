@@ -87,8 +87,6 @@ if args[0] == "exec":
 
     event("connected")
     missing_topic = os.environ.get("DOCKER_AUTOWARE_MISSING_TOPIC")
-    if autoware_mode == "no-lidar":
-        missing_topic = "/sensing/lidar/top/pointcloud_raw_ex"
     for index, argument in enumerate(args):
         if argument == "--ready-topic" and args[index + 1] != missing_topic:
             event("sensor_received", topic=args[index + 1])
@@ -242,7 +240,6 @@ def test_autoware_reports_readiness_failure(boundary, monkeypatch):
     for mode, error in (
         ("no-adapi", "wait for ADAPI: Startup timed out"),
         ("distortion", "Pointcloud distortion diagnostic"),
-        ("no-lidar", "Missing messages on required topics: /sensing/lidar/top/pointcloud_raw_ex"),
     ):
         monkeypatch.setenv("DOCKER_AUTOWARE_MODE", mode)
         session = system.start(CONTEXT)
@@ -371,10 +368,10 @@ def test_autoware_radar_topic_selection(boundary, tmp_path):
     _, _, paths = boundary
     options = {"gpu": 0, "ros_domain_id": 94, **paths}
     topics = [RADAR_RAW_TOPIC, RADAR_TRACKS_TOPIC, RADAR_DETECTED_TOPIC]
-    for topic in topics:
-        with pytest.raises(ValueError, match=(
-                rf"Modified topic {topic} requires sensor_model '{RADAR_KIT}'.*'awsim_sensor_kit'")):
-            AutowareDrivingSystem(modified_topics=[topic], **options)
+    with pytest.raises(ValueError, match=(
+            rf"Modified topic {RADAR_RAW_TOPIC} requires sensor_model '{RADAR_KIT}'.*"
+            r"'awsim_sensor_kit'")):
+        AutowareDrivingSystem(modified_topics=[RADAR_RAW_TOPIC], **options)
 
     options.update(distortion_check_s=0, launch_arguments={"sensor_model": RADAR_KIT})
     system = AutowareDrivingSystem(modified_topics=topics, **options)

@@ -7,6 +7,7 @@ from avsectester.closed_loop.avstacks.implemented.alpamayo import AlpamayoAVStac
 from avsectester.closed_loop.avstacks.implemented.camera_forward_collision import CameraForwardCollisionAVStack
 from avsectester.closed_loop.avstacks.implemented.modular import ModularAVStack
 from avsectester.closed_loop.avstacks.implemented.external import ExternalAVStack
+from avsectester.closed_loop.avstacks.implemented.openpilot import OpenpilotAVStack
 from avsectester.closed_loop.avstacks.implemented.rule_based import RuleBasedAVStack
 from avsectester.data_types import Control, Detection
 from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter
@@ -55,6 +56,14 @@ CASES = [
         categories=(), no_detections=True,
         command_modes=frozenset({"trajectory"}),
     ), id="rule-based"),
+    pytest.param(SimpleNamespace(
+        constructor=OpenpilotAVStack, options={}, fixtures={"model": "openpilot_model"},
+        observation="openpilot_observation", prerequisites=(),
+        component_keys={"selected_image_times_us", "feature_history", "decision_index",
+            "lane_lines"},
+        no_components=False, nullable=set(), categories=(), no_detections=True,
+        command_modes=frozenset({"trajectory"}),
+    ), id="openpilot"),
 ]
 
 

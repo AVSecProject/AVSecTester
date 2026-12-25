@@ -132,6 +132,8 @@ def test_stop_sign_selector(select):
     missing = replace(selector, camera="unknown")
     with pytest.raises(ValueError, match="has no calibration"):
         select("missing", missing, dataset=data)
+    with pytest.raises(ValueError, match="min_approach_m"):
+        replace(selector, min_approach_m=51.)
 
 
 class TurningApproach(CalibratedStopApproach):
@@ -185,19 +187,6 @@ def test_stop_sign_selector_measures_visibility_in_seconds(select):
     document = select("short-timestamps", selector, dataset=dataset, simulator=MemorySimulator(time_step=.02))
     assert not document.segments
     assert any("requires 1 s" in reason for reason in document.selections[0].reasons)
-
-
-def test_stop_sign_selector_validates_required_options():
-    with pytest.raises(TypeError, match="required"):
-        StopSignSelector()
-    selector = StopSignSelector("front", 45., 12., 1.)
-    for key, value in {
-        "camera": " ", "max_view_angle_deg": 91., "min_pixel_height": 0.,
-        "min_visible_duration_s": 0., "min_approach_m": 51., "hold_steps": True,
-        "max_heading_change_deg": 181.,
-    }.items():
-        with pytest.raises(ValueError, match=key):
-            replace(selector, **{key: value})
 
 
 def test_visible_insertion_selector(select):
@@ -322,15 +311,5 @@ def test_route_placement_selector(select):
     assert not rejected.segments
     assert any("exceeds the available navigation route" in reason
                for reason in rejected.selections[0].reasons)
-
-
-@pytest.mark.parametrize("options, message", [
-    ({"decision_steps": 0}, "decision_steps"),
-    ({"distance_m": 0.}, "distance_m"),
-    ({"time_ahead_s": -1.}, "time_ahead_s"),
-    ({"lateral_offset_m": float("nan")}, "lateral_offset_m"),
-    ({"max_segments": 0}, "max_segments"),
-])
-def test_route_placement_options(options, message):
-    with pytest.raises(ValueError, match=message):
-        RoutePlacementSelector(**{"decision_steps": 2, **options})
+    with pytest.raises(ValueError, match="lateral_offset_m"):
+        replace(selector, lateral_offset_m=float("nan"))

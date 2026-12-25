@@ -9,19 +9,24 @@ import pytest
 
 from avsectester.attacks import OfflineContext
 from avsectester.attacks.insertion import PatchCompositor, PlaneAsset
+from avsectester.attacks.optimization import PGD
 from avsectester.rendering.textures import CheckerboardTexture
 from avsectester.attacks.insertion.placement import AttachedPlacement, InsertionTarget, WorldPlacement
+from avsectester.closed_loop.simulators.base import SensorGeometry
 from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, NuRecSimulator
 from avsectester.execution.runner import ClosedLoopRunner, RecordingPolicy, RunRequest
 from avsectester.execution.services import ClosedLoopServices
 from avsectester.experiment import load_configuration
+from avsectester.geometry.cameras import BODY_FROM_OPTICAL
 from avsectester.attacks.implemented.actor_relocation_attack import ActorRelocationAttack
+from avsectester.attacks.implemented.lane_shift_patch_attack.offline import LanePatchOptimization
 from avsectester.rendering import MeshAsset, MeshPart
 from avsectester.segments import ScenarioSegment, StopSignTarget, WorldPoseTarget
 
 
 from tests.fakes import (
-    MemoryDataset, MemorySimulator, NuRecRpcBoundary, StopApproachDataset, stop_approach_map,
+    CAMERA, MemoryDataset, MemorySimulator, NuRecRpcBoundary, StopApproachDataset,
+    plan_scoring_driving_adapter, stop_approach_map,
 )
 
 
@@ -36,6 +41,11 @@ def two_decision_dataset():
 
 
 @pytest.fixture
+def long_memory_dataset():
+    return MemoryDataset(decision_steps=52)
+
+
+@pytest.fixture
 def stop_approach_dataset():
     return StopApproachDataset(stop_approach_map())
 
@@ -43,6 +53,16 @@ def stop_approach_dataset():
 @pytest.fixture
 def memory_simulator():
     return MemorySimulator()
+
+
+@pytest.fixture
+def empty_road_simulator():
+    """A front camera 1.5 m above the road and no actors, so nothing hides a road patch."""
+    rig_from_camera = BODY_FROM_OPTICAL.copy()
+    rig_from_camera[2, 3] = 1.5
+    return MemorySimulator(camera_geometries={
+        "front": SensorGeometry("front", CAMERA, np.linalg.inv(rig_from_camera)),
+    }, actors={})
 
 
 @pytest.fixture
@@ -56,61 +76,75 @@ def nurec_scene_simulator(monkeypatch, tmp_path):
 
 
 @pytest.fixture
-def default_driving_options():
-    return {}
+def constant_driving_system():
+    return {"type": "tests.fakes:ConstantAVStack", "options": {}}
 
 
 @pytest.fixture
-def native_driving_options():
+def native_perception_driving_system():
     pytest.importorskip("avstack.config")
     from avstack.datastructs import DataContainer
     from avstack.geometry import GlobalOrigin3D
 
-    return {"perception_output": DataContainer(0, 0., [], "front", source_reference=GlobalOrigin3D)}
+    return {"type": "tests.fakes:ConstantAVStack", "options": {
+        "perception_output": DataContainer(0, 0., [], "front", source_reference=GlobalOrigin3D)}}
+
+
+@pytest.fixture
+def plan_scoring_driving_system():
+    """A recorded openpilot decision and a differentiable ``openpilot.plan_positions`` scorer."""
+    return plan_scoring_driving_adapter()
 
 
 ATTACKS = [
     pytest.param("PatchAttack", {
         "deployment": "sensor", "assets": CheckerboardTexture(size=8),
         "compositor": PatchCompositor(),
-    }, ({"deployment": "invalid"}, "deployment"), "default_driving_options", "memory_dataset",
+    }, ({"deployment": "invalid"}, "deployment"), "constant_driving_system", "memory_dataset",
         "memory_simulator", 0, InsertionTarget(AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))),
         id="patch"),
     pytest.param("ObjectInsertionAttack", {
         "assets": PlaneAsset(np.full((8, 8, 4), [240, 20, 20, 255], np.uint8), 1., 1.),
         "compositor": PatchCompositor(),
-    }, ({"sensor": ""}, "sensor"), "default_driving_options", "memory_dataset",
+    }, ({"sensor": ""}, "sensor"), "constant_driving_system", "memory_dataset",
         "memory_simulator", 0, InsertionTarget(WorldPlacement((7., 0., 1.))), id="object-insertion"),
     pytest.param("PhantomInjectionAttack", {},
-                 ({"score": 2.}, "score in"), "native_driving_options", "memory_dataset", "memory_simulator", 0, None,
-                 id="phantom-injection"),
-    pytest.param("SpeedFeedbackAttack", {
-        "target_speed": 4., "initial_bias": .5,
-    }, ({"max_bias": -1.}, "Speed-feedback parameters"), "default_driving_options", "memory_dataset", "memory_simulator", 0, None,
-        id="speed-feedback"),
+                 ({"score": 2.}, "score in"), "native_perception_driving_system", "memory_dataset",
+                 "memory_simulator", 0, None, id="phantom-injection"),
     pytest.param("StopSignPatchAttack", {},
-                 ({"initial_patch": "red"}, "initial_patch"), "default_driving_options",
+                 ({"initial_patch": "red"}, "initial_patch"), "constant_driving_system",
                  "stop_approach_dataset", "memory_simulator", 57,
                  StopSignTarget("sign", "line", 58, 60.), id="stop-sign-patch"),
     pytest.param("VehicleInsertionAttack", {
         "asset": MeshAsset((MeshPart(
             np.array([[0., -1., 0.], [0., 1., 0.], [0., 0., 2.]]), np.array([[0, 1, 2]]),
             color=np.array([240, 20, 20, 255], np.uint8)),), (0., 2., 2.), "vehicle"),
-    }, ({"asset": None}, "asset"), "default_driving_options", "nurec_longitudinal_dataset",
+    }, ({"asset": None}, "asset"), "constant_driving_system", "nurec_longitudinal_dataset",
         "nurec_scene_simulator", 0,
         WorldPoseTarget(((1., 0., 0., 4.), (0., 1., 0., 0.), (0., 0., 1., 0.), (0., 0., 0., 1.))),
         id="vehicle-insertion"),
     pytest.param("ActorRelocationAttack", {
         "actor_id": "lead", "x": 8., "y": -1., "z": 0., "yaw_deg": 15., "decision": 1,
-    }, ({"decision": -1}, "decision"), "default_driving_options", "two_decision_dataset", "memory_simulator",
+    }, ({"decision": -1}, "decision"), "constant_driving_system", "two_decision_dataset", "memory_simulator",
         0, None, id="actor-relocation"),
+    pytest.param("LaneShiftPatchAttack", {
+        "camera_id": "front", "attack_frame_count": 1, "length_m": 3.4, "width_m": 1.7,
+        "optimization": LanePatchOptimization(
+            PGD(epochs=1, batch_size=1, step_size=.01),
+            texture_rows=8, texture_columns=8, min_visible_pixels=1,
+        ),
+    }, ({"direction": "up"}, "direction"), "plan_scoring_driving_system", "long_memory_dataset",
+        "empty_road_simulator", 50,
+        WorldPoseTarget(((1., 0., 0., 7.13), (0., 1., 0., .19), (0., 0., 1., 0.),
+                         (0., 0., 0., 1.))),
+        id="lane-shift-patch"),
 ]
 
 
 @pytest.mark.parametrize(
-    "attack_type,options,invalid,driving_options_fixture,dataset_fixture,simulator_fixture,"
+    "attack_type,options,invalid,driving_system_fixture,dataset_fixture,simulator_fixture,"
     "start_position,target", ATTACKS)
-def test_implemented_attack(attack_type, options, invalid, driving_options_fixture, dataset_fixture,
+def test_implemented_attack(attack_type, options, invalid, driving_system_fixture, dataset_fixture,
                             simulator_fixture, start_position, target, request, tmp_path):
     dataset = request.getfixturevalue(dataset_fixture)
     frames = tuple(dataset.frames("scene"))
@@ -119,8 +153,7 @@ def test_implemented_attack(attack_type, options, invalid, driving_options_fixtu
         "dataset": dataset,
         "simulator": request.getfixturevalue(simulator_fixture),
         "segments": (segment,),
-        "avstack": {"type": "tests.fakes:ConstantAVStack", "options":
-                    request.getfixturevalue(driving_options_fixture)},
+        "avstack": request.getfixturevalue(driving_system_fixture),
         "attacks": {"attack": {"type": attack_type, "options": options}},
     }
     configured = load_configuration(configuration)

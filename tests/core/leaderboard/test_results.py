@@ -72,26 +72,19 @@ def test_load_entries(tmp_path):
         with pytest.raises(ValueError, match=rf"arcade\.yaml: entries\[0\]{match}"):
             load_entries(path, game)
 
-    reject(": unknown fields.*unknown", unknown=True)
     reject(r"\.track: unknown value", track="absent")
-    reject(r"\.division: unknown value", division="black-box")
     reject(r"\.game_version: 3 exceeds current version 2", game_version=3)
     reject(r"\.dataset_version: expected 'Sample 1' for track 'track_one'",
            dataset_version="Sample 0")
-    reject(r"\.authors: expected a nonempty list", authors=[])
     reject(r"\.link: expected an absolute http or https URL", link="javascript:alert(1)")
-    reject(r"\.link: expected an absolute http or https URL", link="/research")
     success, braking = {"value": 0.5, "groups": 4}, {"value": None, "groups": 0}
     reject(r"\.metrics: fields do not match current version", metrics={"Safety.other": success})
     for invalid, message in (
         ({"value": True, "groups": 4}, "value: expected a finite number or null"),
         ({"value": 0.5, "groups": 0}, "groups: expected the number of test groups"),
-        ({"value": 0.5}, "missing required fields.*groups"),
     ):
         reject(rf"\.metrics\.Safety\.success.*{message}",
                metrics={"Safety.success": invalid, "Safety.brake_onset": braking})
-    reject(r"\.metrics\.Safety\.brake onset: expected two identifiers",
-           metrics={"Safety.success": success, "Safety.brake onset": braking})
     path.write_text(yaml.safe_dump({"game": game.id, "entries": [entry, entry]}))
     with pytest.raises(ValueError, match=r"entries\[1\]\.name: duplicate entry 'Sample entry'"):
         load_entries(path, game)

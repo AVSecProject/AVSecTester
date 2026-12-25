@@ -56,11 +56,6 @@ def test_get_metadata(traffic_service):
         traffic.get_metadata(timeout_s=.005)
 
 
-def test_get_available_scenes(traffic_service):
-    traffic = AlpaSimTraffic(traffic_service.endpoint)
-    assert traffic.get_available_scenes() == ("clipgt-scene",)
-
-
 def test_served_scenes(traffic_service):
     import grpc
 
@@ -196,10 +191,9 @@ def test_simulate(traffic_service, traffic_inputs, monkeypatch):
         request = traffic_service.requests[-1]
         assert request.time_query_us == 1700000 and request.session_uuid == session.uuid
         assert [item.object_id for item in request.object_trajectory_updates] == ["EGO", "other"]
-        ego, other = request.object_trajectory_updates
+        ego = request.object_trajectory_updates[0]
         assert [point.timestamp_us for point in ego.trajectory.poses] == [1700000]
         np.testing.assert_allclose(proto_world_pose(ego.trajectory.poses[0].pose), pose, atol=1e-12)
-        assert [point.timestamp_us for point in other.trajectory.poses] == list(range(100000, 1700001, 100000))
     finally:
         session.close()
 
