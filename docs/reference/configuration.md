@@ -27,7 +27,7 @@ Type paths and hook imports execute Python code. Use only trusted sources.
 | `simulator.type` | `CarlaSimulator`, `NuRecSimulator`, `CarlaNuRecSimulator` |
 | `simulator.options.external_driving_system.type` | `AutowareDrivingSystem` |
 | `avstack.type` | `ModularAVStack`, `CameraForwardCollisionAVStack`, `AlpamayoAVStack`, `OpenpilotAVStack`, `RuleBasedAVStack`, `ExternalAVStack` |
-| `evaluation.metrics[].type` | `DrivingMetrics`, `DetectionMetrics`, `TrajectoryDeviation`, `StopImpact`, `StopLineMetrics`, `ReasoningPhraseRate` |
+| `evaluation.metrics[].type` | `DrivingMetrics`, `DetectionMetrics`, `TrajectoryDeviation`, `LaneDetectionDeviation`, `StopImpact`, `StopLineMetrics`, `ReasoningPhraseRate` |
 | `attacks.<name>.type` | Discovered `Attack` subclasses in [class-name-derived directories](../../avsectester/attacks/implemented/README.md) |
 | `selector.type` in a [selection configuration](../guides/segments.md) | `WindowSelector`, `StopSignSelector`, `VisibleInsertionSelector`, `VisibleHostSelector`, `RoutePlacementSelector` |
 | `environment.sensors[].type` | `GaussianNoise`, `ShotNoise`, `Fog`, `Rain`, `Snow`, `Brightness`, `LowLight`, `Contrast`, `Gamma`, `ColorTemp`, `MotionBlur`, `DefocusBlur`, `JPEGCompression`, `ChromaticAberration`, `AlbumentationsCorruption` |

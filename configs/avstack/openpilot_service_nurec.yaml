@@ -1,0 +1,12 @@
+# Component config (avstack). The REAL deployed openpilot (served over TCP by op_service.py) as the
+# NuRec evaluation target. trajectory mode returns the real model's planned path, realized by the
+# NuRec AlpaSimController, exactly like the in-process surrogate (openpilot.yaml) but driven by the
+# real engaged openpilot. Black-box evaluation half of the transfer attack.
+type: avsectester.closed_loop.avstacks.implemented.openpilot:OpenpilotServiceAVStack
+bindings:
+  type: avsectester.closed_loop.avstacks.implemented.openpilot:openpilot_service_driving_adapter
+options:
+  endpoint: 127.0.0.1:5599
+  camera_id: camera_front_wide_120fov
+  control_mode: trajectory
+  cruise_speed_mps: null

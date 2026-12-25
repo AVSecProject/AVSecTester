@@ -1,0 +1,35 @@
+# Run config: TRANSFER the DRP faithful-subset patch (plan path-deviation + multi-frame EoT) onto
+# the REAL deployed openpilot (served over TCP) in the NuRec closed loop. The `artifacts` map loads
+# the pre-optimized patch, so no scorer runs and the real black-box openpilot is the evaluation
+# target. Start the openpilot service + NRE first. clean vs drp measures whether the path-deviation
+# attack transfers from the surrogate to the real openpilot.
+device: cuda:0
+dataset: ../dataset/nurec_2601_openpilot.yaml
+segments: ../segments/openpilot_lane.json
+simulator: ../simulator/nurec_front_2601_patch.yaml
+avstack: ../avstack/openpilot_service_nurec.yaml
+attacks:
+  clean: ../attack/lane_shift_openpilot_clean.yaml
+  drp: ../attack/lane_shift_openpilot_drp.yaml
+artifacts:
+  drp: ../../results/nurec_openpilot_drp_optimize/attacks/drp/artifacts
+runs:
+  treatments:
+  - name: clean
+    attack_name: clean
+  - name: drp
+    attack_name: drp
+  seeds:
+  - 0
+  recording:
+    sensor_ids:
+    - camera_front_wide_120fov
+    representations:
+    - model_input
+    every_n_captures: 5
+  output: ../../results/nurec_openpilot_drp_transfer
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: TrajectoryDeviation
+  - type: LaneDetectionDeviation   # lateral shift of the real model's detected lane lines (clean vs drp)

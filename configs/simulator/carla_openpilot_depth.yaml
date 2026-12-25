@@ -1,0 +1,15 @@
+# Component config (simulator). CARLA with a depth camera for geometry occlusion, paced for the
+# openpilot stack. decision_period_us 100000 makes decisions every 0.1 s (two 20 Hz base ticks),
+# matching OpenpilotAVStack.decision_time_step and the recipe's 0.1 s recorded step, while the
+# camera still renders at 20 Hz so openpilot sees consecutive frames at its native cadence.
+type: CarlaSimulator
+options:
+  client:
+    connect_ip: 127.0.0.1
+    connect_port: 2000
+    traffic_manager_port: 8000
+    rate: 20.0
+    synchronous: true
+    seed: 0
+  depth_camera: camera-0-0
+  decision_period_us: 100000

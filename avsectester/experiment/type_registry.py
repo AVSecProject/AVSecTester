@@ -27,6 +27,7 @@ _BUILTINS = {
     "ScenarioRealization": "avsectester.evaluation.implemented.general:ScenarioRealization",
     "DetectionMetrics": "avsectester.evaluation.implemented.general:DetectionMetrics",
     "TrajectoryDeviation": "avsectester.evaluation.implemented.general:TrajectoryDeviation",
+    "LaneDetectionDeviation": "avsectester.evaluation.implemented.general:LaneDetectionDeviation",
     "StopImpact": "avsectester.evaluation.implemented.general:StopImpact",
     "StopLineMetrics": "avsectester.evaluation.implemented.stop_sign:StopLineMetrics",
     "ReasoningPhraseRate": "avsectester.evaluation.implemented.general:ReasoningPhraseRate",

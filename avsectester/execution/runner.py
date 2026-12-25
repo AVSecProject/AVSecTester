@@ -91,6 +91,7 @@ class RunRequest:
 
     decision_steps: int
     hooks: HookSet | None = None
+    open_loop: bool = False
     attacks: Sequence[Any] = ()
     recording: RecordingPolicy = field(default_factory=RecordingPolicy)
     output_path: str | Path | None = None
@@ -385,13 +386,16 @@ class _ClosedLoopRun:
         self.attack_dispatch = AttackDispatcher(
             self.request.attacks, observation_copy=self.sim.copy_observation,
             output_recorder=self._record_attack_output)
-        # Validate before world reset or handlers acquire native resources.
-        available = self.hooks.validate_stages(self.sim, self.avstack)
+        # Validate before world reset or handlers acquire native resources. An open-loop run
+        # captures the driver's decision without executing its command, so command compatibility
+        # with the simulator is not required.
+        available = self.hooks.validate_stages(
+            self.sim, self.avstack, require_command_compatibility=not self.request.open_loop)
         self.attack_dispatch.validate(available, world_only=self.external_control,
                                       message_stages=self.message_stages)
         if self.request.attacks:
             self.hooks = self.hooks.with_hooks(self.attack_dispatch.hooks)
-        self.session = self.hooks.session(self.sim, self.avstack)
+        self.session = self.hooks.session(self.sim, self.avstack, open_loop=self.request.open_loop)
         self.attack_dispatch.bind_callback_lock(self.session.callback_lock)
         self.deployment = self.request.deployment or DeploymentPlan(self.hooks.setup_ticks)
         if self.deployment.ticks < self.hooks.setup_ticks:
@@ -780,7 +784,12 @@ class _ClosedLoopRun:
             produced = self.avstack(seen)
             detections = self.recorder.snapshot(self.avstack.detections())
             produced_record = self.recorder.snapshot(produced)
-            if produced is None:
+            if self.request.open_loop:
+                # Observe-only: the decision and its components are captured, but the command is
+                # neither validated against nor applied to the simulator (the ego follows its
+                # recorded/prescribed motion). This is the simulator-dynamics-free warm-up path.
+                command = None
+            elif produced is None:
                 if not self.external_control:
                     raise TypeError("AVStack may return None only for an externally controlled simulator")
                 command = None
@@ -789,7 +798,7 @@ class _ClosedLoopRun:
         trajectory_reference = "trajectory" in (self.sim.command_modes or ())
         buffered = (self.sim.recorded_reference(time_us, time_us + self.period)
                     if self.force_gt and trajectory_reference else command)
-        if self.external_control:
+        if self.external_control or self.request.open_loop:
             production_time, self.executed = None, None
         else:
             self.command_buffer.add(buffered, time_us)

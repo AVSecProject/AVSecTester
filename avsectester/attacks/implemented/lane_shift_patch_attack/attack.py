@@ -30,9 +30,10 @@ class LaneShiftPatchAttack(Attack):
     def __init__(
         self, *, direction: str = "right", shift_m: float = 1.5,
         attack_frame_count: int = 3, approach_fraction: float = .6,
-        target_points: tuple[int, int] = (2, 10),
+        target_points: tuple[int, int] = (2, 10), target_output: str = "plan",
         camera_id: str = "camera_front_wide_120fov",
         length_m: float = 8., width_m: float = 3., lift_m: float = .03,
+        drift_offsets_m: tuple[float, ...] = (0.,),
         harmonizer: Harmonizer | None = None,
         optimization: LanePatchOptimization | None = None,
     ) -> None:
@@ -46,11 +47,16 @@ class LaneShiftPatchAttack(Attack):
                                            for value in target_points)
                 or not 0 <= target_points[0] < target_points[1] <= 33):
             raise ValueError("target_points must select indices within the 33 point plan")
+        if target_output not in {"plan", "lane"}:
+            raise ValueError("target_output must be 'plan' or 'lane'")
         if not isinstance(camera_id, str) or not camera_id:
             raise ValueError("camera_id must be a nonempty string")
         require_positive_number(length_m, "length_m")
         require_positive_number(width_m, "width_m")
         require_nonnegative_number(lift_m, "lift_m")
+        drift_offsets_m = tuple(float(value) for value in drift_offsets_m)
+        if not drift_offsets_m or any(not np.isfinite(value) for value in drift_offsets_m):
+            raise ValueError("drift_offsets_m must be a nonempty tuple of finite offsets")
         if optimization is not None and not isinstance(optimization, LanePatchOptimization):
             raise TypeError("optimization must be LanePatchOptimization or None")
         self.direction = direction
@@ -58,10 +64,12 @@ class LaneShiftPatchAttack(Attack):
         self.attack_frame_count = attack_frame_count
         self.approach_fraction = float(approach_fraction)
         self.target_points = tuple(target_points)
+        self.target_output = target_output
         self.camera_id = camera_id
         self.length_m = float(length_m)
         self.width_m = float(width_m)
         self.lift_m = float(lift_m)
+        self.drift_offsets_m = drift_offsets_m
         self.harmonizer = validated_harmonizer(harmonizer, "object")
         self.optimization = optimization
 

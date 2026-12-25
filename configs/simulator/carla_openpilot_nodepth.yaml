@@ -1,0 +1,16 @@
+# Component config (simulator). CARLA paced for openpilot (0.1 s decisions at 20 Hz), without the
+# occlusion depth camera. Used for clean openpilot drives and for the real-openpilot evaluation
+# where no inserted object needs geometry occlusion.
+type: CarlaSimulator
+options:
+  # Tolerate slow CARLA camera delivery under load: the sensor-alignment deadline is
+  # settle_iters * 0.005 s, so 4000 gives ~20 s. Affects only robustness/timeout, not results.
+  settle_iters: 4000
+  client:
+    connect_ip: 127.0.0.1
+    connect_port: 2000
+    traffic_manager_port: 8000
+    rate: 20.0
+    synchronous: true
+    seed: 0
+  decision_period_us: 100000

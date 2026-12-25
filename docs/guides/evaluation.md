@@ -34,8 +34,9 @@ differences are B − A. Boolean values are treated as 0 or 1. An unfinished pai
 value produces a reason, not a zero difference.
 
 `PairMetric` receives a `TreatmentPair` directly. `TrajectoryDeviation` measures symmetric
-trajectory distance. `StopImpact` evaluates both A-to-B and B-to-A stopping effects. These pair
-measurements do not receive another difference operation.
+trajectory distance. `LaneDetectionDeviation` measures the lateral shift of the detected lane
+lines between the two runs. `StopImpact` evaluates both A-to-B and B-to-A stopping effects. These
+pair measurements do not receive another difference operation.
 
 ## Built-in metrics
 
@@ -59,6 +60,7 @@ Commands absent because driving was skipped are not stop commands.
 |---|---|
 | `DrivingMetrics` | Physical speed, executed actuator braking, stopping, bounding-box distance and geometric collision with obstacles, and simulator-reported collisions |
 | `TrajectoryDeviation` | Ego-position deviation at matched decision indices |
+| `LaneDetectionDeviation` | Lateral shift of the detected lane lines between two runs, as a mean, maximum and near-field value |
 | `DetectionMetrics` | Detection matching by distance, precision, recall and F1 |
 | `StopImpact` | Stopping and braking comparisons in both directions |
 | `StopLineMetrics` | Physical stopping, crossing and signed distance relative to the selected map stop line |

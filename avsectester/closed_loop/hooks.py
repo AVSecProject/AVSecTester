@@ -247,11 +247,18 @@ class HookSet:
             raise TypeError("avstack.observation_pipeline must be ObservationPipeline")
         return result
 
-    def validate_stages(self, simulator_runtime: SimulatorRuntime, avstack: AVStack) -> frozenset[str]:
-        """Check stage support without binding a dispatcher or invoking handlers."""
+    def validate_stages(self, simulator_runtime: SimulatorRuntime, avstack: AVStack,
+                        *, require_command_compatibility: bool = True) -> frozenset[str]:
+        """Check stage support without binding a dispatcher or invoking handlers.
+
+        ``require_command_compatibility=False`` is for open-loop (observe-only) runs that capture
+        the driver's decision without executing its command. The driver's command type then need
+        not be one the simulator can actuate, because no command is ever applied.
+        """
         from avsectester.closed_loop.avstacks.base import validate_command_compatibility
 
-        validate_command_compatibility(simulator_runtime, avstack, self)
+        if require_command_compatibility:
+            validate_command_compatibility(simulator_runtime, avstack, self)
         if is_external_control(simulator_runtime.command_modes):
             prohibited = {hook.stage for hook in self.hooks
                           if not hook.stage.startswith("simulator.")
@@ -279,9 +286,13 @@ class HookSet:
             require_nonnegative_integer(count, "Plugin setup_ticks")
         return sum(counts)
 
-    def session(self, simulator_runtime: SimulatorRuntime, avstack: AVStack) -> HookDispatcher:
-        """Create one execution session before resetting the world."""
-        return HookDispatcher(self, simulator_runtime, avstack)
+    def session(self, simulator_runtime: SimulatorRuntime, avstack: AVStack,
+                *, open_loop: bool = False) -> HookDispatcher:
+        """Create one execution session before resetting the world.
+
+        ``open_loop=True`` skips the command-compatibility gate for observe-only runs.
+        """
+        return HookDispatcher(self, simulator_runtime, avstack, open_loop=open_loop)
 
 
 class HookDispatcher:
@@ -289,7 +300,8 @@ class HookDispatcher:
     CORE_STAGES = frozenset({"sensors.post", "localization.post", "observation", "command"})
     """Framework stages available independently of native simulator and driving-system stages."""
 
-    def __init__(self, hook_set: HookSet, simulator_runtime: SimulatorRuntime, avstack: AVStack) -> None:
+    def __init__(self, hook_set: HookSet, simulator_runtime: SimulatorRuntime, avstack: AVStack,
+                 *, open_loop: bool = False) -> None:
         self.hook_set = hook_set
         self.callback_lock = RLock()
         self.context = RunContext(simulator_runtime, avstack, np.random.default_rng(hook_set.seed))
@@ -299,7 +311,8 @@ class HookDispatcher:
         self.control: Control | None = None
         self.outputs: list[RecordedOutput] = []
         self._active = False
-        self.available = hook_set.validate_stages(simulator_runtime, avstack)
+        self.available = hook_set.validate_stages(
+            simulator_runtime, avstack, require_command_compatibility=not open_loop)
         self._handlers: dict[str, list[Any]] = {}
         for hook in hook_set.hooks:
             self._handlers.setdefault(hook.stage, []).append(hook.handler)

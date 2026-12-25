@@ -1,0 +1,6 @@
+# Component config (attack). Clean treatment on CARLA: no patch deployed.
+# camera_id matches the CARLA forward camera so the attack and the OpenpilotAVStack agree.
+type: avsectester.attacks.implemented.lane_shift_patch_attack:LaneShiftPatchAttack
+options:
+  camera_id: camera-0-0
+  optimization: null

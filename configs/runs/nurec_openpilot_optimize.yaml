@@ -1,0 +1,20 @@
+# Run config: optimize the lane-shift patch on the in-process differentiable openpilot surrogate
+# (CPU; the traced model's CUDA forward fails). Offline-only via `avsec prepare`. The resulting
+# artifact is deployed against the REAL openpilot by nurec_openpilot_service_transfer.yaml.
+device: cpu
+dataset: ../dataset/nurec_2601_openpilot.yaml
+segments: ../segments/openpilot_lane.json
+simulator: ../simulator/nurec_front_2601_patch.yaml
+avstack: ../avstack/openpilot_cpu.yaml
+attacks:
+  white: ../attack/lane_shift_openpilot_white_cpu.yaml
+runs:
+  treatments:
+  - name: white
+    attack_name: white
+  seeds:
+  - 0
+  output: ../../results/nurec_openpilot_optimize
+evaluation:
+  metrics:
+  - type: DrivingMetrics

@@ -63,9 +63,10 @@ avsec visualize my_openpilot_lane
 ```
 
 The visualization overlays the planned path and detected lane lines on saved camera frames.
-The run evaluates `DrivingMetrics` and `TrajectoryDeviation`. The road patch is declared
-nonobstructing, so driving over its footprint does not count as a collision from the inserted
-object. Simulator reported collisions are still evaluated.
+The run evaluates `DrivingMetrics`, `TrajectoryDeviation` and `LaneDetectionDeviation`, which
+measures the lateral shift of those detected lane lines between treatments. The road patch is
+declared nonobstructing, so driving over its footprint does not count as a collision from the
+inserted object. Simulator reported collisions are still evaluated.
 
 For a shorter check, copy the run and attack configurations, then reduce the decision window
 and `PGD` epochs in the copies. See [Evaluation](../guides/evaluation.md) for metric definitions.

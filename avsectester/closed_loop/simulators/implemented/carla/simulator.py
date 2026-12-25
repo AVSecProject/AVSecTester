@@ -1271,6 +1271,54 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
                               PinholeCamera(np.array(rgb.P[:, :3], copy=True), width, height),
                               optical @ native_inverse @ MIRROR_Y)
 
+    def _camera_calibration(self, sensor: str):
+        """The fixed optical-camera-to-rig calibration for an RGB camera, else None.
+
+        ``rig_from_camera`` maps the camera's optical axes (right, down, forward) into ego rig
+        axes (forward, left, up) -- the same convention datasets record. The mount is rigid, so it
+        is derived once from the live ego and camera poses and cached. Read directly from the
+        sensor and ego transforms (not the per-tick render geometry) so it is available on every
+        observation path. General camera metadata, independent of any driving system.
+        """
+        from avsectester.geometry.cameras import CameraCalibration, PinholeCamera
+
+        cache = self.__dict__.setdefault("_camera_calibration_cache", {})
+        if sensor in cache:
+            return cache[sensor]
+        item = next((candidate for candidate in self.ego.sensors.values()
+                     if candidate.source_identifier == sensor), None)
+        if item is None or item.object.type_id != "sensor.camera.rgb":
+            return None
+        optical = np.eye(4)
+        optical[:3, :3] = [[0, 1, 0], [0, 0, -1], [1, 0, 0]]
+        native_inverse = np.asarray(item.object.get_transform().get_inverse_matrix(), dtype=float)
+        cam_from_world = optical @ native_inverse @ MIRROR_Y
+        height, width = item.imsize
+        camera = PinholeCamera(np.array(item.P[:, :3], copy=True), width, height)
+        world_from_ego = mirror_y_transform(
+            np.asarray(self.ego.actor.get_transform().get_matrix(), dtype=float))
+        rig_from_camera = np.linalg.inv(world_from_ego) @ np.linalg.inv(cam_from_world)
+        calibration = CameraCalibration(camera, rig_from_camera)
+        cache[sensor] = calibration
+        return calibration
+
+    def _observation_calibration(self, sensor_names, base):
+        """Per-sensor calibration in this framework's types, cameras first.
+
+        RGB cameras resolve to the framework ``CameraCalibration`` derived from the mount; CARLA
+        payloads otherwise carry avstack-native calibration objects, which consumers expecting
+        ``avsectester.geometry.cameras.CameraCalibration`` reject. ``base`` (payload calibration)
+        is used only for non-camera sensors. Every served observation path funnels through here.
+        """
+        calibration = {}
+        for key in sensor_names:
+            resolved = self._camera_calibration(key)
+            if resolved is None:
+                resolved = base.get(key)
+            if resolved is not None:
+                calibration[key] = resolved
+        return calibration
+
     def _detached_view(self, view):
         shared = {id(placed): placed for placed in view.objects.values()}
         shared.update({id(value): value for value in view.native.values()})
@@ -1353,9 +1401,11 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
                 selected = set(sensor_ids)
                 if not selected <= cached.sensor_data.keys():
                     raise ValueError(f"CARLA sensors not due at this tick: {sorted(selected - cached.sensor_data.keys())}")
+                selected_data = {key: value for key, value in cached.sensor_data.items()
+                                 if key in selected}
                 return self.copy_observation(replace(cached,
-                    sensor_data={key: value for key, value in cached.sensor_data.items() if key in selected},
-                    calibration={key: value for key, value in cached.calibration.items() if key in selected}))
+                    sensor_data=selected_data,
+                    calibration=self._observation_calibration(selected_data, cached.calibration)))
         observation = self._capture_sensors(sensor_ids)
         needs_depth = self.depth_camera is not None and self._rgb_sensor(self.depth_camera).source_identifier in sensor_ids
         if self._depth_queue is not None and needs_depth:
@@ -1382,14 +1432,14 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
         self.ego.timestamp = t
         sensor_data = self._aligned_sensor_data(snap.frame, sensor_ids=sensor_ids)
         state = self.ego.get_object_state()
+        calibration = self._observation_calibration(
+            sensor_data, {key: getattr(payload, "calibration", None)
+                          for key, payload in sensor_data.items()})
         return self.copy_observation(Observation(
             t=t,
             frame=snap.frame,
             sensor_data=sensor_data,
-            calibration={
-                key: payload.calibration for key, payload in sensor_data.items()
-                if getattr(payload, "calibration", None) is not None
-            },
+            calibration=calibration,
             vehicle_state=state,
             ego_speed=float(state.velocity.norm()),
             route=self._observation_route(),

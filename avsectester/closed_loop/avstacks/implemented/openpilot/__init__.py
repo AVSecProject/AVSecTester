@@ -14,7 +14,7 @@ def openpilot_driving_adapter(factory: Any) -> Any:
         ComponentDescriptor, DrivingAdapter,
     )
 
-    from .scoring import scorer_binding
+    from .scoring import lane_scorer_binding, scorer_binding
     from .stack import OpenpilotAVStack
 
     def evaluate(avstack: OpenpilotAVStack, inputs: Any) -> Any:
@@ -32,9 +32,38 @@ def openpilot_driving_adapter(factory: Any) -> Any:
             {"command": "Control with rig-frame trajectory"},
             {"command": "Control"},
         ), evaluate),),
-        scorers=(scorer_binding(),),
+        scorers=(scorer_binding(), lane_scorer_binding()),
         history=OpenpilotAVStack.required_history(getattr(factory, "avstack_options", {})),
         decision_time_step=OpenpilotAVStack.decision_time_step,
+    )
+
+
+def openpilot_service_driving_adapter(factory: Any) -> Any:
+    """Bind the real deployed openpilot (served over TCP) as a black-box evaluation driver."""
+    from avsectester.closed_loop.avstacks.driving_adapter import (
+        ComponentDescriptor, DrivingAdapter,
+    )
+
+    from .service import OpenpilotServiceAVStack
+
+    def evaluate(avstack: OpenpilotServiceAVStack, inputs: Any) -> Any:
+        if not isinstance(inputs, dict) or set(inputs) != {"observation"}:
+            raise TypeError("Openpilot policy inputs require observation")
+        observation = inputs["observation"]
+        avstack.reset(observation)
+        return avstack(observation)
+
+    return DrivingAdapter(
+        factory,
+        components=((ComponentDescriptor(
+            "policy",
+            {"observation": "Observation with calibrated camera and recorded history"},
+            {"command": "Control from the real deployed openpilot"},
+            {"command": "Control"},
+        ), evaluate),),
+        scorers=(),
+        history=OpenpilotServiceAVStack.required_history(getattr(factory, "avstack_options", {})),
+        decision_time_step=OpenpilotServiceAVStack.decision_time_step,
     )
 
 
@@ -43,6 +72,10 @@ def __getattr__(name: str) -> Any:
         from .stack import OpenpilotAVStack
 
         return OpenpilotAVStack
+    if name == "OpenpilotServiceAVStack":
+        from .service import OpenpilotServiceAVStack
+
+        return OpenpilotServiceAVStack
     if name == "OpenpilotModel":
         from .model import OpenpilotModel
 
@@ -50,4 +83,7 @@ def __getattr__(name: str) -> Any:
     raise AttributeError(name)
 
 
-__all__ = ["OpenpilotAVStack", "OpenpilotModel", "openpilot_driving_adapter"]
+__all__ = [
+    "OpenpilotAVStack", "OpenpilotServiceAVStack", "OpenpilotModel",
+    "openpilot_driving_adapter", "openpilot_service_driving_adapter",
+]

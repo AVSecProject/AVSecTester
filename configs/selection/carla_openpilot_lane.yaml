@@ -1,0 +1,25 @@
+# Select segments with a road patch target along the CARLA route.
+# RoutePlacementSelector needs only a recorded ego trajectory and the simulator's route
+# setting (requires_simulator_services = False), so it works for CARLA exactly as for NuRec.
+# distance_m places the patch center ahead of the ego at each segment start; the carla_depth
+# simulator leaves route_generator at its "none" default, so placement follows the ego heading.
+# Regenerate the segment file when selection settings change:
+#   avsec segments select carla_openpilot_lane --output configs/segments/carla_openpilot_lane.json
+dataset: ../dataset/carla_openpilot_lane.yaml
+simulator: ../simulator/carla_openpilot_depth.yaml
+selector:
+  type: avsectester.selection.implemented.general:RoutePlacementSelector
+  options:
+    decision_steps: 16
+    max_segments: 2
+    distance_m: 12.0
+    time_ahead_s: 0.0
+    lateral_offset_m: 0.0
+history:
+  duration_us: 5000000
+  samples: 51
+split:
+  random:
+    train: 0.5
+    test: 0.5
+    seed: 0

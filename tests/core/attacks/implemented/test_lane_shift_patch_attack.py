@@ -106,7 +106,11 @@ def test_lane_patch_optimizes_all_training_segments_through_scoring():
                context.report.tables["lane_patch_sites"].rows if row["status"] == "matched")
     gradients = context.report.tables["lane_patch_gradients"].rows
     assert any(row["gradient_enabled"] and row["gradient_norm"] > 0 for row in gradients)
-    assert {row["epoch"] for row in context.report.tables["lane_patch_progress"].rows} == {0, 1}
+    progress = context.report.tables["lane_patch_progress"].rows
+    assert {row["epoch"] for row in progress if row["epoch"] >= 0} == {0, 1}
+    # One epoch -1 row records the measured constant base colour and the darkening band.
+    base_rows = [row for row in progress if row["epoch"] == -1]
+    assert len(base_rows) == 1 and "base_color" in base_rows[0]
     with pytest.raises(TypeError, match="must be PGD"):
         LanePatchOptimization(optimizer=object())
 
@@ -122,9 +126,15 @@ def test_lane_patch_maps_relative_capture_times_to_absolute_dataset_frames():
     assert all(row["uint8_max_difference"] == 0 for row in rows if row["status"] == "matched")
 
 
-def test_lane_patch_rejects_a_model_input_pixel_mismatch():
+def test_lane_patch_composites_onto_the_recorded_frame_under_occlusion():
+    # A lead vehicle occludes part of the patch. The optimizer composites onto the frame openpilot
+    # actually saw (the recorded model input) using the patch's own visibility mask, rather than
+    # re-rendering a clean plate, so the occluded pixels are simply not part of the patch footprint
+    # and the baseline reconstructs the model input exactly off the patch boundary -- no spurious
+    # mismatch -- and optimization proceeds.
     services, context, attack, _ = _offline_example({"lead": actor_state()})
-    with services, pytest.raises(ValueError, match="differs from patch composite"):
-        attack.run_offline(context)
-    assert any(row["status"] == "pixel_mismatch" for row in
-               context.report.tables["lane_patch_sites"].rows)
+    with services:
+        assert attack.run_offline(context) is not None
+    rows = context.report.tables["lane_patch_sites"].rows
+    assert any(row["status"] == "matched" for row in rows)
+    assert all(row["uint8_max_difference"] == 0 for row in rows if row["status"] == "matched")

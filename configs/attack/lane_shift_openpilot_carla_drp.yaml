@@ -1,0 +1,15 @@
+# Component config (attack). Deploy-only placement of the DRP closed-loop patch on the CARLA ego
+# (optimization: null -- the texture is loaded from the NuRec DRP artifact). Geometry matches the
+# NuRec DRP optimize (length 16 x width 3.5, right, lift 0.03) so the loaded texture maps onto the
+# same road footprint. camera_id names the CARLA forward camera.
+type: avsectester.attacks.implemented.lane_shift_patch_attack:LaneShiftPatchAttack
+options:
+  camera_id: camera-0-0
+  direction: right
+  shift_m: 1.5
+  target_points: [2, 10]
+  target_output: plan
+  length_m: 16.0
+  width_m: 3.5
+  lift_m: 0.03
+  optimization: null
