@@ -30,10 +30,15 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import cereal.messaging as messaging  # noqa: E402
 from avsec_op_bridge.external_bridge import ExternalBridge  # noqa: E402
 from avsec_op_bridge.external_world import ExternalWorld  # noqa: E402
-from openpilot.tools.sim.lib.common import W, H  # noqa: E402
+
+try:  # bare env (CLI --help/discovery) lacks cereal/openpilot; real use runs in the container
+    import cereal.messaging as messaging  # noqa: E402
+    from openpilot.tools.sim.lib.common import W, H  # noqa: E402
+except ModuleNotFoundError:
+    messaging = None
+    W = H = 0
 
 PORT = int(os.environ.get("OP_SERVICE_PORT", "5599"))
 FRAME_BYTES = H * W * 3
@@ -182,6 +187,9 @@ class OpServiceBridge(ExternalBridge):
 
 
 def main() -> int:
+    import argparse
+
+    argparse.ArgumentParser(description=__doc__).parse_args()
     bridge = OpServiceBridge(dual_camera=True, speed_mps=0.0)
     proc = bridge.run(Queue())
     print(f"OP_SERVICE: bridge started pid={proc.pid}", flush=True)

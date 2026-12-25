@@ -15,14 +15,16 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import cereal.messaging as messaging  # noqa: E402
-from avsec_op_bridge.external_bridge import ExternalBridge  # noqa: E402
-
 TIMEOUT_S = float(os.environ.get("SMOKE_TIMEOUT_S", "360"))
 
 
 def main() -> int:
+    import argparse
     from multiprocessing import Queue
+
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    import cereal.messaging as messaging
+    from avsec_op_bridge.external_bridge import ExternalBridge
 
     bridge = ExternalBridge(dual_camera=True, speed_mps=10.0)
     queue: Queue = Queue()

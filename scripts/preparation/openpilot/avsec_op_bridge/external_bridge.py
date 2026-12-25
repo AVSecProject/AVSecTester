@@ -9,7 +9,10 @@ from __future__ import annotations
 
 from multiprocessing import Queue
 
-from openpilot.tools.sim.bridge.common import SimulatorBridge
+try:
+    from openpilot.tools.sim.bridge.common import SimulatorBridge
+except ModuleNotFoundError:  # bare env (CLI --help/discovery); real use runs in the openpilot container
+    SimulatorBridge = object
 
 from .external_world import ExternalWorld
 
@@ -28,3 +31,9 @@ class ExternalBridge(SimulatorBridge):
 
     def get_world(self) -> ExternalWorld | None:
         return self._world
+
+
+if __name__ == "__main__":  # importable library; this only exposes --help for the scripts check
+    import argparse
+
+    argparse.ArgumentParser(description=__doc__).parse_args()

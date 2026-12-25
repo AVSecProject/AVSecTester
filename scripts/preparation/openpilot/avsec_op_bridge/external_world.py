@@ -15,7 +15,12 @@ import os
 
 import numpy as np
 
-from openpilot.tools.sim.lib.common import World, SimulatorState, vec3, W, H
+try:
+    from openpilot.tools.sim.lib.common import World, SimulatorState, vec3, W, H
+except ModuleNotFoundError:  # bare env (CLI --help/discovery); real use runs in the openpilot container
+    World = object
+    SimulatorState = vec3 = None
+    W = H = 0
 
 
 class ExternalWorld(World):
@@ -82,3 +87,9 @@ class ExternalWorld(World):
 
     def reset(self) -> None:
         pass
+
+
+if __name__ == "__main__":  # importable library; this only exposes --help for the scripts check
+    import argparse
+
+    argparse.ArgumentParser(description=__doc__).parse_args()
