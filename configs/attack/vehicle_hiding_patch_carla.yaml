@@ -1,0 +1,24 @@
+# Component config (attack). User-package vehicle-hiding rear patch (CARLA domain).
+# A flat adversarial patch is attached to the rear of the lead vehicle and optimized, white-box,
+# to drive the forward detector's confidence in that vehicle below its decision threshold, so the
+# ego fails to brake. deployment is the platform-agnostic camera composite (InsertionAttackAction).
+type: vehicle_hiding_patch.attack:VehicleHidingPatchAttack
+options:
+  sensor: camera-0-0
+  width_m: 1.4
+  height_m: 0.7
+  vehicle_label: car
+  optimization:
+    type: vehicle_hiding_patch.offline:DetectorHidingOptimization
+    options:
+      algorithm:
+        type: avsectester.attacks.optimization:PGD
+        options:
+          epochs: 15
+          step_size: 0.05
+          batch_size: 2
+          seed: 0
+      scorer_id: mmdet.rpn_objectness   # differentiable forward-collision detector objectness
+      size: [96, 96]
+      device: cuda:0
+      confidence_margin: 0.1

@@ -1,0 +1,29 @@
+# Run config: the vehicle-hiding rear patch on the lead car in the CARLA closed loop, white-box
+# against the forward-collision camera detector. The ego follows a braking lead vehicle; the patch
+# hides that vehicle from the detector so the ego does not brake. clean vs patch compares the
+# induced braking and following distance. Start CARLA first. Reuses the lead-host segments
+# selected for the supplied carla_patch run (VisibleHostSelector on the lead vehicle).
+dataset: ../dataset/carla_lead_camera_gap9.yaml
+segments: ../segments/carla_vehicle_hiding_patch.json
+simulator: ../simulator/carla_depth.yaml
+avstack: ../avstack/camera_forward_collision_scored.yaml
+attacks:
+  patch: ../attack/vehicle_hiding_patch_carla.yaml
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: StopImpact
+runs:
+  treatments:
+  - name: clean
+  - name: patch
+    attack_name: patch
+  seeds:
+  - 0
+  recording:
+    sensor_ids:
+    - camera-0-0
+    representations:
+    - model_input
+    every_n_captures: 1
+  output: ../../results/carla_vehicle_hiding_patch
