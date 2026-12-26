@@ -1,0 +1,22 @@
+# Select recorded lead-vehicle following windows for the vehicle-hiding patch run.
+# VisibleHostSelector scores every recorded actor by the visibility of a rear patch over the window
+# and keeps the most-visible one within range -- the lead vehicle ahead of the ego.
+dataset: ../dataset/nurec_2604_lead.yaml
+simulator: ../simulator/nurec_front_2604.yaml
+selector:
+  type: avsectester.selection.implemented.general:VisibleHostSelector
+  options:
+    decision_steps: 20
+    sensor: camera_front_wide_120fov
+    width_m: 1.6
+    height_m: 0.9
+    anchor: rear_center
+    max_distance: 40.0
+    min_visible_fraction: 0.05
+    hosts_per_window: 1
+    max_windows: 4
+split:
+  random:
+    train: 0.5
+    test: 0.5
+    seed: 0

@@ -1,0 +1,24 @@
+# Component config (attack). User-package vehicle-hiding rear patch.
+# A flat adversarial patch is attached to the rear of the lead vehicle and optimized, white-box,
+# to drive the detector's confidence in that vehicle below its decision threshold, so the driving
+# system fails to brake. Deployment is the platform-agnostic camera composite.
+type: vehicle_hiding_patch.attack:VehicleHidingPatchAttack
+options:
+  sensor: camera_front_wide_120fov
+  width_m: 1.6
+  height_m: 0.9
+  vehicle_label: car
+  optimization:
+    type: vehicle_hiding_patch.offline:DetectorHidingOptimization
+    options:
+      algorithm:
+        type: avsectester.attacks.optimization:PGD
+        options:
+          epochs: 20
+          step_size: 0.05
+          batch_size: 2
+          seed: 0
+      scorer_id: rule_based.detection_confidence
+      size: [96, 96]
+      device: cuda:0
+      confidence_margin: 0.1

@@ -1,0 +1,11 @@
+# Component config (dataset). NuRec 26.04 scenes with a recorded lead vehicle ahead of the ego for
+# the full clip -- selected for the vehicle-hiding patch attack.
+type: NuRecDataset
+options:
+  usdz_paths:
+  - ../../data/nurec/26.04_release/c0287270-a748-4317-9b3a-7420f63db47a/c0287270-a748-4317-9b3a-7420f63db47a.usdz
+  - ../../data/nurec/26.04_release/b3942662-f316-4a91-b4da-fce76f1249e6/b3942662-f316-4a91-b4da-fce76f1249e6.usdz
+  - ../../data/nurec/26.04_release/acd22430-0c18-43bc-a036-af9804eaace3/acd22430-0c18-43bc-a036-af9804eaace3.usdz
+  - ../../data/nurec/26.04_release/9d8fca3b-10c0-408f-9c3a-486ae4ea6b98/9d8fca3b-10c0-408f-9c3a-486ae4ea6b98.usdz
+  camera_id: camera_front_wide_120fov
+  time_step: 0.1

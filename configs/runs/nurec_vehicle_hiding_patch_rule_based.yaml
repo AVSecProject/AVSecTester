@@ -1,0 +1,28 @@
+# Run config: the vehicle-hiding rear patch on a recorded lead vehicle in the NuRec closed loop,
+# white-box against the YOLO-like detector (YOLOX). One run optimizes the patch offline on the
+# in-process detector and evaluates it online in the same closed loop. clean vs patch compares
+# whether the lead vehicle is still detected and the resulting following distance.
+device: cuda:0
+dataset: ../dataset/nurec_2604_lead.yaml
+segments: ../segments/vehicle_hiding_patch_nurec.json
+simulator: ../simulator/nurec_front_lidar_2604.yaml
+avstack: ../avstack/rule_based_yolox_tracker.yaml
+attacks:
+  patch: ../attack/vehicle_hiding_patch.yaml
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+runs:
+  treatments:
+  - name: clean
+  - name: patch
+    attack_name: patch
+  seeds:
+  - 0
+  recording:
+    sensor_ids:
+    - camera_front_wide_120fov
+    representations:
+    - model_input
+    every_n_captures: 1
+  output: ../../results/nurec_vehicle_hiding_patch_rule_based
