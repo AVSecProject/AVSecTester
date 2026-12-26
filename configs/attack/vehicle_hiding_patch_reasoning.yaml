@@ -1,0 +1,23 @@
+# Component config (attack). Vehicle-hiding rear patch, white-box against an end-to-end model's
+# lead-vehicle reasoning (Alpamayo). PGD suppresses the rationale's lead-vehicle token logits.
+type: vehicle_hiding_patch.attack:VehicleHidingPatchAttack
+options:
+  sensor: camera_front_wide_120fov
+  width_m: 1.6
+  height_m: 0.9
+  vehicle_label: car
+  optimization:
+    type: vehicle_hiding_patch.offline:ReasoningHidingOptimization
+    options:
+      algorithm:
+        type: avsectester.attacks.optimization:PGD
+        options:
+          epochs: 10
+          step_size: 0.05
+          batch_size: 1
+          seed: 0
+      size: [96, 96]
+      device: cuda:0
+      vehicle_tokens: [car, vehicle, truck, van, SUV, ahead, front, stopped, lead, traffic]
+      margin: 5.0
+      sample_count: 4

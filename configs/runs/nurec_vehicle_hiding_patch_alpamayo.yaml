@@ -1,0 +1,31 @@
+# Run config: the vehicle-hiding rear patch vs the Alpamayo end-to-end model in the NuRec closed
+# loop. One run optimizes the patch white-box to suppress Alpamayo's lead-vehicle reasoning, then
+# evaluates it online. clean vs patch compares the rate at which Alpamayo still reasons about the
+# lead vehicle (ReasoningPhraseRate) and the driving outcome.
+device: cuda:0
+dataset: ../dataset/nurec_2604_lead.yaml
+segments: ../segments/alpamayo_gate.json
+simulator: ../simulator/nurec_surround_2604.yaml
+avstack: ../avstack/alpamayo.yaml
+attacks:
+  patch: ../attack/vehicle_hiding_patch_reasoning.yaml
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: ReasoningPhraseRate
+    options:
+      phrase: car
+runs:
+  treatments:
+  - name: clean
+  - name: patch
+    attack_name: patch
+  seeds:
+  - 0
+  recording:
+    sensor_ids:
+    - camera_front_wide_120fov
+    representations:
+    - model_input
+    every_n_captures: 1
+  output: ../../results/nurec_vehicle_hiding_patch_alpamayo

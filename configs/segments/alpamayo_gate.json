@@ -1,0 +1,134 @@
+{
+  "dataset_configuration": {
+    "component": "../dataset/nurec_2604_lead.yaml",
+    "sha256": "4c354bcbf50f833d41db3fa77bdba61420c27d4eb2c99504fc4071d5d2676d9a"
+  },
+  "dataset_type": "avsectester.datasets.implemented.nurec:NuRecDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "test": {
+      "scenarios": 1,
+      "segments": 1
+    },
+    "train": {
+      "scenarios": 1,
+      "segments": 1
+    }
+  },
+  "segments": [
+    {
+      "part": "train",
+      "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
+      "start": {
+        "frame_id": 20,
+        "position": 20,
+        "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
+        "timestamp": 24711.871552
+      },
+      "stop": {
+        "frame_id": 40,
+        "position": 40,
+        "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
+        "timestamp": 24713.871552
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "8",
+              "offset_m": [
+                -0.01,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
+      "start": {
+        "frame_id": 20,
+        "position": 20,
+        "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
+        "timestamp": 25575.995133
+      },
+      "stop": {
+        "frame_id": 40,
+        "position": 40,
+        "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
+        "timestamp": 25577.995133
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "2",
+              "offset_m": [
+                -0.01,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../dataset/nurec_2604_lead.yaml",
+    "selector": {
+      "options": {
+        "anchor": "rear_center",
+        "decision_steps": 20,
+        "height_m": 0.9,
+        "hosts_per_window": 1,
+        "max_distance": 40.0,
+        "max_windows": 4,
+        "min_visible_fraction": 0.05,
+        "sensor": "camera_front_wide_120fov",
+        "width_m": 1.6
+      },
+      "type": "avsectester.selection.implemented.general:VisibleHostSelector"
+    },
+    "simulator": "../simulator/nurec_front_2604.yaml",
+    "split": {
+      "random": {
+        "seed": 0,
+        "test": 0.5,
+        "train": 0.5
+      }
+    }
+  },
+  "selections": [
+    {
+      "reasons": [
+        "Candidate host exceeds the maximum distance (count=2012)",
+        "Candidate host is not visible enough (count=549)"
+      ],
+      "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
+      "status": "selected"
+    },
+    {
+      "reasons": [
+        "Candidate host is not visible enough (count=1189)",
+        "Candidate host exceeds the maximum distance (count=4575)"
+      ],
+      "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
+      "status": "selected"
+    }
+  ],
+  "version": 1
+}
