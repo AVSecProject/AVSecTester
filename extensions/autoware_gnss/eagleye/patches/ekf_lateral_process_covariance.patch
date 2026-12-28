@@ -1,0 +1,88 @@
+--- a/autoware_ekf_localizer/src/ekf_module.cpp
++++ b/autoware_ekf_localizer/src/ekf_module.cpp
+@@ -15,6 +15,9 @@
+ #include "include/ekf_module.hpp"
+ 
+ #include "include/covariance.hpp"
++#include "include/lateral_process_covariance.hpp"
++#include <rclcpp/logger.hpp>
++#include <rclcpp/logging.hpp>
+ #include "include/mahalanobis.hpp"
+ #include "include/matrix_types.hpp"
+ #include "include/measurement.hpp"
+@@ -231,7 +234,19 @@
+ 
+   const Vector6d x_next = predict_next_state(x_curr, dt);
+   const Matrix6d a = create_state_transition_matrix(x_curr, dt);
+-  const Matrix6d q = process_noise_covariance(proc_cov_yaw_d, proc_cov_vx_d, proc_cov_wz_d);
++  Matrix6d q = process_noise_covariance(proc_cov_yaw_d, proc_cov_vx_d, proc_cov_wz_d);
++  if (params_.proc_stddev_lateral_velocity_ratio > 0.0) {
++    const double motion_yaw = x_curr(IDX::YAW) + x_curr(IDX::YAWB);
++    const auto lateral_q = lateral_position_process_covariance(
++      motion_yaw, x_curr(IDX::VX), dt, params_.proc_stddev_lateral_velocity_ratio);
++    q.block<2, 2>(IDX::X, IDX::X) += lateral_q;
++    static size_t covariance_trace_serial = 0;
++    ++covariance_trace_serial;
++    RCLCPP_INFO(rclcpp::get_logger("ekf_lateral_model_uncertainty"),
++      "[AVSECTESTER_EKF_LATERAL_Q] call=%zu ratio=%.17g vx=%.17g dt=%.17g yaw=%.17g qxx=%.17g qxy=%.17g qyy=%.17g",
++      covariance_trace_serial, params_.proc_stddev_lateral_velocity_ratio, x_curr(IDX::VX), dt,
++      motion_yaw, lateral_q(0,0), lateral_q(0,1), lateral_q(1,1));
++  }
+   kalman_filter_.predictWithDelay(x_next, a, q);
+   ekf_dt_ = dt;
+ }
+--- a/autoware_ekf_localizer/src/hyper_parameters.cpp
++++ b/autoware_ekf_localizer/src/hyper_parameters.cpp
+@@ -17,6 +17,8 @@
+ #include <rclcpp/rclcpp.hpp>
+ 
+ #include <algorithm>
++#include <cmath>
++#include <stdexcept>
+ #include <string>
+ 
+ namespace autoware::ekf_localizer
+@@ -45,6 +47,10 @@
+   p.proc_stddev_vx_c = node->declare_parameter<double>("process_noise.proc_stddev_vx_c");
+   p.proc_stddev_wz_c = node->declare_parameter<double>("process_noise.proc_stddev_wz_c");
+   p.proc_stddev_yaw_c = node->declare_parameter<double>("process_noise.proc_stddev_yaw_c");
++  p.proc_stddev_lateral_velocity_ratio = node->declare_parameter<double>("process_noise.proc_stddev_lateral_velocity_ratio", 0.0);
++  if (!std::isfinite(p.proc_stddev_lateral_velocity_ratio) || p.proc_stddev_lateral_velocity_ratio < 0.0) {
++    throw std::invalid_argument("lateral velocity uncertainty ratio must be finite and nonnegative");
++  }
+   p.z_filter_proc_dev =
+     node->declare_parameter<double>("simple_1d_filter_parameters.z_filter_proc_dev");
+   p.roll_filter_proc_dev =
+--- a/autoware_ekf_localizer/src/include/hyper_parameters.hpp
++++ b/autoware_ekf_localizer/src/include/hyper_parameters.hpp
+@@ -49,6 +49,8 @@
+   double proc_stddev_vx_c;   //!< @brief  vx process noise
+   double proc_stddev_wz_c;   //!< @brief  wz process noise
+   double proc_stddev_yaw_c;  //!< @brief  yaw process noise
++  // Optional body lateral model uncertainty: std(vy)=ratio*abs(vx), no mean correction.
++  double proc_stddev_lateral_velocity_ratio = 0.0;
+   double z_filter_proc_dev;
+   double roll_filter_proc_dev;
+   double pitch_filter_proc_dev;
+--- /dev/null
++++ b/autoware_ekf_localizer/src/include/lateral_process_covariance.hpp
+@@ -0,0 +1,19 @@
++// Optional covariance-only no-lateral-model residual, own research overlay.
++#pragma once
++#include <Eigen/Core>
++#include <cmath>
++namespace autoware::ekf_localizer {
++inline Eigen::Matrix2d lateral_position_process_covariance(double yaw, double vx, double dt, double ratio) {
++  if (ratio == 0.0 || vx == 0.0 || dt == 0.0) return Eigen::Matrix2d::Zero();
++  const Eigen::Vector2d direction(-std::sin(yaw), std::cos(yaw));
++  const double position_std = ratio * vx * dt;
++  const double variance = position_std * position_std;
++  Eigen::Matrix2d covariance;
++  covariance(0,0) = variance * direction.x() * direction.x();
++  covariance(1,1) = variance * direction.y() * direction.y();
++  const double cross = variance * direction.x() * direction.y();
++  covariance(0,1) = cross;
++  covariance(1,0) = cross;
++  return covariance;
++}
++}

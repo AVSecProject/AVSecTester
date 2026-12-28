@@ -1,0 +1,5 @@
+# Review patches need space-prefixed context lines; frozen upstream text keeps exact bytes.
+patches/*.patch -whitespace
+runtime_overrides/eagleye_rt.launch.xml -whitespace
+ros_ws/src/eagleye_gyro_bias_alignment/src/yaw_rate_offset_node.cpp -whitespace
+ros_ws/src/eagleye_slip_input_fix/src/slip_angle_node.cpp -whitespace

@@ -1,0 +1,2 @@
+from setuptools import setup
+setup(name='eagleye_motion_input_adapter',version='0.1.0',packages=['eagleye_motion_input_adapter'],data_files=[('share/ament_index/resource_index/packages',['resource/eagleye_motion_input_adapter']),('share/eagleye_motion_input_adapter',['package.xml'])],install_requires=['setuptools'],entry_points={'console_scripts':['motion_input=eagleye_motion_input_adapter.node:main']})

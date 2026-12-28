@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.14)
+project(eagleye_slip_input_fix)
+find_package(ament_cmake_auto REQUIRED)
+ament_auto_find_build_dependencies()
+ament_auto_add_executable(slip_angle src/slip_angle_node.cpp)
+target_link_libraries(slip_angle yaml-cpp)
+ament_auto_package()
