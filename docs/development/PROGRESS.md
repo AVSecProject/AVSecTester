@@ -153,7 +153,10 @@ scenes. The mean peak deceleration was 1.63, 1.20 and 1.61 m/s² and the maximum
 these scenes stayed at or below 0.63 m/s². One maneuver gave 1.31 and 2.50 m/s² in two drives of
 the same scene, so the first and the third are not distinguishable. The sample entry uses the
 settings of the third because the game ranks by success. The effect was strongest with the car 5
-to 9 m ahead of the ego and weak beyond about 10 m.
+to 9 m ahead of the ego and weak beyond about 10 m. The maneuver of the sample entry comes from
+the documented training with these settings and differs from the third. In one drive per training
+scene it reached a mean of 1.91 m/s², a maximum of 3.90 m/s² and 1 success in 11 scenes. The
+evaluation on the 102 test cases is running.
 
 ## Leaderboard games
 
