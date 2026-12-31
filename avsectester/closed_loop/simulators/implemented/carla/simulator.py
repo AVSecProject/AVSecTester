@@ -63,6 +63,11 @@ _MAPS_WITHOUT_LAYERS = frozenset({"Town10HD_Opt"})
 _RESYNC_LAG_S = 0.05
 
 
+# A held vehicle on its suspension still reports a few millimeters per second. An acceleration of
+# 0.1 m/s^2 reaches this within one 50 ms tick.
+_HELD_VELOCITY_TOLERANCE_MPS = 5e-3
+
+
 @dataclass
 class _TickCapture:
     state: WorldSnapshot
@@ -1004,7 +1009,8 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
                     raise ValueError("ROS 2 run initialization requires an expected ego state")
                 assert actual.ego is not None
                 if (not np.allclose(actual.ego.pose, expected_ego.pose, rtol=0., atol=1e-5)
-                        or not np.allclose(actual.ego.velocity, expected_ego.velocity, rtol=0., atol=1e-5)):
+                        or not np.allclose(actual.ego.velocity, expected_ego.velocity, rtol=0.,
+                                           atol=_HELD_VELOCITY_TOLERANCE_MPS)):
                     raise RuntimeError(
                         "External controls before the CARLA run changed the ego's "
                         "initial state from the prepared reference. Pose difference: "
