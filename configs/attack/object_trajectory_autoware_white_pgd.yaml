@@ -1,0 +1,13 @@
+# Component config (attack). White-box attack, algorithm used: PGD.
+type: PhysicalObjectTrajectoryAttack
+options:
+  optimization:
+    type: avsectester.attacks.implemented.physical_object_trajectory_attack.offline:PredictionTrajectoryOptimization
+    options:
+      optimizer:
+        type: avsectester.attacks.optimization:PGD
+        options:
+          epochs: 60
+          batch_size: 1
+          step_size: 0.05
+          seed: 0

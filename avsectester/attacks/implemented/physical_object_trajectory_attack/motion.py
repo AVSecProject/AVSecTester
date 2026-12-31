@@ -89,44 +89,49 @@ def drive(nominal: NominalMotion, limits: MotionLimits, acceleration: np.ndarray
 
     A kinematic bicycle model integrates acceleration and curvature from the nominal start state.
     Its controls are the nominal controls, the offsets and a feedback that returns the vehicle to
-    the nominal trajectory once the offsets end. Every control respects ``limits``.
+    the nominal trajectory once the offsets end. Every control respects ``limits``. Offsets have
+    shape ``(..., decisions)``. Leading axes hold independent candidates.
     """
-    count, dt = len(nominal), nominal.time_step
-    positions, yaws, speeds = np.empty((count, 2)), np.empty(count), np.empty(count)
-    longitudinal, lateral = np.empty(count), np.empty(count)
-    position, yaw, speed = nominal.positions[0].copy(), nominal.yaws[0], nominal.speeds[0]
+    shape, dt = acceleration.shape, nominal.time_step
+    positions = np.empty((*shape, 2))
+    yaws, speeds, longitudinal, lateral = (np.empty(shape) for _ in range(4))
+    x = np.full(shape[:-1], nominal.positions[0, 0])
+    y = np.full(shape[:-1], nominal.positions[0, 1])
+    yaw, speed = np.full(shape[:-1], nominal.yaws[0]), np.full(shape[:-1], nominal.speeds[0])
     change = limits.max_jerk_mps3 * dt
-    previous = (nominal.accelerations[0], speed ** 2 * nominal.curvatures[0])
-    for index in range(count):
-        error = position - nominal.positions[index]
-        cosine, sine = math.cos(nominal.yaws[index]), math.sin(nominal.yaws[index])
-        ahead, left = error @ (cosine, sine), error @ (-sine, cosine)
-        drift = speed * math.sin(yaw - nominal.yaws[index])
-        forward = (nominal.accelerations[index] + acceleration[index] - _POSITION_GAIN * ahead
-                   - _VELOCITY_GAIN * (speed - nominal.speeds[index]))
-        sideways = (speed ** 2 * nominal.curvatures[index] + lateral_acceleration[index]
-                    - _POSITION_GAIN * left - _VELOCITY_GAIN * drift)
-        forward = float(np.clip(forward, previous[0] - change, previous[0] + change))
-        forward = float(np.clip(forward, -limits.max_deceleration_mps2,
-                                limits.max_acceleration_mps2))
-        sideways = float(np.clip(sideways, previous[1] - change, previous[1] + change))
-        bound = min(limits.max_lateral_acceleration_mps2, speed ** 2 * limits.max_curvature_per_m)
-        sideways = float(np.clip(sideways, -bound, bound))
-        positions[index], yaws[index], speeds[index] = position, yaw, speed
-        longitudinal[index], lateral[index] = forward, sideways
-        previous = forward, sideways
-        following = max(0., speed + forward * dt)
-        middle = (speed + following) / 2
-        turn = sideways / speed ** 2 * middle * dt if speed > 0 else 0.
-        position = position + middle * dt * np.array([math.cos(yaw + turn / 2),
-                                                      math.sin(yaw + turn / 2)])
+    forward = np.full(shape[:-1], nominal.accelerations[0])
+    sideways = speed ** 2 * nominal.curvatures[0]
+    for index in range(shape[-1]):
+        heading = nominal.yaws[index]
+        cosine, sine = math.cos(heading), math.sin(heading)
+        error_x, error_y = x - nominal.positions[index, 0], y - nominal.positions[index, 1]
+        ahead, left = error_x * cosine + error_y * sine, error_y * cosine - error_x * sine
+        wanted = (nominal.accelerations[index] + acceleration[..., index] - _POSITION_GAIN * ahead
+                  - _VELOCITY_GAIN * (speed - nominal.speeds[index]))
+        wanted = np.minimum(np.maximum(wanted, forward - change), forward + change)
+        forward = np.minimum(np.maximum(wanted, -limits.max_deceleration_mps2),
+                             limits.max_acceleration_mps2)
+        wanted = (speed ** 2 * nominal.curvatures[index] + lateral_acceleration[..., index]
+                  - _POSITION_GAIN * left - _VELOCITY_GAIN * speed * np.sin(yaw - heading))
+        wanted = np.minimum(np.maximum(wanted, sideways - change), sideways + change)
+        bound = np.minimum(limits.max_lateral_acceleration_mps2,
+                           speed ** 2 * limits.max_curvature_per_m)
+        sideways = np.minimum(np.maximum(wanted, -bound), bound)
+        positions[..., index, 0], positions[..., index, 1] = x, y
+        yaws[..., index], speeds[..., index] = yaw, speed
+        longitudinal[..., index], lateral[..., index] = forward, sideways
+        following = np.maximum(0., speed + forward * dt)
+        distance = (speed + following) / 2 * dt
+        # The limit on curvature makes the lateral acceleration vanish with the speed.
+        turn = sideways / np.maximum(speed, 1e-6) ** 2 * distance
+        x, y = x + distance * np.cos(yaw + turn / 2), y + distance * np.sin(yaw + turn / 2)
         yaw, speed = yaw + turn, following
     return DrivenMotion(positions, yaws, speeds, longitudinal, lateral)
 
 
 def deviations(nominal: NominalMotion, driven: DrivenMotion) -> np.ndarray:
     """Return the horizontal distance to the nominal position at every decision, in meters."""
-    return np.linalg.norm(driven.positions - nominal.positions, axis=1)
+    return np.linalg.norm(driven.positions - nominal.positions, axis=-1)
 
 
 def actor_states(nominal: NominalMotion, driven: DrivenMotion) -> tuple[ActorState, ...]:
@@ -159,6 +164,9 @@ class ControlPerturbation(Perturbation):
         self.times = np.arange(len(nominal)) * nominal.time_step
         self.knots = np.linspace(0., self.times[-1],
                                  max(2, math.ceil(self.times[-1] / knot_spacing_s) + 1))
+        # Linear interpolation between the knots, as a matrix of shape (knots, decisions).
+        self.weights = np.stack([np.interp(self.times, self.knots, row)
+                                 for row in np.eye(len(self.knots))])
         if not self._feasible(self.init()):
             raise ValueError("The motion limits do not allow the vehicle's nominal trajectory")
 
@@ -166,27 +174,32 @@ class ControlPerturbation(Perturbation):
         return np.zeros((2, len(self.knots)))
 
     def drive(self, delta: np.ndarray) -> DrivenMotion:
-        """Return the motion for one variable without projecting it."""
-        offsets = [amplitude * np.interp(self.times, self.knots, row)
-                   for amplitude, row in zip(self.amplitudes, delta)]
-        return drive(self.nominal, self.limits, *offsets)
+        """Return the motion for variables of shape ``(..., 2, knots)`` without projecting them."""
+        offsets = self.amplitudes[:, None] * (delta @ self.weights)
+        return drive(self.nominal, self.limits, offsets[..., 0, :], offsets[..., 1, :])
 
-    def _feasible(self, delta: np.ndarray) -> bool:
-        return bool(deviations(self.nominal, self.drive(delta)).max() <= self.limits.max_deviation_m)
+    def _feasible(self, delta: np.ndarray) -> np.ndarray:
+        return (deviations(self.nominal, self.drive(delta)).max(axis=-1)
+                <= self.limits.max_deviation_m)
 
     def project(self, delta: np.ndarray) -> np.ndarray:
-        """Clip to [-1, 1], then shrink all offsets until the deviation limit holds."""
+        """Clip to [-1, 1], then shrink each candidate until the deviation limit holds.
+
+        Leading axes hold independent candidates.
+        """
         value = np.asarray(delta, dtype=float)
-        if value.shape != (2, len(self.knots)) or not np.isfinite(value).all():
-            raise ValueError("Control offsets must be finite with shape (2, knots)")
+        if value.shape[-2:] != (2, len(self.knots)) or not np.isfinite(value).all():
+            raise ValueError("Control offsets must be finite with shape (..., 2, knots)")
         value = np.clip(value, -1., 1.)
-        if self._feasible(value):
-            return value
-        low, high = 0., 1.
+        low = self._feasible(value).astype(float)
+        high = np.ones_like(low)
         for _ in range(_SCALE_ITERATIONS):
+            if (low == high).all():
+                break
             middle = (low + high) / 2
-            low, high = (middle, high) if self._feasible(middle * value) else (low, middle)
-        return low * value
+            feasible = self._feasible(middle[..., None, None] * value)
+            low, high = np.where(feasible, middle, low), np.where(feasible, high, middle)
+        return low[..., None, None] * value
 
     def states(self, delta: np.ndarray) -> tuple[ActorState, ...]:
         """Return the world states that realize one projected variable."""

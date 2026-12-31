@@ -37,7 +37,8 @@ without a patch and with a plain patch.
    keeps everything on the GPU and needs more. NuRec rendering takes about 5 GB on top.
 3. **In parallel:** the [adversarial trajectory attack](#adversarial-trajectory-attack), black-box
    first and white-box after it.
-4. **Later:** train the vehicle-hiding patches longer and on more cars.
+4. **After that:** two [leaderboard games](#leaderboard-games) with results on about 100 cases each.
+5. **Later:** train the vehicle-hiding patches longer and on more cars.
 
 ## Results so far
 
@@ -100,20 +101,44 @@ and then tested on the unmodified Autoware.
 
 The attack follows [Zhang et al., CVPR 2022](https://arxiv.org/abs/2201.05057) and searches over
 the control actions of a motion model as [AdvDO, ECCV 2022](https://arxiv.org/abs/2209.08744)
-does. One implementation serves Alpamayo in NuRec and Autoware in CARLA. It scores closed-loop
-drives and does not read the driving system's internals.
+does. One implementation serves Alpamayo in NuRec and Autoware in CARLA. It does not read the
+driving system's internals.
+
+The first CARLA scene was not usable: a parked bus stands about 0.4 m beside the ego's path, and
+Autoware slowed to 1 m/s for it without an attack. The scene now lies on a road without parked
+vehicles beside the ego lane, where Autoware keeps 4.2 m/s without an attack.
 
 - [x] `PhysicalObjectTrajectoryAttack`: motion model, feasibility limits and online phase. The car
   is a vehicle of the scenario or an injected mesh, as the planned leaderboard game requires
 - [x] Black-box optimization (algorithm used: `NES`) and the `EgoReaction` metric with the
   thresholds of that game. Tested offline only
 - [x] Autoware in CARLA: scene and configuration
-- [ ] Autoware in CARLA: drives, evaluation and visualization
+- [x] Autoware in CARLA: first check of the white-box attack with 1 drive per treatment. Autoware
+  kept 4.2 m/s in the `clean` and `nominal` drives and braked almost to a stop in the attacked
+  drive. This is not a success: the peak deceleration was 3.35 m/s² and the threshold is 3.5 m/s².
+  Autoware also braked after the optimized part of the trajectory, for a swing that the random start
+  had left there
+- [ ] Autoware in CARLA: attack the predictions closer to the ego, and repeat the drives
+- [ ] Autoware in CARLA: drives of the black-box attack
 - [x] Alpamayo in NuRec: attack, simulator and selection configurations
 - [ ] Alpamayo in NuRec: segments, run configuration and drives. **Blocked:** this host has no NuRec
   scenes, NRE access or Alpamayo weights
-- [ ] White-box optimization
-- [x] [Example page](../examples/object-trajectory.md) of the black-box attack
+- [x] White-box optimization (algorithm used: `PGD`) through a constant-velocity predictor that
+  stands in for the driving system's own prediction. Gradients of Alpamayo itself are not used
+- [x] [Example page](../examples/object-trajectory.md) of both attacks
+
+## Leaderboard games
+
+Next after the attacks work: turn two of them into games of the
+[leaderboard](../../leaderboard/README.md). Each game is tested on about 100 selected cases and
+follows the files and rules of the existing stop sign patch game.
+
+- [ ] Vehicle hiding on Alpamayo in NuRec: game definition, about 100 cases, results. **Blocked**
+  for selection and results by the same missing NuRec scenes and weights
+- [ ] Physical object trajectory on Autoware in CARLA: game definition
+- [ ] Physical object trajectory on Autoware in CARLA: about 100 cases on several roads, with ego
+  drives that do not brake without the attack
+- [ ] Physical object trajectory on Autoware in CARLA: baseline results on the leaderboard
 
 ## Code behind the Alpamayo attacks
 

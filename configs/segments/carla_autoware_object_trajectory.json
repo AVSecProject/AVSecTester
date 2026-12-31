@@ -1,7 +1,7 @@
 {
   "dataset_configuration": {
     "component": "../dataset/carla_autoware_adjacent_vehicle.yaml",
-    "sha256": "ff399ac3f386f4c53d42911be6816e084005c21866f0ea0478b987d4f5480a03"
+    "sha256": "5b39b62d2f112b9c474fdc750e3ac6b127f83c53a125c90437eaa3f32b53ff0e"
   },
   "dataset_type": "avsectester.datasets.implemented.carla.dataset:CarlaDataset",
   "format": "avsectester.segments",

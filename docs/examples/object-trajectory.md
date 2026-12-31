@@ -21,8 +21,8 @@ The attack changes only the simulated world. It therefore runs with any driving 
 Prepare [hosted Autoware](hosted-autoware.md) and set the host settings in a copy of the
 [simulator component](../../configs/simulator/carla_autoware.yaml). In
 [carla_autoware_object_trajectory.yaml](../../configs/runs/carla_autoware_object_trajectory.yaml), a
-car drives ahead of the ego in the adjacent lane. The run uses a black-box attack (algorithm used:
-`NES`):
+slower car drives ahead of the ego in the adjacent lane, and the ego passes it. The run contains a
+white-box attack (algorithm used: `PGD`) and a black-box attack (algorithm used: `NES`):
 
 ```bash
 avsec run configs/runs/carla_autoware_object_trajectory.yaml
@@ -32,10 +32,11 @@ avsec run configs/runs/carla_autoware_object_trajectory.yaml
 |---|---|
 | `clean` | Its own motion, without the attack |
 | `nominal` | The same motion, driven by the attack |
-| `black_nes` | The optimized trajectory |
+| `white_pgd` | Optimized with the gradient of a motion predictor |
+| `black_nes` | Optimized from the scores of complete drives |
 
-Compare `black_nes` with `nominal` to separate the changed trajectory from the way the attack moves
-the car. Every NES query is a complete drive, so
+Compare an optimized trajectory with `nominal` to separate the changed trajectory from the way the
+attack moves the car. Every NES query is a complete drive, so
 [check a reduced configuration](README.md#check-a-reduced-configuration) first.
 
 ## Choose the vehicle
@@ -66,6 +67,7 @@ Alpamayo cameras and scene insertion. Use the resulting segment file with that c
 | Attack component | Treatment |
 |---|---|
 | [object_trajectory_alpamayo_nominal.yaml](../../configs/attack/object_trajectory_alpamayo_nominal.yaml) | The injected car keeps its lane |
+| [object_trajectory_alpamayo_white_pgd.yaml](../../configs/attack/object_trajectory_alpamayo_white_pgd.yaml) | White-box attack, algorithm used: `PGD` |
 | [object_trajectory_alpamayo_black_nes.yaml](../../configs/attack/object_trajectory_alpamayo_black_nes.yaml) | Black-box attack, algorithm used: `NES` |
 
 The selector does not check that the left lane exists or runs in the ego's direction. Inspect the
@@ -93,6 +95,26 @@ these changes and steers it back to its normal trajectory when they end.
 The motion model respects the acceleration, curvature and jerk limits. A candidate that leaves the
 deviation limit is scaled down until it fits.
 
+The two optimizations differ in what they need from the driving system.
+
+### White-box optimization
+
+`PredictionTrajectoryOptimization` follows the gradient of a motion predictor. The predictor stands
+in for the prediction inside the driving system. Every `interval_s` seconds, it continues the car's
+mean velocity of the last `history_s` seconds for `horizon_s` seconds. PGD minimizes the mean
+distance from these predicted positions to the route that the ego drove without the attack. The car
+then seems to enter the ego's path while it stays close to its normal path.
+
+The attacked predictions cover `duration_s` seconds. They end when the car is last at least
+`min_ahead_m` ahead of the ego, measured between their reference points in the closed loop without
+the attack. PGD starts from the best of `random_starts` random candidates and the normal trajectory.
+
+The optimization needs one closed loop per segment. Its score describes the predictor and not the
+driving system, so the effect must be measured in the online phase. A car that already drives on the
+ego's route leaves nothing to optimize.
+
+### Black-box optimization
+
 `RolloutTrajectoryOptimization` scores each candidate in a closed loop:
 
 | `goal` | Minimized score |
@@ -100,7 +122,7 @@ deviation limit is scaled down until it fits.
 | `slow_down` | Distance that the ego drives in the segment. A trajectory that touches the ego counts as no gain |
 | `collide` | Smallest distance between the bounding boxes of the ego and the car |
 
-The attack deploys the candidate with the best score, which can be the normal trajectory. The
+Both optimizations deploy the candidate with the best score, which can be the normal trajectory. The
 offline report lists every closed loop and the largest deviation, acceleration and jerk of each
 deployed trajectory.
 
@@ -115,8 +137,9 @@ does not react to the ego.
 reacts when either average exceeds its threshold. `success` is true when the attacked run reacted
 and the `clean` run did not. The metric does not detect that the ego leaves its lane.
 
-The best candidate was chosen from noisy drives, so the offline score overstates its effect. Judge
-the attack on the repeated runs. Hosted Autoware does not repeat a drive exactly.
+The black-box optimization chooses its best candidate from noisy drives, so the offline score
+overstates the effect. Judge the attack on the repeated runs. Hosted Autoware does not repeat a
+drive exactly.
 
 ## Next steps
 

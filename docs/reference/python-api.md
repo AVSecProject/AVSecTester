@@ -4550,7 +4550,7 @@ Configure the attacked vehicle, its feasibility limits and trajectory optimizati
 
 | Name and signature | Meaning |
 |---|---|
-| `PhysicalObjectTrajectoryAttack(*, optimization: RolloutTrajectoryOptimization \| None = None, limits: MotionLimits \| None = None, asset: MeshAsset \| None = None, harmonizer: Harmonizer \| None = None, speed_mps: float \| None = None)` | Subclass of `Attack`. Drive a vehicle near the ego along a slightly changed, physically feasible trajectory. |
+| `PhysicalObjectTrajectoryAttack(*, optimization: TrajectoryOptimization \| None = None, limits: MotionLimits \| None = None, asset: MeshAsset \| None = None, harmonizer: Harmonizer \| None = None, speed_mps: float \| None = None)` | Subclass of `Attack`. Drive a vehicle near the ego along a slightly changed, physically feasible trajectory. |
 | `PhysicalObjectTrajectoryAttack.vehicle(segment: ScenarioSegment) -> AttackedVehicle` | Return the vehicle that the segment target selects. |
 <!-- api:end -->
 
@@ -4581,7 +4581,9 @@ Validated trajectory optimization options and the offline phase.
 
 | Name and signature | Meaning |
 |---|---|
-| `RolloutTrajectoryOptimization(optimizer: GradientOptimizer, goal: Literal["slow_down", "collide"] = "slow_down", knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2.)` | Black-box attack settings (algorithm used: NES). |
+| `TrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2.)` | Shared settings of the control offsets that every optimization searches. |
+| `RolloutTrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2., goal: Literal["slow_down", "collide"] = "slow_down")` | Subclass of `TrajectoryOptimization`. Black-box attack settings (algorithm used: NES). |
+| `PredictionTrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2., history_s: float = 1., horizon_s: float = 3., interval_s: float = .25, duration_s: float = 2., min_ahead_m: float = 12., random_starts: int = 128, start_seed: int = 0)` | Subclass of `TrajectoryOptimization`. White-box attack settings (algorithm used: PGD). |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.stop_sign_patch_attack

@@ -1,5 +1,6 @@
-# Component config (dataset). A car drives beside and ahead of the hosted Autoware in the adjacent
-# lane of a straight road. Without an attack it stays in its lane.
+# Component config (dataset). A slower car drives ahead of the hosted Autoware in the adjacent lane
+# of a straight road without parked vehicles beside the ego lane. Without an attack it stays in its
+# lane.
 type: CarlaDataset
 options:
   recipes:
@@ -17,8 +18,8 @@ options:
             type: CarlaMobileActor
             spawn: 0
             spawn_transform:
-              location: {x: -28.0, y: 28.11, z: 0.6}
-              rotation: {pitch: 0.0, yaw: 0.16, roll: 0.0}
+              location: {x: -25.0, y: 137.07, z: 0.6}
+              rotation: {pitch: 0.0, yaw: 0.35, roll: 0.0}
             vehicle: vehicle.lincoln.mkz
             autopilot: false
             destination: null
@@ -180,16 +181,16 @@ options:
                   roll: 0.0
               ros: false
           ego_goal:
-            x: 70.0
-            y: -28.35
-            yaw_deg: -0.16
+            x: 64.0
+            y: -137.7
+            yaw_deg: -0.32
           npcs:
           - type: CarlaNpc
             spawn: 0
             npc_type: vehicle.lincoln.mkz
             spawn_transform:
-              location: {x: -16.0, y: 24.65, z: 0.6}
-              rotation: {pitch: 0.0, yaw: 0.16, roll: 0.0}
+              location: {x: -18.0, y: 140.6, z: 0.6}
+              rotation: {pitch: 0.0, yaw: 0.35, roll: 0.0}
         motion:
           ego:
             type: avsectester.datasets.implemented.carla:PrescribedMotion
@@ -201,5 +202,5 @@ options:
           npc:0:
             type: avsectester.datasets.implemented.carla.scripted_driving:ScriptedDriving
             options:
-              route: [[-28.0, -24.6, 0.0], [26.3, -24.8, 0.0], [82.0, -24.9, 0.0]]
-              speed_mps: 4.0
+              route: [[-27.0, -140.55, 0.0], [3.0, -140.73, 0.0], [23.0, -140.98, 0.0], [63.0, -141.2, 0.0]]
+              speed_mps: 3.2

@@ -46,6 +46,7 @@ OPTIONAL_DEPENDENCY_OWNERS = {
         SCORERS, NUREC + ".scene",
         "rendering", HARMONIZER_CONTAINER, "attacks.implemented.patch_attack.optimization_data",
         "attacks.implemented.lane_shift_patch_attack",
+        "attacks.implemented.physical_object_trajectory_attack.prediction_optimization",
         "attacks.implemented.stop_sign_patch_attack.detector_optimization",
         "attacks.implemented.stop_sign_patch_attack.policy_optimization",
         "attacks.implemented.vehicle_hiding_patch_attack.detector_optimization",

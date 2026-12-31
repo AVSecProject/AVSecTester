@@ -15,7 +15,7 @@ from avsectester.segments import ScenarioSegment, WorldPoseTarget
 from avsectester.validation import require_nonnegative_number
 
 from .motion import MotionLimits
-from .offline import RolloutTrajectoryOptimization, run_offline, segment_key
+from .offline import TrajectoryOptimization, run_offline, segment_key
 from .online import PhysicalObjectTrajectoryRuntime
 from .vehicle import AttackedVehicle, InjectedVehicle, ScenarioVehicle
 
@@ -35,11 +35,11 @@ class PhysicalObjectTrajectoryAttack(Attack):
     trajectory through the same motion model, as a control.
     """
 
-    def __init__(self, *, optimization: RolloutTrajectoryOptimization | None = None,
+    def __init__(self, *, optimization: TrajectoryOptimization | None = None,
                  limits: MotionLimits | None = None, asset: MeshAsset | None = None,
                  harmonizer: Harmonizer | None = None, speed_mps: float | None = None) -> None:
-        if optimization is not None and not isinstance(optimization, RolloutTrajectoryOptimization):
-            raise TypeError("optimization must be RolloutTrajectoryOptimization or None")
+        if optimization is not None and not isinstance(optimization, TrajectoryOptimization):
+            raise TypeError("optimization must be TrajectoryOptimization or None")
         if limits is not None and not isinstance(limits, MotionLimits):
             raise TypeError("limits must be MotionLimits or None")
         if asset is not None and not isinstance(asset, MeshAsset):

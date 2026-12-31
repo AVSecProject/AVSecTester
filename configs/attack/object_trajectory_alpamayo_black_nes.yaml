@@ -21,8 +21,8 @@ options:
       optimizer:
         type: avsectester.attacks.optimization:NES
         options:
-          steps: 10
-          population_size: 8
+          steps: 6
+          population_size: 6
           sigma: 0.5
           learning_rate: 0.2
           batch_size: 1

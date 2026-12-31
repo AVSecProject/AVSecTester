@@ -22,7 +22,9 @@ from avsectester.geometry.cameras import BODY_FROM_OPTICAL
 from avsectester.attacks.implemented.actor_relocation_attack import ActorRelocationAttack
 from avsectester.attacks.implemented.physical_object_trajectory_attack import PhysicalObjectTrajectoryAttack
 from avsectester.attacks.implemented.physical_object_trajectory_attack.motion import MotionLimits
-from avsectester.attacks.implemented.physical_object_trajectory_attack.offline import RolloutTrajectoryOptimization
+from avsectester.attacks.implemented.physical_object_trajectory_attack.offline import (
+    PredictionTrajectoryOptimization, RolloutTrajectoryOptimization,
+)
 from avsectester.attacks.implemented.lane_shift_patch_attack.offline import LanePatchOptimization
 from avsectester.rendering import MeshAsset, MeshPart
 from avsectester.segments import ScenarioSegment, StopSignTarget, WorldPoseTarget
@@ -243,3 +245,18 @@ def test_object_trajectory_reaches_its_goal_within_limits():
     held_out = ScenarioSegment("scene", frames[1], frames[-1], segment.target)
     with pytest.raises(ValueError, match="No trajectory was prepared"):
         attack.create_runtime(held_out, {}, dataset.scenario_map("scene"))
+
+
+def test_predicted_trajectory_turns_toward_ego_route_within_limits():
+    dataset = MemoryDataset(decision_steps=40)
+    simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.))})
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
+        AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
+    attack = PhysicalObjectTrajectoryAttack(optimization=PredictionTrajectoryOptimization(
+        PGD(epochs=5, batch_size=1, step_size=.3), min_ahead_m=5.))
+    with ClosedLoopServices(dataset, simulator, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
+        (states,) = attack.run_offline(OfflineContext(services, (segment,))).values()
+    offsets = np.stack([state.pose[:2, 3] for state in states]) - [10., 3.5]
+    assert offsets[-1, 1] < -.05
+    assert np.linalg.norm(offsets, axis=1).max() <= attack.limits.max_deviation_m
