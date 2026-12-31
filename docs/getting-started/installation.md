@@ -371,6 +371,20 @@ docker compose run --rm -e HF_TOKEN --entrypoint hf nurec-experiment \
   download nvidia/Alpamayo-1.5-10B --local-dir models/Alpamayo-1.5-10B
 ```
 
+Attacks on Alpamayo's reasoning also read the tokenizer of `nvidia/Cosmos-Reason2-8B` from the
+checkpoint directory. Accept the terms on its model page, then download its small files without the
+weights:
+
+```bash
+docker compose run --rm -e HF_TOKEN --entrypoint hf nurec-experiment \
+  download nvidia/Cosmos-Reason2-8B config.json preprocessor_config.json \
+  video_preprocessor_config.json tokenizer.json tokenizer_config.json vocab.json merges.txt \
+  --local-dir models/Alpamayo-1.5-10B/nvidia/Cosmos-Reason2-8B
+```
+
+Alpamayo itself loads the same files through the Hugging Face cache in `models/huggingface`. Pass
+`-e HF_TOKEN` to the first run, or download them to that cache beforehand.
+
 The supplied Alpamayo components (`configs/avstack/alpamayo*.yaml`) set `options.checkpoint_path`.
 For a configuration that
 relies on `AVSECTESTER_ALPAMAYO_CHECKPOINT`, explicitly forward the variable to the Compose run:
