@@ -1,0 +1,2 @@
+# Component config (attack). Control: the car keeps its own trajectory, driven by the attack.
+type: PhysicalObjectTrajectoryAttack

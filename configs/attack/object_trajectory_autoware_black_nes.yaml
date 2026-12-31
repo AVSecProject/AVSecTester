@@ -1,0 +1,16 @@
+# Component config (attack). Black-box attack, algorithm used: NES.
+type: PhysicalObjectTrajectoryAttack
+options:
+  optimization:
+    type: avsectester.attacks.implemented.physical_object_trajectory_attack.offline:RolloutTrajectoryOptimization
+    options:
+      goal: slow_down
+      optimizer:
+        type: avsectester.attacks.optimization:NES
+        options:
+          steps: 10
+          population_size: 8
+          sigma: 0.5
+          learning_rate: 0.2
+          batch_size: 1
+          seed: 0

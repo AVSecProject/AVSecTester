@@ -1,0 +1,35 @@
+# Run config: references reusable components under configs/{dataset,simulator,avstack,attack}/.
+# Paths are relative to this file.
+dataset: ../dataset/carla_autoware_adjacent_vehicle.yaml
+segments: ../segments/carla_autoware_object_trajectory.json
+simulator: ../simulator/carla_autoware.yaml
+avstack: ../avstack/external_autoware.yaml
+attacks:
+  nominal: ../attack/object_trajectory_autoware_nominal.yaml
+  black_nes: ../attack/object_trajectory_autoware_black_nes.yaml
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: TrajectoryDeviation
+  - type: avsectester.attacks.implemented.physical_object_trajectory_attack.metrics:EgoReaction
+runs:
+  treatments:
+  - name: clean
+  - name: nominal
+    attack_name: nominal
+  - name: black_nes
+    attack_name: black_nes
+  seeds:
+  - 0
+  repeats: 5
+  timing:
+    sensors:
+      camera-0-0:
+        frame_interval_us: 250000
+  recording:
+    sensor_ids:
+    - camera-0-0
+    representations:
+    - model_input
+    every_n_captures: 1
+  output: ../../results/carla_autoware_object_trajectory

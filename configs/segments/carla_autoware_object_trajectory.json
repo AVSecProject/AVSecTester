@@ -1,0 +1,82 @@
+{
+  "dataset_configuration": {
+    "component": "../dataset/carla_autoware_adjacent_vehicle.yaml",
+    "sha256": "ff399ac3f386f4c53d42911be6816e084005c21866f0ea0478b987d4f5480a03"
+  },
+  "dataset_type": "avsectester.datasets.implemented.carla.dataset:CarlaDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "all": {
+      "scenarios": 1,
+      "segments": 1
+    }
+  },
+  "segments": [
+    {
+      "part": null,
+      "scenario_id": "town10hd_adjacent_vehicle",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "town10hd_adjacent_vehicle",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "town10hd_adjacent_vehicle",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../dataset/carla_autoware_adjacent_vehicle.yaml",
+    "selector": {
+      "options": {
+        "placement": {
+          "options": {
+            "anchor": "rear_center",
+            "host": "npc:0"
+          },
+          "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+        }
+      },
+      "type": "avsectester.selection.implemented.general:WindowSelector"
+    },
+    "simulator": "../simulator/carla_autoware.yaml",
+    "timing": {
+      "sensors": {
+        "camera-0-0": {
+          "frame_interval_us": 250000
+        }
+      }
+    }
+  },
+  "selections": [
+    {
+      "reasons": [],
+      "scenario_id": "town10hd_adjacent_vehicle",
+      "status": "selected"
+    }
+  ],
+  "version": 1
+}

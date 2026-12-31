@@ -1,0 +1,12 @@
+# Select windows and start poses for a car injected into the lane left of the recorded ego route.
+# Windows are 8 s long, and the car starts at least 12 m ahead.
+dataset: ../dataset/nurec_2604.yaml
+simulator: ../simulator/nurec_surround_scene_insertion_2604.yaml
+selector:
+  type: avsectester.selection.implemented.general:RoutePlacementSelector
+  options:
+    decision_steps: 80
+    max_segments: 1
+    distance_m: 12.0
+    time_ahead_s: 1.5
+    lateral_offset_m: 3.5

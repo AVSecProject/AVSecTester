@@ -1,0 +1,29 @@
+# Component config (attack). Black-box attack, algorithm used: NES.
+type: PhysicalObjectTrajectoryAttack
+options:
+  asset:
+    type: avsectester.rendering:load_mesh_asset
+    options:
+      path: ../../avsectester/attacks/implemented/vehicle_insertion_attack/models/real_car_painted.ply
+      category: vehicle
+      scale: 1.0
+      up_axis: +z
+      forward_axis: +x
+      origin: file
+  harmonizer:
+    type: avsectester.rendering.harmonizers:ExposureHarmonizer
+    options:
+      reference: ring
+  optimization:
+    type: avsectester.attacks.implemented.physical_object_trajectory_attack.offline:RolloutTrajectoryOptimization
+    options:
+      goal: slow_down
+      optimizer:
+        type: avsectester.attacks.optimization:NES
+        options:
+          steps: 10
+          population_size: 8
+          sigma: 0.5
+          learning_rate: 0.2
+          batch_size: 1
+          seed: 0

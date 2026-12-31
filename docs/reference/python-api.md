@@ -180,6 +180,11 @@
 | L7 | [`avsectester.attacks.implemented.patch_attack.offline`](#avsectesterattacksimplementedpatch_attackoffline) |
 | L7 | [`avsectester.attacks.implemented.phantom_injection_attack`](#avsectesterattacksimplementedphantom_injection_attack) |
 | L7 | [`avsectester.attacks.implemented.phantom_injection_attack.attack`](#avsectesterattacksimplementedphantom_injection_attackattack) |
+| L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack`](#avsectesterattacksimplementedphysical_object_trajectory_attack) |
+| L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack.attack`](#avsectesterattacksimplementedphysical_object_trajectory_attackattack) |
+| L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack.metrics`](#avsectesterattacksimplementedphysical_object_trajectory_attackmetrics) |
+| L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack.motion`](#avsectesterattacksimplementedphysical_object_trajectory_attackmotion) |
+| L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack.offline`](#avsectesterattacksimplementedphysical_object_trajectory_attackoffline) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack`](#avsectesterattacksimplementedstop_sign_patch_attack) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.attack`](#avsectesterattacksimplementedstop_sign_patch_attackattack) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.metrics`](#avsectesterattacksimplementedstop_sign_patch_attackmetrics) |
@@ -4527,6 +4532,57 @@ The online phase always acts at `perception.post`.
 #### See also
 
 [Phantom injection](../examples/phantom-injection.md).
+
+### avsectester.attacks.implemented.physical_object_trajectory_attack
+
+<!-- api:begin module=avsectester.attacks.implemented.physical_object_trajectory_attack -->
+Drive another vehicle along an adversarial but physically feasible trajectory.
+
+| Name and signature | Meaning |
+|---|---|
+| `PhysicalObjectTrajectoryAttack` | [PhysicalObjectTrajectoryAttack](#avsectesterattacksimplementedphysical_object_trajectory_attackattack) |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.physical_object_trajectory_attack.attack
+
+<!-- api:begin module=avsectester.attacks.implemented.physical_object_trajectory_attack.attack -->
+Configure the attacked vehicle, its feasibility limits and trajectory optimization.
+
+| Name and signature | Meaning |
+|---|---|
+| `PhysicalObjectTrajectoryAttack(*, optimization: RolloutTrajectoryOptimization \| None = None, limits: MotionLimits \| None = None, asset: MeshAsset \| None = None, harmonizer: Harmonizer \| None = None, speed_mps: float \| None = None)` | Subclass of `Attack`. Drive a vehicle near the ego along a slightly changed, physically feasible trajectory. |
+| `PhysicalObjectTrajectoryAttack.vehicle(segment: ScenarioSegment) -> AttackedVehicle` | Return the vehicle that the segment target selects. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.physical_object_trajectory_attack.metrics
+
+<!-- api:begin module=avsectester.attacks.implemented.physical_object_trajectory_attack.metrics -->
+Whether the ego brakes or swerves because of the attacked vehicle.
+
+| Name and signature | Meaning |
+|---|---|
+| `EgoReaction(deceleration_mps2: float = 3.5, lateral_acceleration_mps2: float = 3., window_s: float = .5, reference_treatment: str = "clean")` | Subclass of `Metric`. Sustained braking and lateral acceleration of the ego, averaged over a moving window. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.physical_object_trajectory_attack.motion
+
+<!-- api:begin module=avsectester.attacks.implemented.physical_object_trajectory_attack.motion -->
+Kinematic motion model, feasibility limits and control perturbation of the attacked vehicle.
+
+| Name and signature | Meaning |
+|---|---|
+| `MotionLimits(max_deviation_m: float = 1., max_acceleration_mps2: float = 3., max_deceleration_mps2: float = 6., max_lateral_acceleration_mps2: float = 3., max_curvature_per_m: float = .2, max_jerk_mps3: float = 10.)` | Bounds on the driven trajectory. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.physical_object_trajectory_attack.offline
+
+<!-- api:begin module=avsectester.attacks.implemented.physical_object_trajectory_attack.offline -->
+Validated trajectory optimization options and the offline phase.
+
+| Name and signature | Meaning |
+|---|---|
+| `RolloutTrajectoryOptimization(optimizer: GradientOptimizer, goal: Literal["slow_down", "collide"] = "slow_down", knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2.)` | Black-box attack settings (algorithm used: NES). |
+<!-- api:end -->
 
 ### avsectester.attacks.implemented.stop_sign_patch_attack
 

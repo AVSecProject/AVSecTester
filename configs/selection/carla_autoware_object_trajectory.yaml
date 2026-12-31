@@ -1,0 +1,15 @@
+# Select scenario segments for the supplied run configuration.
+dataset: ../dataset/carla_autoware_adjacent_vehicle.yaml
+simulator: ../simulator/carla_autoware.yaml
+selector:
+  type: avsectester.selection.implemented.general:WindowSelector
+  options:
+    placement:
+      type: avsectester.attacks.insertion.placement:AttachedPlacement
+      options:
+        host: "npc:0"
+        anchor: rear_center
+timing:
+  sensors:
+    camera-0-0:
+      frame_interval_us: 250000

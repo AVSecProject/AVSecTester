@@ -52,6 +52,7 @@ nav:
       - Object insertion attack: docs/examples/image-insertion.md
       - Vehicle insertion attack: docs/examples/vehicle-insertion.md
       - Vehicle-hiding patch attack: docs/examples/vehicle-hiding-patch.md
+      - Physical object trajectory attack: docs/examples/object-trajectory.md
       - Phantom injection attack: docs/examples/phantom-injection.md
       - Openpilot lane-patch attack: docs/examples/openpilot-lane-patch.md
   - Reference:
