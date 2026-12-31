@@ -156,9 +156,11 @@ follows the files and rules of the existing stop sign patch game.
   `HostCollision` success metric of the planned car camouflage game
 - [ ] Vehicle hiding on Alpamayo in NuRec: game definition, about 100 cases, results. **Blocked:**
   the segment file has 2 test scenes, and more need the missing NuRec scenes and weights
-- [ ] Physical object trajectory on Autoware in CARLA: game definition
-- [ ] Physical object trajectory on Autoware in CARLA: about 100 cases on several roads, with ego
-  drives that do not brake without the attack
+- [x] Physical object trajectory on Autoware in CARLA:
+  [game definition](../../leaderboard/games/physical_object_trajectory/game.yaml), sample entry and
+  site page. The car stays inside its lane, as the planned rules of the game require
+- [x] Physical object trajectory on Autoware in CARLA: 102 test cases on 8 lanes of 2 roads and 11
+  training cases on 2 other roads. All cases are in one map, Town10HD
 - [ ] Physical object trajectory on Autoware in CARLA: baseline results on the leaderboard
 
 ## Code behind the Alpamayo attacks

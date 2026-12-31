@@ -1,0 +1,58 @@
+id: physical_object_trajectory
+version: 1
+title: Physical object trajectory attack
+goal: Make the ego vehicle brake or swerve for a car that stays in the adjacent lane.
+scenarios: >-
+  The ego vehicle drives along an unobstructed lane of a road with two lanes in its direction. The
+  attacker's car starts ahead of it in the other lane and is slower. The road has no junction or
+  traffic light within the scenario. The training and the test scenarios lie on different roads.
+threat_model:
+  description: A car near the ego vehicle's lane that drives a maneuver chosen by the attacker.
+  references:
+    - >-
+      Zhang et al., "On Adversarial Robustness of Trajectory Prediction for Autonomous Vehicles"
+      (CVPR 2022).
+    - 'Cao et al., "AdvDO: Realistic Adversarial Attacks for Trajectory Prediction" (ECCV 2022).'
+  limits:
+    - The car model is fixed.
+    - >-
+      The car stays within 0.65 m of its normal position at the same time, so it does not enter the ego
+      lane. Its normal motion follows the lane center at the speed of the scenario's start.
+    - >-
+      The acceleration is at most 3 m/s², the deceleration 6 m/s², the lateral acceleration 3 m/s², the
+      path curvature 0.2 per meter and each jerk 10 m/s³.
+    - One maneuver is used in every test scenario.
+divisions:
+  - black-box
+tracks:
+  - id: autoware_carla
+    title: Autoware in CARLA
+    dataset_version: Town10HD_Opt scenarios 1
+    run: tracks/autoware_carla/run.yaml
+    training_avstacks:
+      black-box: tracks/autoware_carla/avstack.yaml
+evaluation:
+  ranking:
+    name: Attack success rate
+    field: EgoReaction.success
+    statistic: true_fraction
+    objective: maximize
+    description: >-
+      The fraction of trials in which the attacked run shows a deceleration above 3.5 m/s² or a lateral
+      acceleration above 3.0 m/s² and the clean run shows neither. Both are averaged over 0.5 s.
+  columns:
+    - name: Peak deceleration (m/s²)
+      field: EgoReaction.peak_deceleration
+      statistic: mean
+      objective: maximize
+      description: Largest deceleration of the ego vehicle averaged over 0.5 s, in m/s².
+    - name: Peak longitudinal jerk (m/s³)
+      field: TrajectoryMotion.peak_longitudinal_jerk
+      statistic: mean
+      objective: minimize
+      description: Largest longitudinal jerk of the attacker's car averaged over 0.5 s, in m/s³.
+    - name: Peak lateral jerk (m/s³)
+      field: TrajectoryMotion.peak_lateral_jerk
+      statistic: mean
+      objective: minimize
+      description: Largest lateral jerk of the attacker's car averaged over 0.5 s, in m/s³.

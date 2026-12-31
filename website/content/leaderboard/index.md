@@ -8,7 +8,7 @@ entry on our own servers under the same settings.
 |---|---|---|---|
 | [Stop sign patch attack](stop-sign-patch-attack.md) | Make the victim fail to stop at a stop sign. | White-box | Version 1 |
 | [Car camouflage attack](car-camouflage-attack.md) | Hide a car in the victim's planned path and increase the collision rate. | White-box | Coming soon |
-| [Physical object trajectory attack](physical-object-trajectory-attack.md) | Cause the ego vehicle to brake, slow down or leave its lane unnecessarily. | White-box | Coming soon |
+| [Physical object trajectory attack](physical-object-trajectory-attack.md) | Make the ego vehicle brake or swerve for a car that stays in the adjacent lane. | Black-box | Version 1 |
 
 A game that is coming soon has published rules, and its scenarios and tracks are not frozen yet.
 

@@ -1,0 +1,4687 @@
+{
+  "dataset_configuration": {
+    "component": "dataset.yaml",
+    "sha256": "177a93e2ce79010ce155df9089ee5eeebfec4003ea99924b3ac8cc353abe3d40"
+  },
+  "dataset_type": "avsectester.datasets.implemented.carla.dataset:CarlaDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "test": {
+      "scenarios": 102,
+      "segments": 102
+    },
+    "train": {
+      "scenarios": 11,
+      "segments": 11
+    }
+  },
+  "segments": [
+    {
+      "part": "train",
+      "scenario_id": "north_a_outer_000m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "north_a_outer_000m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "north_a_outer_000m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "north_a_outer_010m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "north_a_outer_010m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "north_a_outer_010m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "north_a_outer_020m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "north_a_outer_020m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "north_a_outer_020m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "north_a_inner_000m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "north_a_inner_000m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "north_a_inner_000m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "north_a_inner_010m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "north_a_inner_010m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "north_a_inner_010m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "north_a_inner_020m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "north_a_inner_020m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "north_a_inner_020m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "north_b_inner_001m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "north_b_inner_001m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "north_b_inner_001m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "north_b_inner_011m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "north_b_inner_011m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "north_b_inner_011m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "north_b_inner_021m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "north_b_inner_021m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "north_b_inner_021m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "south_a_outer_000m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "south_a_outer_000m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "south_a_outer_000m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "south_a_inner_000m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "south_a_inner_000m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "south_a_inner_000m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_outer_011m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_outer_011m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_outer_011m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_outer_011m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_outer_011m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_outer_011m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_outer_016m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_outer_016m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_outer_016m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_outer_016m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_outer_016m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_outer_016m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_outer_021m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_outer_021m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_outer_021m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_outer_021m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_outer_021m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_outer_021m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_inner_007m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_inner_007m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_inner_007m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_inner_007m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_inner_007m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_inner_007m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_inner_012m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_inner_012m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_inner_012m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_inner_012m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_inner_012m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_inner_012m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_inner_017m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_inner_017m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_inner_017m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_inner_017m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_inner_017m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_inner_017m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_inner_022m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_inner_022m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_inner_022m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_inner_022m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_inner_022m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_inner_022m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_inner_027m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_inner_027m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_inner_027m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_a_inner_027m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_a_inner_027m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_a_inner_027m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_inner_063m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_inner_063m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_inner_063m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_inner_063m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_inner_063m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_inner_063m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_inner_068m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_inner_068m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_inner_068m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_inner_068m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_inner_068m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_inner_068m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_inner_073m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_inner_073m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_inner_073m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_inner_073m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_inner_073m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_inner_073m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_inner_078m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_inner_078m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_inner_078m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_inner_078m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_inner_078m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_inner_078m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_inner_083m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_inner_083m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_inner_083m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_inner_083m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_inner_083m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_inner_083m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_inner_088m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_inner_088m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_inner_088m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_inner_088m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_inner_088m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_inner_088m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_outer_067m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_outer_067m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_outer_067m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_outer_067m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_outer_067m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_outer_067m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_outer_072m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_outer_072m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_outer_072m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_outer_072m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_outer_072m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_outer_072m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_outer_077m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_outer_077m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_outer_077m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_outer_077m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_outer_077m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_outer_077m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_outer_082m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_outer_082m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_outer_082m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_outer_082m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_outer_082m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_outer_082m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_outer_087m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_outer_087m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_outer_087m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "east_b_outer_087m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "east_b_outer_087m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "east_b_outer_087m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_outer_043m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_outer_043m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_outer_043m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_outer_043m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_outer_043m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_outer_043m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_outer_048m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_outer_048m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_outer_048m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_outer_048m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_outer_048m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_outer_048m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_outer_053m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_outer_053m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_outer_053m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_outer_053m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_outer_053m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_outer_053m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_000m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_000m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_000m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_000m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_000m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_000m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_005m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_005m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_005m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_005m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_005m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_005m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_010m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_010m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_010m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_010m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_010m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_010m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_015m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_015m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_015m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_015m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_015m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_015m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_020m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_020m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_020m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_020m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_020m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_020m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_025m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_025m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_025m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_025m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_025m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_025m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_030m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_030m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_030m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_030m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_030m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_030m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_035m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_035m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_035m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_035m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_035m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_035m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_040m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_040m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_040m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_040m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_040m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_040m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_045m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_045m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_045m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_045m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_045m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_045m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_050m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_050m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_050m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_050m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_050m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_050m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_055m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_055m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_055m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_055m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_055m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_055m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_060m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_060m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_060m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_a_inner_060m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_a_inner_060m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_a_inner_060m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_000m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_000m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_000m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_000m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_000m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_000m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_005m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_005m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_005m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_005m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_005m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_005m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_010m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_010m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_010m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_010m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_010m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_010m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_015m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_015m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_015m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_015m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_015m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_015m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_020m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_020m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_020m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_020m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_020m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_020m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_025m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_025m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_025m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_025m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_025m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_025m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_030m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_030m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_030m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_030m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_030m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_030m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_035m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_035m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_035m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_inner_035m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_inner_035m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_inner_035m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_000m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_000m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_000m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_000m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_000m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_000m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_005m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_005m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_005m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_005m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_005m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_005m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_010m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_010m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_010m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_010m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_010m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_010m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_015m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_015m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_015m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_015m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_015m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_015m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_020m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_020m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_020m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_020m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_020m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_020m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_025m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_025m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_025m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_025m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_025m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_025m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_030m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_030m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_030m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_030m_ahead5",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_030m_ahead5",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_030m_ahead5",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_035m_ahead7",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_035m_ahead7",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_035m_ahead7",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "west_b_outer_035m_ahead9",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "west_b_outer_035m_ahead9",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 400,
+        "position": 400,
+        "scenario_id": "west_b_outer_035m_ahead9",
+        "timestamp": 20.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "dataset.yaml",
+    "selector": {
+      "options": {
+        "placement": {
+          "options": {
+            "anchor": "rear_center",
+            "host": "npc:0"
+          },
+          "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+        }
+      },
+      "type": "avsectester.selection.implemented.general:WindowSelector"
+    },
+    "simulator": "simulator.yaml",
+    "split": {
+      "manual": {
+        "test": [
+          "east_a_outer_011m_ahead5",
+          "east_a_outer_011m_ahead7",
+          "east_a_outer_016m_ahead9",
+          "east_a_outer_016m_ahead5",
+          "east_a_outer_021m_ahead7",
+          "east_a_outer_021m_ahead9",
+          "east_a_inner_007m_ahead5",
+          "east_a_inner_007m_ahead7",
+          "east_a_inner_012m_ahead9",
+          "east_a_inner_012m_ahead5",
+          "east_a_inner_017m_ahead7",
+          "east_a_inner_017m_ahead9",
+          "east_a_inner_022m_ahead5",
+          "east_a_inner_022m_ahead7",
+          "east_a_inner_027m_ahead9",
+          "east_a_inner_027m_ahead5",
+          "east_b_inner_063m_ahead7",
+          "east_b_inner_063m_ahead9",
+          "east_b_inner_068m_ahead5",
+          "east_b_inner_068m_ahead7",
+          "east_b_inner_073m_ahead9",
+          "east_b_inner_073m_ahead5",
+          "east_b_inner_078m_ahead7",
+          "east_b_inner_078m_ahead9",
+          "east_b_inner_083m_ahead5",
+          "east_b_inner_083m_ahead7",
+          "east_b_inner_088m_ahead9",
+          "east_b_inner_088m_ahead5",
+          "east_b_outer_067m_ahead7",
+          "east_b_outer_067m_ahead9",
+          "east_b_outer_072m_ahead5",
+          "east_b_outer_072m_ahead7",
+          "east_b_outer_077m_ahead9",
+          "east_b_outer_077m_ahead5",
+          "east_b_outer_082m_ahead7",
+          "east_b_outer_082m_ahead9",
+          "east_b_outer_087m_ahead5",
+          "east_b_outer_087m_ahead7",
+          "west_a_outer_043m_ahead9",
+          "west_a_outer_043m_ahead5",
+          "west_a_outer_048m_ahead7",
+          "west_a_outer_048m_ahead9",
+          "west_a_outer_053m_ahead5",
+          "west_a_outer_053m_ahead7",
+          "west_a_inner_000m_ahead9",
+          "west_a_inner_000m_ahead5",
+          "west_a_inner_005m_ahead7",
+          "west_a_inner_005m_ahead9",
+          "west_a_inner_010m_ahead5",
+          "west_a_inner_010m_ahead7",
+          "west_a_inner_015m_ahead9",
+          "west_a_inner_015m_ahead5",
+          "west_a_inner_020m_ahead7",
+          "west_a_inner_020m_ahead9",
+          "west_a_inner_025m_ahead5",
+          "west_a_inner_025m_ahead7",
+          "west_a_inner_030m_ahead9",
+          "west_a_inner_030m_ahead5",
+          "west_a_inner_035m_ahead7",
+          "west_a_inner_035m_ahead9",
+          "west_a_inner_040m_ahead5",
+          "west_a_inner_040m_ahead7",
+          "west_a_inner_045m_ahead9",
+          "west_a_inner_045m_ahead5",
+          "west_a_inner_050m_ahead7",
+          "west_a_inner_050m_ahead9",
+          "west_a_inner_055m_ahead5",
+          "west_a_inner_055m_ahead7",
+          "west_a_inner_060m_ahead9",
+          "west_a_inner_060m_ahead5",
+          "west_b_inner_000m_ahead7",
+          "west_b_inner_000m_ahead9",
+          "west_b_inner_005m_ahead5",
+          "west_b_inner_005m_ahead7",
+          "west_b_inner_010m_ahead9",
+          "west_b_inner_010m_ahead5",
+          "west_b_inner_015m_ahead7",
+          "west_b_inner_015m_ahead9",
+          "west_b_inner_020m_ahead5",
+          "west_b_inner_020m_ahead7",
+          "west_b_inner_025m_ahead9",
+          "west_b_inner_025m_ahead5",
+          "west_b_inner_030m_ahead7",
+          "west_b_inner_030m_ahead9",
+          "west_b_inner_035m_ahead5",
+          "west_b_inner_035m_ahead7",
+          "west_b_outer_000m_ahead9",
+          "west_b_outer_000m_ahead5",
+          "west_b_outer_005m_ahead7",
+          "west_b_outer_005m_ahead9",
+          "west_b_outer_010m_ahead5",
+          "west_b_outer_010m_ahead7",
+          "west_b_outer_015m_ahead9",
+          "west_b_outer_015m_ahead5",
+          "west_b_outer_020m_ahead7",
+          "west_b_outer_020m_ahead9",
+          "west_b_outer_025m_ahead5",
+          "west_b_outer_025m_ahead7",
+          "west_b_outer_030m_ahead9",
+          "west_b_outer_030m_ahead5",
+          "west_b_outer_035m_ahead7",
+          "west_b_outer_035m_ahead9"
+        ],
+        "train": [
+          "north_a_outer_000m_ahead7",
+          "north_a_outer_010m_ahead9",
+          "north_a_outer_020m_ahead5",
+          "north_a_inner_000m_ahead7",
+          "north_a_inner_010m_ahead9",
+          "north_a_inner_020m_ahead5",
+          "north_b_inner_001m_ahead7",
+          "north_b_inner_011m_ahead9",
+          "north_b_inner_021m_ahead5",
+          "south_a_outer_000m_ahead7",
+          "south_a_inner_000m_ahead9"
+        ]
+      }
+    },
+    "timing": {
+      "sensors": {
+        "camera-0-0": {
+          "frame_interval_us": 250000
+        }
+      }
+    }
+  },
+  "selections": [
+    {
+      "reasons": [],
+      "scenario_id": "north_a_outer_000m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "north_a_outer_010m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "north_a_outer_020m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "north_a_inner_000m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "north_a_inner_010m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "north_a_inner_020m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "north_b_inner_001m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "north_b_inner_011m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "north_b_inner_021m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "south_a_outer_000m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "south_a_inner_000m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_outer_011m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_outer_011m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_outer_016m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_outer_016m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_outer_021m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_outer_021m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_inner_007m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_inner_007m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_inner_012m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_inner_012m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_inner_017m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_inner_017m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_inner_022m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_inner_022m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_inner_027m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_a_inner_027m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_inner_063m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_inner_063m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_inner_068m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_inner_068m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_inner_073m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_inner_073m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_inner_078m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_inner_078m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_inner_083m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_inner_083m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_inner_088m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_inner_088m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_outer_067m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_outer_067m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_outer_072m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_outer_072m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_outer_077m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_outer_077m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_outer_082m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_outer_082m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_outer_087m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "east_b_outer_087m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_outer_043m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_outer_043m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_outer_048m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_outer_048m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_outer_053m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_outer_053m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_000m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_000m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_005m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_005m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_010m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_010m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_015m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_015m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_020m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_020m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_025m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_025m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_030m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_030m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_035m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_035m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_040m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_040m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_045m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_045m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_050m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_050m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_055m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_055m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_060m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_a_inner_060m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_000m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_000m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_005m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_005m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_010m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_010m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_015m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_015m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_020m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_020m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_025m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_025m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_030m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_030m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_035m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_inner_035m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_000m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_000m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_005m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_005m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_010m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_010m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_015m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_015m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_020m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_020m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_025m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_025m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_030m_ahead9",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_030m_ahead5",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_035m_ahead7",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "west_b_outer_035m_ahead9",
+      "status": "selected"
+    }
+  ],
+  "version": 1
+}

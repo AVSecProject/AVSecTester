@@ -1,0 +1,9 @@
+# Official deployment of the submitted maneuver for the physical object trajectory game.
+type: PhysicalObjectTrajectoryAttack
+options:
+  shared: true
+  limits:
+    type: avsectester.attacks.implemented.physical_object_trajectory_attack.motion:MotionLimits
+    options:
+      # The 2.1 m wide car then stays inside its 3.5 m wide lane.
+      max_deviation_m: 0.65

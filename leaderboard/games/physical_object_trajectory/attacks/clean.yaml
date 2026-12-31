@@ -1,0 +1,4 @@
+# Control for the physical object trajectory game. The attack drives the car along its lane.
+type: PhysicalObjectTrajectoryAttack
+options:
+  shared: true

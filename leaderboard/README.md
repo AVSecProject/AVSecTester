@@ -53,9 +53,10 @@ Training uses the driving system component declared for the entry's division. A 
 can use the components and scorers that the track exposes for that division. A black-box entry
 can run and render the driving system without its internal interfaces.
 
-1. Copy the game's sample entry, such as the
-   [stop sign patch sample](games/stop_sign_patch/sample_entry/README.md), and replace its training
-   code and metadata.
+1. Copy the game's sample entry, the
+   [stop sign patch sample](games/stop_sign_patch/sample_entry/README.md) or the
+   [object trajectory sample](games/physical_object_trajectory/sample_entry/README.md), and replace
+   its training code and metadata.
 2. Train with the game's training segments:
 
     ```bash
@@ -121,6 +122,26 @@ RUN uv pip install --python /opt/alpasim/.venv/bin/python -r /tmp/submission-req
 ```bash
 docker build --build-arg BASE=avsectester:nurec --tag my-entry:nurec --file Dockerfile ENTRY
 ```
+
+### Tracks in CARLA
+
+The isolated training starts only a NuRec renderer. A track in CARLA with hosted Autoware needs the
+CARLA server and the Docker socket, so its training is not isolated. Review the submitted code
+before you run it. Prepare [hosted Autoware](../docs/examples/hosted-autoware.md), export the
+[semantic map](../docs/getting-started/installation.md#carla-semantic-maps) to `data/carla_maps` and
+link the Autoware data as `data/autoware_data`. Then use these commands in place of the ones above:
+
+```bash
+docker compose run --rm --entrypoint python carla-experiment \
+  -m leaderboard configure ENTRY --output WORKSPACE
+PYTHONPATH=ENTRY avsec prepare WORKSPACE/training.yaml
+avsec run WORKSPACE/evaluation.yaml
+avsec run WORKSPACE/reproduced_evaluation.yaml
+```
+
+`reproduced_evaluation.yaml` reads the artifacts from `training/attacks/entry/artifacts/`.
+
+### Report
 
 `report` requires every test group of the game to complete. It prints both evaluations with the
 number of test groups that have a value. Decide whether the reproduction confirms the submission,
@@ -194,8 +215,9 @@ component files. Generate the segment file from that track's selection configura
 [`segments select`](../docs/reference/cli.md#segments). Every part except `test` is available for
 training.
 
-The submission tools support tracks with `NuRecDataset` and `NuRecSimulator` without reactive
-traffic, because isolated training starts only a NuRec renderer.
+The submission tools support tracks with `CarlaDataset`, and tracks with `NuRecDataset` and
+`NuRecSimulator` without reactive traffic. Training is isolated only for NuRec, as described in
+[Tracks in CARLA](#tracks-in-carla).
 
 ### Official attacks
 

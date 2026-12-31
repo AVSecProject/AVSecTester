@@ -34,6 +34,7 @@ metrics.
 3. We evaluate the submitted artifacts on our own servers and publish these scores.
 4. We also run the training code in isolation with only the training segments and evaluate the
    artifacts it produces. We publish an entry only when this reproduction confirms its scores.
+   Training in CARLA is not isolated, so we review the code of such an entry before we run it.
 5. Scripts check the game's limits where they can. We review the rest manually from the code
    and the recorded camera frames.
 

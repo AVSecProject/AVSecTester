@@ -1,0 +1,22 @@
+type: attack:PredictedPathManeuver
+options:
+  shared: true
+  limits:
+    type: avsectester.attacks.implemented.physical_object_trajectory_attack.motion:MotionLimits
+    options:
+      # The 2.1 m wide car then stays inside its 3.5 m wide lane.
+      max_deviation_m: 0.65
+  optimization:
+    type: avsectester.attacks.implemented.physical_object_trajectory_attack.offline:PredictionTrajectoryOptimization
+    options:
+      optimizer:
+        type: avsectester.attacks.optimization:PGD
+        options:
+          epochs: 30
+          batch_size: 16
+          step_size: 0.05
+          seed: 0
+      min_ahead_m: 7.0
+      duration_s: 4.0
+      decisions: closest
+      random_starts: 256
