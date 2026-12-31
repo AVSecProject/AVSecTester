@@ -69,8 +69,14 @@ became longer in every decision, by 1.7 m on average over 3 s, and the mean spee
 m/s. In the other scene the drive did not speed up.
 
 Trained on 4 decisions of the same 2 scenes for 20 epochs, the patch lengthened the plans by 0.5 m
-on average over 3 s in one new scene and by 0.1 m in the other, with 1 drive per treatment. No
-unoptimized patch was driven, so the 0.5 m cannot be attributed to the optimization.
+on average over 3 s in one new scene and by 0.1 m in the other, with 1 drive per treatment.
+
+A plain gray patch was driven in the same 4 scenes as a control. The repeated clean drives gave
+identical plans. Compared with the gray patch, the optimized patches lengthened the 3 s plans by
+1.0 m and 1.9 m in the training scenes (patch trained on 2 decisions) and by 0.4 m and 0.6 m in
+the new scenes (patch trained on 4), on plans of 60 to 80 m. The optimization therefore has an
+effect, but it is small. The gray patch itself shortened the plans by 0.2 to 1.1 m in 3 of the 4
+scenes. All drives used 1 seed.
 
 ### Vehicle hiding on the rule-based system in NuRec
 
