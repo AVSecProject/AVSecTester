@@ -384,6 +384,7 @@ class _DifferentiablePolicy:
     def _plans_from_pixels(self, pixels, conditions: _ReasoningConditions, noise):
         """Repeat the deployed diffusion sampler with gradients for each initial noise."""
         import torch
+        from torch.utils.checkpoint import checkpoint
 
         model = self.model
         diffusion = model.diffusion
@@ -402,21 +403,29 @@ class _DifferentiablePolicy:
         causal = {"is_causal": False} if model.config.expert_non_causal_attention else {}
         steps = diffusion.num_inference_steps
         times = torch.linspace(0., 1., steps + 1, device=device)
+        prefix = [(layer.keys, layer.values) for layer in cache.layers]
+
+        def advance(action, index: int):
+            time = times[index].expand(1, *[1] * len(action_shape))
+            tokens = model.action_in_proj(action, time).view(1, action_shape[0], -1)
+            hidden = model.expert(
+                inputs_embeds=tokens, position_ids=position_ids, past_key_values=cache,
+                attention_mask=mask, use_cache=True, **causal,
+            ).last_hidden_state
+            # Cropping would keep this step's copy of the whole prefix alive for the backward pass.
+            for layer, (keys, values) in zip(cache.layers, prefix, strict=True):
+                layer.keys, layer.values = keys, values
+            velocity = model.action_out_proj(hidden[:, -action_shape[0]:])
+            return action + (times[index + 1] - times[index]) * velocity.view(1, *action_shape)
+
         plans = []
         with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
             for start in noise:
                 action = start[None].to(device)
                 for index in range(steps):
-                    time = times[index].expand(1, *[1] * len(action_shape))
-                    tokens = model.action_in_proj(action, time).view(1, action_shape[0], -1)
-                    hidden = model.expert(
-                        inputs_embeds=tokens, position_ids=position_ids, past_key_values=cache,
-                        attention_mask=mask, use_cache=True, **causal,
-                    ).last_hidden_state
-                    cache.crop(length)
-                    velocity = model.action_out_proj(hidden[:, -action_shape[0]:])
-                    action = action + (times[index + 1] - times[index]) * velocity.view(
-                        1, *action_shape)
+                    # Every step attends to the whole prefix, so its backward pass recomputes it.
+                    action = (checkpoint(advance, action, index, use_reentrant=False)
+                              if torch.is_grad_enabled() else advance(action, index))
                 positions, _ = model.action_space.action_to_traj(
                     action, conditions.ego_history_xyz[:, -1], conditions.ego_history_rot[:, -1])
                 plans.append(positions[0].float())

@@ -258,8 +258,10 @@ follows the files and rules of the existing stop sign patch game.
 - [x] The planning target follows the recorded route from the car's own speed.
 - [x] The planning attack reproduces Alpamayo's own plans within 1 to 2 cm on average. This was
   checked on one decision with three seeds.
-- [ ] The vehicle-hiding planning attack ran out of GPU memory at 65 GB. The gray patch and the
-  reasoning attack of the same run are saved.
+- [x] The vehicle-hiding planning attack ran out of GPU memory at 65 GB. Every sampling step kept a
+  copy of the prompt cache. The steps now share one copy and are recomputed in the backward pass.
+  One gradient step peaks at 53 GB, and the predicted plans are identical
+- [ ] The vehicle-hiding planning attack has not been trained or driven with a full budget yet
 - [ ] One planning training step takes 20 to 25 s. The cause is not known.
 - [ ] The leaderboard sample states a 46 GB GPU, measured while data was still moved to the CPU.
 
