@@ -422,6 +422,7 @@ Configure `AutowareDrivingSystem` under `external_driving_system`:
 | `launch_arguments` | `vehicle_model: sample_vehicle`, `sensor_model: awsim_sensor_kit`, `perception_mode: lidar` | Autoware launch arguments to override or extend |
 | `modified_topics` | `[]` | Absolute names from the [modifiable topic list](../guides/simulators.md#hosted-ros-topics) |
 | `observed_topics` | `[]` | Absolute names of topics to subscribe to for read-only processing |
+| `prediction_model` | `map_based` | How Autoware predicts other road users: `map_based` rules or the `simpl` neural network |
 | `startup_timeout_s` | `300.0` | Positive readiness timeout in wall seconds |
 | `engage_timeout_s` | `10.0` | Positive autonomous-mode timeout in simulation seconds |
 | `localization_tolerance_m` | `0.5` | Maximum planar localization error in meters |

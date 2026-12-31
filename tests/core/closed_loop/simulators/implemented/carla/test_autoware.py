@@ -50,6 +50,8 @@ if args[0] == "exec":
     if any(arg.endswith("/apply_interception.py") for arg in args):
         print("Applied ROS interception rewrites")
         raise SystemExit(0)
+    if args[2:4] == ["test", "-f"]:
+        raise SystemExit(int(autoware_mode == "no-predictor-model"))
     interactive = args[1] == "-i"
     identity_index = 1
     while args[identity_index] in {"-i", "-w", "-e"}:
@@ -427,6 +429,58 @@ def test_autoware_radar_topic_selection(boundary, tmp_path):
             assert rewritten == expected
         finally:
             session.stop()
+
+
+PREDICTION_LAUNCH = """<launch>
+  <arg name="prediction_model_type" default="map_based" description="prediction model type">
+  <arg name="output_topic" value="/perception/object_recognition/objects"/>
+  <arg name="output/objects" value="/perception/object_recognition/objects"/>
+</launch>
+"""
+
+
+@pytest.mark.parametrize("modified", [False, True])
+def test_autoware_neural_predictor(boundary, tmp_path, modified):
+    _, calls, paths = boundary
+    topic = "/perception/object_recognition/objects"
+    system = AutowareDrivingSystem(gpu=0, ros_domain_id=94, distortion_check_s=0, prediction_model="simpl",
+                                   modified_topics=[topic] if modified else [], **paths)
+    assert system.identity["prediction_model"] == "simpl"
+    session = system.start(CONTEXT)
+    try:
+        _ready(session)
+        adapter = next(argv for line in calls.read_text().splitlines()
+                       if "/avsectester-adapter/adapter.py" in (argv := json.loads(line)))
+        assert topic in adapter  # The first engine build can outlast the other readiness checks.
+        spec = Path(session.report()["logs"]["adapter"]).with_name("interception-rewrites.json")
+        root = tmp_path / "autoware"
+        launch = root / json.loads(spec.read_text())[0]["path"]
+        launch.parent.mkdir(parents=True)
+        launch.write_text(PREDICTION_LAUNCH)
+        apply_rewrites(spec, root)
+    finally:
+        session.stop()
+    expected = PREDICTION_LAUNCH.replace('default="map_based"', 'default="simpl"')
+    if modified:
+        assert system.interception.topics[0].publishers == (
+            "/perception/object_recognition/prediction/simpl",)
+        expected = expected.replace(f'"output/objects" value="{topic}"',
+                                    f'"output/objects" value="/avsectester/intercepted{topic}"')
+    assert launch.read_text() == expected
+
+
+def test_autoware_neural_predictor_needs_its_model(boundary, monkeypatch):
+    _, _, paths = boundary
+    monkeypatch.setenv("DOCKER_AUTOWARE_MODE", "no-predictor-model")
+    session = AutowareDrivingSystem(gpu=0, ros_domain_id=94, prediction_model="simpl",
+                                    **paths).start(CONTEXT)
+    try:
+        with pytest.raises(RuntimeError, match="simpl.onnx"):
+            wait_until(lambda: session.poll(np.eye(4), 20.))
+    finally:
+        session.stop()
+    with pytest.raises(ValueError, match="prediction_model must be one of map_based, simpl"):
+        AutowareDrivingSystem(gpu=0, ros_domain_id=94, prediction_model="wayformer", **paths)
 
 
 def test_autoware_interception_processes(boundary):

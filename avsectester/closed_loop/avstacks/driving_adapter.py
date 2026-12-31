@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from avsectester.closed_loop.avstacks.base import AVStack
+from avsectester.closed_loop.avstacks.motion_prediction import MotionPrediction
 from avsectester.closed_loop.avstacks.policy_scoring import PolicyScoring
 from avsectester.validation import require_positive_number, require_nonnegative_number
 from avsectester.closed_loop.timing import HistoryRequirement
@@ -50,6 +51,7 @@ class DrivingAdapter:
     AVStack per session to keep weights loaded. Scorer callbacks must isolate each request
     from driving history. Separate sessions and rollouts never share that instance.
     ``policy_scoring`` describes white-box access to a camera policy through bound scorers.
+    ``motion_prediction`` describes the bound scorer of the motion predictor.
     """
 
     def __init__(
@@ -59,6 +61,7 @@ class DrivingAdapter:
         history: HistoryRequirement | None = None,
         decision_time_step: float | None = None,
         policy_scoring: PolicyScoring | None = None,
+        motion_prediction: MotionPrediction | None = None,
     ) -> None:
         if history is not None and not isinstance(history, HistoryRequirement):
             raise TypeError("history must be HistoryRequirement")
@@ -73,6 +76,9 @@ class DrivingAdapter:
                 missing := set(policy_scoring.scorer_ids) - self.scorer_bindings.keys()):
             raise ValueError(f"policy_scoring names scorers that are not bound: {sorted(missing)}")
         self.policy_scoring = policy_scoring
+        if motion_prediction is not None and motion_prediction.paths_id not in self.scorer_bindings:
+            raise ValueError(f"motion_prediction names an unbound scorer: {motion_prediction.paths_id}")
+        self.motion_prediction = motion_prediction
 
     @property
     def history(self) -> HistoryRequirement:

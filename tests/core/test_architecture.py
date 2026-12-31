@@ -16,6 +16,7 @@ ALPAMAYO = AVSTACKS + ".alpamayo.stack"
 ALPAMAYO_SCORING = AVSTACKS + ".alpamayo.scoring"
 OPENPILOT = AVSTACKS + ".openpilot"
 AUTOWARE_YOLOX = AVSTACKS + ".autoware_yolox"
+AUTOWARE_SIMPL = AVSTACKS + ".autoware_simpl"
 CAMERA_COLLISION = AVSTACKS + ".camera_forward_collision"
 MODULAR_STACK = AVSTACKS + ".modular"
 DETECTOR = AVSTACKS + ".rule_based.detector"
@@ -42,8 +43,8 @@ OPTIONAL_DEPENDENCY_OWNERS = {
     "mmdet3d": (MODULAR_STACK,),
     "scenic": ("datasets.implemented.carla.scenic_scenarios",),
     "torch": (
-        "attacks.optimization", ALPAMAYO, ALPAMAYO_SCORING, AUTOWARE_YOLOX, OPENPILOT, DETECTOR,
-        SCORERS, NUREC + ".scene",
+        "attacks.optimization", ALPAMAYO, ALPAMAYO_SCORING, AUTOWARE_YOLOX, AUTOWARE_SIMPL, OPENPILOT,
+        DETECTOR, SCORERS, NUREC + ".scene",
         "rendering", HARMONIZER_CONTAINER, "attacks.implemented.patch_attack.optimization_data",
         "attacks.implemented.lane_shift_patch_attack",
         "attacks.implemented.physical_object_trajectory_attack.prediction_optimization",

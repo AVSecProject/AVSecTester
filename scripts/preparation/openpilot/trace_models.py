@@ -67,7 +67,9 @@ def _conversion_tools():
         """Broadcast on the input device so a CPU trace also runs on CUDA."""
 
         def forward(self, value, shape):
-            return torch.broadcast_to(value, torch.Size(shape))
+            # ONNX broadcasts in both directions, so the target may hold ones.
+            target = torch.broadcast_shapes(value.shape, tuple(int(size) for size in shape))
+            return torch.broadcast_to(value, target)
 
     @add_converter(operation_type="Gelu", version=20)
     def gelu_converter(node, graph):
@@ -129,14 +131,18 @@ def _conversion_tools():
     return torch, convert_model
 
 
+def _outputs(value) -> tuple:
+    return tuple(value) if isinstance(value, (tuple, list)) else (value,)
+
+
 def _trace_and_check(torch, model, example, fresh, name: str):
     traced = torch.jit.trace(model, example, check_trace=False)
     if 'Device = prim::Constant[value="cpu"]' in str(traced.inlined_graph):
         raise RuntimeError(f"{name} trace contains a fixed CPU device")
     with torch.no_grad():
-        expected = model(*fresh)
-        actual = traced(*fresh)
-        difference = float(torch.max(torch.abs(expected - actual)))
+        difference = max(
+            float(torch.max(torch.abs(expected - actual)))
+            for expected, actual in zip(_outputs(model(*fresh)), _outputs(traced(*fresh)), strict=True))
     if not math.isfinite(difference) or difference > 1e-4:
         raise RuntimeError(f"{name} trace differs from its converted model")
     return traced
@@ -159,20 +165,26 @@ def _onnx_inputs(session, generator):
 
 
 def _compare_with_onnx(torch, traced, path: Path, name: str) -> float:
-    """Return the largest output difference from ONNX Runtime relative to its output range."""
+    """Return the largest output difference from ONNX Runtime relative to its output range.
+
+    A traced module may keep only the first outputs of its ONNX model.
+    """
     import numpy as np
     import onnxruntime
 
     session = onnxruntime.InferenceSession(str(path), providers=["CPUExecutionProvider"])
     inputs = _onnx_inputs(session, np.random.default_rng(0))
-    expected = np.asarray(session.run(None, inputs)[0], dtype=np.float64)
     with torch.no_grad():
-        actual = traced(*(torch.as_tensor(value.astype(np.float32)) for value in inputs.values()))
-    actual = actual.cpu().numpy().astype(np.float64)
-    if actual.shape != expected.shape:
-        raise RuntimeError(f"{name} output shape {actual.shape} differs from ONNX {expected.shape}")
-    scale = float(np.max(np.abs(expected)))
-    relative = float(np.max(np.abs(actual - expected))) / max(scale, 1e-12)
+        results = _outputs(traced(*(torch.as_tensor(value.astype(np.float32))
+                                    for value in inputs.values())))
+    relative = 0.
+    for actual, expected in zip(results, session.run(None, inputs)):
+        actual = actual.cpu().numpy().astype(np.float64)
+        expected = np.asarray(expected, dtype=np.float64)
+        if actual.shape != expected.shape:
+            raise RuntimeError(f"{name} output shape {actual.shape} differs from ONNX {expected.shape}")
+        scale = float(np.max(np.abs(expected)))
+        relative = max(relative, float(np.max(np.abs(actual - expected))) / max(scale, 1e-12))
     if not math.isfinite(relative) or relative > ONNX_TOLERANCE:
         raise RuntimeError(f"{name} differs from its ONNX model by {relative:.3g} of the output range")
     return relative

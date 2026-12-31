@@ -231,6 +231,7 @@ from the configured `camera_id` or the stack default, and `decision_threshold` c
 | `modular_driving_adapter` | Modular perception components and the `mmdet.inference` and `mmdet.rpn_objectness` scorers |
 | `camera_forward_collision_driving_adapter` | The `mmdet.inference` and `mmdet.rpn_objectness` scorers for the camera policy |
 | `rule_based_driving_adapter` | Detection-confidence scoring for the rule-based system |
+| `autoware_simpl_driving_adapter` | The `autoware_simpl.predicted_paths` scorer, which runs the neural motion predictor of hosted Autoware in the experiment process |
 | `autoware_yolox_driving_adapter` | The `autoware_yolox.object_confidence` scorer, which runs the camera detector of hosted Autoware in the experiment process |
 | `alpamayo_driving_adapter` | Policy prediction, and reasoning, plan and decision scoring from delivered context |
 | `openpilot_driving_adapter` | Planned path scoring through `openpilot.plan_positions` |
@@ -292,6 +293,19 @@ See the [openpilot lane patch example](../examples/openpilot-lane-patch.md).
 `simulator.options.external_driving_system` and select `ExternalAVStack` as the driving
 system. Follow [Hosted Autoware](../examples/hosted-autoware.md) for the supplied comparison
 and [Simulators](simulators.md#hosted-external-driving-systems) for the lifecycle.
+
+Autoware predicts other road users with map-based rules by default. Set `prediction_model: simpl` in
+the `AutowareDrivingSystem` options to use its neural network instead. The framework changes the
+launch files in the run container, checks that the model exists and waits until the network
+publishes. The first start builds a TensorRT engine, which takes a few minutes.
+The [simulator component](../../configs/simulator/carla_autoware_simpl.yaml) contains this setting.
+
+To attack this predictor, also select
+[external_autoware_simpl.yaml](../../configs/avstack/external_autoware_simpl.yaml). It binds a copy
+of the network to the driving system, prepared with
+[this command](../getting-started/installation.md#autoware-models-for-white-box-attacks).
+Attacks find the predictor through the adapter's `motion_prediction` record. A custom driving
+system can bind its own predictor with the same `MotionPrediction` interface.
 
 ## Use a custom driving system
 

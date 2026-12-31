@@ -78,8 +78,8 @@ visible. See [Physical patch](physical-patch.md#online-phase).
 Hosted Autoware gives no gradients. The optimization uses the weights of its camera detector in
 the experiment process, and the online phase runs the unmodified detector in Autoware. Prepare
 [hosted Autoware](hosted-autoware.md) and
-[convert the detector](../getting-started/installation.md#autoware-camera-detector) first. Set the
-host settings in a copy of the
+[convert the detector](../getting-started/installation.md#autoware-models-for-white-box-attacks)
+first. Set the host settings in a copy of the
 [camera simulator component](../../configs/simulator/carla_autoware_camera.yaml).
 
 Autoware combines the camera with LiDAR. A patch changes the camera detections only. Autoware can

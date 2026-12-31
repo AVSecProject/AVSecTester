@@ -1,4 +1,4 @@
-"""Redirect selected Autoware outputs in the writable layer of a run container."""
+"""Select the predictor and redirect Autoware outputs in the writable layer of a run container."""
 import argparse
 import json
 from pathlib import Path
@@ -22,7 +22,7 @@ def apply_rewrites(specification: Path, root: Path) -> None:
     for path, contents in changed.items():
         path.write_text(contents)
     for rewrite in rewrites:
-        print(f"Applied interception rewrite: {rewrite['original']} -> {rewrite['replacement']}")
+        print(f"Applied launch rewrite: {rewrite['original']} -> {rewrite['replacement']}")
 
 
 def main() -> None:
