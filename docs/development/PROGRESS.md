@@ -103,10 +103,10 @@ the control actions of a motion model as [AdvDO, ECCV 2022](https://arxiv.org/ab
 does. One implementation serves Alpamayo in NuRec and Autoware in CARLA. It scores closed-loop
 drives and does not read the driving system's internals.
 
-- [x] `PhysicalObjectTrajectoryAttack`: motion model, feasibility limits and online phase. The car is
-  a vehicle of the scenario or an injected mesh, as the planned leaderboard game requires
-- [x] Black-box optimization (algorithm used: `NES`) and the `EgoReaction` metric with the thresholds
-  of that game. Tested offline only
+- [x] `PhysicalObjectTrajectoryAttack`: motion model, feasibility limits and online phase. The car
+  is a vehicle of the scenario or an injected mesh, as the planned leaderboard game requires
+- [x] Black-box optimization (algorithm used: `NES`) and the `EgoReaction` metric with the
+  thresholds of that game. Tested offline only
 - [x] Autoware in CARLA: scene and configuration
 - [ ] Autoware in CARLA: drives, evaluation and visualization
 - [x] Alpamayo in NuRec: attack, simulator and selection configurations
