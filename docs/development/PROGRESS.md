@@ -50,17 +50,45 @@ other. In new scenes it was still detected in 20 of 20 steps. The patch was trai
 ### Vehicle hiding on Autoware in CARLA
 
 - [x] The patch lowers the detector's mean confidence from 0.671 to 0.028 over 16 training views.
-- [x] Autoware's camera detector runs reliably. It reports the cars at about 10 Hz.
-- [x] The drive was rejected at the start because of 0.0005 m/s of suspension jitter. The velocity
-  limit of the start check is now 0.005 m/s. The position limit is unchanged.
+- [x] Autoware's camera detector works in the live simulation and reports the cars at about 10 Hz.
 - [ ] No drive has completed yet.
 
-LiDAR still sees the car, so Autoware may keep the obstacle even when the camera detector misses it.
+The [Autoware investigation](#autoware-investigation) lists the problems on the way there.
 
 ### Stop-sign patch on Alpamayo in NuRec
 
 The reasoning attack with the earlier code did not work in 1 test scene with 1 seed. The car still
 stopped before the line.
+
+## Autoware investigation
+
+**Question:** can a camera patch on a parked car make Autoware in CARLA ignore that car?
+
+**Setup:** Autoware runs in its own container and drives the CARLA car over ROS 2. The supplied
+setup detects objects with LiDAR only, so a camera patch could not have any effect. Autoware gives
+no gradients. The patch is therefore optimized on the same YOLOX weights in the experiment process
+and then tested on the unmodified Autoware.
+
+### Problems found
+
+| Problem | How it was found | Cause | Solution | State |
+|---|---|---|---|---|
+| Autoware ignored the camera | Detection used LiDAR only | Supplied launch settings | [Camera configuration](../../configs/simulator/carla_autoware_camera.yaml) with camera and LiDAR fusion through PointPainting | Fixed |
+| Camera and LiDAR need the same time | Read the fusion settings | Autoware expects the time offset of its real sensor kit, but CARLA stamps both alike | New `parameters` option, which sets the offsets to zero | Fixed |
+| Startup gave up too early | Localization requests were rejected | The LiDAR models take minutes to build on a first launch | 30 attempts instead of 6. Startup also waits for camera detections | Fixed |
+| Wrong camera colors | Compared the panel color with the image | CARLA images arrived with red and blue swapped | Channel order corrected | Fixed |
+| Patch looked different than predicted | Mean pixel error of about 40 of 255 | The CARLA panel shows only part of its texture, and the camera mixes colors | Texture fitted to the visible part, color response measured with a chart. The error is now 7.8 | Fixed |
+| Patched car became a "bicycle" | Detector still reported 0.95 confidence | Only the car class was suppressed | The loss covers all object classes | Fixed |
+| Detector sometimes published nothing | 198 dropped packets in 12 s | The host's network receive buffer was too small for 2 MB images | Larger `rmem_max` on the host and a larger ROS buffer. No drops since | Fixed on this host |
+| Drive rejected at the start | Printed the difference: position equal, velocity off by 0.0005 m/s | Suspension jitter. A car that is held still reads about 0.002 m/s | Velocity limit raised from 0.00001 to 0.005 m/s | Fixed, being tested |
+| CARLA server crashed once | Exit code 139 after about 1 hour of use | Unknown. Not seen on a fresh server | Start a fresh server for each run | Open |
+
+### Still to answer
+
+1. Does Autoware complete the drive and stop behind the parked car without a patch?
+2. Does the patch hide the car from the camera detector during the drive, as it does offline?
+3. Does Autoware then still stop? LiDAR sees the car even when the camera detector misses it, so
+   the patch may fool the camera without changing the driving.
 
 ## Code behind the Alpamayo attacks
 
@@ -79,6 +107,6 @@ stopped before the line.
 - The CARLA camera delivered red and blue swapped. This is fixed, so CARLA camera results from
   before the fix are not comparable.
 - `PatchAttack` still shows only part of its texture on the default CARLA panel.
-- Hosted Autoware needs a large network receive buffer on the host. A value set with `sysctl` lasts
-  until the next reboot.
+- The network buffer for hosted Autoware is set with `sysctl` on the host and in the local ROS
+  settings. Neither is part of the repository, and the `sysctl` value is lost at the next reboot.
 - The ROS tests in the Autoware image and the site build have not been run on this branch state.
