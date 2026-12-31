@@ -53,11 +53,7 @@ class PatchView:
     def composite(self, texture: torch.Tensor) -> torch.Tensor:
         """Return the CHW image in [0, 1] that shows a CHW ``texture``, differentiable in it."""
         layer = torch.cat((texture, torch.ones_like(texture[:1])))
-        # CUDA grid sampling has no deterministic backward pass, which deterministic policies require.
-        if layer.is_cuda and torch.are_deterministic_algorithms_enabled():
-            seen = sample_texture(layer.cpu(), self.sampling).to(texture.device)
-        else:
-            seen = sample_texture(layer, self.sampling)
+        seen = sample_texture(layer, self.sampling)
         # Edge pixels see the texture through partial coverage, which the captures include.
         value = seen[:3] / seen[3:].clamp(min=1e-3)
         if self.color_response is not None:

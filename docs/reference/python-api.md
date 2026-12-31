@@ -45,6 +45,7 @@
 | L1 | [`avsectester.rendering.image_similarity`](#avsectesterrenderingimage_similarity) |
 | L1 | [`avsectester.rendering.meshes`](#avsectesterrenderingmeshes) |
 | L1 | [`avsectester.rendering.objects`](#avsectesterrenderingobjects) |
+| L1 | [`avsectester.rendering.resampling`](#avsectesterrenderingresampling) |
 | L1 | [`avsectester.rendering.surfaces`](#avsectesterrenderingsurfaces) |
 | L1 | [`avsectester.rendering.textures`](#avsectesterrenderingtextures) |
 | L2 | [`avsectester.closed_loop`](#avsectesterclosed_loop) |
@@ -1108,6 +1109,17 @@ harmonizer.
 #### See also
 
 [Implement an attack](../guides/attacks.md).
+
+### avsectester.rendering.resampling
+
+<!-- api:begin module=avsectester.rendering.resampling -->
+Image resampling whose gradients are repeatable on CUDA.
+
+| Name and signature | Meaning |
+|---|---|
+| `resize_images(images: torch.Tensor, size: tuple[int, int], *, mode: str, antialias: bool = False, deterministic: bool \| None = None) -> torch.Tensor` | Resize float `(B, C, H, W)` images like `interpolate` with `area` or `bicubic` mode. |
+| `sample_bilinear(image: torch.Tensor, grid: torch.Tensor, *, deterministic: bool \| None = None) -> torch.Tensor` | Sample a `(C, H, W)` image at `(A, B, 2)` positions in [-1, 1] and return `(C, A, B)`. |
+<!-- api:end -->
 
 ### avsectester.rendering.surfaces
 

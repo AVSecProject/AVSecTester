@@ -181,6 +181,10 @@ follows the files and rules of the existing stop sign patch game.
   one of the planning attack, in `avsectester.attacks.optimization.policy`.
 - [x] The attacks reach the driving system through the `PolicyScoring` interface and do not import
   Alpamayo. The lane-shift attack still imports openpilot and is the one listed exception.
+- [x] Patch sampling and image resizing run on the GPU with repeatable gradients. They used to
+  run on the CPU in every optimization step. For a patch of 200 by 112 pixels, both steps with
+  their gradients take 20 ms instead of 63 ms. Outputs differ by less than 1e-6. The stop-sign
+  configurations no longer select the CPU, but their attacks have not run since.
 - [x] The planning target follows the recorded route from the car's own speed.
 - [x] The planning attack reproduces Alpamayo's own plans within 1 to 2 cm on average. This was
   checked on one decision with three seeds.

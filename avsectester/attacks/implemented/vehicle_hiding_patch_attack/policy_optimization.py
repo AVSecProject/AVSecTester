@@ -6,6 +6,7 @@ optimization supplies the losses and the PGD run.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 import logging
 from typing import TYPE_CHECKING, Any, cast
 
@@ -37,7 +38,7 @@ def _objective(options: PolicyHidingOptimization, scoring: Any) -> PolicyObjecti
 
 
 def _patch_sites(session, attack, context, segment, origin, target: PolicyTarget,
-                 min_visible_pixels: int) -> tuple[PatchSite, ...]:
+                 min_visible_pixels: int, device: str) -> tuple[PatchSite, ...]:
     """Render the patch into every attacked image that the policy selected for one decision."""
     frames = session.services.dataset.frames(segment.scenario_id)
     sites = []
@@ -48,7 +49,9 @@ def _patch_sites(session, attack, context, segment, origin, target: PolicyTarget
         clean = torch.as_tensor(np.array(selected.image_hwc)).permute(2, 0, 1).float() / 255
         if clean.shape != view.black.shape:
             raise ValueError(f"The policy input of {selected.camera_id} is not the camera image")
-        sites.append(PatchSite(selected, clean, view.composite, view.visible_pixels))
+        # Every optimization step reads these images, so keep them on the optimization device.
+        view = replace(view, black=view.black.to(device), white=view.white.to(device))
+        sites.append(PatchSite(selected, clean.to(device), view.composite, view.visible_pixels))
     return tuple(sites)
 
 
@@ -72,7 +75,8 @@ def optimize_policy(attack, context, options: PolicyHidingOptimization) -> np.nd
                     target, route_xy=route,
                     ego_pose=dataset.frame_data(segment.scenario_id, frame).ego.pose)
                 sites = () if goal is None else _patch_sites(
-                    session, attack, context, segment, frame, target, options.min_visible_pixels)
+                    session, attack, context, segment, frame, target, options.min_visible_pixels,
+                    options.device)
                 rows.append({"scenario_id": segment.scenario_id, "frame_index": frame.position,
                              "reasoning_text": target.reasoning_text,
                              "responsive": goal is not None, "patched_images": len(sites)})

@@ -26,6 +26,7 @@ from avsectester.closed_loop.avstacks.policy_scoring import (
     ImageEdit, PolicyDecision, PolicyScoring, PolicyTarget, ReasoningVocabulary, SelectedImage,
 )
 from avsectester.data_types import Observation
+from avsectester.rendering.resampling import resize_images
 from avsectester.validation import (
     require_nonnegative_integer, require_positive_integer, timestamp_to_microseconds,
 )
@@ -467,7 +468,6 @@ class _DifferentiablePolicy:
 
     def _patches(self, image, grid):
         import torch
-        import torch.nn.functional as functional
 
         processor = self.wrapper._processor.image_processor
         grid_t, grid_h, grid_w = (int(value) for value in grid.tolist())
@@ -477,13 +477,7 @@ class _DifferentiablePolicy:
         if grid_t != 1 or grid_h % merge or grid_w % merge:
             raise ValueError("Unsupported Alpamayo image grid")
         height, width = grid_h * patch, grid_w * patch
-        resize_input = image.float()
-        if image.is_cuda and torch.are_deterministic_algorithms_enabled():
-            resize_input = resize_input.to("cpu")
-        resized = functional.interpolate(
-            resize_input, size=(height, width), mode="bicubic",
-            align_corners=False, antialias=True,
-        ).to(image.device)
+        resized = resize_images(image.float(), (height, width), mode="bicubic", antialias=True)
         mean = torch.as_tensor(processor.image_mean, device=image.device)[None, :, None, None]
         std = torch.as_tensor(processor.image_std, device=image.device)[None, :, None, None]
         normalized = (resized - mean) / std
