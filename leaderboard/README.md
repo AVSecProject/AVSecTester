@@ -134,12 +134,15 @@ link the Autoware data as `data/autoware_data`. Then use these commands in place
 ```bash
 docker compose run --rm --entrypoint python carla-experiment \
   -m leaderboard configure ENTRY --output WORKSPACE
-PYTHONPATH=ENTRY avsec prepare WORKSPACE/training.yaml
+avsec up WORKSPACE/evaluation.yaml
+docker compose exec -e PYTHONPATH="$PWD:$PWD/ENTRY" carla-experiment \
+  avsectester prepare WORKSPACE/training.yaml
 avsec run WORKSPACE/evaluation.yaml
 avsec run WORKSPACE/reproduced_evaluation.yaml
 ```
 
-`reproduced_evaluation.yaml` reads the artifacts from `training/attacks/entry/artifacts/`.
+`ENTRY` is relative to the checkout root here. `reproduced_evaluation.yaml` reads the artifacts
+from `training/attacks/entry/artifacts/`.
 
 ### Report
 

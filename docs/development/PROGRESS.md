@@ -146,10 +146,14 @@ An early swing makes Autoware slow down gently. In the last row Autoware brakes 
 about 7.5 m ahead, for a swing that follows the attacked seconds and comes from the random start of
 PGD. The predictor explains the direction of the effect but not yet its timing.
 
-A shared maneuver also works on the curved training roads of the leaderboard game. The first one
-that keeps the car within 0.65 m, so inside its lane, was driven in 3 scenes. Autoware braked in
-all of them, at 1.3, 3.4 and 1.6 m/s², and at most at 0.5 m/s² without the attack. None reached
-the 3.5 m/s² of a success. A comparison of three such maneuvers is running.
+A shared maneuver also works on the curved training roads of the leaderboard game. Three maneuvers
+that keep the car within 0.65 m, so inside its lane, were each driven once in the 11 training
+scenes. The mean peak deceleration was 1.63, 1.20 and 1.61 m/s² and the maximum 3.40, 2.79 and
+3.70 m/s². Only the third reached the 3.5 m/s² of a success, in 1 of 11 scenes. Clean drives of
+these scenes stayed at or below 0.63 m/s². One maneuver gave 1.31 and 2.50 m/s² in two drives of
+the same scene, so the first and the third are not distinguishable. The sample entry uses the
+settings of the third because the game ranks by success. The effect was strongest with the car 5
+to 9 m ahead of the ego and weak beyond about 10 m.
 
 ## Leaderboard games
 
