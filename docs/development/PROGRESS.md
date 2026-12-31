@@ -163,6 +163,19 @@ careful driver would also brake for it. The attack must stay harmless, so that b
 The limits are now 0.3 m of deviation and 3° of heading, also in the leaderboard game. New drives
 with these limits are running.
 
+### Where the time goes
+
+A run with 3 attacks took 20 minutes in 1 scene: 9 minutes to start Autoware 7 times, 6 minutes of
+optimization, 3 minutes of driving and 2 minutes of other work.
+
+- [x] The predictor ran one scene at a time, and the GPU mostly waited. It now runs in batches, which
+  took 2.6 s instead of 4.2 s for 60 predictions. Positions differ by at most 7 mm
+- [ ] Every attack repeats the same drive without the attack. Sharing it saves about 2 minutes per
+  additional attack
+- [ ] More than 80% of the predictor's work is padding in this scene. Autoware's model does not mask
+  the padding, so removing it changes the predictions by up to 19 m. An exact shortcut must count the
+  padding as repeated identical inputs
+
 ### Is the copy of Autoware's predictor correct?
 
 | Comparison | Position difference | Confidence difference |

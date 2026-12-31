@@ -55,6 +55,10 @@ def _line_centers(lines: np.ndarray) -> np.ndarray:
     return np.array(centers)
 
 
+# Predictions per model call. Each needs about 0.4 GB of GPU memory, and 2 GB with gradients.
+_BATCH = 8
+
+
 class AutowareSIMPL:
     """Autoware's SIMPL predictor as a differentiable function of one vehicle's motion.
 
@@ -131,37 +135,34 @@ class AutowareSIMPL:
 
     @staticmethod
     def _relative_positions(nodes: torch.Tensor, valid: torch.Tensor) -> torch.Tensor:
-        """Encode the direction and distance between all pairs of nodes."""
-        centers, vectors = nodes[:, :2], nodes[:, 2:]
-        offsets = centers[None] - centers[:, None]
+        """Encode the direction and distance between all pairs of each scene's ``(B, N, 4)`` nodes."""
+        centers, vectors = nodes[..., :2], nodes[..., 2:]
+        offsets = centers[:, None] - centers[:, :, None]
         # The square root has no derivative at zero, where the distance is constant.
         squared = offsets.square().sum(dim=-1)
         distances = torch.where(squared > 0, squared.clamp(min=1e-18).sqrt(), 0.)
-        lengths = vectors.norm(dim=1)
+        lengths = vectors.norm(dim=-1)
+        columns, rows = vectors[:, None], vectors[:, :, None]
 
         def angles(first, second, scale):
             cosine = (first * second).sum(dim=-1)
             sine = first[..., 0] * second[..., 1] - first[..., 1] * second[..., 0]
             return cosine / scale.clamp(1e-6, 1e9), sine / scale.clamp(1e-6, 1e9)
 
-        turn = angles(vectors[None], vectors[:, None], lengths[None] * lengths[:, None])
-        bearing = angles(vectors[None], offsets, lengths[None] * distances)
+        turn = angles(columns, rows, lengths[:, None] * lengths[:, :, None])
+        bearing = angles(columns, offsets, lengths[:, None] * distances)
         encoding = torch.stack((*turn, *bearing, 2 * distances / _ENCODING_RADIUS_M), dim=-1)
-        return encoding * (valid[:, None] & valid[None, :])[..., None]
+        return encoding * (valid[:, :, None] & valid[:, None, :])[..., None]
 
-    def predict(self, states: torch.Tensor, target: PredictionTarget) -> tuple[Any, Any]:
-        """Return all ``(modes, steps, 2)`` world positions and confidences for one vehicle."""
+    def _road_users(self, states: torch.Tensor, target: PredictionTarget) -> tuple[Any, ...]:
+        """Return agent tensor, nodes, node validity and the attacked vehicle's row, on the CPU."""
         if states.shape != (_PAST, 5):
             raise ValueError(f"The predictor needs {_PAST} observed states of the attacked vehicle")
-        attacked = states.to(self.device, torch.float64)
-        ego = np.asarray(target.ego, dtype=float)
         others = [other for other in target.others if other.category in _LABELS]
-        histories = torch.stack([attacked, *(
-            torch.as_tensor(np.asarray(other.states, dtype=float), device=self.device)
-            for other in others)])
-        labels = torch.tensor([_LABELS[target.category], *(_LABELS[other.category] for other in others)],
-                              device=self.device)
-        origin = torch.as_tensor(ego, device=self.device)
+        histories = torch.stack([states, *(
+            torch.as_tensor(np.asarray(other.states, dtype=float)) for other in others)])
+        labels = torch.tensor([_LABELS[target.category], *(_LABELS[other.category] for other in others)])
+        origin = torch.as_tensor(np.asarray(target.ego, dtype=float))
         distances = (histories[:, -1, :2] - origin[:2]).norm(dim=1).detach()
         order = torch.argsort(distances, stable=True)[:_AGENTS]
         rank = (order == 0).nonzero()
@@ -174,26 +175,48 @@ class AutowareSIMPL:
         headings = current[:, 2] - origin[2]
         nodes = torch.cat((_rotate(current[:, :2] - origin[:2], origin[2]),
                            torch.cos(headings)[:, None], torch.sin(headings)[:, None]), dim=1)
-        lanes, lane_nodes, lane_valid = self._scene_nodes(*ego.tolist())
-        nodes = torch.cat((nodes, nodes.new_zeros(_AGENTS - count, 4), lane_nodes))
-        valid = torch.cat((torch.arange(_AGENTS, device=self.device) < count, lane_valid))
-        encoding = self._relative_positions(nodes, valid)
-        confidences, futures = self.model(agents.float(), lanes.float(), encoding.float())
-        index = int(rank[0, 0])
-        local = futures[index, ..., :2].double()
-        yaw = attacked[-1, 2]
-        cosine, sine = torch.cos(yaw), torch.sin(yaw)
-        world = torch.stack((local[..., 0] * cosine - local[..., 1] * sine,
-                             local[..., 0] * sine + local[..., 1] * cosine), dim=-1)
-        return world + attacked[-1, :2], confidences[index].double()
+        nodes = torch.cat((nodes, nodes.new_zeros(_AGENTS - count, 4)))
+        return agents, nodes, torch.arange(_AGENTS) < count, int(rank[0, 0])
+
+    def _run(self, agents: torch.Tensor, lanes: torch.Tensor,
+             encoding: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Run the model on a batch, although it only accepts single scenes."""
+        inputs = agents.float(), lanes.float(), encoding.float()
+        if len(agents) == 1:
+            confidences, futures = self.model(*(value[0] for value in inputs))
+            return confidences[None], futures[None]
+        # The fuser of the TorchScript executor does not support vmap.
+        with torch.jit.optimized_execution(False):
+            return torch.func.vmap(lambda *scene: self.model(*scene))(*inputs)
 
     def paths(self, states: torch.Tensor, targets: Sequence[PredictionTarget]) -> PredictedPaths:
         """Predict each ``(8, 5)`` vehicle history in its own scene."""
         if len(states) != len(targets):
             raise ValueError("states requires one target per vehicle history")
-        results = [self.predict(state, target) for state, target in zip(states, targets)]
-        positions, confidences = (torch.stack(values) for values in zip(*results))
-        return PredictedPaths(positions, confidences, _TIME_STEP_S)
+        attacked = states.to("cpu", torch.float64)
+        results = []
+        for first in range(0, len(targets), _BATCH):
+            chosen = slice(first, first + _BATCH)
+            agents, nodes, valid, rows = zip(*(
+                self._road_users(state, target)
+                for state, target in zip(attacked[chosen], targets[chosen])))
+            lanes, lane_nodes, lane_valid = zip(*(
+                self._scene_nodes(*np.asarray(target.ego, dtype=float).tolist())
+                for target in targets[chosen]))
+            encoding = self._relative_positions(
+                torch.cat((torch.stack(nodes).to(self.device), torch.stack(lane_nodes)), dim=1),
+                torch.cat((torch.stack(valid).to(self.device), torch.stack(lane_valid)), dim=1))
+            confidences, futures = self._run(
+                torch.stack(agents).to(self.device), torch.stack(lanes), encoding)
+            index = torch.arange(len(rows), device=self.device), torch.tensor(rows, device=self.device)
+            current = attacked[chosen, -1].to(self.device)[:, None, None]
+            local = futures[index][..., :2].double()
+            cosine, sine = torch.cos(current[..., 2]), torch.sin(current[..., 2])
+            world = torch.stack((local[..., 0] * cosine - local[..., 1] * sine,
+                                 local[..., 0] * sine + local[..., 1] * cosine), dim=-1)
+            results.append((world + current[..., :2], confidences[index].double()))
+        positions, scores = (torch.cat(values) for values in zip(*results))
+        return PredictedPaths(positions, scores, _TIME_STEP_S)
 
 
 __all__ = ['AUTOWARE_SIMPL_SCORER_ID', 'AutowareSIMPL', 'autoware_simpl_driving_adapter']

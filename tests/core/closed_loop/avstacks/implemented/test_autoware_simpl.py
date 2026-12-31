@@ -16,7 +16,7 @@ class ForwardModel(torch.nn.Module):
 
     def forward(self, agents, lanes, encoding):
         assert agents.shape == (50, 12, 8) and lanes.shape == (300, 10, 4)
-        assert encoding.shape == (350, 350, 5) and torch.isfinite(encoding).all()
+        assert encoding.shape == (350, 350, 5)
         self.received = agents.detach(), lanes.detach(), encoding.detach()
         steps = torch.arange(1, 81, dtype=agents.dtype)
         ahead = agents[:, 0, -1, None, None] * steps
@@ -64,6 +64,7 @@ def test_model_inputs(map_path):
     predictor.paths(torch.tensor(history(10., 3.5, 0., 5.))[None],
                     [PredictionTarget(np.zeros(3), (closer,))])
     agents, lanes, encoding = model.received
+    assert torch.isfinite(encoding).all()
     assert agents[0, 6:11, 0].tolist() == [0., 1., 0., 0., 0.]  # The nearest road user comes first.
     assert agents[1, 6:11, 0].tolist() == [1., 0., 0., 0., 0.]
     np.testing.assert_allclose(agents[1, 0], [0.] + [.5] * 7, atol=1e-6)

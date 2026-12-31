@@ -224,9 +224,9 @@ class PredictionScorer(Scorer):
 
     def target_scores(self, images: Any, targets: Any) -> Any:
         if torch.is_tensor(images) and images.requires_grad:
-            return torch.stack([self._score(_DrivenStates.apply(image, self.scenes[target]),
-                                            self.scenes[target], True)
-                                for image, target in zip(images, targets, strict=True)])
+            return torch.cat([self._scores(_DrivenStates.apply(image, self.scenes[target])[None],
+                                           self.scenes[target], gradients=True)
+                              for image, target in zip(images, targets, strict=True)])
         values = np.asarray(images)
         scores = np.empty(len(values))
         for target in set(targets):
@@ -234,15 +234,23 @@ class PredictionScorer(Scorer):
             scene = self.scenes[target]
             driven = scene.drive(scene.model.project(values[chosen]))
             with torch.no_grad():
-                scores[chosen] = [float(self._score(torch.from_numpy(states), scene, False))
-                                  for states in driven]
+                scores[chosen] = self._scores(torch.from_numpy(driven), scene)
         return torch.from_numpy(scores) if torch.is_tensor(images) else scores
 
-    def _score(self, states: torch.Tensor, scene: _Scene, gradients: bool) -> torch.Tensor:
-        observed = states[torch.from_numpy(scene.windows)]
-        paths = self.session.score(self.prediction.paths_id, observed, scene.targets, gradients).value
-        score = _goal_losses(self.goal, paths, scene, states, scene.windows[:, -1]).mean()
-        return score + _DEVIATION_WEIGHT * scene.excess(states) if gradients else score
+    def _scores(self, candidates: torch.Tensor, scene: _Scene, gradients: bool = False) -> torch.Tensor:
+        """Score ``(candidates, decisions, 5)`` states with one request to the predictor."""
+        count = len(scene.windows)
+        observed = candidates[:, torch.from_numpy(scene.windows)].flatten(0, 1)
+        paths = self.session.score(self.prediction.paths_id, observed,
+                                   scene.targets * len(candidates), gradients).value
+        scores = []
+        for index, states in enumerate(candidates):
+            own = slice(index * count, (index + 1) * count)
+            score = _goal_losses(
+                self.goal, PredictedPaths(paths.positions[own], paths.confidences[own], paths.time_step),
+                scene, states, scene.windows[:, -1]).mean()
+            scores.append(score + _DEVIATION_WEIGHT * scene.excess(states) if gradients else score)
+        return torch.stack(scores)
 
 
 class _Offsets(Perturbation):
