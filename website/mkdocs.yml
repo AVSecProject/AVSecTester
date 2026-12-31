@@ -25,7 +25,7 @@ nav:
       - General rules: leaderboard/rules.md
       - Stop sign patch attack: leaderboard/stop-sign-patch-attack.md
       - Car camouflage attack: leaderboard/car-camouflage-attack.md
-      - Physical object trajectory attack: leaderboard/physical-object-trajectory-attack.md
+      - Vehicle trajectory attack: leaderboard/vehicle-trajectory-attack.md
   - Documentation: docs/README.md
   - Get started:
       - Installation: docs/getting-started/installation.md
@@ -52,7 +52,7 @@ nav:
       - Object insertion attack: docs/examples/image-insertion.md
       - Vehicle insertion attack: docs/examples/vehicle-insertion.md
       - Vehicle-hiding patch attack: docs/examples/vehicle-hiding-patch.md
-      - Physical object trajectory attack: docs/examples/object-trajectory.md
+      - Vehicle trajectory attack: docs/examples/vehicle-trajectory.md
       - Phantom injection attack: docs/examples/phantom-injection.md
       - Openpilot lane-patch attack: docs/examples/openpilot-lane-patch.md
   - Reference:

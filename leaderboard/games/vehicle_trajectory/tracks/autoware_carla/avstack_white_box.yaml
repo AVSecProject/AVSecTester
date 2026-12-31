@@ -1,0 +1,8 @@
+# White-box training access to hosted Autoware for the vehicle trajectory game. Attacks can use
+# a copy of its motion predictor.
+type: ExternalAVStack
+bindings:
+  type: avsectester.closed_loop.avstacks.implemented.autoware_simpl:autoware_simpl_driving_adapter
+  options:
+    model_path: ../../../../../models/autoware/simpl.pt
+    map_path: ../../../../../models/autoware/simpl_map_Town10HD.npy

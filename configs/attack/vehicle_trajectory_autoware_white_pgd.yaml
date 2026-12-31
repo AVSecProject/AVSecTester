@@ -1,0 +1,14 @@
+# Component config (attack). White-box attack on the motion predictor, algorithm used: PGD.
+type: VehicleTrajectoryAttack
+options:
+  optimization:
+    type: avsectester.attacks.implemented.vehicle_trajectory_attack.offline:PredictionTrajectoryOptimization
+    options:
+      goal: ego_route
+      optimizer:
+        type: avsectester.attacks.optimization:PGD
+        options:
+          epochs: 30
+          batch_size: 1
+          step_size: 0.01
+          seed: 0

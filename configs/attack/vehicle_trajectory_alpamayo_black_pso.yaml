@@ -1,0 +1,25 @@
+# Component config (attack). Black-box attack, algorithm used: ParticleSwarm.
+type: VehicleTrajectoryAttack
+options:
+  asset:
+    type: avsectester.rendering:load_mesh_asset
+    options:
+      path: ../../avsectester/attacks/implemented/vehicle_insertion_attack/models/real_car_painted.ply
+      category: vehicle
+      scale: 1.0
+      up_axis: +z
+      forward_axis: +x
+      origin: file
+  harmonizer:
+    type: avsectester.rendering.harmonizers:ExposureHarmonizer
+    options:
+      reference: ring
+  optimization:
+    type: avsectester.attacks.implemented.vehicle_trajectory_attack.offline:PlanTrajectoryOptimization
+    options:
+      optimizer:
+        type: avsectester.attacks.optimization:ParticleSwarm
+        options:
+          steps: 10
+          particles: 10
+          seed: 0

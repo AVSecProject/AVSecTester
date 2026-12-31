@@ -158,7 +158,7 @@ def test_configure_checks_framework_commit_ancestor(submission_sources, tmp_path
 
 
 def test_carla_training_contains_only_training_scenarios(copied_submission_sources, tmp_path):
-    sample = Path(__file__).resolve().parents[3] / "leaderboard/games/physical_object_trajectory/sample_entry"
+    sample = Path(__file__).resolve().parents[3] / "leaderboard/games/vehicle_trajectory/sample_entry"
     entry, games = copied_submission_sources(sample)
     output = tmp_path / "workspace"
     workspace = configure(entry, output, games_root=games)

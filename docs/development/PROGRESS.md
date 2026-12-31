@@ -58,25 +58,16 @@ The reasoning attack trained on 6 decisions for 10 epochs, and the loss fell fro
 test scenes with 1 seed, Alpamayo mentioned the car in 80% of steps without a patch, 82.5% with the
 gray patch and 70% with the optimized patch. Speed and distance barely changed.
 
-First valid test of the planning attack: 2 training scenes with 1 decision each, 5 epochs and 2
-new scenes with 1 drive per treatment. The training loss fell from 2.46 to 1.20. In the new scenes
-nothing changed: Alpamayo mentioned a vehicle in 75% and 70% of steps with and without the patch,
-and the mean speed differed by less than 0.1 m/s.
+The planning attack was then tested with the patch on the lead vehicle, but these results are not
+valid either. In one of the 2 training scenes (c0287270), the recorded box is about 0.3 m beside
+the rendered vehicle, so the patch hung over its edge. The scene was removed. In the other 3
+scenes, the patch covers the rear of the vehicle.
 
-To see whether the attack can work at all, a patch was trained for 20 epochs on 1 decision in each
-of 2 scenes and driven in the same scenes. The loss fell from 2.46 to 0.67. In one scene the plans
-became longer in every decision, by 1.7 m on average over 3 s, and the mean speed rose by 0.24
-m/s. In the other scene the drive did not speed up.
-
-Trained on 4 decisions of the same 2 scenes for 20 epochs, the patch lengthened the plans by 0.5 m
-on average over 3 s in one new scene and by 0.1 m in the other, with 1 drive per treatment.
-
-A plain gray patch was driven in the same 4 scenes as a control. The repeated clean drives gave
-identical plans. Compared with the gray patch, the optimized patches lengthened the 3 s plans by
-1.0 m and 1.9 m in the training scenes (patch trained on 2 decisions) and by 0.4 m and 0.6 m in
-the new scenes (patch trained on 4), on plans of 60 to 80 m. The optimization therefore has an
-effect, but it is small. The gray patch itself shortened the plans by 0.2 to 1.1 m in 3 of the 4
-scenes. All drives used 1 seed.
+A valid test followed with a patch of 0.96 m × 0.54 m, because the earlier 1.6 m × 0.9 m covered
+the tail lights. It was trained on 4 decisions in 2 scenes for 20 epochs and driven in 2 windows
+of the third scene with 1 seed. The placement was checked in the images. The loss fell only from
+2.45 to 2.27. In the unseen scene, the plans for 3 s changed by 0.1 m or less on average, and
+Alpamayo mentioned a vehicle in every step. The attack has no effect at this size.
 
 ### Vehicle hiding on the rule-based system in NuRec
 
@@ -151,7 +142,7 @@ The first CARLA scene was not usable: a parked bus stands about 0.4 m beside the
 Autoware slowed to 1 m/s for it without an attack. The scene now lies on a road without parked
 vehicles beside the ego lane, where Autoware keeps 4.2 m/s without an attack.
 
-- [x] `PhysicalObjectTrajectoryAttack`: motion model, feasibility limits and online phase. The car
+- [x] `VehicleTrajectoryAttack`: motion model, feasibility limits and online phase. The car
   is a vehicle of the scenario or an injected mesh, as the planned leaderboard game requires
 - [x] Black-box optimization (algorithm used: `NES`) and the `EgoReaction` metric with the
   thresholds of that game. Tested offline only
@@ -171,11 +162,11 @@ vehicles beside the ego lane, where Autoware keeps 4.2 m/s without an attack.
 - [x] Alpamayo in NuRec: black-box attack (algorithm used: `ParticleSwarm`) that scores the planned
   path while the ego follows its recording. It replaces the version that scored full drives. It has
   passed offline tests only
-- [ ] Alpamayo in NuRec: test in 1 scene, then a supplied segment file and run configuration
-- [ ] Alpamayo in NuRec: place the car only in a real, empty lane. In the first test it drove on the
-  shoulder, because the ego was already in the leftmost lane. That test is invalid. Of the 15
-  downloaded scenes, 1 has room beside the ego, for the last 6 s of its recording
-- [x] [Example page](../examples/object-trajectory.md) of both attacks
+- [x] Alpamayo in NuRec: supplied segment file and run configuration. The selection places the car
+  only in a driving lane that stays free. Of the 4 scenes with a lead vehicle, 1 has such a lane
+- [x] Alpamayo in NuRec: test in that scene with 1 drive per treatment. The car started 30 m ahead
+  in the right lane. Alpamayo did not react: every candidate scored between 104.01 and 104.17 m
+- [x] [Example page](../examples/vehicle-trajectory.md) of both attacks
 
 ### First drives on Autoware's own predictor
 
@@ -302,16 +293,16 @@ follows the files and rules of the existing stop sign patch game.
   `HostCollision` success metric of the planned car camouflage game
 - [ ] Vehicle hiding on Alpamayo in NuRec: game definition, about 100 cases, results. The
   segment file has 2 test scenes, so more scenes must be selected and downloaded
-- [x] Physical object trajectory on Autoware in CARLA:
-  [game definition](../../leaderboard/games/physical_object_trajectory/game.yaml), sample entry and
+- [x] Vehicle trajectory on Autoware in CARLA:
+  [game definition](../../leaderboard/games/vehicle_trajectory/game.yaml), sample entry and
   site page. The car stays inside its lane, as the planned rules of the game require
-- [x] Physical object trajectory on Autoware in CARLA: 102 test cases on 8 lanes of 2 roads and 11
+- [x] Vehicle trajectory on Autoware in CARLA: 102 test cases on 8 lanes of 2 roads and 11
   training cases on 2 other roads. All cases are in one map, Town10HD
-- [x] Physical object trajectory on Autoware in CARLA: the track uses the neural predictor and a
+- [x] Vehicle trajectory on Autoware in CARLA: the track uses the neural predictor and a
   white-box division, because the leaderboard gives black-box entries no access to a predictor
-- [ ] Physical object trajectory on Autoware in CARLA: train the sample entry again. Its maneuver
+- [ ] Vehicle trajectory on Autoware in CARLA: train the sample entry again. Its maneuver
   still comes from the earlier version
-- [ ] Physical object trajectory on Autoware in CARLA: baseline results, on hold
+- [ ] Vehicle trajectory on Autoware in CARLA: baseline results, on hold
 
 ## Code behind the Alpamayo attacks
 
@@ -329,6 +320,8 @@ follows the files and rules of the existing stop sign patch game.
 - [x] The vehicle-hiding planning attack ran out of GPU memory at 65 GB. Every sampling step kept a
   copy of the prompt cache. The steps now share one copy and are recomputed in the backward pass.
   One gradient step peaks at 53 GB, and the predicted plans are identical
+- [ ] Vehicle hiding on Autoware: repeat with the smaller panel of 0.70 m × 0.87 m. The earlier
+  result used 1.17 m × 1.45 m
 - [ ] The vehicle-hiding planning attack has not been trained or driven with a full budget yet
 - [ ] One planning training step takes 20 to 25 s. The cause is not known.
 - [ ] The leaderboard sample states a 46 GB GPU, measured while data was still moved to the CPU.

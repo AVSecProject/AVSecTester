@@ -105,7 +105,7 @@ physical response. For `NES`, implement a `Scorer` whose `target_scores` runs `s
 each candidate on each training segment, passes the candidate as the request's `artifacts` and
 returns one number per candidate computed from its run logs. The stop-sign
 [black-box attack](../examples/stop-sign-patch.md#prepare-the-black-box-attack) follows this
-pattern. The [object trajectory attack](../examples/object-trajectory.md#offline-phase) does the
+pattern. The [vehicle trajectory attack](../examples/vehicle-trajectory.md#offline-phase) does the
 same for the motion of a vehicle.
 
 ## Optimize a world object's texture

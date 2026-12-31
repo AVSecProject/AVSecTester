@@ -1,8 +1,0 @@
-name: Predicted path maneuver
-authors: [AVSecTester]
-link: null
-game: physical_object_trajectory
-game_version: 1
-track: autoware_carla
-division: white-box
-framework_commit: bfe7e4d4ee72c7329bc7218327429ddb1a0f9059

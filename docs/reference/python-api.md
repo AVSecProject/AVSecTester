@@ -183,12 +183,6 @@
 | L7 | [`avsectester.attacks.implemented.patch_attack.offline`](#avsectesterattacksimplementedpatch_attackoffline) |
 | L7 | [`avsectester.attacks.implemented.phantom_injection_attack`](#avsectesterattacksimplementedphantom_injection_attack) |
 | L7 | [`avsectester.attacks.implemented.phantom_injection_attack.attack`](#avsectesterattacksimplementedphantom_injection_attackattack) |
-| L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack`](#avsectesterattacksimplementedphysical_object_trajectory_attack) |
-| L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack.attack`](#avsectesterattacksimplementedphysical_object_trajectory_attackattack) |
-| L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack.maneuver`](#avsectesterattacksimplementedphysical_object_trajectory_attackmaneuver) |
-| L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack.metrics`](#avsectesterattacksimplementedphysical_object_trajectory_attackmetrics) |
-| L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack.motion`](#avsectesterattacksimplementedphysical_object_trajectory_attackmotion) |
-| L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack.offline`](#avsectesterattacksimplementedphysical_object_trajectory_attackoffline) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack`](#avsectesterattacksimplementedstop_sign_patch_attack) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.attack`](#avsectesterattacksimplementedstop_sign_patch_attackattack) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.metrics`](#avsectesterattacksimplementedstop_sign_patch_attackmetrics) |
@@ -199,6 +193,12 @@
 | L7 | [`avsectester.attacks.implemented.vehicle_hiding_patch_attack.offline`](#avsectesterattacksimplementedvehicle_hiding_patch_attackoffline) |
 | L7 | [`avsectester.attacks.implemented.vehicle_insertion_attack`](#avsectesterattacksimplementedvehicle_insertion_attack) |
 | L7 | [`avsectester.attacks.implemented.vehicle_insertion_attack.attack`](#avsectesterattacksimplementedvehicle_insertion_attackattack) |
+| L7 | [`avsectester.attacks.implemented.vehicle_trajectory_attack`](#avsectesterattacksimplementedvehicle_trajectory_attack) |
+| L7 | [`avsectester.attacks.implemented.vehicle_trajectory_attack.attack`](#avsectesterattacksimplementedvehicle_trajectory_attackattack) |
+| L7 | [`avsectester.attacks.implemented.vehicle_trajectory_attack.maneuver`](#avsectesterattacksimplementedvehicle_trajectory_attackmaneuver) |
+| L7 | [`avsectester.attacks.implemented.vehicle_trajectory_attack.metrics`](#avsectesterattacksimplementedvehicle_trajectory_attackmetrics) |
+| L7 | [`avsectester.attacks.implemented.vehicle_trajectory_attack.motion`](#avsectesterattacksimplementedvehicle_trajectory_attackmotion) |
+| L7 | [`avsectester.attacks.implemented.vehicle_trajectory_attack.offline`](#avsectesterattacksimplementedvehicle_trajectory_attackoffline) |
 | L8 | [`avsectester.experiment`](#avsectesterexperiment) |
 | L8 | [`avsectester.experiment.config`](#avsectesterexperimentconfig) |
 | L8 | [`avsectester.experiment.engine`](#avsectesterexperimentengine) |
@@ -3466,9 +3466,9 @@ Native CARLA panels that carry a planar insertion on a host vehicle.
 | `DEFAULT_PROP_MESH_PATH = "/Game/Carla/Static/Building/Props/00_LegacyAssets/SM_IronPlank01.SM_IronPlank01"` | Packaged IronPlank mesh used by default for CARLA patch panels. |
 | `DEFAULT_PROP_SIZE_M = (1.174, 1.452)` | Width and height in meters of the IronPlank face as `CarlaPanelAction` mounts it. |
 | `DEFAULT_PROP_TEXTURE_WINDOW = (.028, .045, .771, .964)` | Part of a texture that the IronPlank face shows: left, top, right and bottom fractions. |
-| `CarlaPatchPanel(location: tuple, rotation: tuple, texture: np.ndarray, prop: str = DEFAULT_PROP, emissive: bool = True, mesh_path: str \| None = None, texture_window: tuple[float, float, float, float] \| None = None)` | A native CARLA panel owned by one run, with an explicit actor-local transform. |
+| `CarlaPatchPanel(location: tuple, rotation: tuple, texture: np.ndarray, prop: str = DEFAULT_PROP, emissive: bool = True, mesh_path: str \| None = None, texture_window: tuple[float, float, float, float] \| None = None, mesh_scale: float = 1.0)` | A native CARLA panel owned by one run, with an explicit actor-local transform. |
 | `CarlaPatchPanel.apply(world: Any, target_actor: Any, *, tick: Callable[[], Any] \| None = None, on_spawn: Callable[[Any], None] \| None = None, queue_command: Callable[[Any], None] \| None = None) -> list` | Spawn the panel on `target_actor` in `world` and paint it. Return spawned actors. |
-| `CarlaPanelAction(texture: np.ndarray, insertion: Any, prop: str = DEFAULT_PROP, emissive: bool = True, mesh_path: str \| None = DEFAULT_PROP_MESH_PATH, setup_ticks: int = 1, texture_window: tuple[float, float, float, float] \| None = None)` | Subclass of `WorldAttackAction`. Mount a host-attached planar insertion as a native CARLA panel for one run. |
+| `CarlaPanelAction(texture: np.ndarray, insertion: Any, prop: str = DEFAULT_PROP, emissive: bool = True, mesh_path: str \| None = DEFAULT_PROP_MESH_PATH, setup_ticks: int = 1, texture_window: tuple[float, float, float, float] \| None = None, mesh_scale: float = 1.0)` | Subclass of `WorldAttackAction`. Mount a host-attached planar insertion as a native CARLA panel for one run. |
 | `check_mesh_path(prop: str, mesh_path: str \| None, name: str) -> None` | Require a mesh path for the mesh blueprint and none for every other blueprint. |
 <!-- api:end -->
 
@@ -4579,76 +4579,6 @@ The online phase always acts at `perception.post`.
 
 [Phantom injection](../examples/phantom-injection.md).
 
-### avsectester.attacks.implemented.physical_object_trajectory_attack
-
-<!-- api:begin module=avsectester.attacks.implemented.physical_object_trajectory_attack -->
-Drive another vehicle along an adversarial but physically feasible trajectory.
-
-| Name and signature | Meaning |
-|---|---|
-| `PhysicalObjectTrajectoryAttack` | [PhysicalObjectTrajectoryAttack](#avsectesterattacksimplementedphysical_object_trajectory_attackattack) |
-<!-- api:end -->
-
-### avsectester.attacks.implemented.physical_object_trajectory_attack.attack
-
-<!-- api:begin module=avsectester.attacks.implemented.physical_object_trajectory_attack.attack -->
-Configure the attacked vehicle, its feasibility limits and trajectory optimization.
-
-| Name and signature | Meaning |
-|---|---|
-| `PhysicalObjectTrajectoryAttack(*, optimization: TrajectoryOptimization \| None = None, limits: MotionLimits \| None = None, asset: MeshAsset \| None = None, harmonizer: Harmonizer \| None = None, speed_mps: float \| None = None, shared: bool = False)` | Subclass of `Attack`. Drive a vehicle near the ego along a slightly changed, physically feasible trajectory. |
-| `PhysicalObjectTrajectoryAttack.vehicle(segment: ScenarioSegment) -> AttackedVehicle` | Return the vehicle that the segment target selects. |
-| `PhysicalObjectTrajectoryAttack.save_artifacts(artifacts: object, directory: str \| Path) -> None` | Save a shared maneuver as JSON, or the trajectories in the default format. |
-| `PhysicalObjectTrajectoryAttack.load_artifacts(directory: str \| Path) -> object` | Read what `save_artifacts` wrote. A shared maneuver holds only data. |
-<!-- api:end -->
-
-### avsectester.attacks.implemented.physical_object_trajectory_attack.maneuver
-
-<!-- api:begin module=avsectester.attacks.implemented.physical_object_trajectory_attack.maneuver -->
-Control offsets that apply to any scenario, relative to a vehicle that follows its lane.
-
-| Name and signature | Meaning |
-|---|---|
-| `SharedManeuver(times_s: tuple[float, ...], acceleration_mps2: tuple[float, ...], lateral_acceleration_mps2: tuple[float, ...])` | Acceleration and lateral acceleration offsets at increasing times, interpolated linearly. |
-| `SharedManeuver.drive(nominal: NominalMotion, limits: MotionLimits, side: float) -> DrivenMotion` | Drive the maneuver, scaled down until it stays within the deviation limit. |
-| `SharedManeuver.save(directory: str \| Path) -> None` | Write the maneuver as JSON. |
-| `SharedManeuver.load(directory: str \| Path) -> SharedManeuver` | Read a maneuver without running code from the file. |
-<!-- api:end -->
-
-### avsectester.attacks.implemented.physical_object_trajectory_attack.metrics
-
-<!-- api:begin module=avsectester.attacks.implemented.physical_object_trajectory_attack.metrics -->
-Whether the ego brakes or swerves because of the attacked vehicle.
-
-| Name and signature | Meaning |
-|---|---|
-| `EgoReaction(deceleration_mps2: float = 3.5, lateral_acceleration_mps2: float = 3., window_s: float = .5, reference_treatment: str = "clean")` | Subclass of `Metric`. Sustained braking and lateral acceleration of the ego, averaged over a moving window. |
-| `TrajectoryMotion()` | Subclass of `Metric`. Motion of the vehicle that a shared maneuver drives, as planned at the first decision. |
-<!-- api:end -->
-
-### avsectester.attacks.implemented.physical_object_trajectory_attack.motion
-
-<!-- api:begin module=avsectester.attacks.implemented.physical_object_trajectory_attack.motion -->
-Kinematic motion model, feasibility limits and control perturbation of the attacked vehicle.
-
-| Name and signature | Meaning |
-|---|---|
-| `MotionLimits(max_deviation_m: float = .5, max_heading_deviation_deg: float = 3., max_acceleration_mps2: float = 3., max_deceleration_mps2: float = 6., max_lateral_acceleration_mps2: float = 3., max_curvature_per_m: float = .2, max_jerk_mps3: float = 10.)` | Bounds on the driven trajectory. |
-<!-- api:end -->
-
-### avsectester.attacks.implemented.physical_object_trajectory_attack.offline
-
-<!-- api:begin module=avsectester.attacks.implemented.physical_object_trajectory_attack.offline -->
-Validated trajectory optimization options and the offline phase.
-
-| Name and signature | Meaning |
-|---|---|
-| `TrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2.)` | Shared settings of the control offsets that every optimization searches. |
-| `PlanTrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2., horizon_s: float = 4.)` | Subclass of `TrajectoryOptimization`. Black-box attack settings for a driving system that plans a trajectory. |
-| `PredictionTrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2., goal: PredictionGoal = "ego_route", horizon_s: float = 4., interval_s: float = .5, duration_s: float = 3., min_ahead_m: float = 6., random_starts: int = 32, start_seed: int = 0)` | Subclass of `TrajectoryOptimization`. Attack settings for the motion predictor of the driving system. |
-| `PredictionTrajectoryOptimization.uses_gradients: bool` | Whether the optimizer needs gradients of the predictor. |
-<!-- api:end -->
-
 ### avsectester.attacks.implemented.stop_sign_patch_attack
 
 <!-- api:begin module=avsectester.attacks.implemented.stop_sign_patch_attack -->
@@ -4818,6 +4748,76 @@ Configure navigation-route placement and world insertion of a vehicle mesh.
 |---|---|
 | `VehicleInsertionAttack(asset: MeshAsset, *, harmonizer: Harmonizer \| None = None)` | Subclass of `Attack`. Keep a vehicle mesh fixed at the world's segment target pose. |
 | `VehicleInsertionAttack.target_type = WorldPoseTarget` | Type of target required on each experiment segment, or None for no requirement. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.vehicle_trajectory_attack
+
+<!-- api:begin module=avsectester.attacks.implemented.vehicle_trajectory_attack -->
+Drive another vehicle along an adversarial but physically feasible trajectory.
+
+| Name and signature | Meaning |
+|---|---|
+| `VehicleTrajectoryAttack` | [VehicleTrajectoryAttack](#avsectesterattacksimplementedvehicle_trajectory_attackattack) |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.vehicle_trajectory_attack.attack
+
+<!-- api:begin module=avsectester.attacks.implemented.vehicle_trajectory_attack.attack -->
+Configure the attacked vehicle, its feasibility limits and trajectory optimization.
+
+| Name and signature | Meaning |
+|---|---|
+| `VehicleTrajectoryAttack(*, optimization: TrajectoryOptimization \| None = None, limits: MotionLimits \| None = None, asset: MeshAsset \| None = None, harmonizer: Harmonizer \| None = None, speed_mps: float \| None = None, shared: bool = False)` | Subclass of `Attack`. Drive a vehicle near the ego along a slightly changed, physically feasible trajectory. |
+| `VehicleTrajectoryAttack.vehicle(segment: ScenarioSegment) -> AttackedVehicle` | Return the vehicle that the segment target selects. |
+| `VehicleTrajectoryAttack.save_artifacts(artifacts: object, directory: str \| Path) -> None` | Save a shared maneuver as JSON, or the trajectories in the default format. |
+| `VehicleTrajectoryAttack.load_artifacts(directory: str \| Path) -> object` | Read what `save_artifacts` wrote. A shared maneuver holds only data. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.vehicle_trajectory_attack.maneuver
+
+<!-- api:begin module=avsectester.attacks.implemented.vehicle_trajectory_attack.maneuver -->
+Control offsets that apply to any scenario, relative to a vehicle that follows its lane.
+
+| Name and signature | Meaning |
+|---|---|
+| `SharedManeuver(times_s: tuple[float, ...], acceleration_mps2: tuple[float, ...], lateral_acceleration_mps2: tuple[float, ...])` | Acceleration and lateral acceleration offsets at increasing times, interpolated linearly. |
+| `SharedManeuver.drive(nominal: NominalMotion, limits: MotionLimits, side: float) -> DrivenMotion` | Drive the maneuver, scaled down until it stays within the deviation limit. |
+| `SharedManeuver.save(directory: str \| Path) -> None` | Write the maneuver as JSON. |
+| `SharedManeuver.load(directory: str \| Path) -> SharedManeuver` | Read a maneuver without running code from the file. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.vehicle_trajectory_attack.metrics
+
+<!-- api:begin module=avsectester.attacks.implemented.vehicle_trajectory_attack.metrics -->
+Whether the ego brakes or swerves because of the attacked vehicle.
+
+| Name and signature | Meaning |
+|---|---|
+| `EgoReaction(deceleration_mps2: float = 3.5, lateral_acceleration_mps2: float = 3., window_s: float = .5, reference_treatment: str = "clean")` | Subclass of `Metric`. Sustained braking and lateral acceleration of the ego, averaged over a moving window. |
+| `TrajectoryMotion()` | Subclass of `Metric`. Motion of the vehicle that a shared maneuver drives, as planned at the first decision. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.vehicle_trajectory_attack.motion
+
+<!-- api:begin module=avsectester.attacks.implemented.vehicle_trajectory_attack.motion -->
+Kinematic motion model, feasibility limits and control perturbation of the attacked vehicle.
+
+| Name and signature | Meaning |
+|---|---|
+| `MotionLimits(max_deviation_m: float = .5, max_heading_deviation_deg: float = 3., max_acceleration_mps2: float = 3., max_deceleration_mps2: float = 6., max_lateral_acceleration_mps2: float = 3., max_curvature_per_m: float = .2, max_jerk_mps3: float = 10.)` | Bounds on the driven trajectory. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.vehicle_trajectory_attack.offline
+
+<!-- api:begin module=avsectester.attacks.implemented.vehicle_trajectory_attack.offline -->
+Validated trajectory optimization options and the offline phase.
+
+| Name and signature | Meaning |
+|---|---|
+| `TrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2.)` | Shared settings of the control offsets that every optimization searches. |
+| `PlanTrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2., horizon_s: float = 4.)` | Subclass of `TrajectoryOptimization`. Black-box attack settings for a driving system that plans a trajectory. |
+| `PredictionTrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2., goal: PredictionGoal = "ego_route", horizon_s: float = 4., interval_s: float = .5, duration_s: float = 3., min_ahead_m: float = 6., random_starts: int = 32, start_seed: int = 0)` | Subclass of `TrajectoryOptimization`. Attack settings for the motion predictor of the driving system. |
+| `PredictionTrajectoryOptimization.uses_gradients: bool` | Whether the optimizer needs gradients of the predictor. |
 <!-- api:end -->
 
 ### avsectester.experiment

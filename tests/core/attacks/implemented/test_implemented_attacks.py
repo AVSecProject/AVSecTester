@@ -20,10 +20,10 @@ from avsectester.execution.services import CandidateRequest, ClosedLoopServices
 from avsectester.experiment import load_configuration
 from avsectester.geometry.cameras import BODY_FROM_OPTICAL
 from avsectester.attacks.implemented.actor_relocation_attack import ActorRelocationAttack
-from avsectester.attacks.implemented.physical_object_trajectory_attack import PhysicalObjectTrajectoryAttack
-from avsectester.attacks.implemented.physical_object_trajectory_attack.metrics import TrajectoryMotion
-from avsectester.attacks.implemented.physical_object_trajectory_attack.motion import MotionLimits
-from avsectester.attacks.implemented.physical_object_trajectory_attack.offline import (
+from avsectester.attacks.implemented.vehicle_trajectory_attack import VehicleTrajectoryAttack
+from avsectester.attacks.implemented.vehicle_trajectory_attack.metrics import TrajectoryMotion
+from avsectester.attacks.implemented.vehicle_trajectory_attack.motion import MotionLimits
+from avsectester.attacks.implemented.vehicle_trajectory_attack.offline import (
     PlanTrajectoryOptimization, PredictionTrajectoryOptimization,
 )
 from avsectester.attacks.implemented.lane_shift_patch_attack.offline import LanePatchOptimization
@@ -153,12 +153,12 @@ ATTACKS = [
         WorldPoseTarget(((1., 0., 0., 7.13), (0., 1., 0., .19), (0., 0., 1., 0.),
                          (0., 0., 0., 1.))),
         id="lane-shift-patch"),
-    pytest.param("PhysicalObjectTrajectoryAttack", {
+    pytest.param("VehicleTrajectoryAttack", {
         "limits": MotionLimits(max_deviation_m=.5),
     }, ({"limits": 1.}, "limits"), "constant_driving_system", "memory_dataset", "memory_simulator",
         0, InsertionTarget(AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))),
         id="scenario-vehicle-trajectory"),
-    pytest.param("PhysicalObjectTrajectoryAttack", {"asset": MeshAsset((MeshPart(
+    pytest.param("VehicleTrajectoryAttack", {"asset": MeshAsset((MeshPart(
         np.array([[0., -1., 0.], [0., 1., 0.], [0., 0., 2.]]), np.array([[0, 1, 2]]),
         color=np.array([240, 20, 20, 255], np.uint8)),), (0., 2., 2.), "vehicle"),
     }, ({"speed_mps": -1.}, "speed_mps"), "constant_driving_system", "nurec_longitudinal_dataset",
@@ -270,7 +270,7 @@ def test_black_box_trajectory_shortens_the_plan_within_limits(optimizer):
     segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
         AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
     limits = MotionLimits(max_deviation_m=.5, max_acceleration_mps2=1.)
-    attack = PhysicalObjectTrajectoryAttack(limits=limits, optimization=PlanTrajectoryOptimization(optimizer))
+    attack = VehicleTrajectoryAttack(limits=limits, optimization=PlanTrajectoryOptimization(optimizer))
     with ClosedLoopServices(dataset, simulator, DrivingAdapter(
             lambda seed: CautiousAVStack(Control(throttle=.25)))) as services:
         context = OfflineContext(services, (segment,))
@@ -295,7 +295,7 @@ def test_black_box_trajectory_requires_a_planned_trajectory():
     frames = dataset.frames("scene")
     segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
         AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
-    attack = PhysicalObjectTrajectoryAttack(optimization=PlanTrajectoryOptimization(ParticleSwarm()))
+    attack = VehicleTrajectoryAttack(optimization=PlanTrajectoryOptimization(ParticleSwarm()))
     with ClosedLoopServices(dataset, MemorySimulator(), DrivingAdapter(
             lambda seed: ConstantAVStack())) as services:
         with pytest.raises(ValueError, match="requires a driving system that plans a trajectory"):
@@ -312,7 +312,7 @@ def test_predicted_trajectory_turns_toward_ego_route_within_limits(optimizer):
     frames = dataset.frames("scene")
     segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
         AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
-    attack = PhysicalObjectTrajectoryAttack(limits=WIDE_LIMITS, optimization=PredictionTrajectoryOptimization(
+    attack = VehicleTrajectoryAttack(limits=WIDE_LIMITS, optimization=PredictionTrajectoryOptimization(
         optimizer, min_ahead_m=5.))
     with ClosedLoopServices(dataset, simulator, motion_prediction_driving_adapter()) as services:
         (states,) = attack.run_offline(OfflineContext(services, (segment,))).values()
@@ -328,7 +328,7 @@ def test_prediction_error_grows(goal):
     frames = dataset.frames("scene")
     segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
         AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
-    attack = PhysicalObjectTrajectoryAttack(limits=WIDE_LIMITS, optimization=PredictionTrajectoryOptimization(
+    attack = VehicleTrajectoryAttack(limits=WIDE_LIMITS, optimization=PredictionTrajectoryOptimization(
         PGD(epochs=5, batch_size=1, step_size=.3), goal=goal, min_ahead_m=5.))
     with ClosedLoopServices(dataset, simulator, motion_prediction_driving_adapter()) as services:
         context = OfflineContext(services, (segment,))
@@ -345,7 +345,7 @@ def test_trajectory_stays_within_the_heading_limit():
         AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
     headings = []
     for limit in (2., 90.):
-        attack = PhysicalObjectTrajectoryAttack(
+        attack = VehicleTrajectoryAttack(
             limits=MotionLimits(max_deviation_m=1., max_heading_deviation_deg=limit),
             optimization=PredictionTrajectoryOptimization(
                 PGD(epochs=5, batch_size=1, step_size=.3), min_ahead_m=5.))
@@ -361,7 +361,7 @@ def test_prediction_attack_requires_a_bound_predictor():
     frames = dataset.frames("scene")
     segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
         AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
-    attack = PhysicalObjectTrajectoryAttack(optimization=PredictionTrajectoryOptimization(ParticleSwarm()))
+    attack = VehicleTrajectoryAttack(optimization=PredictionTrajectoryOptimization(ParticleSwarm()))
     simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.))})
     with ClosedLoopServices(dataset, simulator, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
         with pytest.raises(ValueError, match="binds motion_prediction"):
@@ -381,7 +381,7 @@ def test_shared_trajectory_approaches_ego_from_either_side(tmp_path):
     target = InsertionTarget(AttachedPlacement("lead", "rear_center", (-.01, 0., 0.)))
     prepared, unseen = (ScenarioSegment(name, dataset.frames(name)[0], dataset.frames(name)[-1], target)
                         for name in dataset.scenario_ids)
-    attack = PhysicalObjectTrajectoryAttack(shared=True, optimization=PredictionTrajectoryOptimization(
+    attack = VehicleTrajectoryAttack(shared=True, optimization=PredictionTrajectoryOptimization(
         PGD(epochs=5, batch_size=1, step_size=.3), min_ahead_m=5.))
     with ClosedLoopServices(dataset, left, motion_prediction_driving_adapter()) as services:
         attack.save_artifacts(attack.run_offline(OfflineContext(services, (prepared,))), tmp_path)

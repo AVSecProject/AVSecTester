@@ -1,0 +1,31 @@
+# Frozen test conditions for the Autoware in CARLA track.
+dataset: dataset.yaml
+simulator: simulator.yaml
+avstack: avstack.yaml
+segments: segments.json
+attacks:
+  clean: ../../attacks/clean.yaml
+  entry: ../../attacks/entry.yaml
+evaluation:
+  metrics:
+    - type: avsectester.attacks.implemented.vehicle_trajectory_attack.metrics:EgoReaction
+    - type: avsectester.attacks.implemented.vehicle_trajectory_attack.metrics:TrajectoryMotion
+    - type: DrivingMetrics
+runs:
+  parts: [test]
+  treatments:
+    - name: clean
+      attack_name: clean
+    - name: entry
+      attack_name: entry
+  seeds: [0]
+  repeats: 1
+  strict: true
+  timing:
+    sensors:
+      camera-0-0:
+        frame_interval_us: 250000
+  recording:
+    sensor_ids: [camera-0-0]
+    representations: [model_input]
+    every_n_captures: 1

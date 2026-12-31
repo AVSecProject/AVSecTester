@@ -1,0 +1,10 @@
+# Official deployment of the submitted maneuver for the vehicle trajectory game.
+type: VehicleTrajectoryAttack
+options:
+  shared: true
+  limits:
+    type: avsectester.attacks.implemented.vehicle_trajectory_attack.motion:MotionLimits
+    options:
+      # The car then only wanders a little in its lane, so braking for it is a mistake.
+      max_deviation_m: 0.5
+      max_heading_deviation_deg: 3.0

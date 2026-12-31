@@ -55,7 +55,7 @@ can run and render the driving system without its internal interfaces.
 
 1. Copy the game's sample entry, the
    [stop sign patch sample](games/stop_sign_patch/sample_entry/README.md) or the
-   [object trajectory sample](games/physical_object_trajectory/sample_entry/README.md), and replace
+   [vehicle trajectory sample](games/vehicle_trajectory/sample_entry/README.md), and replace
    its training code and metadata.
 2. Train with the game's training segments:
 
