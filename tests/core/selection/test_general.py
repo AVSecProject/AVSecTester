@@ -244,6 +244,16 @@ def test_visible_host_selector(select):
     assert [segment.target.placement.host for segment in ranked.segments] == ["center", "edge"]
 
 
+def test_visible_host_selector_keeps_to_the_ego_lane(select):
+    """The nearest and most visible vehicle in the next lane is not the lead vehicle."""
+    actors = {"beside": actor_state((8., 3.5, 1.)), "lead": actor_state((14., .5, 1.)),
+              "behind": actor_state((-10., 0., 1.))}
+    result = select("lane", VisibleHostSelector(decision_steps=3, max_windows=1, max_lateral_m=1.5),
+                    simulator=MemorySimulator(actors=actors))
+    assert [segment.target.placement.host for segment in result.segments] == ["lead"]
+    assert any("not ahead in the ego's lane" in reason for reason in result.selections[0].reasons)
+
+
 def test_visible_host_window_reserves_deployment_at_its_start(select):
     selector = VisibleHostSelector(decision_steps=3, candidate_hosts=("lead",), max_windows=1)
     actors = {"lead": actor_state((10., 0., 1.))}

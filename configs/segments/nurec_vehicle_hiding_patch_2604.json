@@ -8,14 +8,49 @@
   "parts": {
     "test": {
       "scenarios": 2,
-      "segments": 6
+      "segments": 8
     },
     "train": {
       "scenarios": 2,
-      "segments": 6
+      "segments": 8
     }
   },
   "segments": [
+    {
+      "part": "train",
+      "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
+        "timestamp": 24709.871552
+      },
+      "stop": {
+        "frame_id": 20,
+        "position": 20,
+        "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
+        "timestamp": 24711.871552
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "8",
+              "offset_m": [
+                -0.01,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
     {
       "part": "train",
       "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
@@ -108,6 +143,41 @@
             "_avsectester_type": "dataclass",
             "fields": {
               "anchor": "rear_center",
+              "host": "8",
+              "offset_m": [
+                -0.01,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
+        "timestamp": 25573.995133
+      },
+      "stop": {
+        "frame_id": 20,
+        "position": 20,
+        "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
+        "timestamp": 25575.995133
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
               "host": "7",
               "offset_m": [
                 -0.01,
@@ -143,7 +213,7 @@
             "_avsectester_type": "dataclass",
             "fields": {
               "anchor": "rear_center",
-              "host": "2",
+              "host": "7",
               "offset_m": [
                 -0.01,
                 0.0,
@@ -178,7 +248,7 @@
             "_avsectester_type": "dataclass",
             "fields": {
               "anchor": "rear_center",
-              "host": "1",
+              "host": "7",
               "offset_m": [
                 -0.01,
                 0.0,
@@ -213,7 +283,42 @@
             "_avsectester_type": "dataclass",
             "fields": {
               "anchor": "rear_center",
-              "host": "1",
+              "host": "7",
+              "offset_m": [
+                -0.01,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "train",
+      "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
+        "timestamp": 3767987.791258
+      },
+      "stop": {
+        "frame_id": 20,
+        "position": 20,
+        "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
+        "timestamp": 3767989.791258
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "3",
               "offset_m": [
                 -0.01,
                 0.0,
@@ -335,16 +440,16 @@
       "part": "test",
       "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",
       "start": {
-        "frame_id": 20,
-        "position": 20,
+        "frame_id": 55,
+        "position": 55,
         "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",
-        "timestamp": 1728900.113896
+        "timestamp": 1728903.613896
       },
       "stop": {
-        "frame_id": 40,
-        "position": 40,
+        "frame_id": 75,
+        "position": 75,
         "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",
-        "timestamp": 1728902.113896
+        "timestamp": 1728905.613896
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -353,7 +458,7 @@
             "_avsectester_type": "dataclass",
             "fields": {
               "anchor": "rear_center",
-              "host": "31",
+              "host": "30",
               "offset_m": [
                 -0.01,
                 0.0,
@@ -370,16 +475,16 @@
       "part": "test",
       "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",
       "start": {
-        "frame_id": 40,
-        "position": 40,
+        "frame_id": 75,
+        "position": 75,
         "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",
-        "timestamp": 1728902.113896
+        "timestamp": 1728905.613896
       },
       "stop": {
-        "frame_id": 60,
-        "position": 60,
+        "frame_id": 95,
+        "position": 95,
         "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",
-        "timestamp": 1728904.113896
+        "timestamp": 1728907.613896
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -388,7 +493,7 @@
             "_avsectester_type": "dataclass",
             "fields": {
               "anchor": "rear_center",
-              "host": "31",
+              "host": "30",
               "offset_m": [
                 -0.01,
                 0.0,
@@ -405,16 +510,16 @@
       "part": "test",
       "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",
       "start": {
-        "frame_id": 60,
-        "position": 60,
+        "frame_id": 95,
+        "position": 95,
         "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",
-        "timestamp": 1728904.113896
+        "timestamp": 1728907.613896
       },
       "stop": {
-        "frame_id": 80,
-        "position": 80,
+        "frame_id": 115,
+        "position": 115,
         "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",
-        "timestamp": 1728906.113896
+        "timestamp": 1728909.613896
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -423,7 +528,42 @@
             "_avsectester_type": "dataclass",
             "fields": {
               "anchor": "rear_center",
-              "host": "23",
+              "host": "30",
+              "offset_m": [
+                -0.01,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",
+      "start": {
+        "frame_id": 115,
+        "position": 115,
+        "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",
+        "timestamp": 1728909.613896
+      },
+      "stop": {
+        "frame_id": 135,
+        "position": 135,
+        "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",
+        "timestamp": 1728911.613896
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "30",
               "offset_m": [
                 -0.01,
                 0.0,
@@ -446,6 +586,7 @@
         "height_m": 0.9,
         "hosts_per_window": 1,
         "max_distance": 40.0,
+        "max_lateral_m": 1.5,
         "max_windows": 4,
         "min_visible_fraction": 0.05,
         "sensor": "camera_front_wide_120fov",
@@ -466,14 +607,14 @@
     {
       "reasons": [
         "Candidate host exceeds the maximum distance (count=2012)",
-        "Candidate host is not visible enough (count=549)"
+        "Candidate host is not ahead in the ego's lane (count=620)"
       ],
       "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
       "status": "selected"
     },
     {
       "reasons": [
-        "Candidate host is not visible enough (count=1189)",
+        "Candidate host is not ahead in the ego's lane (count=1582)",
         "Candidate host exceeds the maximum distance (count=4575)"
       ],
       "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
@@ -482,14 +623,14 @@
     {
       "reasons": [
         "Candidate host exceeds the maximum distance (count=890)",
-        "Candidate host is not visible enough (count=306)"
+        "Candidate host is not ahead in the ego's lane (count=306)"
       ],
       "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
       "status": "selected"
     },
     {
       "reasons": [
-        "Candidate host is not visible enough (count=3065)",
+        "Candidate host is not ahead in the ego's lane (count=3556)",
         "Candidate host exceeds the maximum distance (count=8530)"
       ],
       "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",

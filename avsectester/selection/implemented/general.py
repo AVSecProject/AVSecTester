@@ -202,8 +202,9 @@ def _host_windows(
 class VisibleHostSelector(SegmentSelector):
     """Select the hosts with the best minimum patch visibility over each window.
 
-    A host must be visible at every decision in the window. Candidate order breaks
-    visibility ties. Specify ``assets`` when transparent texture pixels change the silhouette.
+    A host must be visible at every decision in the window. ``max_lateral_m`` limits its sideways
+    distance from the ego's heading and requires it to be ahead, which selects the lead vehicle on
+    a straight road. Candidate order breaks visibility ties. Specify ``assets`` when transparent texture pixels change the silhouette.
     """
 
     def __init__(
@@ -215,12 +216,15 @@ class VisibleHostSelector(SegmentSelector):
         max_distance: float | None = None, min_visible_fraction: float = 0.,
         max_windows: int | None = None, keep_tail: bool = False,
         assets: np.ndarray | str | Path | Texture | None = None,
+        max_lateral_m: float | None = None,
     ) -> None:
         validate_segment_options(decision_steps, max_windows, keep_tail)
         require_positive_integer(hosts_per_window, "hosts_per_window")
         _validate_camera_options(sensor, min_visible_fraction)
         if max_distance is not None:
             require_positive_number(max_distance, "max_distance")
+        if max_lateral_m is not None:
+            require_positive_number(max_lateral_m, "max_lateral_m")
         if candidate_hosts is not None:
             if isinstance(candidate_hosts, (str, bytes)):
                 raise TypeError("candidate_hosts must be a sequence of stable host IDs")
@@ -232,6 +236,7 @@ class VisibleHostSelector(SegmentSelector):
         self.candidate_hosts, self.hosts_per_window = candidate_hosts, hosts_per_window
         self.sensor, self.max_distance, self.min_visible_fraction = sensor, max_distance, min_visible_fraction
         self.decision_steps, self.keep_tail, self.max_windows = decision_steps, keep_tail, max_windows
+        self.max_lateral_m = max_lateral_m
         self.anchor, self.offset_m = anchor, validate_attached_mount(anchor, offset_m)
         self.orientation = (Orientation("follow_host", (0., 0., 180.))
                             if orientation is None else orientation_from_spec(orientation))
@@ -284,6 +289,11 @@ class VisibleHostSelector(SegmentSelector):
             ):
                 view.record_reason("Candidate host exceeds the maximum distance")
                 continue
+            if self.max_lateral_m is not None:
+                ahead, side = (np.linalg.inv(clean.ego.box_transform()) @ [*center, 1.])[:2]
+                if ahead <= 0. or abs(side) > self.max_lateral_m:
+                    view.record_reason("Candidate host is not ahead in the ego's lane")
+                    continue
             placement = AttachedPlacement(host, self.anchor, self.offset_m)
             insertion = Insertion("patch", self.asset, placement, self.orientation)
             fraction = _visible_fraction(insertion, clean)

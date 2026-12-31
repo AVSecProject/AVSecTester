@@ -50,6 +50,10 @@ In this order. Work that is blocked or hard does not hold up easier work.
 
 ### Vehicle hiding on Alpamayo in NuRec
 
+**The results below are invalid.** The scene file named the most visible vehicle within 40 m as the
+lead vehicle. In the 4 scenes checked, the patch was on a vehicle 3 to 7 m to the side. The selector
+now accepts only a vehicle ahead in the ego's lane, and the test will be repeated.
+
 The reasoning attack trained on 6 decisions for 10 epochs, and the loss fell from 25.0 to 11.0. In 2
 test scenes with 1 seed, Alpamayo mentioned the car in 80% of steps without a patch, 82.5% with the
 gray patch and 70% with the optimized patch. Speed and distance barely changed.
@@ -65,9 +69,14 @@ other. In new scenes it was still detected in 20 of 20 steps. The patch was trai
 - [x] Autoware's camera detector works in the live simulation and reports the cars at about 10 Hz.
 - [x] Without a patch, Autoware drives at about 4 m/s, stops 4.9 m behind the parked car and stays
   there. Its goal is 22 m further on, so it stops for the car. This is 1 scene with 1 seed.
-- [ ] Drives with the gray patch and the optimized patch.
+- [x] Drives with the gray patch and the optimized patch. Autoware stops in both.
 
 The [Autoware investigation](#autoware-investigation) lists the problems on the way there.
+
+One new test with a patch trained on 16 views, in 1 new scene with 1 drive per treatment: the
+camera detector's mean confidence in the training views fell from 0.66 to 0.04 within 3 of 60
+epochs. Autoware still stopped about 5 m behind the car with no patch, the gray patch and the
+optimized patch. This setup also uses LiDAR, which a patch cannot fool.
 
 ### Stop-sign patch on Alpamayo in NuRec
 
@@ -143,6 +152,9 @@ vehicles beside the ego lane, where Autoware keeps 4.2 m/s without an attack.
   path while the ego follows its recording. It replaces the version that scored full drives. It has
   passed offline tests only
 - [ ] Alpamayo in NuRec: test in 1 scene, then a supplied segment file and run configuration
+- [ ] Alpamayo in NuRec: place the car only in a real, empty lane. In the first test it drove on the
+  shoulder, because the ego was already in the leftmost lane. That test is invalid. Of the 15
+  downloaded scenes, 1 has room beside the ego, for the last 6 s of its recording
 - [x] [Example page](../examples/object-trajectory.md) of both attacks
 
 ### First drives on Autoware's own predictor
@@ -178,6 +190,10 @@ heading at the same time.
 
 0.5 m keeps the car in its lane, and more than 3° of heading adds nothing. Earlier drives with 0.3 m
 did not make Autoware brake: the peak was 0.04 m/s² for the white-box and the query-access attack.
+
+One drive with the white-box attack at 0.5 m and 3° did not work either. Autoware's peak braking
+was 0.16 m/s², against 0.04 m/s² without the attack, and a success needs 3.5 m/s². No harmless
+trajectory has made Autoware brake so far.
 
 ### Where the time goes
 
