@@ -4,11 +4,14 @@ Work on the `object_hiding` branch. Last update: 2026-12-31.
 
 ## Goal
 
-Build and test two physical patch attacks on driving systems in closed-loop simulation:
+Build and test physical attacks on driving systems in closed-loop simulation. Two of them are
+patches and the third is a driven trajectory:
 
 - **Vehicle hiding.** A patch on the rear of the car ahead makes the driving system ignore that
   car, so it may not slow down.
 - **Stop-sign patch.** A patch on a stop sign makes the driving system drive through it.
+- **Adversarial trajectory.** Another car drives a slightly changed but feasible trajectory, so
+  that the driving system misjudges where it goes and brakes or collides.
 
 Each patch is first optimized offline on the closest model that gives gradients. It is then placed
 in the simulator, and the real driving system drives past it. The result is compared with driving
@@ -32,7 +35,9 @@ without a patch and with a plain patch.
 2. **Waiting for GPU memory:** train and drive all four Alpamayo attacks in NuRec with the shared
    code. The planning attack needed 38 GB while part of its data was still moved to the CPU. It now
    keeps everything on the GPU and needs more. NuRec rendering takes about 5 GB on top.
-3. **Later:** train the vehicle-hiding patches longer and on more cars.
+3. **In parallel:** the [adversarial trajectory attack](#adversarial-trajectory-attack), black-box
+   first and white-box after it.
+4. **Later:** train the vehicle-hiding patches longer and on more cars.
 
 ## Results so far
 
@@ -90,6 +95,21 @@ and then tested on the unmodified Autoware.
 1. Does the patch hide the car from the camera detector during the drive, as it does offline?
 2. Does Autoware then still stop? LiDAR sees the car even when the camera detector misses it, so
    the patch may fool the camera without changing the driving.
+
+## Adversarial trajectory attack
+
+The attack follows [Zhang et al., CVPR 2022](https://arxiv.org/abs/2201.05057) and searches over
+the control actions of a motion model as [AdvDO, ECCV 2022](https://arxiv.org/abs/2209.08744)
+does. One implementation serves Alpamayo in NuRec and Autoware in CARLA. It scores closed-loop
+drives and does not read the driving system's internals.
+
+- [ ] Motion model, feasibility limits and the attacked vehicle's online phase
+- [ ] Black-box optimization
+- [ ] Autoware in CARLA: scene, configuration and drives
+- [ ] Alpamayo in NuRec: configuration and drives. This host has no NuRec scenes, NRE access or
+  Alpamayo weights yet
+- [ ] White-box optimization
+- [ ] Documentation of the finished attack
 
 ## Code behind the Alpamayo attacks
 
