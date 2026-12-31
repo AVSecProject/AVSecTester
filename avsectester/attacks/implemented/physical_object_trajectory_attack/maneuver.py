@@ -28,7 +28,10 @@ _FIELDS = ("times_s", "acceleration_mps2", "lateral_acceleration_mps2")
 
 @dataclass(frozen=True)
 class SharedManeuver:
-    """Acceleration and lateral acceleration offsets at increasing times, interpolated linearly."""
+    """Acceleration and lateral acceleration offsets at increasing times, interpolated linearly.
+
+    Positive lateral values point to the side where the ego is at the first decision.
+    """
 
     times_s: tuple[float, ...]
     acceleration_mps2: tuple[float, ...]
@@ -43,12 +46,16 @@ class SharedManeuver:
         for name, value in zip(_FIELDS, values):
             object.__setattr__(self, name, tuple(value.tolist()))
 
-    def drive(self, nominal: NominalMotion, limits: MotionLimits) -> DrivenMotion:
-        """Drive the maneuver, scaled down until it stays within the deviation limit."""
+    def drive(self, nominal: NominalMotion, limits: MotionLimits, side: float) -> DrivenMotion:
+        """Drive the maneuver, scaled down until it stays within the deviation limit.
+
+        ``side`` is 1 with the ego on the vehicle's left and -1 with the ego on its right.
+        """
         require_feasible_nominal(nominal, limits)
         times = np.arange(len(nominal)) * nominal.time_step
         offsets = np.stack([np.interp(times, self.times_s, values) for values in (
             self.acceleration_mps2, self.lateral_acceleration_mps2)])
+        offsets[1] *= side
         return drive(nominal, limits, *(largest_scale(nominal, limits, offsets) * offsets))
 
     def save(self, directory: str | Path) -> None:
@@ -84,6 +91,13 @@ def _lane_at(scenario_map: ScenarioMap, pose: np.ndarray) -> Lane:
     if nearest is None:
         raise ValueError("The map has no driving lane in the vehicle's direction")
     return nearest
+
+
+def ego_side(state: ActorState, ego: ActorState) -> float:
+    """Return 1 when the ego is to the left of the vehicle, otherwise -1."""
+    pose = np.asarray(state.pose)
+    offset = np.asarray(ego.pose)[:2, 3] - pose[:2, 3]
+    return 1. if pose[:2, 1] @ offset > 0 else -1.
 
 
 def _heading(points: np.ndarray) -> np.ndarray:
@@ -138,10 +152,10 @@ class SharedManeuverRuntime(AttackRuntime):
         if not self.states:
             snapshot, period = context.physical_state, context.decision_period_us
             state = None if snapshot is None else self.vehicle.state(snapshot)
-            if state is None or period is None:
+            if snapshot is None or state is None or period is None:
                 raise ValueError(f"Vehicle {self.vehicle.vehicle_id!r} must be present at the start")
             nominal = lane_motion(state, self.scenario_map, period / 1e6, self.decision_steps)
-            driven = self.maneuver.drive(nominal, self.limits)
+            driven = self.maneuver.drive(nominal, self.limits, ego_side(state, snapshot.ego))
             context.record_output(MOTION_OUTPUT, motion_summary(nominal, driven))
             self.states = actor_states(nominal, driven)
         return self.vehicle.step(self.states, context.step)

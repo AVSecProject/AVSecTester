@@ -110,6 +110,9 @@ The attacked predictions cover `duration_s` seconds. They end when the car is la
 `min_ahead_m` ahead of the ego, measured between their reference points in the closed loop without
 the attack. PGD starts from the best of `random_starts` random candidates and the normal trajectory.
 
+By default, the score averages the distance over all attacked predictions. `decisions: closest` uses
+only the prediction that comes closest to the ego's route, which favors one sharp swing.
+
 The optimization needs one closed loop per segment. Its score describes the predictor and not the
 driving system, so the effect must be measured in the online phase. A car that already drives on the
 ego's route leaves nothing to optimize.
@@ -130,8 +133,8 @@ deployed trajectory.
 ## Use one maneuver in every segment
 
 With `shared: true`, the white-box optimization searches one maneuver for all training segments. A
-maneuver is a sequence of acceleration and lateral acceleration changes. It also drives segments
-that were not prepared, so a train and test split is possible.
+maneuver is a sequence of acceleration changes and of lateral changes toward or away from the ego.
+It also drives segments that were not prepared, so a train and test split is possible.
 
 The car's normal motion then follows its lane at its speed at the start. This requires a vehicle of
 the scenario and a [semantic map](../getting-started/installation.md#carla-semantic-maps). All

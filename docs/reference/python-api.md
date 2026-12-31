@@ -4587,7 +4587,7 @@ Validated trajectory optimization options and the offline phase.
 |---|---|
 | `TrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2.)` | Shared settings of the control offsets that every optimization searches. |
 | `RolloutTrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2., goal: Literal["slow_down", "collide"] = "slow_down")` | Subclass of `TrajectoryOptimization`. Black-box attack settings (algorithm used: NES). |
-| `PredictionTrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2., history_s: float = 1., horizon_s: float = 3., interval_s: float = .25, duration_s: float = 2., min_ahead_m: float = 12., random_starts: int = 128, start_seed: int = 0)` | Subclass of `TrajectoryOptimization`. White-box attack settings (algorithm used: PGD). |
+| `PredictionTrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2., history_s: float = 1., horizon_s: float = 3., interval_s: float = .25, duration_s: float = 2., min_ahead_m: float = 12., decisions: Literal["all", "closest"] = "all", random_starts: int = 128, start_seed: int = 0)` | Subclass of `TrajectoryOptimization`. White-box attack settings (algorithm used: PGD). |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.stop_sign_patch_attack

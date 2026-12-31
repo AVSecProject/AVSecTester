@@ -36,6 +36,7 @@ class RolloutOutcome:
     vehicle_states: tuple[ActorState, ...]
     time_step: float
     ego_positions: np.ndarray
+    first_ego: ActorState
     ego_distance_m: float
     min_gap_m: float
 
@@ -58,7 +59,7 @@ def _outcome(steps: Sequence[StepRecord], vehicle: AttackedVehicle, attacked: bo
     ego_positions = np.stack([np.asarray(state.ego.pose)[:2, 3]
                               for state in (*before, steps[-1].physical_post)])
     return RolloutOutcome(
-        tuple(states), (before[-1].t - before[0].t) / (len(before) - 1), ego_positions,
+        tuple(states), (before[-1].t - before[0].t) / (len(before) - 1), ego_positions, before[0].ego,
         float(np.linalg.norm(np.diff(ego_positions, axis=0), axis=1).sum()), gap)
 
 

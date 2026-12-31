@@ -38,8 +38,9 @@ class PhysicalObjectTrajectoryAttack(Attack):
 
     ``shared`` searches one maneuver for all segments, which then also applies to segments that
     were not prepared. It requires a scenario map and a vehicle of the scenario. The nominal
-    trajectory then follows the vehicle's lane at its speed at the start. Each segment scales the
-    maneuver down to its deviation limit.
+    trajectory then follows the vehicle's lane at its speed at the start. Lateral offsets point
+    toward or away from the ego's side. Each segment scales the maneuver down to its deviation
+    limit.
     """
 
     def __init__(self, *, optimization: TrajectoryOptimization | None = None,

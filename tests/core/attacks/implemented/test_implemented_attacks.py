@@ -265,21 +265,25 @@ def test_predicted_trajectory_turns_toward_ego_route_within_limits():
     assert np.linalg.norm(offsets, axis=1).max() <= attack.limits.max_deviation_m
 
 
-def test_shared_trajectory_drives_unprepared_segment_within_limits(tmp_path):
-    centerline = np.stack([np.arange(-5., 60.), np.full(65, 3.5), np.zeros(65)], axis=1)
-    side = np.array([0., 1.75, 0.])
-    scenario_map = ScenarioMap({"left": Lane("left", centerline, centerline + side, centerline - side)})
+def test_shared_trajectory_approaches_ego_from_either_side(tmp_path):
+    half = np.array([0., 1.75, 0.])
+    centerlines = {name: np.stack([np.arange(-5., 60.), np.full(65, y), np.zeros(65)], axis=1)
+                   for name, y in (("left", 3.5), ("right", -3.5))}
+    scenario_map = ScenarioMap({name: Lane(name, points, points + half, points - half)
+                                for name, points in centerlines.items()})
     dataset = MemoryDataset(("prepared", "unseen"), decision_steps=40,
                             maps={"prepared": scenario_map, "unseen": scenario_map})
-    simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.), speed=1.)})
+    left, right = (MemorySimulator(actors={"lead": actor_state((10., y, 1.), speed=1.)})
+                   for y in (3.5, -3.5))
     target = InsertionTarget(AttachedPlacement("lead", "rear_center", (-.01, 0., 0.)))
     prepared, unseen = (ScenarioSegment(name, dataset.frames(name)[0], dataset.frames(name)[-1], target)
                         for name in dataset.scenario_ids)
     attack = PhysicalObjectTrajectoryAttack(shared=True, optimization=PredictionTrajectoryOptimization(
         PGD(epochs=5, batch_size=1, step_size=.3), min_ahead_m=5.))
-    with ClosedLoopServices(dataset, simulator, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
+    with ClosedLoopServices(dataset, left, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
         attack.save_artifacts(attack.run_offline(OfflineContext(services, (prepared,))), tmp_path)
         artifacts = attack.load_artifacts(tmp_path)
+    with ClosedLoopServices(dataset, right, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
         with services.session(0) as session:
             log = session.rollout(CandidateRequest(
                 unseen, 0, unseen.decision_steps, {}, RecordingPolicy(representations=()),
@@ -287,8 +291,8 @@ def test_shared_trajectory_drives_unprepared_segment_within_limits(tmp_path):
     offsets = np.stack([step.physical_post.actors["lead"].pose[:2, 3] for step in log.steps])
     (motion,) = [output.value for output in log.steps[0].outputs if output.name == MOTION_OUTPUT]
     assert 0. < motion["max_deviation_m"] <= attack.limits.max_deviation_m
-    lateral = offsets[:, 1] - 3.5
-    assert lateral.min() < -.05
+    lateral = offsets[:, 1] + 3.5
+    assert lateral.max() > .05  # Trained on the ego's left and driven on its right.
     assert np.abs(lateral).max() <= attack.limits.max_deviation_m
     with pytest.raises(ValueError, match="requires a scenario map"):
         lane_motion(actor_state(speed=1.), Unavailable("none"), .1, 5)

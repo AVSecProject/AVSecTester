@@ -80,11 +80,14 @@ class PredictedRouteDistance(Scorer):
     """Score trajectories by the distance from the car's predicted positions to the ego route.
 
     At each of ``decisions``, the predictor continues the mean velocity of the last
-    ``history_s`` seconds for ``horizon_s`` seconds. The score is the mean distance in meters.
+    ``history_s`` seconds for ``horizon_s`` seconds. The score is the mean distance in meters over all decisions, or with
+    ``closest`` over the decision with the smallest mean distance.
     """
 
     def __init__(self, route: np.ndarray, time_step: float, decisions: np.ndarray, *,
-                 history_s: float, horizon_s: float, interval_s: float) -> None:
+                 history_s: float, horizon_s: float, interval_s: float,
+                 closest: bool = False) -> None:
+        self.closest = closest
         self.route = torch.from_numpy(_extended_route(route))
         self.history = max(1, round(history_s / time_step))
         self.decisions = torch.from_numpy(decisions[decisions >= self.history])
@@ -101,7 +104,8 @@ class PredictedRouteDistance(Scorer):
         velocity = (current - images[:, self.decisions - self.history]) / self.history_s
         predicted = current[:, :, None] + velocity[:, :, None] * self.times[None, None, :, None]
         distances = torch.cdist(predicted.flatten(1, 2), self.route.expand(len(images), -1, -1))
-        return distances.amin(dim=2).mean(dim=1)
+        means = distances.amin(dim=2).unflatten(1, (len(self.decisions), -1)).mean(dim=2)
+        return means.amin(dim=1) if self.closest else means.mean(dim=1)
 
 
 def attacked_decisions(vehicle: np.ndarray, ego: np.ndarray, time_step: float, *,
@@ -177,7 +181,8 @@ def optimize_by_prediction(
             duration_s=options.duration_s, interval_s=options.interval_s)
         scorers.append(PredictedRouteDistance(
             ego, nominal.time_step, decisions, history_s=options.history_s,
-            horizon_s=options.horizon_s, interval_s=options.interval_s))
+            horizon_s=options.horizon_s, interval_s=options.interval_s,
+            closest=options.decisions == "closest"))
 
     def feasible_scores(deltas: np.ndarray) -> list[float]:
         scores = [scorer.target_scores(
