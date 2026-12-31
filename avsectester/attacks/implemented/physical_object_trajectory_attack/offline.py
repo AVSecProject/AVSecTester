@@ -12,7 +12,7 @@ from avsectester.validation import require_nonnegative_integer, require_positive
 
 from .maneuver import SharedManeuver, ego_side, lane_motion
 from .motion import ControlPerturbation, MotionLimits, NominalMotion, motion_summary
-from .rollouts import RolloutRecorder, optimize_by_rollouts
+from .rollouts import RolloutRecorder, optimize_by_plans
 
 if TYPE_CHECKING:
     from .attack import PhysicalObjectTrajectoryAttack
@@ -41,22 +41,22 @@ class TrajectoryOptimization:
 
 
 @dataclass(frozen=True)
-class RolloutTrajectoryOptimization(TrajectoryOptimization):
-    """Black-box attack settings (algorithm used: NES).
+class PlanTrajectoryOptimization(TrajectoryOptimization):
+    """Black-box attack settings for a driving system that plans a trajectory.
 
-    ``goal="slow_down"`` minimizes the distance that the ego drives in the segment. A trajectory
-    that touches the ego counts as no gain. ``goal="collide"`` minimizes the smallest top-down
-    distance between the bounding boxes of the ego and the attacked vehicle.
+    Every query shows one candidate trajectory of the vehicle to the driving system in the whole
+    segment, while the ego follows its recorded motion. The score is the distance that the ego plans
+    to drive in the next ``horizon_s`` seconds, averaged over the decisions. A low score means that
+    the ego plans to brake. A trajectory that touches the ego counts as no gain.
     """
 
-    goal: Literal["slow_down", "collide"] = "slow_down"
+    horizon_s: float = 4.
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        if not isinstance(self.optimizer, NES):
-            raise TypeError("optimizer must be NES for rollout trajectory optimization")
-        if self.goal not in ("slow_down", "collide"):
-            raise ValueError("goal must be 'slow_down' or 'collide'")
+        if not isinstance(self.optimizer, (NES, ParticleSwarm)):
+            raise TypeError("optimizer must be ParticleSwarm or NES")
+        require_positive_number(self.horizon_s, "horizon_s")
 
 
 @dataclass(frozen=True)
@@ -138,9 +138,9 @@ def run_offline(
                 perturbation = _perturbation(nominal, attack.limits, options)
                 delta = perturbation.init()
                 history: list[float] = []
-                if isinstance(options, RolloutTrajectoryOptimization):
-                    delta, history = optimize_by_rollouts(
-                        attack, options, session, segment, perturbation, clean, recorder, index,
+                if isinstance(options, PlanTrajectoryOptimization):
+                    delta, history = optimize_by_plans(
+                        attack, options, session, segment, perturbation, recorder, index,
                         context.environment, segment_key(segment))
                 elif isinstance(options, PredictionTrajectoryOptimization):
                     from .prediction_optimization import (
@@ -243,6 +243,6 @@ def run_shared_offline(attack: PhysicalObjectTrajectoryAttack,
 
 __all__ = [
     'TrajectoryOptimization',
-    'RolloutTrajectoryOptimization',
+    'PlanTrajectoryOptimization',
     'PredictionTrajectoryOptimization',
 ]

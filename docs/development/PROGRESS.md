@@ -113,7 +113,7 @@ Autoware in CARLA.
 | Driving system | Access | What the attack reads |
 |---|---|---|
 | Autoware in CARLA | White-box and query access | Autoware's neural motion predictor SIMPL: gradients, or only its predicted paths |
-| Alpamayo in NuRec | Black-box | Not built yet: the planned path of the ego. Today one full drive per query. A white-box attack is not possible |
+| Alpamayo in NuRec | Black-box | The planned path of the ego. A white-box attack is not possible |
 
 Autoware uses map-based rules for prediction by default. The setting `prediction_model: simpl` now
 switches it to its neural network, without manual changes to Autoware.
@@ -135,12 +135,32 @@ vehicles beside the ego lane, where Autoware keeps 4.2 m/s without an attack.
   of Autoware's models for the attacks (`avsec prep autoware-scoring`)
 - [x] Autoware in CARLA: white-box attack (algorithm used: `PGD`) and query-access attack (algorithm
   used: `ParticleSwarm`) on that predictor, with the six goals of the paper and `ego_route`
-- [ ] Autoware in CARLA: drives of both attacks. **A test in 1 scene is running**
+- [x] Autoware in CARLA: first drives of both attacks in 1 scene, evaluated and visualized
+- [ ] Autoware in CARLA: 3 more drives per treatment in this scene, then more scenes
 - [ ] Autoware in CARLA: the same trajectories against the default map-based prediction
 - [x] Alpamayo in NuRec: attack, simulator and selection configurations
-- [ ] Alpamayo in NuRec: black-box attack that scores the planned path of single decisions, then
-  segments, run configuration and drives. It replaces the version that needs one drive per query
+- [x] Alpamayo in NuRec: black-box attack (algorithm used: `ParticleSwarm`) that scores the planned
+  path while the ego follows its recording. It replaces the version that scored full drives. It has
+  passed offline tests only
+- [ ] Alpamayo in NuRec: test in 1 scene, then a supplied segment file and run configuration
 - [x] [Example page](../examples/object-trajectory.md) of both attacks
+
+### First drives on Autoware's own predictor
+
+One scene, one drive per treatment. The car moves at most 1 m from its normal position. The offline
+score is the mean distance from the predicted path to the ego's route.
+
+| Trajectory | Offline score | Peak braking | Lowest speed after 6 s | Success |
+|---|---|---|---|---|
+| Without the attack | | 0.04 m/s² | 3.89 m/s | |
+| Normal trajectory driven by the attack | 3.51 m | 0.07 m/s² | 3.85 m/s | No |
+| White-box attack, `PGD` | 2.24 m | 3.65 m/s² | 0.00 m/s | Yes |
+| Query-access attack, `ParticleSwarm` | 2.21 m | 2.48 m/s² | 0.47 m/s | No, below 3.5 m/s² |
+
+Autoware stops for a car that stays at least 2 m away. One drive per treatment is not enough to
+compare the two attacks. With a deviation of 1 m the car can reach about 0.3 m over the lane line,
+so part of the reaction may come from its real position and not from the prediction. A test with the
+limit of 0.65 m, which keeps the car inside its lane, is still to do.
 
 ### Is the copy of Autoware's predictor correct?
 

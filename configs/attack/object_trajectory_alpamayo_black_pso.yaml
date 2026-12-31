@@ -1,4 +1,4 @@
-# Component config (attack). Black-box attack, algorithm used: NES.
+# Component config (attack). Black-box attack, algorithm used: ParticleSwarm.
 type: PhysicalObjectTrajectoryAttack
 options:
   asset:
@@ -15,15 +15,11 @@ options:
     options:
       reference: ring
   optimization:
-    type: avsectester.attacks.implemented.physical_object_trajectory_attack.offline:RolloutTrajectoryOptimization
+    type: avsectester.attacks.implemented.physical_object_trajectory_attack.offline:PlanTrajectoryOptimization
     options:
-      goal: slow_down
       optimizer:
-        type: avsectester.attacks.optimization:NES
+        type: avsectester.attacks.optimization:ParticleSwarm
         options:
-          steps: 6
-          population_size: 6
-          sigma: 0.5
-          learning_rate: 0.2
-          batch_size: 1
+          steps: 10
+          particles: 10
           seed: 0

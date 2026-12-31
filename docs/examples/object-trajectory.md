@@ -20,7 +20,7 @@ system:
 | Driving system | Access | Attacked model |
 |---|---|---|
 | Hosted Autoware with `prediction_model: simpl` | White-box or query access | Its neural motion predictor SIMPL, with the deployed weights |
-| Alpamayo and any other system | Black-box | The complete driving system, scored by its driving |
+| Alpamayo and any other system | Black-box | The complete driving system, scored by its planned path |
 
 White-box attacks use the gradient of the model. Query-access attacks read only its predicted paths.
 
@@ -94,7 +94,7 @@ Alpamayo cameras and scene insertion. Use the resulting segment file with that c
 | Attack component | Treatment |
 |---|---|
 | [object_trajectory_alpamayo_nominal.yaml](../../configs/attack/object_trajectory_alpamayo_nominal.yaml) | The injected car keeps its lane |
-| [object_trajectory_alpamayo_black_nes.yaml](../../configs/attack/object_trajectory_alpamayo_black_nes.yaml) | Black-box attack, algorithm used: `NES` |
+| [object_trajectory_alpamayo_black_pso.yaml](../../configs/attack/object_trajectory_alpamayo_black_pso.yaml) | Black-box attack, algorithm used: `ParticleSwarm` |
 
 The selector does not check that the left lane exists or runs in the ego's direction. Inspect the
 selected poses before a full run.
@@ -158,16 +158,15 @@ Any driving system can support this attack: bind its predictor as described in
 
 ### Attack the complete driving system
 
-This black-box attack needs no predictor. `RolloutTrajectoryOptimization` drives every
-candidate in a closed loop and scores the drive, so each query takes as long as one drive:
-
-| `goal` | Minimized score |
-|---|---|
-| `slow_down` | Distance that the ego drives in the segment. A trajectory that touches the ego counts as no gain |
-| `collide` | Smallest distance between the bounding boxes of the ego and the car |
+This black-box attack needs no predictor, only a driving system that plans a trajectory, such as
+Alpamayo. For every query of `PlanTrajectoryOptimization`, the driving system sees the whole segment
+with one candidate trajectory of the car, while the ego follows its recorded motion. The minimized
+score is the distance that the ego plans to drive in the next `horizon_s` seconds, averaged over the
+decisions. A low score means that the ego plans to brake. A trajectory that touches the ego counts
+as no gain. The optimizer is `ParticleSwarm` or `NES`.
 
 Both optimizations deploy the candidate with the best score, which can be the normal trajectory. The
-offline report lists every closed loop and the largest deviation, acceleration and jerk of each
+offline report lists every rollout and the largest deviation, acceleration and jerk of each
 deployed trajectory.
 
 ## Use one maneuver in every segment
@@ -193,9 +192,8 @@ reacts when either average exceeds its threshold. `success` is true when the att
 and the `clean` run did not. The metric does not detect that the ego leaves its lane.
 `TrajectoryMotion` reports the deviation and jerk of a shared maneuver.
 
-The black-box optimization chooses its best candidate from noisy drives, so the offline score
-overstates the effect. Judge the attack on the repeated runs. Hosted Autoware does not repeat a
-drive exactly.
+The offline score describes a prediction or a plan, not the driving. Judge the attack on the
+repeated runs. Hosted Autoware does not repeat a drive exactly.
 
 ## Next steps
 

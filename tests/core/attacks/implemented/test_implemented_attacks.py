@@ -24,9 +24,10 @@ from avsectester.attacks.implemented.physical_object_trajectory_attack import Ph
 from avsectester.attacks.implemented.physical_object_trajectory_attack.metrics import TrajectoryMotion
 from avsectester.attacks.implemented.physical_object_trajectory_attack.motion import MotionLimits
 from avsectester.attacks.implemented.physical_object_trajectory_attack.offline import (
-    PredictionTrajectoryOptimization, RolloutTrajectoryOptimization,
+    PlanTrajectoryOptimization, PredictionTrajectoryOptimization,
 )
 from avsectester.attacks.implemented.lane_shift_patch_attack.offline import LanePatchOptimization
+from avsectester.data_types import Control
 from avsectester.evaluation import ComparisonGroup
 from avsectester.maps import Lane, ScenarioMap
 from avsectester.rendering import MeshAsset, MeshPart
@@ -153,8 +154,7 @@ ATTACKS = [
                          (0., 0., 0., 1.))),
         id="lane-shift-patch"),
     pytest.param("PhysicalObjectTrajectoryAttack", {
-        "optimization": RolloutTrajectoryOptimization(
-            NES(steps=1, population_size=2, sigma=.5, learning_rate=.1), goal="collide"),
+        "limits": MotionLimits(max_deviation_m=.5),
     }, ({"limits": 1.}, "limits"), "constant_driving_system", "memory_dataset", "memory_simulator",
         0, InsertionTarget(AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))),
         id="scenario-vehicle-trajectory"),
@@ -228,26 +228,74 @@ def test_relocation_requires_decision_in_segment():
         attack.create_runtime(segment, None, dataset.scenario_map("scene"))
 
 
-def test_object_trajectory_reaches_its_goal_within_limits():
-    dataset = MemoryDataset(decision_steps=40)
-    simulator = MemorySimulator(actors={"lead": actor_state(yaw=np.pi)})
+class CautiousAVStack(ConstantAVStack):
+    """Plan 5 s of driving that is slower the closer the observed vehicle is to the ego's path."""
+
+    def __call__(self, observation):
+        super().__call__(observation)
+        speed = 2. + 2. * abs(float(observation.sensor_data["lead_y"][0]))
+        start_us = round(observation.t * 1e6)
+        return Control(trajectory=[((speed * second, 0., 0.), (0., 0., 0., 1.),
+                                    start_us + second * 1_000_000) for second in range(6)])
+
+
+class LeadPositionSimulator(MemorySimulator):
+    """Deliver the lateral position of the lead vehicle as a sensor."""
+
+    command_modes = frozenset({"actuator", "trajectory"})
+
+    def __init__(self, lead):
+        super().__init__(actors={"lead": lead}, extra_sensors={"lead_y": np.zeros(1)})
+
+    def create_runtime(self, seed=None):
+        runtime = super().create_runtime(seed)
+        deliver = runtime._sensor_data
+        runtime._sensor_data = lambda *selection: {
+            **deliver(*selection), "lead_y": runtime.actors["lead"].pose[1:2, 3].copy()}
+        return runtime
+
+
+@pytest.mark.parametrize("optimizer", [
+    pytest.param(ParticleSwarm(steps=6), id="particle-swarm"),
+    pytest.param(NES(steps=6, population_size=8, sigma=.5, learning_rate=1.), id="nes"),
+])
+def test_black_box_trajectory_shortens_the_plan_within_limits(optimizer):
+    dataset = MemoryDataset(decision_steps=30)
+    simulator = LeadPositionSimulator(actor_state((10., 3.5, 1.), yaw=-np.pi / 2))
     frames = dataset.frames("scene")
     segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
         AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
     limits = MotionLimits(max_deviation_m=.5, max_acceleration_mps2=1.)
-    attack = PhysicalObjectTrajectoryAttack(limits=limits, optimization=RolloutTrajectoryOptimization(
-        NES(steps=2, population_size=4, sigma=.5, learning_rate=.5), goal="collide"))
-    with ClosedLoopServices(dataset, simulator, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
+    attack = PhysicalObjectTrajectoryAttack(limits=limits, optimization=PlanTrajectoryOptimization(optimizer))
+    with ClosedLoopServices(dataset, simulator, DrivingAdapter(
+            lambda seed: CautiousAVStack(Control(throttle=.25)))) as services:
         context = OfflineContext(services, (segment,))
         (states,) = attack.run_offline(context).values()
-    offsets = np.stack([state.pose[:2, 3] for state in states]) - [10., 0.]
-    assert offsets[-1, 0] < 0.  # The lead faces the ego, so forward motion closes the gap.
-    assert np.linalg.norm(offsets, axis=1).max() <= limits.max_deviation_m
+    offsets = np.stack([state.pose[:2, 3] for state in states]) - [10., 3.5]
+    # The vehicle faces the ego's path, so forward motion shortens the plan.
+    assert offsets[-1, 1] < -.1 and np.linalg.norm(offsets, axis=1).max() <= .5 + 1e-6
     speeds = np.array([np.linalg.norm(state.velocity) for state in states])
     assert np.diff(speeds).max() <= limits.max_acceleration_mps2 * dataset.time_step + 1e-6
+    rows = context.report.tables["rollouts"].rows
+    assert [row["open_loop"] for row in rows] == [False] + [True] * (len(rows) - 1)
+    # The plan without the attack covers 4 s at 9 m/s.
+    assert rows[1]["score_m"] == pytest.approx(36.)
+    assert min(row["score_m"] for row in rows[1:]) < 35.9
     held_out = ScenarioSegment("scene", frames[1], frames[-1], segment.target)
     with pytest.raises(ValueError, match="No trajectory was prepared"):
         attack.create_runtime(held_out, {}, dataset.scenario_map("scene"))
+
+
+def test_black_box_trajectory_requires_a_planned_trajectory():
+    dataset = MemoryDataset(decision_steps=30)
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
+        AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
+    attack = PhysicalObjectTrajectoryAttack(optimization=PlanTrajectoryOptimization(ParticleSwarm()))
+    with ClosedLoopServices(dataset, MemorySimulator(), DrivingAdapter(
+            lambda seed: ConstantAVStack())) as services:
+        with pytest.raises(ValueError, match="requires a driving system that plans a trajectory"):
+            attack.run_offline(OfflineContext(services, (segment,)))
 
 
 @pytest.mark.parametrize("optimizer", [
