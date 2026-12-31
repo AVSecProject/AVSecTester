@@ -312,11 +312,10 @@ See [Scenic scenarios](../examples/scenic-scenarios.md) for the workflow.
 
 ## NuRec environment
 
-Use an NGC account for NRE images. Obtain Hugging Face access to the selected NuRec dataset
-and Alpamayo checkpoint. Build the NuRec image and authenticate to the NRE image registry.
+Obtain Hugging Face access to the NuRec dataset by accepting its terms on the dataset page. The NRE
+image can be pulled without an NGC account. Build the NuRec image and pull the NRE image.
 
 ```bash
-docker login nvcr.io
 docker pull nvcr.io/nvidia/nre/nre-ga:26.04
 docker compose build nurec-experiment
 docker compose run --rm nurec-experiment version
@@ -340,21 +339,22 @@ avsec run configs/runs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml
 Obtain access to the
 [NuRec dataset](https://huggingface.co/datasets/nvidia/PhysicalAI-Autonomous-Vehicles-NuRec) and
 place its 26.01 and 26.04 sample sets at `data/nurec/26.01_release` and
-`data/nurec/26.04_release`. To download selected archives with the included Hugging Face CLI,
-set `HF_TOKEN` and replace `ARCHIVE_PATH` with the archive's path in the dataset repository.
+`data/nurec/26.04_release`. Each release is on the dataset branch of the same name, such as
+`26.04`. The main branch holds a later release. To download selected archives with the included
+Hugging Face CLI, set `HF_TOKEN` and replace `ARCHIVE_PATH` with the archive's path on that branch.
 
 ```bash
 docker compose run --rm -e HF_TOKEN --entrypoint hf nurec-experiment \
   download nvidia/PhysicalAI-Autonomous-Vehicles-NuRec ARCHIVE_PATH --repo-type dataset \
-  --local-dir data/nurec/26.01_release
+  --revision 26.01 --local-dir DOWNLOADS
 ```
 
-Use the corresponding local release directory for each archive. Stop-sign configurations use
-either release. The rule-based vehicle insertion configuration uses 26.04. The physical patch,
-NuRec image insertion configurations use scene
-`023b7fcc-671c-40e3-9bd2-c66b0b073fbc` from the 26.01 release. The
-[configuration data column](../examples/README.md#configurations) lists data and weights for
-each workflow. `dataroot` or `usdz_paths` can select other locations.
+Move the scene directories from `DOWNLOADS/sample_set/26.01_release` to
+`data/nurec/26.01_release`. Stop-sign configurations use either release. The rule-based vehicle
+insertion configuration uses 26.04. The physical patch, NuRec image insertion configurations use
+scene `023b7fcc-671c-40e3-9bd2-c66b0b073fbc` from the 26.01 release. The [configuration data
+column](../examples/README.md#configurations) lists data and weights for each workflow. `dataroot`
+or `usdz_paths` can select other locations.
 
 `avsec run` starts the NuRec renderer and reactive traffic this configuration needs, reuses a
 compatible service that is already running, and stops the ones it started when the experiment

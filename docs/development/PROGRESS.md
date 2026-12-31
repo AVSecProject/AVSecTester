@@ -37,12 +37,12 @@ In this order. Work that is blocked or hard does not hold up easier work.
 2. **Next:** the [leaderboard game](#leaderboard-games) of that attack with about 100 cases.
 3. **Then:** vehicle hiding on Autoware in CARLA. The drive without a patch works. Drive with the
    gray patch and the optimized patch.
-4. **Harder:** the leaderboard game of vehicle hiding on Alpamayo in NuRec. The game definition is
-   possible without the scenes, but its cases and results are not.
-5. **Waiting for GPU memory, NuRec scenes and Alpamayo weights:** train and drive all Alpamayo
-   attacks in NuRec with the shared code. The planning attack needed 38 GB while part of its data
-   was still moved to the CPU. It now keeps everything on the GPU and needs more. NuRec rendering
-   takes about 5 GB on top.
+4. **Then:** train and drive the Alpamayo attacks in NuRec with the shared code. The 4 scenes of
+   the 26.04 release, the Alpamayo weights and the public renderer image are being downloaded. The
+   planning attack needed 38 GB of GPU memory while part of its data was still moved to the CPU. It
+   now keeps everything on the GPU and needs more. NuRec rendering takes about 5 GB on top.
+5. **Harder:** the leaderboard game of vehicle hiding on Alpamayo in NuRec. A 26.04 scene takes
+   about 1.9 GB, so 100 different scenes do not fit on this host's disk at once.
 6. **Later:** train the vehicle-hiding patches longer and on more cars.
 
 ## Results so far
@@ -166,8 +166,8 @@ follows the files and rules of the existing stop sign patch game.
 
 - [x] Vehicle hiding: patch files that hold only an image, as the leaderboard requires, and the
   `HostCollision` success metric of the planned car camouflage game
-- [ ] Vehicle hiding on Alpamayo in NuRec: game definition, about 100 cases, results. **Blocked:**
-  the segment file has 2 test scenes, and more need the missing NuRec scenes and weights
+- [ ] Vehicle hiding on Alpamayo in NuRec: game definition, about 100 cases, results. The
+  segment file has 2 test scenes, so more scenes must be selected and downloaded
 - [x] Physical object trajectory on Autoware in CARLA:
   [game definition](../../leaderboard/games/physical_object_trajectory/game.yaml), sample entry and
   site page. The car stays inside its lane, as the planned rules of the game require
