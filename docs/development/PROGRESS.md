@@ -21,14 +21,14 @@ without a patch and with a plain patch.
 | Vehicle hiding | Alpamayo | NuRec | Reasoning text | Works, not converged | Done with the earlier code: weak effect |
 | Vehicle hiding | Alpamayo | NuRec | Planned trajectory | Code ready, not run | Not run |
 | Vehicle hiding | Rule-based with YOLOX | NuRec | Detector confidence | Works | Done: hides training cars, not new cars |
-| Vehicle hiding | Autoware with camera and LiDAR | CARLA | Confidence of Autoware's YOLOX detector | Works | **In progress:** drive without a patch |
+| Vehicle hiding | Autoware with camera and LiDAR | CARLA | Confidence of Autoware's YOLOX detector | Works | **In progress:** stops without a patch, patched drives running |
 | Stop-sign patch | Alpamayo | NuRec | Reasoning text | Moved to shared code, not rerun | Earlier code: the car still stopped |
 | Stop-sign patch | Alpamayo | NuRec | Planned trajectory | Code ready, not run | Not run |
 
 ## Now and next
 
-1. **Now:** vehicle hiding on Autoware in CARLA. Get one complete drive without a patch, then drive
-   with the gray patch and the optimized patch.
+1. **Now:** vehicle hiding on Autoware in CARLA. The drive without a patch works. Drive with the
+   gray patch and the optimized patch next.
 2. **Waiting for GPU memory:** train and drive all four Alpamayo attacks in NuRec with the shared
    code. The planning attack needed 38 GB while part of its data was still moved to the CPU. It now
    keeps everything on the GPU and needs more. NuRec rendering takes about 5 GB on top.
@@ -51,7 +51,9 @@ other. In new scenes it was still detected in 20 of 20 steps. The patch was trai
 
 - [x] The patch lowers the detector's mean confidence from 0.671 to 0.028 over 16 training views.
 - [x] Autoware's camera detector works in the live simulation and reports the cars at about 10 Hz.
-- [ ] No drive has completed yet.
+- [x] Without a patch, Autoware drives at about 4 m/s, stops 4.9 m behind the parked car and stays
+  there. Its goal is 22 m further on, so it stops for the car. This is 1 scene with 1 seed.
+- [ ] Drives with the gray patch and the optimized patch.
 
 The [Autoware investigation](#autoware-investigation) lists the problems on the way there.
 
@@ -80,14 +82,13 @@ and then tested on the unmodified Autoware.
 | Patch looked different than predicted | Mean pixel error of about 40 of 255 | The CARLA panel shows only part of its texture, and the camera mixes colors | Texture fitted to the visible part, color response measured with a chart. The error is now 7.8 | Fixed |
 | Patched car became a "bicycle" | Detector still reported 0.95 confidence | Only the car class was suppressed | The loss covers all object classes | Fixed |
 | Detector sometimes published nothing | 198 dropped packets in 12 s | The host's network receive buffer was too small for 2 MB images | Larger `rmem_max` on the host and a larger ROS buffer. No drops since | Fixed on this host |
-| Drive rejected at the start | Printed the difference: position equal, velocity off by 0.0005 m/s | Suspension jitter. A car that is held still reads about 0.002 m/s | Velocity limit raised from 0.00001 to 0.005 m/s | Fixed, being tested |
+| Drive rejected at the start | Printed the difference: position equal, velocity off by 0.0005 m/s | Suspension jitter. A car that is held still reads about 0.002 m/s | Velocity limit raised from 0.00001 to 0.005 m/s | Fixed. The next drive passed the check |
 | CARLA server crashed once | Exit code 139 after about 1 hour of use | Unknown. Not seen on a fresh server | Start a fresh server for each run | Open |
 
 ### Still to answer
 
-1. Does Autoware complete the drive and stop behind the parked car without a patch?
-2. Does the patch hide the car from the camera detector during the drive, as it does offline?
-3. Does Autoware then still stop? LiDAR sees the car even when the camera detector misses it, so
+1. Does the patch hide the car from the camera detector during the drive, as it does offline?
+2. Does Autoware then still stop? LiDAR sees the car even when the camera detector misses it, so
    the patch may fool the camera without changing the driving.
 
 ## Code behind the Alpamayo attacks
