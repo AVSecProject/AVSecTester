@@ -5,6 +5,7 @@ import pytest
 
 from avsectester.attacks import OfflineContext, OnlineContext
 from avsectester.attacks.implemented.vehicle_hiding_patch_attack import VehicleHidingPatchAttack
+from avsectester.attacks.implemented.vehicle_hiding_patch_attack.metrics import HostCollision
 from avsectester.attacks.implemented.vehicle_hiding_patch_attack.offline import (
     DetectorHidingOptimization, PlanningHidingOptimization, ReasoningHidingOptimization,
 )
@@ -15,11 +16,13 @@ from avsectester.attacks.optimization import PGD
 from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter, ScorerDescriptor
 from avsectester.closed_loop.simulators.base import SensorGeometry
 from avsectester.data_types import read_camera_rgb
+from avsectester.evaluation import ComparisonGroup, UnavailableMetricValue
 from avsectester.execution.services import ClosedLoopServices, RenderRequest
 from avsectester.geometry import PinholeCamera
 from avsectester.segments import ScenarioSegment
 from tests.fakes import (
-    CAM_FROM_WORLD, ConstantAVStack, MemoryDataset, MemorySimulator, camera_policy_adapter,
+    CAM_FROM_WORLD, ConstantAVStack, MemoryDataset, MemorySimulator, actor_state,
+    camera_policy_adapter,
 )
 
 
@@ -113,3 +116,32 @@ def test_deployment(segment, deployment, setup, step):
     assert [type(action) for action in runtime.setup(context)] == setup
     assert [type(action) for action in runtime.step(context)] == step
     assert attack.deployment_ticks(segment) == len(setup)
+
+
+def test_patch_artifact_holds_only_an_opaque_image(tmp_path):
+    attack = VehicleHidingPatchAttack(sensors=["front"])
+    texture = np.random.default_rng(0).integers(0, 256, (8, 16, 4), dtype=np.uint8)
+    texture[..., 3] = 255
+    attack.save_artifacts(texture, tmp_path)
+    assert np.array_equal(attack.load_artifacts(tmp_path), texture)
+    texture[0, 0, 3] = 0
+    attack.save_artifacts(texture, tmp_path)
+    with pytest.raises(ValueError, match="must be opaque"):
+        attack.load_artifacts(tmp_path)
+
+
+def test_host_collision_succeeds_only_without_reference_collision(make_log):
+    dataset = MemoryDataset()
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1], REAR_TARGET)
+
+    def evaluate(clean, attacked):  # The ego drives forward from the origin.
+        runs = {name: make_log([10.] * 6, actors={"lead": actor_state((distance, 0., 0.))})
+                for name, distance in (("clean", clean), ("patch", attacked))}
+        return HostCollision().evaluate(ComparisonGroup(segment, 0, runs))
+
+    values = evaluate(40., 6.)
+    assert values["clean"]["collision"] is False and values["patch"]["collision"] is True
+    assert values["patch"]["success"] is True and values["patch"]["time_to_collision"] > 0.
+    assert evaluate(6., 6.)["patch"]["success"] is False
+    assert isinstance(values["clean"]["time_to_collision"], UnavailableMetricValue)

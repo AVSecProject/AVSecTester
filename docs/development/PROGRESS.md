@@ -152,8 +152,10 @@ Next after the attacks work: turn two of them into games of the
 [leaderboard](../../leaderboard/README.md). Each game is tested on about 100 selected cases and
 follows the files and rules of the existing stop sign patch game.
 
-- [ ] Vehicle hiding on Alpamayo in NuRec: game definition, about 100 cases, results. **Blocked**
-  for selection and results by the same missing NuRec scenes and weights
+- [x] Vehicle hiding: patch files that hold only an image, as the leaderboard requires, and the
+  `HostCollision` success metric of the planned car camouflage game
+- [ ] Vehicle hiding on Alpamayo in NuRec: game definition, about 100 cases, results. **Blocked:**
+  the segment file has 2 test scenes, and more need the missing NuRec scenes and weights
 - [ ] Physical object trajectory on Autoware in CARLA: game definition
 - [ ] Physical object trajectory on Autoware in CARLA: about 100 cases on several roads, with ego
   drives that do not brake without the attack

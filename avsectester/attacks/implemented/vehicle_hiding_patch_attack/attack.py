@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Literal
 
 import numpy as np
+from PIL import Image
 
 from avsectester.attacks.attack import Attack
 from avsectester.attacks.insertion import Insertion, PlaneAsset
@@ -18,6 +19,7 @@ from .offline import DetectorHidingOptimization, PolicyHidingOptimization, run_o
 from .online import VehicleHidingPatchRuntime
 
 
+_ARTIFACT_FILENAME = "patch.png"
 _GRAY = np.full((8, 8, 4), (128, 128, 128, 255), dtype=np.uint8)
 
 
@@ -77,6 +79,21 @@ class VehicleHidingPatchAttack(Attack):
 
     def run_offline(self, context):
         return run_offline(self, context)
+
+    def save_artifacts(self, artifacts: object, directory: str | Path) -> None:
+        """Save the patch as a lossless RGBA PNG."""
+        destination = Path(directory)
+        destination.mkdir(parents=True, exist_ok=True)
+        if not isinstance(artifacts, np.ndarray):
+            raise TypeError(f"Expected a patch texture, got {type(artifacts).__name__}")
+        Image.fromarray(load_rgba_image(artifacts)).save(destination / _ARTIFACT_FILENAME)
+
+    def load_artifacts(self, directory: str | Path) -> np.ndarray:
+        """Read the patch, which must be opaque."""
+        texture = load_rgba_image(Path(directory) / _ARTIFACT_FILENAME)
+        if (texture[..., 3] != 255).any():
+            raise ValueError(f"{_ARTIFACT_FILENAME} must be opaque")
+        return texture
 
     def deployment_ticks(self, segment):
         return int(self.deployment == "world")

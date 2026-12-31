@@ -94,7 +94,8 @@ progress.
 
 The offline report contains the optimized texture and the training progress. Use the recorded
 camera images and the driving metrics in [Evaluation](../guides/evaluation.md) to compare
-treatments. `ReasoningPhraseRate` reports how often Alpamayo mentions a phrase.
+treatments. `ReasoningPhraseRate` reports how often Alpamayo mentions a phrase. `HostCollision`
+reports whether the ego drives into the patched vehicle only with the patch.
 
 ## Next steps
 

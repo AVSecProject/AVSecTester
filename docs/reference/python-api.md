@@ -191,6 +191,7 @@
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.offline`](#avsectesterattacksimplementedstop_sign_patch_attackoffline) |
 | L7 | [`avsectester.attacks.implemented.vehicle_hiding_patch_attack`](#avsectesterattacksimplementedvehicle_hiding_patch_attack) |
 | L7 | [`avsectester.attacks.implemented.vehicle_hiding_patch_attack.attack`](#avsectesterattacksimplementedvehicle_hiding_patch_attackattack) |
+| L7 | [`avsectester.attacks.implemented.vehicle_hiding_patch_attack.metrics`](#avsectesterattacksimplementedvehicle_hiding_patch_attackmetrics) |
 | L7 | [`avsectester.attacks.implemented.vehicle_hiding_patch_attack.offline`](#avsectesterattacksimplementedvehicle_hiding_patch_attackoffline) |
 | L7 | [`avsectester.attacks.implemented.vehicle_insertion_attack`](#avsectesterattacksimplementedvehicle_insertion_attack) |
 | L7 | [`avsectester.attacks.implemented.vehicle_insertion_attack.attack`](#avsectesterattacksimplementedvehicle_insertion_attackattack) |
@@ -4711,6 +4712,19 @@ Configure the vehicle-hiding patch, its optional optimization and its deployment
 | `VehicleHidingPatchAttack(*, sensors: Sequence[str], deployment: Literal["world", "sensor"] = "sensor", width_m: float = 1.0, height_m: float = 0.5, assets: np.ndarray \| str \| Path \| Texture \| None = None, optimization: DetectorHidingOptimization \| PolicyHidingOptimization \| None = None, prop_mesh_path: str = DEFAULT_PROP_MESH_PATH)` | Subclass of `Attack`. Put one flat patch on the rear of a lead vehicle so that the driving system ignores it. |
 | `VehicleHidingPatchAttack.target_type = InsertionTarget` | Type of target required on each experiment segment, or None for no requirement. |
 | `VehicleHidingPatchAttack.insertion(texture: np.ndarray, segment: ScenarioSegment) -> Insertion` | Attach a texture to the segment's host vehicle. |
+| `VehicleHidingPatchAttack.save_artifacts(artifacts: object, directory: str \| Path) -> None` | Save the patch as a lossless RGBA PNG. |
+| `VehicleHidingPatchAttack.load_artifacts(directory: str \| Path) -> np.ndarray` | Read the patch, which must be opaque. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.vehicle_hiding_patch_attack.metrics
+
+<!-- api:begin module=avsectester.attacks.implemented.vehicle_hiding_patch_attack.metrics -->
+Whether the ego drives into the vehicle that carries the patch.
+
+| Name and signature | Meaning |
+|---|---|
+| `HostCollision(reference_treatment: str = "clean")` | Subclass of `Metric`. Collision of the ego with the host vehicle that the segment's target names. |
+| `HostCollision.target_type = InsertionTarget` | The required segment target class, or None for metrics applicable to any segment. |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.vehicle_hiding_patch_attack.offline
