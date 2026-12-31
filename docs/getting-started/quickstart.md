@@ -105,7 +105,7 @@ To view the saved runs, render one GIF and one filmstrip per completed run, grou
 avsec visualize my_stop_sign
 ```
 
-This writes one GIF and one filmstrip per run into `run_animations/` under `runs.output`.
+This writes one GIF and one JPEG filmstrip per run into `run_animations/` under `runs.output`.
 
 ## Reuse preparation
 

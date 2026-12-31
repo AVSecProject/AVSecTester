@@ -168,7 +168,7 @@ def test_visualize_saved_run(tmp_path):
     )
     files = tuple(path for path in output.rglob("*") if path.is_file())
     assert len(files) == 2 * len(result.runs)
-    assert {path.suffix for path in files} == {".gif", ".png"}
+    assert {path.suffix for path in files} == {".gif", ".jpg"}
     assert {path.parent.name for path in files} == {"clean", "probe"}
 
 

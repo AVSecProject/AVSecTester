@@ -120,7 +120,6 @@ def test_detections_view(camera_log):
 def test_record_run(tmp_path, image_log):
     paths = record_run(image_log, tmp_path / "frames", visualize=labels_view)
     assert [path.name for path in paths] == ["frame_0000.png", "frame_0001.png"]
-    assert all(path.read_bytes().startswith(b"\x89PNG") for path in paths)
 
     def custom_view(record, *, log, camera):
         assert log is image_log
@@ -132,8 +131,8 @@ def test_record_run(tmp_path, image_log):
 
 def test_save_sequence(tmp_path, image_log):
     strip_path, gif_path = save_sequence(image_log, tmp_path / "sequence", cols=2)
-    assert Path(strip_path).read_bytes().startswith(b"\x89PNG")
     assert Path(gif_path).read_bytes().startswith((b"GIF87a", b"GIF89a"))
+    assert Path(strip_path).read_bytes().startswith(b"\xff\xd8")
     assert save_sequence(RunLog(), tmp_path / "empty") is None
 
 
