@@ -57,6 +57,22 @@ def test_predicts_in_world_coordinates(map_path):
     assert states.grad[1].abs().sum() > 0 and states.grad[0].abs().sum() == 0
 
 
+def test_no_call_fuses_the_model(map_path):
+    """A graph fused by a single scene would fail in the next batch."""
+    fused = []
+
+    class Recorder(ForwardModel):
+        def forward(self, *inputs):
+            fused.append(torch._C._get_graph_executor_optimize())
+            return super().forward(*inputs)
+
+    predictor = AutowareSIMPL("unused.pt", map_path, "cpu", Recorder())
+    state, target = torch.tensor(history(10., 3.5, 0., 5.)), PredictionTarget(np.zeros(3))
+    for count in (1, 2):
+        predictor.paths(torch.stack([state] * count), [target] * count)
+    assert fused and not any(fused)
+
+
 def test_model_inputs(map_path):
     model = ForwardModel()
     predictor = AutowareSIMPL("unused.pt", map_path, "cpu", model)

@@ -182,11 +182,12 @@ class AutowareSIMPL:
              encoding: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """Run the model on a batch, although it only accepts single scenes."""
         inputs = agents.float(), lanes.float(), encoding.float()
-        if len(agents) == 1:
-            confidences, futures = self.model(*(value[0] for value in inputs))
-            return confidences[None], futures[None]
-        # The fuser of the TorchScript executor does not support vmap.
+        # vmap cannot run graphs that the TorchScript executor has fused, and a fused graph from a
+        # single scene would be reused for the next batch. No call may therefore fuse.
         with torch.jit.optimized_execution(False):
+            if len(agents) == 1:
+                confidences, futures = self.model(*(value[0] for value in inputs))
+                return confidences[None], futures[None]
             return torch.func.vmap(lambda *scene: self.model(*scene))(*inputs)
 
     def paths(self, states: torch.Tensor, targets: Sequence[PredictionTarget]) -> PredictedPaths:

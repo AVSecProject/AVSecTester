@@ -170,6 +170,11 @@ optimization, 3 minutes of driving and 2 minutes of other work.
 
 - [x] The predictor ran one scene at a time, and the GPU mostly waited. It now runs in batches,
   which took 2.6 s instead of 4.2 s for 60 predictions. Positions differ by at most 7 mm
+- [x] The first batched version crashed when a single scene ran before a batch, which broke the
+  white-box attack. No call fuses the model any more, and a test covers it
+- [x] The white-box step was too coarse for the 0.3 m limit. With 0.01 instead of 0.05, the score in
+  one recorded scene fell from 3.51 m to 3.12 m instead of 3.19 m. The best step was 10, so the
+  configuration now runs 30 epochs instead of 100
 - [ ] Every attack repeats the same drive without the attack. Sharing it saves about 2 minutes per
   additional attack
 - [ ] More than 80% of the predictor's work is padding in this scene. Autoware's model does not
