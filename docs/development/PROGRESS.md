@@ -136,7 +136,7 @@ vehicles beside the ego lane, where Autoware keeps 4.2 m/s without an attack.
 - [x] Autoware in CARLA: white-box attack (algorithm used: `PGD`) and query-access attack (algorithm
   used: `ParticleSwarm`) on that predictor, with the six goals of the paper and `ego_route`
 - [x] Autoware in CARLA: first drives of both attacks in 1 scene, evaluated and visualized
-- [ ] Autoware in CARLA: 3 more drives per treatment in this scene, then more scenes
+- [ ] Autoware in CARLA: drives with a harmless car (0.3 m and 3°), then repeats and more scenes
 - [ ] Autoware in CARLA: the same trajectories against the default map-based prediction
 - [x] Alpamayo in NuRec: attack, simulator and selection configurations
 - [x] Alpamayo in NuRec: black-box attack (algorithm used: `ParticleSwarm`) that scores the planned
@@ -157,10 +157,11 @@ score is the mean distance from the predicted path to the ego's route.
 | White-box attack, `PGD` | 2.24 m | 3.65 m/s² | 0.00 m/s | Yes |
 | Query-access attack, `ParticleSwarm` | 2.21 m | 2.48 m/s² | 0.47 m/s | No, below 3.5 m/s² |
 
-Autoware stops for a car that stays at least 2 m away. One drive per treatment is not enough to
-compare the two attacks. With a deviation of 1 m the car can reach about 0.3 m over the lane line,
-so part of the reaction may come from its real position and not from the prediction. A test with the
-limit of 0.65 m, which keeps the car inside its lane, is still to do.
+**These drives do not count as a successful attack.** The car swerved: its heading changed by 21° in
+total in the white-box drive and by 14° in the query-access drive, against 0.4° in normal driving. A
+careful driver would also brake for it. The attack must stay harmless, so that braking is a mistake.
+The limits are now 0.3 m of deviation and 3° of heading, also in the leaderboard game. New drives
+with these limits are running.
 
 ### Is the copy of Autoware's predictor correct?
 

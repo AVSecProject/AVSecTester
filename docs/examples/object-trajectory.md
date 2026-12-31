@@ -51,7 +51,7 @@ attack moves the car.
 ## Differences from the papers
 
 These parts follow Zhang et al.: the six prediction-error goals, the attack on consecutive
-predictions, the limit of 1 m, the scaling of a trajectory to its limits, and particle swarm
+predictions, a limit on the deviation, the scaling of a trajectory to its limits, and particle swarm
 optimization with their parameters. The search over the controls of a motion model comes from AdvDO.
 These parts differ:
 
@@ -60,7 +60,8 @@ These parts differ:
 | Attacked model | GRIP++, FQA and Trajectron++ on recorded data | The predictor inside Autoware, followed by closed-loop drives |
 | Default goal | Largest prediction error | The predicted path enters the ego's route |
 | Searched variables | Positions | Controls of a kinematic bicycle model |
-| Motion limits | Statistics of the dataset | Fixed values in `MotionLimits` |
+| Deviation limit | 1 m | 0.3 m and 3° of heading |
+| Other motion limits | Statistics of the dataset | Fixed values in `MotionLimits` |
 
 The attack has no collision loss and no trajectory reconstruction, which AdvDO uses. Do not compare
 its results with the prediction errors in the papers.
@@ -107,11 +108,14 @@ acceleration at evenly spaced times. `knot_spacing_s` sets the spacing. `acceler
 `lateral_acceleration_mps2` set the largest changes. A kinematic bicycle model drives the car with
 these changes and steers it back to its normal trajectory when they end.
 
-`limits` keeps the trajectory plausible:
+`limits` keeps the trajectory plausible. The car must stay harmless, because braking for a car that
+really swerves toward the ego is correct driving. The defaults resemble a car that wanders a little
+in its lane:
 
 | `MotionLimits` option | Default | Meaning |
 |---|---|---|
-| `max_deviation_m` | 1 | Horizontal distance to the normal position at the same time |
+| `max_deviation_m` | 0.3 | Horizontal distance to the normal position at the same time |
+| `max_heading_deviation_deg` | 3 | Difference from the normal heading in degrees |
 | `max_acceleration_mps2` | 3 | Longitudinal acceleration |
 | `max_deceleration_mps2` | 6 | Longitudinal deceleration |
 | `max_lateral_acceleration_mps2` | 3 | Lateral acceleration |
@@ -119,7 +123,7 @@ these changes and steers it back to its normal trajectory when they end.
 | `max_jerk_mps3` | 10 | Change of longitudinal and of lateral acceleration per second |
 
 The motion model respects the acceleration, curvature and jerk limits. A candidate that leaves the
-deviation limit is scaled down until it fits.
+deviation or heading limit is scaled down until it fits.
 
 ### Attack the predictor
 

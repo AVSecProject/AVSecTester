@@ -228,6 +228,10 @@ def test_relocation_requires_decision_in_segment():
         attack.create_runtime(segment, None, dataset.scenario_map("scene"))
 
 
+# The slow vehicle of the memory simulator only moves sideways at a large heading.
+WIDE_LIMITS = MotionLimits(max_deviation_m=1., max_heading_deviation_deg=90.)
+
+
 class CautiousAVStack(ConstantAVStack):
     """Plan 5 s of driving that is slower the closer the observed vehicle is to the ego's path."""
 
@@ -308,7 +312,7 @@ def test_predicted_trajectory_turns_toward_ego_route_within_limits(optimizer):
     frames = dataset.frames("scene")
     segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
         AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
-    attack = PhysicalObjectTrajectoryAttack(optimization=PredictionTrajectoryOptimization(
+    attack = PhysicalObjectTrajectoryAttack(limits=WIDE_LIMITS, optimization=PredictionTrajectoryOptimization(
         optimizer, min_ahead_m=5.))
     with ClosedLoopServices(dataset, simulator, motion_prediction_driving_adapter()) as services:
         (states,) = attack.run_offline(OfflineContext(services, (segment,))).values()
@@ -324,13 +328,32 @@ def test_prediction_error_grows(goal):
     frames = dataset.frames("scene")
     segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
         AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
-    attack = PhysicalObjectTrajectoryAttack(optimization=PredictionTrajectoryOptimization(
+    attack = PhysicalObjectTrajectoryAttack(limits=WIDE_LIMITS, optimization=PredictionTrajectoryOptimization(
         PGD(epochs=5, batch_size=1, step_size=.3), goal=goal, min_ahead_m=5.))
     with ClosedLoopServices(dataset, simulator, motion_prediction_driving_adapter()) as services:
         context = OfflineContext(services, (segment,))
         attack.run_offline(context)
     scores = context.report.series["segment_0_score_m"]
     assert min(scores.y) < scores.y[0] - .005
+
+
+def test_trajectory_stays_within_the_heading_limit():
+    dataset = MemoryDataset(decision_steps=40)
+    simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.), speed=2.)})
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
+        AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
+    headings = []
+    for limit in (2., 90.):
+        attack = PhysicalObjectTrajectoryAttack(
+            limits=MotionLimits(max_deviation_m=1., max_heading_deviation_deg=limit),
+            optimization=PredictionTrajectoryOptimization(
+                PGD(epochs=5, batch_size=1, step_size=.3), min_ahead_m=5.))
+        with ClosedLoopServices(dataset, simulator, motion_prediction_driving_adapter()) as services:
+            context = OfflineContext(services, (segment,))
+            attack.run_offline(context)
+        headings.append(context.report.tables["trajectories"].rows[0]["max_heading_deviation_deg"])
+    assert 0. < headings[0] <= 2. < headings[1]
 
 
 def test_prediction_attack_requires_a_bound_predictor():

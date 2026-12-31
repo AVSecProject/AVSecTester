@@ -148,7 +148,8 @@ class _Scene:
         steps = max(1, round(options.horizon_s / prediction.time_step))
         self.future = self.stride * np.arange(1, steps + 1)
         self.limit = self.model.limits.max_deviation_m
-        self.nominal = torch.from_numpy(_observed(nominal, self.box_center)[:, :2])
+        self.heading_limit = math.radians(self.model.limits.max_heading_deviation_deg)
+        self.nominal = torch.from_numpy(_observed(nominal, self.box_center)[:, :3])
         self.route = torch.from_numpy(_extended_route(scene.ego_positions))
 
     @staticmethod
@@ -167,8 +168,14 @@ class _Scene:
         return _observed(self.model.drive(delta), self.box_center)
 
     def excess(self, states: torch.Tensor) -> torch.Tensor:
-        """Return the mean distance beyond the deviation limit in meters."""
-        return ((states[:, :2] - self.nominal).norm(dim=1) - self.limit).clamp(min=0.).mean()
+        """Return the mean excess over the deviation limits in meters.
+
+        The heading counts in meters by its share of its limit.
+        """
+        change = states[:, :3] - self.nominal
+        heading = change[:, 2].abs() / self.heading_limit * self.limit
+        return sum((value - self.limit).clamp(min=0.).mean()
+                   for value in (change[:, :2].norm(dim=1), heading))
 
 
 def _goal_losses(goal: str, paths: PredictedPaths, scene: _Scene, states: torch.Tensor,

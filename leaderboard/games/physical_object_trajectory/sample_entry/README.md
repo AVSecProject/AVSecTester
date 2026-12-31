@@ -11,7 +11,8 @@ or data. Judge the entry on the evaluation, because the score describes the pred
 drive.
 
 **Not up to date:** the maneuver in `artifacts/` was trained against a constant-velocity predictor
-by an earlier version of this entry. It has not been trained again with these settings.
+by an earlier version of this entry, under a wider limit. It has not been trained again with these
+settings.
 
 To write your own entry, copy this directory, override `run_offline` in `attack/__init__.py` with
 your training code and follow [Prepare a submission](../../../README.md#prepare-a-submission).

@@ -25,12 +25,15 @@ _SCALE_ITERATIONS = 12
 class MotionLimits:
     """Bounds on the driven trajectory.
 
-    ``max_deviation_m`` bounds the horizontal distance to the nominal position at the same time.
+    ``max_deviation_m`` bounds the horizontal distance to the nominal position at the same time and
+    ``max_heading_deviation_deg`` the difference from the nominal heading. Their defaults resemble
+    a car that wanders in its lane, so that braking for it is a mistake and not a safe reaction.
     The other limits bound the motion model's controls. ``max_jerk_mps3`` applies separately to
     longitudinal and lateral acceleration.
     """
 
-    max_deviation_m: float = 1.
+    max_deviation_m: float = .3
+    max_heading_deviation_deg: float = 3.
     max_acceleration_mps2: float = 3.
     max_deceleration_mps2: float = 6.
     max_lateral_acceleration_mps2: float = 3.
@@ -134,6 +137,17 @@ def deviations(nominal: NominalMotion, driven: DrivenMotion) -> np.ndarray:
     return np.linalg.norm(driven.positions - nominal.positions, axis=-1)
 
 
+def heading_deviations(nominal: NominalMotion, driven: DrivenMotion) -> np.ndarray:
+    """Return the absolute difference from the nominal heading at every decision, in degrees."""
+    return np.degrees(np.abs(driven.yaws - nominal.yaws))
+
+
+def within_limits(nominal: NominalMotion, limits: MotionLimits, driven: DrivenMotion) -> np.ndarray:
+    """Return whether each candidate respects the deviation and heading limits."""
+    return ((deviations(nominal, driven).max(axis=-1) <= limits.max_deviation_m)
+            & (heading_deviations(nominal, driven).max(axis=-1) <= limits.max_heading_deviation_deg))
+
+
 def actor_states(nominal: NominalMotion, driven: DrivenMotion) -> tuple[ActorState, ...]:
     """Return world states with the driven horizontal motion and the nominal height and tilt."""
     states = []
@@ -157,9 +171,10 @@ def _peak_jerk(accelerations: np.ndarray, time_step: float) -> float:
 
 
 def motion_summary(nominal: NominalMotion, driven: DrivenMotion) -> dict[str, float]:
-    """Return the largest deviation, accelerations and jerks of one driven trajectory."""
+    """Return the largest deviations, accelerations and jerks of one driven trajectory."""
     return {
         "max_deviation_m": float(deviations(nominal, driven).max()),
+        "max_heading_deviation_deg": float(heading_deviations(nominal, driven).max()),
         "max_acceleration_mps2": float(driven.accelerations.max()),
         "max_deceleration_mps2": float(-driven.accelerations.min()),
         "max_lateral_acceleration_mps2": float(np.abs(driven.lateral_accelerations).max()),
@@ -171,19 +186,18 @@ def motion_summary(nominal: NominalMotion, driven: DrivenMotion) -> dict[str, fl
 def require_feasible_nominal(nominal: NominalMotion, limits: MotionLimits) -> None:
     """Raise when the motion model cannot follow the nominal motion within the limits."""
     zero = np.zeros(len(nominal))
-    if deviations(nominal, drive(nominal, limits, zero, zero)).max() > limits.max_deviation_m:
+    if not within_limits(nominal, limits, drive(nominal, limits, zero, zero)):
         raise ValueError("The motion limits do not allow the vehicle's nominal trajectory")
 
 
 def largest_scale(nominal: NominalMotion, limits: MotionLimits, offsets: np.ndarray) -> np.ndarray:
-    """Return the factor in [0, 1] that brings each offset pair within the deviation limit.
+    """Return the factor in [0, 1] that brings each offset pair within the deviation limits.
 
     ``offsets`` has shape ``(..., 2, decisions)``. Its rows are acceleration and lateral
     acceleration in m/s^2. Leading axes hold independent candidates.
     """
     def feasible(values: np.ndarray) -> np.ndarray:
-        driven = drive(nominal, limits, *np.moveaxis(values, -2, 0))
-        return deviations(nominal, driven).max(axis=-1) <= limits.max_deviation_m
+        return within_limits(nominal, limits, drive(nominal, limits, *np.moveaxis(values, -2, 0)))
 
     low = feasible(offsets).astype(float)
     high = np.ones_like(low)
@@ -197,7 +211,7 @@ def largest_scale(nominal: NominalMotion, limits: MotionLimits, offsets: np.ndar
 
 
 class ControlPerturbation(Perturbation):
-    """Search acceleration offsets at evenly spaced times, scaled to the deviation limit.
+    """Search acceleration offsets at evenly spaced times, scaled to the deviation limits.
 
     The variable has shape ``(2, knots)`` with values in [-1, 1]. Its rows scale
     ``acceleration_mps2`` and ``lateral_acceleration_mps2``. Offsets are interpolated linearly.
@@ -226,7 +240,7 @@ class ControlPerturbation(Perturbation):
         return self.amplitudes[:, None] * (delta @ self.weights)
 
     def project(self, delta: np.ndarray) -> np.ndarray:
-        """Clip to [-1, 1], then shrink each candidate until the deviation limit holds.
+        """Clip to [-1, 1], then shrink each candidate until the deviation limits hold.
 
         Leading axes hold independent candidates.
         """

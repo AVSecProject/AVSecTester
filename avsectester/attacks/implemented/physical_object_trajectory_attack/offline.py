@@ -184,6 +184,7 @@ def _report_trajectories(context: OfflineContext, summaries: list[dict[str, Any]
             "segment_index": "Index in the prepared segments (zero-based).",
             "vehicle_id": "Attacked vehicle.",
             "max_deviation_m": "Largest horizontal distance to the nominal position (m).",
+            "max_heading_deviation_deg": "Largest difference from the nominal heading (degrees).",
             "max_acceleration_mps2": "Largest longitudinal acceleration (m/s^2).",
             "max_deceleration_mps2": "Largest longitudinal deceleration (m/s^2).",
             "max_lateral_acceleration_mps2": "Largest lateral acceleration (m/s^2).",
