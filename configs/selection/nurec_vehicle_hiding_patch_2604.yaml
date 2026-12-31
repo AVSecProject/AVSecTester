@@ -16,6 +16,10 @@ selector:
     min_visible_fraction: 0.05
     hosts_per_window: 1
     max_windows: 4
+# Alpamayo reads 1.5 s of camera images before its first decision.
+history:
+  duration_us: 1500000
+  samples: 4
 split:
   random:
     train: 0.5

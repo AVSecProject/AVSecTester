@@ -58,6 +58,11 @@ The reasoning attack trained on 6 decisions for 10 epochs, and the loss fell fro
 test scenes with 1 seed, Alpamayo mentioned the car in 80% of steps without a patch, 82.5% with the
 gray patch and 70% with the optimized patch. Speed and distance barely changed.
 
+First valid test of the planning attack: 2 training scenes with 1 decision each, 5 epochs and 2
+new scenes with 1 drive per treatment. The training loss fell from 2.46 to 1.20. In the new scenes
+nothing changed: Alpamayo mentioned a vehicle in 75% and 70% of steps with and without the patch,
+and the mean speed differed by less than 0.1 m/s.
+
 ### Vehicle hiding on the rule-based system in NuRec
 
 In the training scenes, the car was detected in 1 of 20 steps in one scene and in 14 of 20 in the
@@ -194,6 +199,13 @@ did not make Autoware brake: the peak was 0.04 m/s² for the white-box and the q
 One drive with the white-box attack at 0.5 m and 3° did not work either. Autoware's peak braking
 was 0.16 m/s², against 0.04 m/s² without the attack, and a success needs 3.5 m/s². No harmless
 trajectory has made Autoware brake so far.
+
+Why no harmless trajectory works yet: Autoware's cruise module, whose source and settings were
+checked, uses only the most likely predicted path of a car in the next lane, and brakes by at most
+2 m/s². The success threshold of 3.5 m/s² cannot be reached that way. In one recorded scene, the
+0.5 m attack moved the most likely path into the ego's lane for at least 2 s in 3 of 7 decisions
+offline, and in 4 of 7 when it targets that path. In the drive, the tracker's heading error of
+1.2° (standard deviation) blurs the 3° movement of the attack.
 
 ### Where the time goes
 

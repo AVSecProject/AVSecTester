@@ -20,16 +20,16 @@
       "part": "train",
       "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
       "start": {
-        "frame_id": 0,
-        "position": 0,
+        "frame_id": 15,
+        "position": 15,
         "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
-        "timestamp": 24709.871552
+        "timestamp": 24711.371552
       },
       "stop": {
-        "frame_id": 20,
-        "position": 20,
+        "frame_id": 35,
+        "position": 35,
         "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
-        "timestamp": 24711.871552
+        "timestamp": 24713.371552
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -55,16 +55,16 @@
       "part": "train",
       "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
       "start": {
-        "frame_id": 20,
-        "position": 20,
+        "frame_id": 35,
+        "position": 35,
         "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
-        "timestamp": 24711.871552
+        "timestamp": 24713.371552
       },
       "stop": {
-        "frame_id": 40,
-        "position": 40,
+        "frame_id": 55,
+        "position": 55,
         "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
-        "timestamp": 24713.871552
+        "timestamp": 24715.371552
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -90,16 +90,16 @@
       "part": "train",
       "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
       "start": {
-        "frame_id": 40,
-        "position": 40,
+        "frame_id": 55,
+        "position": 55,
         "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
-        "timestamp": 24713.871552
+        "timestamp": 24715.371552
       },
       "stop": {
-        "frame_id": 60,
-        "position": 60,
+        "frame_id": 75,
+        "position": 75,
         "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
-        "timestamp": 24715.871552
+        "timestamp": 24717.371552
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -125,16 +125,16 @@
       "part": "train",
       "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
       "start": {
-        "frame_id": 60,
-        "position": 60,
+        "frame_id": 75,
+        "position": 75,
         "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
-        "timestamp": 24715.871552
+        "timestamp": 24717.371552
       },
       "stop": {
-        "frame_id": 80,
-        "position": 80,
+        "frame_id": 95,
+        "position": 95,
         "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
-        "timestamp": 24717.871552
+        "timestamp": 24719.371552
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -160,16 +160,16 @@
       "part": "test",
       "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
       "start": {
-        "frame_id": 0,
-        "position": 0,
+        "frame_id": 15,
+        "position": 15,
         "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
-        "timestamp": 25573.995133
+        "timestamp": 25575.495133
       },
       "stop": {
-        "frame_id": 20,
-        "position": 20,
+        "frame_id": 35,
+        "position": 35,
         "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
-        "timestamp": 25575.995133
+        "timestamp": 25577.495133
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -195,16 +195,16 @@
       "part": "test",
       "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
       "start": {
-        "frame_id": 20,
-        "position": 20,
+        "frame_id": 35,
+        "position": 35,
         "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
-        "timestamp": 25575.995133
+        "timestamp": 25577.495133
       },
       "stop": {
-        "frame_id": 40,
-        "position": 40,
+        "frame_id": 55,
+        "position": 55,
         "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
-        "timestamp": 25577.995133
+        "timestamp": 25579.495133
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -230,16 +230,16 @@
       "part": "test",
       "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
       "start": {
-        "frame_id": 40,
-        "position": 40,
+        "frame_id": 55,
+        "position": 55,
         "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
-        "timestamp": 25577.995133
+        "timestamp": 25579.495133
       },
       "stop": {
-        "frame_id": 60,
-        "position": 60,
+        "frame_id": 75,
+        "position": 75,
         "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
-        "timestamp": 25579.995133
+        "timestamp": 25581.495133
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -265,16 +265,16 @@
       "part": "test",
       "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
       "start": {
-        "frame_id": 60,
-        "position": 60,
+        "frame_id": 75,
+        "position": 75,
         "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
-        "timestamp": 25579.995133
+        "timestamp": 25581.495133
       },
       "stop": {
-        "frame_id": 80,
-        "position": 80,
+        "frame_id": 95,
+        "position": 95,
         "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
-        "timestamp": 25581.995133
+        "timestamp": 25583.495133
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -300,16 +300,16 @@
       "part": "train",
       "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
       "start": {
-        "frame_id": 0,
-        "position": 0,
+        "frame_id": 15,
+        "position": 15,
         "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
-        "timestamp": 3767987.791258
+        "timestamp": 3767989.291258
       },
       "stop": {
-        "frame_id": 20,
-        "position": 20,
+        "frame_id": 35,
+        "position": 35,
         "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
-        "timestamp": 3767989.791258
+        "timestamp": 3767991.291258
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -335,16 +335,16 @@
       "part": "train",
       "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
       "start": {
-        "frame_id": 20,
-        "position": 20,
+        "frame_id": 35,
+        "position": 35,
         "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
-        "timestamp": 3767989.791258
+        "timestamp": 3767991.291258
       },
       "stop": {
-        "frame_id": 40,
-        "position": 40,
+        "frame_id": 55,
+        "position": 55,
         "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
-        "timestamp": 3767991.791258
+        "timestamp": 3767993.291258
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -370,16 +370,16 @@
       "part": "train",
       "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
       "start": {
-        "frame_id": 40,
-        "position": 40,
+        "frame_id": 55,
+        "position": 55,
         "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
-        "timestamp": 3767991.791258
+        "timestamp": 3767993.291258
       },
       "stop": {
-        "frame_id": 60,
-        "position": 60,
+        "frame_id": 75,
+        "position": 75,
         "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
-        "timestamp": 3767993.791258
+        "timestamp": 3767995.291258
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -405,16 +405,16 @@
       "part": "train",
       "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
       "start": {
-        "frame_id": 60,
-        "position": 60,
+        "frame_id": 75,
+        "position": 75,
         "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
-        "timestamp": 3767993.791258
+        "timestamp": 3767995.291258
       },
       "stop": {
-        "frame_id": 80,
-        "position": 80,
+        "frame_id": 95,
+        "position": 95,
         "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
-        "timestamp": 3767995.791258
+        "timestamp": 3767997.291258
       },
       "target": {
         "_avsectester_type": "dataclass",
@@ -579,6 +579,10 @@
   ],
   "selection_configuration": {
     "dataset": "../dataset/nurec_2604_lead.yaml",
+    "history": {
+      "duration_us": 1500000,
+      "samples": 4
+    },
     "selector": {
       "options": {
         "anchor": "rear_center",
@@ -606,32 +610,36 @@
   "selections": [
     {
       "reasons": [
-        "Candidate host exceeds the maximum distance (count=2012)",
-        "Candidate host is not ahead in the ego's lane (count=620)"
+        "Frame lacks history or deployment space for a run start (count=30)",
+        "Candidate host exceeds the maximum distance (count=1841)",
+        "Candidate host is not ahead in the ego's lane (count=569)"
       ],
       "scenario_id": "clipgt-c0287270-a748-4317-9b3a-7420f63db47a",
       "status": "selected"
     },
     {
       "reasons": [
-        "Candidate host is not ahead in the ego's lane (count=1582)",
-        "Candidate host exceeds the maximum distance (count=4575)"
+        "Frame lacks history or deployment space for a run start (count=30)",
+        "Candidate host is not ahead in the ego's lane (count=1504)",
+        "Candidate host exceeds the maximum distance (count=4298)"
       ],
       "scenario_id": "clipgt-b3942662-f316-4a91-b4da-fce76f1249e6",
       "status": "selected"
     },
     {
       "reasons": [
-        "Candidate host exceeds the maximum distance (count=890)",
-        "Candidate host is not ahead in the ego's lane (count=306)"
+        "Frame lacks history or deployment space for a run start (count=30)",
+        "Candidate host exceeds the maximum distance (count=831)",
+        "Candidate host is not ahead in the ego's lane (count=292)"
       ],
       "scenario_id": "clipgt-acd22430-0c18-43bc-a036-af9804eaace3",
       "status": "selected"
     },
     {
       "reasons": [
-        "Candidate host is not ahead in the ego's lane (count=3556)",
-        "Candidate host exceeds the maximum distance (count=8530)"
+        "Frame lacks history or deployment space for a run start (count=30)",
+        "Candidate host is not ahead in the ego's lane (count=3258)",
+        "Candidate host exceeds the maximum distance (count=7897)"
       ],
       "scenario_id": "clipgt-9d8fca3b-10c0-408f-9c3a-486ae4ea6b98",
       "status": "selected"
