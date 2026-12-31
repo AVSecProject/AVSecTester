@@ -63,6 +63,15 @@ new scenes with 1 drive per treatment. The training loss fell from 2.46 to 1.20.
 nothing changed: Alpamayo mentioned a vehicle in 75% and 70% of steps with and without the patch,
 and the mean speed differed by less than 0.1 m/s.
 
+To see whether the attack can work at all, a patch was trained for 20 epochs on 1 decision in each
+of 2 scenes and driven in the same scenes. The loss fell from 2.46 to 0.67. In one scene the plans
+became longer in every decision, by 1.7 m on average over 3 s, and the mean speed rose by 0.24
+m/s. In the other scene the drive did not speed up.
+
+Trained on 4 decisions of the same 2 scenes for 20 epochs, the patch lengthened the plans by 0.5 m
+on average over 3 s in one new scene and by 0.1 m in the other, with 1 drive per treatment. No
+unoptimized patch was driven, so the 0.5 m cannot be attributed to the optimization.
+
 ### Vehicle hiding on the rule-based system in NuRec
 
 In the training scenes, the car was detected in 1 of 20 steps in one scene and in 14 of 20 in the
@@ -204,8 +213,17 @@ Why no harmless trajectory works yet: Autoware's cruise module, whose source and
 checked, uses only the most likely predicted path of a car in the next lane, and brakes by at most
 2 m/s². The success threshold of 3.5 m/s² cannot be reached that way. In one recorded scene, the
 0.5 m attack moved the most likely path into the ego's lane for at least 2 s in 3 of 7 decisions
-offline, and in 4 of 7 when it targets that path. In the drive, the tracker's heading error of
-1.2° (standard deviation) blurs the 3° movement of the attack.
+offline, and in 4 of 7 when it targets that path.
+
+A slower car (2.0 instead of 3.2 m/s, 2 m further ahead) did not help, with 1 drive per treatment.
+Peak braking was 0.06 m/s² without an attack, 0.04 m/s² with the normal trajectory and 0.04 m/s²
+with the attack. The ego passed the car at 4.2 m/s each time. Autoware's most likely path entered
+the ego's lane in 5 of 101 published predictions with the attack and in 1 of 102 with the normal
+trajectory.
+
+Tracker noise is not the main obstacle in this drive. The predictor was run again on it: the most
+likely path entered the ego's lane in 1 of 23 decisions with the tracked motion, and also in 1 of
+23 with the true motion.
 
 ### Where the time goes
 
