@@ -38,7 +38,7 @@ In this order. Work that is blocked or hard does not hold up easier work.
 3. **Then:** vehicle hiding on Autoware in CARLA. The drive without a patch works. Drive with the
    gray patch and the optimized patch.
 4. **Then:** train and drive the Alpamayo attacks in NuRec with the shared code. The 4 scenes of
-   the 26.04 release, the Alpamayo weights and the public renderer image are being downloaded. The
+   the 26.04 release and the Alpamayo weights are downloaded. The public renderer image follows. The
    planning attack needed 38 GB of GPU memory while part of its data was still moved to the CPU. It
    now keeps everything on the GPU and needs more. NuRec rendering takes about 5 GB on top.
 5. **Harder:** the leaderboard game of vehicle hiding on Alpamayo in NuRec. A 26.04 scene takes
