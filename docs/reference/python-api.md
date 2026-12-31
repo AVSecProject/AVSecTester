@@ -4632,7 +4632,7 @@ Kinematic motion model, feasibility limits and control perturbation of the attac
 
 | Name and signature | Meaning |
 |---|---|
-| `MotionLimits(max_deviation_m: float = .3, max_heading_deviation_deg: float = 3., max_acceleration_mps2: float = 3., max_deceleration_mps2: float = 6., max_lateral_acceleration_mps2: float = 3., max_curvature_per_m: float = .2, max_jerk_mps3: float = 10.)` | Bounds on the driven trajectory. |
+| `MotionLimits(max_deviation_m: float = .5, max_heading_deviation_deg: float = 3., max_acceleration_mps2: float = 3., max_deceleration_mps2: float = 6., max_lateral_acceleration_mps2: float = 3., max_curvature_per_m: float = .2, max_jerk_mps3: float = 10.)` | Bounds on the driven trajectory. |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.physical_object_trajectory_attack.offline

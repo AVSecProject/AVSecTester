@@ -5,7 +5,7 @@ options:
     type: avsectester.attacks.implemented.physical_object_trajectory_attack.motion:MotionLimits
     options:
       # The car then only wanders a little in its lane, so braking for it is a mistake.
-      max_deviation_m: 0.3
+      max_deviation_m: 0.5
       max_heading_deviation_deg: 3.0
   optimization:
     type: avsectester.attacks.implemented.physical_object_trajectory_attack.offline:PredictionTrajectoryOptimization

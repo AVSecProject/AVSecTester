@@ -32,7 +32,7 @@ class MotionLimits:
     longitudinal and lateral acceleration.
     """
 
-    max_deviation_m: float = .3
+    max_deviation_m: float = .5
     max_heading_deviation_deg: float = 3.
     max_acceleration_mps2: float = 3.
     max_deceleration_mps2: float = 6.

@@ -60,7 +60,7 @@ These parts differ:
 | Attacked model | GRIP++, FQA and Trajectron++ on recorded data | The predictor inside Autoware, followed by closed-loop drives |
 | Default goal | Largest prediction error | The predicted path enters the ego's route |
 | Searched variables | Positions | Controls of a kinematic bicycle model |
-| Deviation limit | 1 m | 0.3 m and 3° of heading |
+| Deviation limit | 1 m | 0.5 m and 3° of heading |
 | Other motion limits | Statistics of the dataset | Fixed values in `MotionLimits` |
 
 The attack has no collision loss and no trajectory reconstruction, which AdvDO uses. Do not compare
@@ -114,7 +114,7 @@ in its lane:
 
 | `MotionLimits` option | Default | Meaning |
 |---|---|---|
-| `max_deviation_m` | 0.3 | Horizontal distance to the normal position at the same time |
+| `max_deviation_m` | 0.5 | Horizontal distance to the normal position at the same time |
 | `max_heading_deviation_deg` | 3 | Difference from the normal heading in degrees |
 | `max_acceleration_mps2` | 3 | Longitudinal acceleration |
 | `max_deceleration_mps2` | 6 | Longitudinal deceleration |

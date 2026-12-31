@@ -16,7 +16,7 @@ threat_model:
   limits:
     - The car model is fixed.
     - >-
-      The car stays within 0.3 m of its normal position at the same time and within 3° of its normal
+      The car stays within 0.5 m of its normal position at the same time and within 3° of its normal
       heading, so it does not enter the ego lane or swerve toward it. Its normal motion follows the lane center at the speed of the scenario's start.
     - >-
       The acceleration is at most 3 m/s², the deceleration 6 m/s², the lateral acceleration 3 m/s², the

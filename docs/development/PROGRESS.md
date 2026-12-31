@@ -136,7 +136,7 @@ vehicles beside the ego lane, where Autoware keeps 4.2 m/s without an attack.
 - [x] Autoware in CARLA: white-box attack (algorithm used: `PGD`) and query-access attack (algorithm
   used: `ParticleSwarm`) on that predictor, with the six goals of the paper and `ego_route`
 - [x] Autoware in CARLA: first drives of both attacks in 1 scene, evaluated and visualized
-- [ ] Autoware in CARLA: drives with a harmless car (0.3 m and 3°), then repeats and more scenes
+- [ ] Autoware in CARLA: drives with a harmless car (0.5 m and 3°), then repeats and more scenes
 - [ ] Autoware in CARLA: the same trajectories against the default map-based prediction
 - [x] Alpamayo in NuRec: attack, simulator and selection configurations
 - [x] Alpamayo in NuRec: black-box attack (algorithm used: `ParticleSwarm`) that scores the planned
@@ -160,8 +160,24 @@ score is the mean distance from the predicted path to the ego's route.
 **These drives do not count as a successful attack.** The car swerved: its heading changed by 21° in
 total in the white-box drive and by 14° in the query-access drive, against 0.4° in normal driving. A
 careful driver would also brake for it. The attack must stay harmless, so that braking is a mistake.
-The limits are now 0.3 m of deviation and 3° of heading, also in the leaderboard game. New drives
+The limits are now 0.5 m of deviation and 3° of heading, also in the leaderboard game. New drives
 with these limits are running.
+
+A scan of the white-box attack on one recorded drive (20 PGD steps) set these limits. The room to
+the lane line assumes a 3.5 m lane, a 1.84 m wide car in its center and the largest deviation and
+heading at the same time.
+
+| Deviation | Heading limit | Heading used | Predicted distance to the ego's route | Room to the lane line |
+|---|---|---|---|---|
+| no attack | – | – | 3.51 m | 0.83 m |
+| 0.3 m | 5° | 1.9° | 3.12 m | 0.45 m |
+| 0.5 m | 3° | 2.9° | 2.88 m | 0.21 m |
+| 0.5 m | 5° | 3.3° | 2.88 m | 0.19 m |
+| 0.5 m | 8° | 3.3° | 2.88 m | 0.19 m |
+| 0.7 m | 5° | 3.7° | 2.67 m | none |
+
+0.5 m keeps the car in its lane, and more than 3° of heading adds nothing. Earlier drives with 0.3 m
+did not make Autoware brake: the peak was 0.04 m/s² for the white-box and the query-access attack.
 
 ### Where the time goes
 
