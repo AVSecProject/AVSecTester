@@ -1407,7 +1407,6 @@ Run Autoware's neural motion predictor for attacks on the vehicles that it predi
 |---|---|
 | `AUTOWARE_SIMPL_SCORER_ID = "autoware_simpl.predicted_paths"` | Scorer bound to the paths that Autoware's neural predictor expects for a vehicle. |
 | `AutowareSIMPL(model_path: str \| Path, map_path: str \| Path, device: str = "cuda:0", model: Any = None)` | Autoware's SIMPL predictor as a differentiable function of one vehicle's motion. |
-| `AutowareSIMPL.predict(states: torch.Tensor, target: PredictionTarget) -> tuple[Any, Any]` | Return all `(modes, steps, 2)` world positions and confidences for one vehicle. |
 | `AutowareSIMPL.paths(states: torch.Tensor, targets: Sequence[PredictionTarget]) -> PredictedPaths` | Predict each `(8, 5)` vehicle history in its own scene. |
 | `autoware_simpl_driving_adapter(factory: Callable[[int], AVStack], *, model_path: str \| Path, map_path: str \| Path, device: str = "cuda:0", model: Any = None) -> DrivingAdapter` | Bind Autoware's neural predictor to a driving system that Autoware controls externally. |
 <!-- api:end -->
