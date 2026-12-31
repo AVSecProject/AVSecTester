@@ -182,6 +182,7 @@
 | L7 | [`avsectester.attacks.implemented.phantom_injection_attack.attack`](#avsectesterattacksimplementedphantom_injection_attackattack) |
 | L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack`](#avsectesterattacksimplementedphysical_object_trajectory_attack) |
 | L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack.attack`](#avsectesterattacksimplementedphysical_object_trajectory_attackattack) |
+| L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack.maneuver`](#avsectesterattacksimplementedphysical_object_trajectory_attackmaneuver) |
 | L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack.metrics`](#avsectesterattacksimplementedphysical_object_trajectory_attackmetrics) |
 | L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack.motion`](#avsectesterattacksimplementedphysical_object_trajectory_attackmotion) |
 | L7 | [`avsectester.attacks.implemented.physical_object_trajectory_attack.offline`](#avsectesterattacksimplementedphysical_object_trajectory_attackoffline) |
@@ -4555,6 +4556,19 @@ Configure the attacked vehicle, its feasibility limits and trajectory optimizati
 | `PhysicalObjectTrajectoryAttack.vehicle(segment: ScenarioSegment) -> AttackedVehicle` | Return the vehicle that the segment target selects. |
 | `PhysicalObjectTrajectoryAttack.save_artifacts(artifacts: object, directory: str \| Path) -> None` | Save a shared maneuver as JSON, or the trajectories in the default format. |
 | `PhysicalObjectTrajectoryAttack.load_artifacts(directory: str \| Path) -> object` | Read what `save_artifacts` wrote. A shared maneuver holds only data. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.physical_object_trajectory_attack.maneuver
+
+<!-- api:begin module=avsectester.attacks.implemented.physical_object_trajectory_attack.maneuver -->
+Control offsets that apply to any scenario, relative to a vehicle that follows its lane.
+
+| Name and signature | Meaning |
+|---|---|
+| `SharedManeuver(times_s: tuple[float, ...], acceleration_mps2: tuple[float, ...], lateral_acceleration_mps2: tuple[float, ...])` | Acceleration and lateral acceleration offsets at increasing times, interpolated linearly. |
+| `SharedManeuver.drive(nominal: NominalMotion, limits: MotionLimits, side: float) -> DrivenMotion` | Drive the maneuver, scaled down until it stays within the deviation limit. |
+| `SharedManeuver.save(directory: str \| Path) -> None` | Write the maneuver as JSON. |
+| `SharedManeuver.load(directory: str \| Path) -> SharedManeuver` | Read a maneuver without running code from the file. |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.physical_object_trajectory_attack.metrics

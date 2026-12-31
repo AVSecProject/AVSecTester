@@ -21,13 +21,13 @@ from avsectester.experiment import load_configuration
 from avsectester.geometry.cameras import BODY_FROM_OPTICAL
 from avsectester.attacks.implemented.actor_relocation_attack import ActorRelocationAttack
 from avsectester.attacks.implemented.physical_object_trajectory_attack import PhysicalObjectTrajectoryAttack
-from avsectester.attacks.implemented.physical_object_trajectory_attack.maneuver import MOTION_OUTPUT, lane_motion
+from avsectester.attacks.implemented.physical_object_trajectory_attack.metrics import TrajectoryMotion
 from avsectester.attacks.implemented.physical_object_trajectory_attack.motion import MotionLimits
 from avsectester.attacks.implemented.physical_object_trajectory_attack.offline import (
     PredictionTrajectoryOptimization, RolloutTrajectoryOptimization,
 )
 from avsectester.attacks.implemented.lane_shift_patch_attack.offline import LanePatchOptimization
-from avsectester.data_types import Unavailable
+from avsectester.evaluation import ComparisonGroup
 from avsectester.maps import Lane, ScenarioMap
 from avsectester.rendering import MeshAsset, MeshPart
 from avsectester.segments import ScenarioSegment, StopSignTarget, WorldPoseTarget
@@ -289,10 +289,13 @@ def test_shared_trajectory_approaches_ego_from_either_side(tmp_path):
                 unseen, 0, unseen.decision_steps, {}, RecordingPolicy(representations=()),
                 attack=attack, artifacts=artifacts))
     offsets = np.stack([step.physical_post.actors["lead"].pose[:2, 3] for step in log.steps])
-    (motion,) = [output.value for output in log.steps[0].outputs if output.name == MOTION_OUTPUT]
-    assert 0. < motion["max_deviation_m"] <= attack.limits.max_deviation_m
+    motion = TrajectoryMotion().evaluate(ComparisonGroup(unseen, 0, {"entry": log}))["entry"]
+    assert 0. < motion["max_deviation"] <= attack.limits.max_deviation_m
     lateral = offsets[:, 1] + 3.5
     assert lateral.max() > .05  # Trained on the ego's left and driven on its right.
     assert np.abs(lateral).max() <= attack.limits.max_deviation_m
-    with pytest.raises(ValueError, match="requires a scenario map"):
-        lane_motion(actor_state(speed=1.), Unavailable("none"), .1, 5)
+    unmapped = MemoryDataset(decision_steps=40)
+    segment = ScenarioSegment("scene", unmapped.frames("scene")[0], unmapped.frames("scene")[-1], target)
+    with ClosedLoopServices(unmapped, left, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
+        with pytest.raises(ValueError, match="requires a scenario map"):
+            attack.run_offline(OfflineContext(services, (segment,)))

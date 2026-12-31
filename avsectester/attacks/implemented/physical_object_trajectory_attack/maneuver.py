@@ -159,3 +159,6 @@ class SharedManeuverRuntime(AttackRuntime):
             context.record_output(MOTION_OUTPUT, motion_summary(nominal, driven))
             self.states = actor_states(nominal, driven)
         return self.vehicle.step(self.states, context.step)
+
+
+__all__ = ['SharedManeuver']
