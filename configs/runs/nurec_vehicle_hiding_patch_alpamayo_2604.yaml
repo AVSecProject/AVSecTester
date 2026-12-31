@@ -1,0 +1,35 @@
+# Run config: references reusable components under configs/{dataset,simulator,avstack,attack}/.
+# Paths are relative to this file.
+device: cuda:0
+dataset: ../dataset/nurec_2604_lead.yaml
+segments: ../segments/nurec_vehicle_hiding_patch_2604.json
+simulator: ../simulator/nurec_surround_2604.yaml
+avstack: ../avstack/alpamayo.yaml
+attacks:
+  gray: ../attack/vehicle_hiding_alpamayo_gray.yaml
+  white_reasoning_pgd: ../attack/vehicle_hiding_alpamayo_white_reasoning_pgd.yaml
+  white_planning_pgd: ../attack/vehicle_hiding_alpamayo_white_planning_pgd.yaml
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: ReasoningPhraseRate
+    options:
+      phrase: vehicle
+runs:
+  treatments:
+  - name: clean
+  - name: gray
+    attack_name: gray
+  - name: white_reasoning_pgd
+    attack_name: white_reasoning_pgd
+  - name: white_planning_pgd
+    attack_name: white_planning_pgd
+  seeds:
+  - 0
+  recording:
+    sensor_ids:
+    - camera_front_wide_120fov
+    representations:
+    - model_input
+    every_n_captures: 1
+  output: ../../results/nurec_vehicle_hiding_patch_alpamayo_2604

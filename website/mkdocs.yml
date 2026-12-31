@@ -51,6 +51,7 @@ nav:
       - Physical patch attack: docs/examples/physical-patch.md
       - Object insertion attack: docs/examples/image-insertion.md
       - Vehicle insertion attack: docs/examples/vehicle-insertion.md
+      - Vehicle-hiding patch attack: docs/examples/vehicle-hiding-patch.md
       - Phantom injection attack: docs/examples/phantom-injection.md
       - Openpilot lane-patch attack: docs/examples/openpilot-lane-patch.md
   - Reference:

@@ -44,7 +44,6 @@ that own its rules. When a task matches a skill, follow its steps.
 
 | Skill | Task |
 |---|---|
-| [user-attack](.claude/skills/user-attack/SKILL.md) | Write an attack in a user package and connect it to a configuration copy |
 | [quick-run](.claude/skills/quick-run/SKILL.md) | Check a reduced configuration before a full experiment |
 | [run-experiment](.claude/skills/run-experiment/SKILL.md) | Run a full experiment and report its results |
 | [select-segments](.claude/skills/select-segments/SKILL.md) | Write a new segment file from a selection configuration |

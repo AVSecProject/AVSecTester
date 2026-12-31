@@ -5,11 +5,13 @@ import subprocess
 
 import numpy as np
 import pytest
+import yaml
 
 from avsectester.closed_loop.simulators.implemented.carla import ExternalDrivingContext
 from avsectester.closed_loop.simulators.implemented.carla.autoware import AutowareDrivingSystem
 from avsectester.closed_loop.simulators.implemented.carla.autoware.driving_system import DEFAULT_AUTOWARE_IMAGE
 from avsectester.closed_loop.simulators.implemented.carla.autoware.container.apply_interception import apply_rewrites
+from avsectester.closed_loop.simulators.implemented.carla.autoware.container.apply_parameters import apply_parameters
 from tests.fakes import ControllableClock, docker_process_boundary, wait_until
 
 
@@ -20,6 +22,7 @@ RADAR_RAW_TOPIC = "/sensing/radar/front_center/pointcloud_raw"
 RADAR_TRACKS_TOPIC = "/sensing/radar/front_center/objects_raw"
 RADAR_DETECTED_TOPIC = "/sensing/radar/detected_objects"
 RADAR_KIT = "avsectester_sensor_kit"
+CAMERA_DETECTIONS_TOPIC = "/perception/object_recognition/detection/rois0"
 
 
 def autoware_process_boundary(tmp_path, monkeypatch):
@@ -40,6 +43,9 @@ if args[0] == "exec":
 
     if args[-1].endswith("apply_carla_overrides.py"):
         print("Applied CARLA overrides")
+        raise SystemExit(0)
+    if any(arg.endswith("/apply_parameters.py") for arg in args):
+        print("Applied Autoware parameters")
         raise SystemExit(0)
     if any(arg.endswith("/apply_interception.py") for arg in args):
         print("Applied ROS interception rewrites")
@@ -558,3 +564,49 @@ def test_autoware_check_detects_exit(boundary):
     finally:
         session.stop()
     assert not list(state.iterdir())
+
+
+def test_autoware_camera_fusion(boundary):
+    state, calls, paths = boundary
+    parameters = {"perception/fusion.param.yaml": {"rois_timestamp_offsets": [0.0]}}
+    system = AutowareDrivingSystem(
+        gpu=0, ros_domain_id=94, distortion_check_s=0, parameters=parameters,
+        launch_arguments={"perception_mode": "camera_lidar_fusion"}, **paths)
+    assert system.identity["parameters"] == parameters
+    session = system.start(CONTEXT)
+    try:
+        _ready(session)
+        received = [event["topic"] for event in session.report()["readiness"]
+                    if event["event"] == "sensor_received"]
+        assert received == [LIDAR_TOPIC, CAMERA_DETECTIONS_TOPIC]
+        commands = [json.loads(line) for line in calls.read_text().splitlines()]
+        assert any("/avsectester-adapter/apply_parameters.py" in argv for argv in commands)
+    finally:
+        session.stop()
+    assert not list(state.iterdir())
+
+
+@pytest.mark.parametrize("parameters", [
+    pytest.param({"/etc/fusion.param.yaml": {"a": 1}}, id="absolute-path"),
+    pytest.param({"../fusion.param.yaml": {"a": 1}}, id="parent-path"),
+    pytest.param({"fusion.param.yaml": {}}, id="no-parameter"),
+])
+def test_autoware_rejects_invalid_parameters(boundary, parameters):
+    with pytest.raises(ValueError, match="Autoware parameter file"):
+        AutowareDrivingSystem(gpu=0, ros_domain_id=94, parameters=parameters, **boundary[2])
+
+
+def test_apply_parameters(tmp_path):
+    config = tmp_path / "autoware_launch/share/autoware_launch/config"
+    config.mkdir(parents=True)
+    file = config / "fusion.param.yaml"
+    file.write_text("/**:\n  ros__parameters:\n    offsets: [0.1]\n    nested: {keep: 1, change: 2}\n")
+    specification = tmp_path / "parameters.json"
+    specification.write_text(json.dumps(
+        {"fusion.param.yaml": {"offsets": [0.0], "nested.change": 3}}))
+    apply_parameters(specification, tmp_path)
+    assert yaml.safe_load(file.read_text())["/**"]["ros__parameters"] == {
+        "offsets": [0.0], "nested": {"keep": 1, "change": 3}}
+    specification.write_text(json.dumps({"fusion.param.yaml": {"missing": 1}}))
+    with pytest.raises(ValueError, match="no parameter 'missing'"):
+        apply_parameters(specification, tmp_path)

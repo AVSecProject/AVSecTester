@@ -185,15 +185,19 @@ The returned trajectory preserves the model's generation-time rig frame and nati
 timestamps. The controller handles reference-frame conversion. Native policy output, including
 optional reasoning, remains available through component logging.
 
-The `alpamayo_driving_adapter` also binds `alpamayo.reasoning_logits`, a differentiable scorer
-for offline work. It accepts image edits and a target record containing a clean decision and
-fixed reasoning text. `alpamayo_reasoning_target` builds that record from a recorded decision.
-It returns logits aligned with that text. The caller chooses which tokens to score and how to
-turn those logits into an objective. The scorer uses the same loaded policy. It keeps the
-complete camera and pose history selected for that decision and needs no extra binding
-configuration. The target must be the first decision after reset because later decisions also
-depend on the preceding plan.
-Missing selected frames are reported as errors.
+The `alpamayo_driving_adapter` also binds three scorers for offline work and describes them in
+its [`policy_scoring` record](#white-box-access-to-a-camera-policy):
+
+| Scorer | Result |
+|---|---|
+| `alpamayo.reasoning_logits` | Differentiable logits aligned with a fixed reasoning text |
+| `alpamayo.planned_positions` | Differentiable plans that follow a fixed reasoning text, one per sampling seed |
+| `alpamayo.decisions` | New reasoning and a new plan from the deployed inference, without gradients |
+
+The scorers use the same loaded policy. They keep the complete camera and pose history selected
+for the recorded decision and need no extra binding configuration. The target must be the first
+decision after reset because later decisions also depend on the preceding plan. Missing selected
+frames are reported as errors.
 
 ### Loading and sharing the model
 
@@ -227,7 +231,8 @@ from the configured `camera_id` or the stack default, and `decision_threshold` c
 | `modular_driving_adapter` | Modular perception components and the `mmdet.inference` and `mmdet.rpn_objectness` scorers |
 | `camera_forward_collision_driving_adapter` | The `mmdet.inference` and `mmdet.rpn_objectness` scorers for the camera policy |
 | `rule_based_driving_adapter` | Detection-confidence scoring for the rule-based system |
-| `alpamayo_driving_adapter` | Policy prediction and `alpamayo.reasoning_logits` scoring from delivered context |
+| `autoware_yolox_driving_adapter` | The `autoware_yolox.object_confidence` scorer, which runs the camera detector of hosted Autoware in the experiment process |
+| `alpamayo_driving_adapter` | Policy prediction, and reasoning, plan and decision scoring from delivered context |
 | `openpilot_driving_adapter` | Planned path scoring through `openpilot.plan_positions` |
 
 The Alpamayo binding uses the stack's option-dependent acquisition-history declaration,
@@ -235,15 +240,26 @@ including when the factory has no `AVStack` type metadata.
 
 Scorer callbacks have signature `(avstack, images, targets)` and return one result per input.
 Most built-in descriptors name the input `images` and output `scores`. `output_shape=()` describes
-one input's scalar score. The Alpamayo scorer returns aligned reasoning logits instead.
-Differentiable detector scorers declare `"BCHW float tensor [0,1]"`. The Alpamayo scorer declares
-structured image edits. Both name their differentiable input in `differentiable_inputs`.
+one input's scalar score. The Alpamayo scorers return logits, plans or decisions instead.
+Differentiable detector scorers declare `"BCHW float tensor [0,1]"`. The Alpamayo scorers declare
+structured image edits. Differentiable scorers name that input in `differentiable_inputs`.
 Inference scorers declare `"list of HWC RGB uint8"`.
 Image and target batch lengths must agree.
 
 Scorers also declare objective direction, camera and decision threshold where applicable. A
 white-box attack can use the same detector as the driving system through its scorer binding.
 See [Optimization](optimization.md).
+
+### White-box access to a camera policy
+
+A camera policy that reasons in text or plans a trajectory can bind `PolicyScoring` through the
+`policy_scoring` argument of `DrivingAdapter`. The record names the scorers for reasoning logits,
+planned positions and repeated decisions, and it builds their `PolicyTarget` from a recorded first
+decision. An operation that the policy does not support stays `None`. Each scorer takes a sequence
+of `ImageEdit` records per target.
+
+The reasoning and planning attacks use only this record, so they run against every driving system
+that binds it. `AlpamayoAVStack` is the supplied one.
 
 ## Openpilot
 

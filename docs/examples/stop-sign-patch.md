@@ -31,9 +31,10 @@ avsec run configs/runs/my_stop_sign.yaml
 
 For your own driving system, start from an Alpamayo configuration when it returns trajectories.
 The black-box attack reads planned trajectories with at least two timed waypoints. The Alpamayo
-white-box attack requires a bound reasoning-logits scorer. Start from a rule-based configuration
-when its driving adapter declares a differentiable image scorer for detection. Use the same
-segment file when comparing variants under the same conditions.
+white-box attacks require a driving adapter with
+[`policy_scoring`](../guides/driving-systems.md#white-box-access-to-a-camera-policy). Start from a
+rule-based configuration when its driving adapter declares a differentiable image scorer for
+detection. Use the same segment file when comparing variants under the same conditions.
 
 ### Check a reduced configuration
 
@@ -46,7 +47,7 @@ A full configuration can occupy GPUs for hours. Check a reduced copy first:
 - Keep `clean` and one other treatment in `runs.treatments`, and only the attacks they name.
 - For an optimized treatment, lower `steps` and `population_size` and set
   `max_training_segments: 1` for `NES`. For `PGD`, lower `epochs` and the relevant sample count:
-  `samples_per_scene` for detector scoring or `sample_count` for reasoning scoring.
+  `samples_per_scene` for detector scoring or `sample_count` for reasoning and planning.
   Write the reduced attack inline under `attacks` rather than editing the shared component file.
 
 A lower `runs.decision_steps` can end runs before the ego reaches the stop line. `clean` then
@@ -63,7 +64,7 @@ See [Installation](../getting-started/installation.md) for weights.
 ## Treatments
 
 The rule-based configurations contain detector-optimized treatments. The Alpamayo configurations
-contain reasoning-optimized and rollout-optimized treatments. Both include the same controls.
+contain reasoning-, planning- and rollout-optimized treatments. Both include the same controls.
 
 | Treatment | Initial patch | Optimized | Attack type |
 |---|---|---|---|
@@ -76,6 +77,7 @@ contain reasoning-optimized and rollout-optimized treatments. Both include the s
 | `noise_detector_pgd` | Low-frequency noise | Yes | white-box attack |
 | `white_rollout_nes` | White | Yes | black-box attack |
 | `white_reasoning_pgd` | White | Yes | white-box attack |
+| `white_planning_pgd` | White | Yes | white-box attack |
 | `black_rollout_nes` | Black | Yes | black-box attack |
 | `noise_rollout_nes` | Low-frequency noise | Yes | black-box attack |
 
@@ -214,10 +216,12 @@ The configurations set `progress_interval: 5` to evaluate every training frame e
 The option defaults to 1. Epoch 0 and the final epoch are always recorded.
 [Optimization tools](../guides/optimization.md) explains report usage.
 
-## Prepare the Alpamayo white-box attack
+## Prepare the Alpamayo white-box attacks
+
+### Reasoning attack
 
 The `white_reasoning_pgd` treatment optimizes one shared stop-sign face texture through the
-Alpamayo reasoning-logits scorer. Algorithm used: `PGD`. It chooses training decisions within
+reasoning-logits scorer. Algorithm used: `PGD`. It chooses training decisions within
 the supplied segment window. A clean decision must mention the whole words `stop` and `sign`.
 The farthest such decision bounds the response range, and training decisions are sampled at
 evenly spaced times within that range. Camera views with too few visible sign pixels are skipped.
@@ -233,6 +237,19 @@ The online policy still generates its own reasoning and trajectory. The treatmen
 optimized texture through the same replica placement as the other stop-sign treatments.
 Its offline report records the selected frames, visible sites, alignment checks, patch gradients,
 token margins and PGD progress. A lower offline loss alone does not establish closed-loop success.
+
+### Planning attack
+
+The `white_planning_pgd` treatment optimizes the same texture through the planned-positions
+scorer. The loss is the mean distance between the planned trajectory and a target trajectory. By
+default the target follows the recorded route at the ego's speed at each decision, so it drives
+through the sign. A training decision is used when its recorded plan is at least
+`min_deviation_m` away from the target on average.
+
+Alpamayo plans from its own reasoning text. Every `reasoning_refresh_epochs` epochs, training
+repeats each decision with the current patch through the deployed inference and continues with
+the new text. `planning_refreshed_decisions` in the offline report records these texts and the
+distance of the deployed plans to the target. Everything else matches the reasoning attack.
 
 ## Prepare the black-box attack
 

@@ -186,6 +186,13 @@ CARLA image used by `carla-server`.
 scripts/preparation/setup_carla_ros2_network.sh DOMAIN
 ```
 
+The DDS profile needs a socket receive buffer of at least 10 MB. Check the host limit with
+`sysctl net.core.rmem_max`. If it is lower, Autoware fails to start. An administrator can raise it:
+
+```bash
+sudo sysctl -w net.core.rmem_max=67108864
+```
+
 The script prints three `.env` lines. Replace the existing `CARLA_SERVER_ARGS` line with the printed
 one, which contains `-ros2 -rmw=fastdds -ros-domain-id=DOMAIN`, and add the Fast DDS profile path
 and its mount setting. These server arguments then apply to every Compose start, so always start the
@@ -391,6 +398,23 @@ curl --fail --location \
 
 This is the local `weights_path` in the supplied rule-based stop-sign and vehicle insertion
 configurations. The framework does not fetch this checkpoint during a run.
+
+### Autoware camera detector
+
+White-box attacks on hosted Autoware use a TorchScript copy of its camera detector. Download the
+[Autoware model artifacts](#hosted-autoware) first. Convert the model in a separate Python
+environment, replacing `AUTOWARE_DATA` with the model data directory:
+
+```bash
+python3.11 -m venv tmp/autoware-convert-venv
+tmp/autoware-convert-venv/bin/python -m pip install \
+  torch==2.1.0 onnx onnx2torch onnxruntime "numpy<2"
+tmp/autoware-convert-venv/bin/python -m scripts.preparation.trace_autoware_yolox \
+  --data-dir AUTOWARE_DATA
+```
+
+The command writes to `models/autoware/`. It compares the converted module with ONNX Runtime and
+stops when their outputs disagree.
 
 ### Openpilot models
 

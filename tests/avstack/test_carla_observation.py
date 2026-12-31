@@ -60,3 +60,22 @@ def test_interpolate_vehicle_state(make_ego):
                                make_ego(yaw=.12).attitude.q.components, atol=1e-12)
     assert state.t == .03
     np.testing.assert_array_equal(left.position.x, [0., 0., 0.])
+
+
+def test_rgb_camera_channel_order():
+    """CARLA delivers BGRA, and delivered camera payloads read as RGB."""
+    from types import SimpleNamespace
+
+    from avcarla.sensors import CarlaRgbCamera
+    from avsectester.closed_loop.simulators.implemented.carla.sensors import rgb_payload
+
+    delivered = []
+    calibration = SimpleNamespace(channel_order="rgb")
+    camera = object.__new__(CarlaRgbCamera)
+    camera._make_data_class = lambda t, frame, data: delivered.append(
+        SimpleNamespace(data=data, calibration=calibration))
+    blue, green, red = 10, 20, 30
+    image = SimpleNamespace(convert=lambda converter: None, height=1, width=2, timestamp=0., frame=0,
+                            raw_data=[blue, green, red, 255] * 2)
+    CarlaRgbCamera._on_sensor_event(lambda: camera, image)
+    assert rgb_payload(camera, delivered[0]).data[0].tolist() == [[red, green, blue]] * 2

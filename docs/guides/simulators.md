@@ -310,8 +310,12 @@ Missing override files fail startup. The framework sets the traffic-light phase 
 and keeps responsibility for pacing, actor control during setup and the run's decision limit.
 Follow the [Hosted Autoware example](../examples/hosted-autoware.md) to run this setup.
 
-**Not yet implemented.** Hosted Autoware maps for other towns and camera fusion, including
-modification of camera topics. See
+The [camera component](../../configs/simulator/carla_autoware_camera.yaml) selects Autoware's
+camera-LiDAR fusion. Readiness then also waits for the first output of its camera detector.
+`parameters` replaces values in the files below Autoware's `autoware_launch/config` before it
+starts. A run records these values with the driving system's identity.
+
+**Not yet implemented.** Hosted Autoware maps for other towns and modification of camera topics. See
 [TODO](../development/TODO.md#driving-systems).
 
 #### Hosted ROS topics

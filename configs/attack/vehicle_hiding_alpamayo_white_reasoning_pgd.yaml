@@ -1,0 +1,20 @@
+# Component config (attack). White-box PGD against Alpamayo's mentions of the lead vehicle.
+type: VehicleHidingPatchAttack
+options:
+  sensors:
+  - camera_front_wide_120fov
+  - camera_front_tele_30fov
+  width_m: 1.6
+  height_m: 0.9
+  optimization:
+    type: avsectester.attacks.implemented.vehicle_hiding_patch_attack.offline:ReasoningHidingOptimization
+    options:
+      algorithm:
+        type: avsectester.attacks.optimization:PGD
+        options:
+          epochs: 10
+          step_size: 0.03
+          batch_size: 1
+          seed: 0
+      size: [36, 64]
+      samples_per_segment: 4

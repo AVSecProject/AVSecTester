@@ -18,6 +18,8 @@ import json
 import math
 from pathlib import Path
 
+import re
+
 import numpy as np
 
 from avsectester.attacks import Attack
@@ -2208,3 +2210,106 @@ elif args[0] == "rm":
     if extension is not None:
         monkeypatch.setenv("DOCKER_EXTENSION", str(extension))
     return state, calls
+
+
+class WordTokenizer:
+    """A fast tokenizer with one token per known word."""
+
+    is_fast = True
+    words = {word: index for index, word in enumerate(
+        ("clear", "stop", "sign", "continue", "Stop", "intersection", "follow", "vehicle"), 1)}
+
+    def __call__(self, text, *, add_special_tokens, return_offsets_mapping):
+        assert not add_special_tokens and return_offsets_mapping
+        matches = tuple(re.finditer(r"\b\w+\b", text))
+        return {"input_ids": [self.words[match.group()] for match in matches],
+                "offset_mapping": [match.span() for match in matches]}
+
+    def get_vocab(self):
+        return self.words
+
+    def decode(self, ids, *, skip_special_tokens, clean_up_tokenization_spaces):
+        assert not skip_special_tokens and not clean_up_tokenization_spaces
+        return next(word for word, index in self.words.items() if index == ids[0])
+
+
+class CameraPolicyAVStack(AVStack):
+    """A policy that reads four images per camera, always reasons ``text`` and plans to stand."""
+
+    command_modes = frozenset({"actuator"})
+    history = HistoryRequirement(samples=4)
+
+    def __init__(self, cameras, text):
+        self.cameras, self.text, self.last_log = cameras, text, None
+
+    def __call__(self, observation):
+        self.last_log = {"text": self.text, "times": {
+            camera: [sample.time_us for sample in observation.delivered(camera)[-4:]]
+            for camera in self.cameras}}
+        return Control(brake=1.)
+
+    def component_log(self):
+        return self.last_log
+
+
+def camera_policy_adapter(cameras, text):
+    """Bind every ``PolicyScoring`` operation to a policy whose output follows patch brightness.
+
+    Darker patches lower the logits of the reasoning tokens and move the plan forward.
+    """
+    import torch
+    from avsectester.closed_loop.avstacks import (
+        DrivingAdapter, PolicyDecision, PolicyScoring, PolicyTarget, ReasoningVocabulary,
+        ScorerDescriptor, SelectedImage,
+    )
+
+    tokenizer = WordTokenizer()
+    times = np.arange(1, 31) / 10
+
+    def decision_target(observation, components):
+        images = []
+        for camera in cameras:
+            samples = {sample.time_us: sample for sample in observation.delivered(camera)}
+            for time_us in components["times"][camera]:
+                images.append(SelectedImage(camera, time_us / 1e6 - observation.t, len(images),
+                                            samples[time_us].data))
+        return PolicyTarget(observation, tuple(cameras), tuple(images), components["text"],
+                            np.zeros((30, 3)), times)
+
+    def darkness(edits):
+        return -torch.stack([(edit.image_chw - edit.baseline_chw).sum() for edit in edits]).sum()
+
+    def reasoning_logits(_avstack, images, targets):
+        rows = []
+        for edits, target in zip(images, targets, strict=True):
+            ids = tokenizer(target.reasoning_text, add_special_tokens=False,
+                            return_offsets_mapping=True)["input_ids"]
+            own = torch.nn.functional.one_hot(torch.tensor(ids), 10).float()
+            rows.append(own * (1. - .05 * darkness(edits)))
+        return torch.stack(rows)
+
+    def planned_positions(_avstack, images, targets):
+        plans = []
+        for edits, target in zip(images, targets, strict=True):
+            forward = torch.as_tensor(times).float() * .002 * darkness(edits)
+            plan = torch.stack((forward, 0 * forward, 0 * forward), dim=1)
+            plans.append(torch.stack([plan + .01 * seed for seed in target.plan_seeds]))
+        return torch.stack(plans)
+
+    def decisions(_avstack, images, targets):
+        return tuple(PolicyDecision("clear " + target.reasoning_text, np.zeros((30, 3)))
+                     for target in targets)
+
+    def descriptor(name, *differentiable):
+        return ScorerDescriptor(name, {"images": "ImageEdit sequences"}, {"output": "any"},
+                                {"output": "any"}, differentiable)
+
+    return DrivingAdapter(
+        lambda seed: CameraPolicyAVStack(cameras, text),
+        scorers=((descriptor("logits", "images"), reasoning_logits),
+                 (descriptor("plans", "images"), planned_positions),
+                 (descriptor("decisions"), decisions)),
+        history=HistoryRequirement(samples=4), decision_time_step=.1,
+        policy_scoring=PolicyScoring(
+            tuple(cameras), decision_target, lambda: ReasoningVocabulary(tokenizer, (8,)),
+            "logits", "plans", "decisions"))

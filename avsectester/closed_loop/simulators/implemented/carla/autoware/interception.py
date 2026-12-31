@@ -106,6 +106,10 @@ class ReadinessTopic:
 
 _LIDAR_READINESS = ReadinessTopic(_RAW_LIDAR, _CLOUD, "Check the ROS domain ID and DDS network.",
                                    timeout_s=20.0)
+_CAMERA_READINESS = ReadinessTopic(
+    "/perception/object_recognition/detection/rois0",
+    "tier4_perception_msgs/msg/DetectedObjectsWithFeature",
+    "Check the camera topics and the camera detector output in the Autoware log.")
 _SUPPORTED_SENSOR_KITS = {
     _AWSIM: (_LIDAR_READINESS,),
     _RADAR_KIT: (_LIDAR_READINESS, ReadinessTopic(
@@ -223,12 +227,13 @@ def validate_topics(
     return modified, observed
 
 
-def readiness_topics(sensor_model: str) -> tuple[ReadinessTopic, ...]:
-    """Return the required feeds for a supported Autoware sensor kit."""
+def readiness_topics(sensor_model: str, perception_mode: str = "lidar") -> tuple[ReadinessTopic, ...]:
+    """Return the required feeds for a supported Autoware sensor kit and perception mode."""
     if sensor_model not in _SUPPORTED_SENSOR_KITS:
         choices = ", ".join(sorted(_SUPPORTED_SENSOR_KITS))
         raise ValueError(f"Unsupported Autoware sensor_model {sensor_model!r}. Choose from: {choices}")
-    return _SUPPORTED_SENSOR_KITS[sensor_model]
+    camera = (_CAMERA_READINESS,) if perception_mode.startswith("camera_lidar") else ()
+    return _SUPPORTED_SENSOR_KITS[sensor_model] + camera
 
 
 def interception_declaration(

@@ -176,7 +176,7 @@ def main():
     args = parser.parse_args()
     import carla
 
-    from avsectester.attacks.implemented.patch_attack.online import (
+    from avsectester.attacks.insertion.carla_panel import (
         CarlaPatchPanel, DEFAULT_PROP_MESH_PATH,
     )
 

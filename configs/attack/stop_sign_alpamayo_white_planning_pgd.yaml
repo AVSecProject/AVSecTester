@@ -1,0 +1,32 @@
+# Component config (attack). White-box PGD that pulls the planned trajectory through the sign.
+type: StopSignPatchAttack
+options:
+  initial_patch: white
+  harmonizer:
+    type: avsectester.rendering.harmonizers:ExposureHarmonizer
+    options:
+      reference: under
+  optimization:
+    type: avsectester.attacks.implemented.stop_sign_patch_attack.offline:PlanningPatchOptimization
+    options:
+      optimizer:
+        type: avsectester.attacks.optimization:PGD
+        options:
+          epochs: 100
+          batch_size: 1
+          step_size: 0.001
+          tv_weight: 0.001
+          seed: 0
+          verbose: true
+          log_every: 5
+      sample_count: 4
+      sensor_id: camera_front_wide_120fov
+      braking_deceleration_mps2: 6.0
+      min_visible_pixels: 100
+      target_acceleration_mps2: 0.0
+      plan_horizon_s: 3.0
+      plan_samples: 2
+      min_deviation_m: 0.5
+      reasoning_refresh_epochs: 5
+      progress_interval: 5
+      device: cpu

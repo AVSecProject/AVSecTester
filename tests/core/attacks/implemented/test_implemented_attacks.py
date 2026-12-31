@@ -103,6 +103,11 @@ ATTACKS = [
     }, ({"deployment": "invalid"}, "deployment"), "constant_driving_system", "memory_dataset",
         "memory_simulator", 0, InsertionTarget(AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))),
         id="patch"),
+    pytest.param("VehicleHidingPatchAttack", {"sensors": ["front"]},
+                 ({"deployment": "invalid"}, "deployment"), "constant_driving_system",
+                 "memory_dataset", "memory_simulator", 0,
+                 InsertionTarget(AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))),
+                 id="vehicle-hiding-patch"),
     pytest.param("ObjectInsertionAttack", {
         "assets": PlaneAsset(np.full((8, 8, 4), [240, 20, 20, 255], np.uint8), 1., 1.),
         "compositor": PatchCompositor(),

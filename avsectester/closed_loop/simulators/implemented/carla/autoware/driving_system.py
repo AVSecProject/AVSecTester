@@ -61,12 +61,15 @@ _MOUNTED_SOURCE = "/avsectester-src"
 _RELAY_MODULE = "avsectester.closed_loop.ros_interception.relay"
 _RELAY_SOCKET = "interception.sock"
 _REWRITE_SPEC = "interception-rewrites.json"
+_PARAMETER_SPEC = "parameters.json"
 _SETUP = (
     'for s in /opt/autoware/setup.bash /opt/ros/*/setup.bash; do '
     '[ -f "$s" ] && source "$s" && break; done; exec "$@"'
 )
 _DOCKER_TIMEOUT_S = 10.0
-_LOCALIZATION_ATTEMPTS = 6
+# Autoware rejects requests until its LiDAR pipeline has loaded. Engine builds on a first launch
+# delay this by minutes.
+_LOCALIZATION_ATTEMPTS = 30
 _LOCALIZATION_RETRY_S = 8.0
 # A goal published as DDS discovery completes can be lost. Republishing before engagement
 # only replaces the route with the same one.
@@ -96,8 +99,13 @@ class AutowareDrivingSystem:
         localization_tolerance_m: float = 0.5, localization_tolerance_deg: float = 5.0,
         distortion_check_s: float = 12.0, modified_topics: Sequence[str] = (),
         observed_topics: Sequence[str] = (),
+        parameters: Mapping[str, Mapping[str, Any]] | None = None,
     ) -> None:
-        """Configure the Autoware image, host mounts, launch arguments and readiness checks."""
+        """Configure the Autoware image, host mounts, launch arguments and readiness checks.
+
+        ``parameters`` maps a file below ``autoware_launch/config`` to new values for its
+        existing ROS parameters. Dots in a parameter name select nested parameters.
+        """
         require_nonnegative_integer(gpu, "gpu")
         require_nonnegative_integer(ros_domain_id, "ros_domain_id")
         if ros_domain_id > 232:
@@ -130,7 +138,8 @@ class AutowareDrivingSystem:
         self.localization_tolerance_deg = localization_tolerance_deg
         self.distortion_check_s = distortion_check_s
         sensor_model = arguments["sensor_model"]
-        self._readiness_topics = readiness_topics(sensor_model)
+        self._readiness_topics = readiness_topics(sensor_model, arguments["perception_mode"])
+        self.parameters = _validated_parameters(parameters or {})
         self.modified_topics, self.observed_topics = validate_topics(
             modified_topics, observed_topics, sensor_model)
         self._interception = interception_declaration(self.modified_topics, self.observed_topics)
@@ -157,6 +166,8 @@ class AutowareDrivingSystem:
             "localization_tolerance_deg": self.localization_tolerance_deg,
             "distortion_check_s": self.distortion_check_s,
         }
+        if self.parameters:
+            identity["parameters"] = self.parameters
         if self._interception is not None:
             identity.update(modified_topics=list(self.modified_topics),
                             observed_topics=list(self.observed_topics),
@@ -175,6 +186,20 @@ class AutowareDrivingSystem:
             raise ValueError(f"Autoware has no map for {town!r}. "
                              "Generate the Autoware map with CARLA map_tools first.")
         return _AutowareSession(self, context, town)
+
+
+def _validated_parameters(
+    parameters: Mapping[str, Mapping[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """Return a detached copy that JSON can carry into the container."""
+    for name, values in parameters.items():
+        path = Path(name)
+        if path.is_absolute() or ".." in path.parts or path.suffix != ".yaml":
+            raise ValueError(f"Autoware parameter file must be a relative YAML path: {name!r}")
+        if not isinstance(values, Mapping) or not values:
+            raise ValueError(f"Autoware parameter file {name!r} needs at least one parameter")
+    return json.loads(json.dumps({name: dict(values) for name, values in parameters.items()},
+                                 allow_nan=False))
 
 
 def _exec(arguments: list[str]) -> subprocess.CompletedProcess[str]:
@@ -295,6 +320,14 @@ class _AutowareProcessGroup:
                           f"{_MOUNTED_ADAPTER}/apply_carla_overrides.py"])
         self.logs["overrides"].write_text(override.stdout + override.stderr)
         _require_success(override, "Applying CARLA configuration overrides failed")
+        if system.parameters:
+            (self.directory / _PARAMETER_SPEC).write_text(json.dumps(system.parameters))
+            applied = _exec(["exec", self._identity, "python3",
+                             f"{_MOUNTED_ADAPTER}/apply_parameters.py",
+                             f"{_MOUNTED_RUN}/{_PARAMETER_SPEC}"])
+            with self.logs["overrides"].open("a") as log:
+                log.write(applied.stdout + applied.stderr)
+            _require_success(applied, "Applying Autoware parameters failed")
         self.events.put({"event": "milestone", "name": "overrides_applied"})
         if self.close_requested.is_set():
             return

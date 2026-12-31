@@ -45,6 +45,9 @@ def test_window_selector(select):
     assert all(segment.target is None for segment in windows.segments)
     assert bounds(select("limited", WindowSelector(2, max_segments=1))) == [(0, 2)]
     assert bounds(select("origin", WindowSelector())) == [(0, 6)]
+    placement = AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))
+    placed = select("placed", WindowSelector(placement=placement))
+    assert bounds(placed) == [(0, 6)] and placed.segments[0].target == InsertionTarget(placement)
     late = select("late", WindowSelector(), history=HistoryRequirement(duration_us=200_000))
     assert bounds(late) == []
     assert "scene origin" in late.selections[0].reasons[0]

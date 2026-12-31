@@ -1,0 +1,33 @@
+# Component config (simulator). Hosted Autoware that fuses one camera with LiDAR. CARLA stamps both
+# sensors with the same time, so the camera offset of the real sensor kit is replaced by zero.
+type: CarlaSimulator
+options:
+  client:
+    connect_ip: 127.0.0.1
+    connect_port: 2000
+    traffic_manager_port: 8000
+    rate: 20.0
+    synchronous: true
+    substepping: false
+    seed: 0
+  ego_control: ros2
+  realtime_factor: 1.0
+  external_driving_system:
+    type: AutowareDrivingSystem
+    options:
+      gpu: 0
+      ros_domain_id: 94
+      autoware_data_directory: /srv/autoware/autoware_data
+      assets_directory: ../../data/carla_autoware
+      dds_directory: ../../data/carla_ros2
+      work_directory: ../../data/carla_autoware/runs
+      launch_arguments:
+        perception_mode: camera_lidar_fusion
+        lidar_detection_model: pointpainting/pointpainting
+        enable_2d_detection: "true"
+        image_number: "1"
+        image_raw0: /sensing/camera/traffic_light/image
+        camera_info0: /sensing/camera/traffic_light/camera_info
+      parameters:
+        perception/object_recognition/detection/image_projection_based_fusion/fusion_common.param.yaml:
+          rois_timestamp_offsets: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]

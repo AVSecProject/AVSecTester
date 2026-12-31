@@ -1,7 +1,7 @@
-"""Alpamayo camera policy and its teacher-forced reasoning-logit scorer.
+"""Alpamayo camera policy and its white-box scorers.
 
-``stack`` adapts the installed AlpaSim model. ``reasoning`` holds the white-box scorer, which
-``alpamayo_driving_adapter`` imports when it binds.
+``stack`` adapts the installed AlpaSim model. ``scoring`` holds the reasoning-logit,
+planned-trajectory and decision scorers, which ``alpamayo_driving_adapter`` imports when it binds.
 """
 
 from .stack import ALPASIM_CAMERA_IDS, AlpamayoAVStack, alpamayo_driving_adapter

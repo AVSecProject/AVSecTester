@@ -49,7 +49,8 @@ from .scenario import (
 )
 from .sensors import (
     SensorAlignmentError, SensorCapture, _require_pinhole_sensor, _use_pinhole_cameras,
-    configure_recipe_blueprints, decode_carla_depth, register_pinhole_camera, validate_native_sensor_tick,
+    configure_recipe_blueprints, decode_carla_depth, register_pinhole_camera, rgb_payload,
+    validate_native_sensor_tick,
 )
 from .world import (NativeCommands, carla_world_key, configure_world_settings, ticks_for_duration,
                     validated_client_settings)
@@ -1004,8 +1005,12 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
                 assert actual.ego is not None
                 if (not np.allclose(actual.ego.pose, expected_ego.pose, rtol=0., atol=1e-5)
                         or not np.allclose(actual.ego.velocity, expected_ego.velocity, rtol=0., atol=1e-5)):
-                    raise RuntimeError("External controls before the CARLA run changed the ego's "
-                                       "initial state from the prepared reference.")
+                    raise RuntimeError(
+                        "External controls before the CARLA run changed the ego's "
+                        "initial state from the prepared reference. Pose difference: "
+                        f"{np.subtract(actual.ego.pose, expected_ego.pose).tolist()}, velocity "
+                        "difference: "
+                        f"{np.subtract(actual.ego.velocity, expected_ego.velocity).tolist()}.")
                 self._check_traffic_light_initialization(
                     initialization.expected.provenance, actual.provenance)
         base_ids = {actor.id for actor in self._native_resources()["actors"].values()}
@@ -1479,7 +1484,7 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
         while pending:
             for name, sensor in tuple(pending.items()):
                 while manager.has_data(name):
-                    payload = manager.pop(name)
+                    payload = rgb_payload(sensor, manager.pop(name))
                     native_frame = payload.frame + sensor.frame0
                     seen[name] = native_frame
                     if native_frame == frame:

@@ -1,0 +1,22 @@
+# Component config (attack). White-box PGD against Autoware's camera detector. The optimization runs
+# the converted model, and the native panel is seen by the hosted Autoware.
+type: VehicleHidingPatchAttack
+options:
+  sensors:
+  - autoware-camera-0
+  deployment: world
+  width_m: 1.174
+  height_m: 1.452
+  optimization:
+    type: avsectester.attacks.implemented.vehicle_hiding_patch_attack.offline:DetectorHidingOptimization
+    options:
+      algorithm:
+        type: avsectester.attacks.optimization:PGD
+        options:
+          epochs: 60
+          step_size: 0.03
+          batch_size: 2
+          seed: 0
+      scorer_id: autoware_yolox.object_confidence
+      size: [96, 78]
+      samples_per_segment: 16

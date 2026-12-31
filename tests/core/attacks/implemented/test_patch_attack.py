@@ -9,8 +9,8 @@ from avsectester.attacks.insertion.placement import AttachedPlacement, Insertion
 from avsectester.attacks.optimization import PGD, NES
 from avsectester.attacks.implemented.patch_attack import PatchAttack
 from avsectester.attacks.implemented.patch_attack.offline import PatchOptimization
-from avsectester.attacks.implemented.patch_attack.online import (
-    CarlaPatchPanel, DEFAULT_PROP_MESH_PATH, MESH_PROP,
+from avsectester.attacks.insertion.carla_panel import (
+    CarlaPatchPanel, DEFAULT_PROP_MESH_PATH, DEFAULT_PROP_TEXTURE_WINDOW, MESH_PROP,
 )
 from avsectester.attacks.insertion import PatchCompositor
 from avsectester.data_types import Control
@@ -127,6 +127,28 @@ def test_carla_patch_panel(monkeypatch, carla_dataset):
         finally:
             for actor in actors:
                 actor.destroy()
+
+
+def test_panel_texture_window(monkeypatch, carla_dataset):
+    """The visible part of the default mesh shows the texture from edge to edge."""
+    CarlaNativeBoundary().install(monkeypatch, None)
+    texture = np.zeros((2, 2, 4), np.uint8)
+    texture[:, 1, 0] = texture[1, :, 1] = texture[..., 3] = 255
+    left, top, right, bottom = DEFAULT_PROP_TEXTURE_WINDOW
+    panel = CarlaPatchPanel((0., 0., 1.), (0., 0., 0.), texture, mesh_path=DEFAULT_PROP_MESH_PATH,
+                            texture_window=DEFAULT_PROP_TEXTURE_WINDOW)
+    with CarlaSimulator({"rate": 10.}, settle_iters=0).create_runtime() as runtime:
+        runtime.reset(carla_dataset.scenario_start("scene", carla_dataset.frames("scene")[0]))
+        world, ego = runtime.native["world"], runtime.native["actors"]["ego"]
+        (actor,) = panel.apply(world, ego)
+        painted = actor.textures["Diffuse"]
+        size = painted.shape[0]
+        rows = (int(top * size) + 2, int(bottom * size) - 2)
+        columns = (int(left * size) + 2, int(right * size) - 2)
+        np.testing.assert_array_equal(painted[np.ix_(rows, columns)], texture)
+        actor.destroy()
+        with pytest.raises(ValueError, match="texture_window"):
+            replace(panel, texture_window=(.5, 0., .5, 1.)).apply(world, ego)
 
 
 @pytest.mark.parametrize("algorithm", [

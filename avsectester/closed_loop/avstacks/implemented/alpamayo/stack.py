@@ -7,7 +7,7 @@ waypoint timestamps remain those of the model's planning origin for controller a
 
 Model dependencies load lazily. A checkpoint comes from an explicit constructor option or
 AVSECTESTER_ALPAMAYO_CHECKPOINT. An injected policy can replace checkpoint loading.
-The driving adapter also binds the reasoning-logit scorer from ``alpamayo_reasoning``.
+The driving adapter also binds the white-box scorers from ``scoring``.
 """
 
 from __future__ import annotations
@@ -86,9 +86,9 @@ DEFAULT_REGISTRY.register_native('alpasim_utils.geometry', 'Trajectory', _alpasi
 
 
 def alpamayo_driving_adapter(factory):
-    """Bind the policy and differentiable teacher-forced reasoning-logit scorer."""
+    """Bind the policy and its white-box reasoning, planned-trajectory and decision scorers."""
     # The scorer module builds on this module, so it is imported when an adapter is bound.
-    from .reasoning import _reasoning_scorer_binding
+    from .scoring import policy_scoring, scorer_bindings
 
     def evaluate(avstack, inputs):
         if not isinstance(inputs, Mapping) or set(inputs) != {"observation"}:
@@ -100,9 +100,10 @@ def alpamayo_driving_adapter(factory):
     return driving_adapter.DrivingAdapter(factory, components=((driving_adapter.ComponentDescriptor(
         "policy", {"observation": "Observation with camera deliveries and recorded pose history"},
         {"command": "Control with rig-frame trajectory"}, {"command": "Control"},
-    ), evaluate),), scorers=(_reasoning_scorer_binding(),),
+    ), evaluate),), scorers=scorer_bindings(),
         history=AlpamayoAVStack.required_history(getattr(factory, "avstack_options", {})),
-        decision_time_step=AlpamayoAVStack.decision_time_step)
+        decision_time_step=AlpamayoAVStack.decision_time_step,
+        policy_scoring=policy_scoring(getattr(factory, "avstack_options", {})))
 
 
 ALPASIM_CAMERA_IDS = (

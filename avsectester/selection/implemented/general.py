@@ -68,6 +68,8 @@ class WindowSelector(SegmentSelector):
 
     Omit ``decision_steps`` for a single origin window. Set ``keep_tail`` to retain
     partial fixed windows and ``max_segments`` to limit the number of fixed windows.
+    ``placement`` gives every window the same ``InsertionTarget`` without checking visibility,
+    which suits scripted scenarios with a known host.
     """
 
     requires_simulator_services = False
@@ -75,8 +77,11 @@ class WindowSelector(SegmentSelector):
     decision_steps: int | None = None
     keep_tail: bool = False
     max_segments: int | None = None
+    placement: AttachedPlacement | WorldPlacement | Mapping[str, Any] | None = None
 
     def __post_init__(self) -> None:
+        if self.placement is not None:
+            object.__setattr__(self, "placement", placement_from_spec(self.placement))
         if self.decision_steps is not None:
             validate_segment_options(self.decision_steps, self.max_segments, self.keep_tail)
         elif self.keep_tail is not False or self.max_segments is not None:
@@ -90,12 +95,18 @@ class WindowSelector(SegmentSelector):
             if not view.can_start_at(0):
                 view.record_reason("The full timeline requires a valid start at the scene origin")
                 return ()
-            return (ScenarioSegment(view.scenario_id, view.frames[0], view.frames[-1]),)
-        return split_segments(
-            view.frames, lambda frame: _start_supported(view, frame, reserve_deployment=False),
-            decision_steps=self.decision_steps, keep_tail=self.keep_tail,
-            can_start=lambda frame: _start_supported(view, frame),
-        )[:self.max_segments]
+            windows: tuple[ScenarioSegment, ...] = (
+                ScenarioSegment(view.scenario_id, view.frames[0], view.frames[-1]),)
+        else:
+            windows = tuple(split_segments(
+                view.frames, lambda frame: _start_supported(view, frame, reserve_deployment=False),
+                decision_steps=self.decision_steps, keep_tail=self.keep_tail,
+                can_start=lambda frame: _start_supported(view, frame),
+            )[:self.max_segments])
+        if self.placement is None:
+            return windows
+        target = InsertionTarget(placement_from_spec(self.placement))
+        return tuple(replace(window, target=target) for window in windows)
 
 
 class VisibleInsertionSelector(SegmentSelector):

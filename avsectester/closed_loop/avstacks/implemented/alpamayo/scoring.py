@@ -1,10 +1,14 @@
-"""Teacher-forced Alpamayo reasoning logits for white-box image attacks.
+"""White-box Alpamayo scorers: reasoning logits, planned trajectories and repeated decisions.
 
-``alpamayo_driving_adapter`` binds this scorer as ``alpamayo.reasoning_logits``. A target record
-holds one recorded clean decision and its fixed reasoning text. The scorer rebuilds that
-decision's driver input, replaces the selected camera images with differentiable edits and
-returns the logits aligned with the reasoning text. Choosing scored tokens and the objective is
-left to the caller. The scorer is coupled to AlpaSim driver
+``alpamayo_driving_adapter`` binds them behind the model-independent ``PolicyScoring`` record. A
+target holds one recorded first decision. Each scorer rebuilds that decision's driver input and
+replaces the selected camera images with the supplied edits:
+
+- ``alpamayo.reasoning_logits`` returns differentiable logits aligned with the reasoning text.
+- ``alpamayo.planned_positions`` returns differentiable plans, conditioned on the reasoning text.
+- ``alpamayo.decisions`` runs the deployed inference, which samples new reasoning and a plan.
+
+Choosing the objective is left to the caller. The scorers are coupled to AlpaSim driver
 affc2eab209fa43bdfa2f26c0f8d437922d78a68.
 """
 
@@ -12,18 +16,21 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from avsectester.closed_loop.avstacks import driving_adapter
+from avsectester.closed_loop.avstacks.policy_scoring import (
+    ImageEdit, PolicyDecision, PolicyScoring, PolicyTarget, ReasoningVocabulary, SelectedImage,
+)
 from avsectester.data_types import Observation
 from avsectester.validation import (
     require_nonnegative_integer, require_positive_integer, timestamp_to_microseconds,
 )
 
-from .stack import AlpamayoAVStack
+from .stack import ALPASIM_CAMERA_IDS, AlpamayoAVStack
 
 _PINNED_CAMERA_INDEX = {
     "camera_cross_left_120fov": 0,
@@ -32,53 +39,12 @@ _PINNED_CAMERA_INDEX = {
     "camera_front_tele_30fov": 3,
 }
 
-ALPAMAYO_REASONING_SCORER_ID = "alpamayo.reasoning_logits"
-'Scorer bound to teacher-forced Alpamayo rationale logits.'
-
-
-@dataclass(frozen=True)
-class AlpamayoSelectedImage:
-    """One selected camera image, on the local decision clock, in model input order."""
-
-    camera_id: str
-    capture_time_s: float
-    image_index: int
-    image_hwc: Any = field(repr=False)
-
-
-@dataclass(frozen=True)
-class AlpamayoImageEdit:
-    """One differentiable CHW image and the clean composite at the same input index."""
-
-    image_index: int
-    image_chw: Any
-    baseline_chw: Any
-
-
-@dataclass(frozen=True)
-class AlpamayoReasoningTarget:
-    """Fixed clean decision conditions for one teacher-forced rationale.
-
-    The selected images identify the exact camera and history slots used by
-    the recorded decision. The scorer reconstructs the model input from the
-    observation and policy record on every call, without retaining global state.
-    """
-
-    observation: Observation
-    policy_record: Mapping[str, Any]
-    rationale_text: str
-    camera_ids: tuple[str, ...]
-    inference_seed: int
-    selected_images: tuple[AlpamayoSelectedImage, ...]
-
-
-@dataclass(frozen=True)
-class AlpamayoReasoningMetadata:
-    """The local checkpoint's text tokenizer and masked trajectory-token range."""
-
-    tokenizer: Any = field(repr=False)
-    traj_token_start_idx: int
-    traj_vocab_size: int
+REASONING_LOGITS_ID = "alpamayo.reasoning_logits"
+'Scorer of teacher-forced reasoning logits.'
+PLANNED_POSITIONS_ID = "alpamayo.planned_positions"
+'Scorer of differentiable planned positions.'
+DECISIONS_ID = "alpamayo.decisions"
+'Scorer that repeats the deployed inference on edited images.'
 
 
 def _policy_fields_from_record(components: Mapping[str, Any]) -> dict[str, Any]:
@@ -115,12 +81,12 @@ def _selected_image_rgb(image: Any, camera: str):
     return pixels.copy()
 
 
-def alpamayo_reasoning_target(
+def _decision_target(
     observation: Observation,
     components: Mapping[str, Any],
     camera_ids: Sequence[str],
-) -> AlpamayoReasoningTarget:
-    """Build a scorer-defined target from a first clean decision after reset.
+) -> PolicyTarget:
+    """Build a scorer target from a recorded first decision after reset.
 
     ``capture_time_s`` is relative to the decision origin. The matching image
     and its model-input index come from that decision's selected captures.
@@ -160,7 +126,7 @@ def alpamayo_reasoning_target(
         raise ValueError("Selected camera histories must have the same nonzero length")
     context_length = lengths.pop()
     order = tuple(sorted(cameras, key=_PINNED_CAMERA_INDEX.__getitem__))
-    images: list[AlpamayoSelectedImage] = []
+    images: list[SelectedImage] = []
     for camera_rank, camera in enumerate(order):
         available = {sample.time_us: sample for sample in observation.delivered(camera)}
         if len(available) != len(observation.delivered(camera)):
@@ -170,28 +136,39 @@ def alpamayo_reasoning_target(
             acquisition = available.get(capture_us)
             if acquisition is None or acquisition.data is None:
                 raise ValueError(f"Recorded model input lacks selected capture {camera} at {time}")
-            images.append(AlpamayoSelectedImage(
+            images.append(SelectedImage(
                 camera, float(time) - observation.t,
                 camera_rank * context_length + history_index,
                 _selected_image_rgb(acquisition.data, camera),
             ))
-    return AlpamayoReasoningTarget(
-        observation, policy, rationale, cameras, recorded_seed, tuple(images),
+    positions, times = _recorded_plan(policy, observation)
+    return PolicyTarget(
+        observation, cameras, tuple(images), rationale, positions, times,
+        sampling_seed=recorded_seed, plan_seeds=(recorded_seed,), record=policy,
     )
 
 
-def alpamayo_reasoning_metadata(
-    adapter: driving_adapter.DrivingAdapter,
-) -> AlpamayoReasoningMetadata:
-    """Read tokenizer and masked trajectory-token range from the local checkpoint.
+def _recorded_plan(policy: Mapping[str, Any], observation: Observation):
+    """Return the commanded ``(N, 3)`` ego-frame plan and its times after the decision."""
+    import numpy as np
 
-    This loads tokenizer files only, not the Alpamayo weights. The tokenizer
-    path and token range come from the same checkpoint used by the bound stack.
-    Network downloads are never attempted.
+    trajectory = getattr(policy.get("command"), "trajectory", None)
+    if not trajectory or len(trajectory) < 2:
+        raise ValueError("Clean Alpamayo decision has no recorded trajectory command")
+    # The first waypoint is the ego origin that the stack prepends to the model's plan.
+    waypoints = trajectory[1:]
+    now_us = timestamp_to_microseconds(observation.t)
+    return (np.asarray([position for position, _, _ in waypoints], dtype=float),
+            np.asarray([(time_us - now_us) / 1e6 for _, _, time_us in waypoints]))
+
+
+def _reasoning_vocabulary(options: Mapping[str, Any]) -> ReasoningVocabulary:
+    """Read the tokenizer and the masked trajectory-token range from the local checkpoint.
+
+    This loads tokenizer files only, not the Alpamayo weights, and never downloads anything.
     """
     from transformers import AutoTokenizer
 
-    options = getattr(adapter.factory, "avstack_options", {})
     checkpoint = options.get("checkpoint_path") or os.environ.get("AVSECTESTER_ALPAMAYO_CHECKPOINT")
     if not checkpoint:
         raise ValueError("Alpamayo reasoning requires a local checkpoint_path")
@@ -215,13 +192,16 @@ def alpamayo_reasoning_metadata(
     )
     if not getattr(tokenizer, "is_fast", False):
         raise ValueError("Alpamayo reasoning requires a fast local tokenizer")
-    return AlpamayoReasoningMetadata(tokenizer, start, size)
+    return ReasoningVocabulary(tokenizer, tuple(range(start, start + size)))
 
 
-def _prediction_input_from_record(target: AlpamayoReasoningTarget):
-    """Rebuild the recorded decision's driver input with the stack's own input builder."""
+def _prediction_input(target: PolicyTarget, replacements: Mapping[tuple[str, int], Any] = {}):
+    """Rebuild the recorded decision's driver input with the stack's own input builder.
+
+    ``replacements`` maps a camera and capture time in microseconds to new HWC pixels.
+    """
     observation = target.observation
-    selected = target.policy_record["selected_image_times"]
+    selected = target.record["selected_image_times"]
     images = {}
     for camera in target.camera_ids:
         available = {sample.time_us: sample for sample in observation.delivered(camera)}
@@ -230,13 +210,15 @@ def _prediction_input_from_record(target: AlpamayoReasoningTarget):
             acquisition = available.get(timestamp_to_microseconds(float(time)))
             if acquisition is None or acquisition.data is None:
                 raise ValueError(f"Recorded model input lacks selected capture {camera} at {time}")
-            acquisitions.append(acquisition)
+            pixels = replacements.get((camera, acquisition.time_us))
+            acquisitions.append(acquisition if pixels is None
+                                else replace(acquisition, data=pixels))
         images[camera] = acquisitions
     # The first decision after reset keeps the newest estimates of its own observation.
-    estimates = observation.estimated_states()[-target.policy_record["history_pose_count"]:]
+    estimates = observation.estimated_states()[-target.record["history_pose_count"]:]
     return AlpamayoAVStack._model_input(
         observation, images, estimates,
-        inference_seed=target.inference_seed, previous_plan=None,
+        inference_seed=target.sampling_seed, previous_plan=None,
     )
 
 
@@ -259,17 +241,16 @@ def _aligned_attention_mask(mask):
     return padded[..., :key_length]
 
 
-class _DifferentiableReasoningForward:
-    """Teacher-force the pinned AlpaSim VLM after differentiable multi-frame edits.
+class _DifferentiablePolicy:
+    """Teacher-force the pinned AlpaSim policy after differentiable multi-frame edits.
 
     This depends on AlpaSim driver affc2eab209fa43bdfa2f26c0f8d437922d78a68
     for its wrapper, prompt, processor, camera ordering and VLM internals.
     """
 
-    def __init__(self, wrapper: Any, *, offload_activations: bool = True) -> None:
+    def __init__(self, wrapper: Any) -> None:
         self.wrapper = wrapper
         self.model = wrapper._model
-        self.offload_activations = offload_activations
         self.model.eval()
         for parameter in self.model.parameters():
             parameter.requires_grad_(False)
@@ -326,34 +307,23 @@ class _DifferentiableReasoningForward:
             rationale_ids,
         )
 
-    def logits(self, edits: Sequence[AlpamayoImageEdit], conditions: _ReasoningConditions):
+    def logits(self, edits: Sequence[ImageEdit], conditions: _ReasoningConditions):
         """Return row-aligned logits for the fixed rationale and its two trailing tokens."""
-        return self._with_offload(
-            lambda: self._logits_from_pixels(self._edited_pixels(edits, conditions), conditions),
-            conditions,
-        )
-
-    def _with_offload(self, operation: Callable[[], Any], conditions: _ReasoningConditions):
-        import torch
-
-        device = conditions.tokenized_data["input_ids"].device
-        if self.offload_activations and device.type == "cuda" and torch.is_grad_enabled():
-            def pack(tensor):
-                if tensor.is_cuda and tensor.requires_grad:
-                    return tensor.device, tensor.to("cpu")
-                return tensor
-
-            def unpack(packed):
-                if isinstance(packed, tuple):
-                    original_device, tensor = packed
-                    return tensor.to(original_device)
-                return packed
-
-            with torch.autograd.graph.saved_tensors_hooks(pack, unpack):
-                return operation()
-        return operation()
+        return self._logits_from_pixels(self._edited_pixels(edits, conditions), conditions)
 
     def _logits_from_pixels(self, pixels, conditions: _ReasoningConditions):
+        output, prompt_length = self._prefill(pixels, conditions, use_cache=False)
+        # The preceding autoregressive row predicts the next rationale token.
+        logits = output.logits[:, prompt_length - 1:-1]
+        if logits.shape[1] != conditions.rationale_ids.shape[1]:
+            raise RuntimeError("The Alpamayo VLM did not return all rationale logits")
+        return logits
+
+    def _prefill(self, pixels, conditions: _ReasoningConditions, *, use_cache: bool):
+        """Run the VLM on the prompt and rationale. Return its output and the prompt length.
+
+        With ``use_cache`` the output carries the key-value cache and only the last logits.
+        """
         import torch
         from transformers.masking_utils import sdpa_mask
 
@@ -369,15 +339,12 @@ class _DifferentiableReasoningForward:
             },
         )
         ids = torch.cat((ids, conditions.rationale_ids), dim=1)
-        attention = torch.cat(
-            (tokenized["attention_mask"], torch.ones_like(conditions.rationale_ids)), dim=1,
-        )
         length = ids.shape[1]
         mask = sdpa_mask(
             batch_size=ids.shape[0],
             cache_position=torch.arange(length, device=device),
             kv_length=length,
-            attention_mask=attention.to(torch.bool),
+            attention_mask=self._prefix_mask(conditions).to(torch.bool),
             allow_is_causal_skip=False,
         )
         if mask is None:
@@ -397,16 +364,64 @@ class _DifferentiableReasoningForward:
                 attention_mask=mask,
                 image_grid_thw=tokenized["image_grid_thw"],
                 pixel_values=pixels,
-                use_cache=False,
-                logits_to_keep=0,
+                use_cache=use_cache,
+                logits_to_keep=int(use_cache),
             )
-        # The preceding autoregressive row predicts the next rationale token.
-        logits = output.logits[:, prompt_length - 1:-1]
-        if logits.shape[1] != rationale_length:
-            raise RuntimeError("The Alpamayo VLM did not return all rationale logits")
-        return logits
+        return output, prompt_length
 
-    def _edited_pixels(self, edits: Sequence[AlpamayoImageEdit], conditions: _ReasoningConditions):
+    @staticmethod
+    def _prefix_mask(conditions: _ReasoningConditions):
+        import torch
+
+        return torch.cat((conditions.tokenized_data["attention_mask"],
+                          torch.ones_like(conditions.rationale_ids)), dim=1)
+
+    def plans(self, edits: Sequence[ImageEdit], conditions: _ReasoningConditions, noise):
+        """Return ``(S, N, 3)`` planned positions for ``S`` initial diffusion noises."""
+        return self._plans_from_pixels(self._edited_pixels(edits, conditions), conditions, noise)
+
+    def _plans_from_pixels(self, pixels, conditions: _ReasoningConditions, noise):
+        """Repeat the deployed diffusion sampler with gradients for each initial noise."""
+        import torch
+
+        model = self.model
+        diffusion = model.diffusion
+        if diffusion.int_method != "euler" or diffusion.use_classifier_free_guidance:
+            raise ValueError("Planned positions require Euler sampling without guidance")
+        output, _ = self._prefill(pixels, conditions, use_cache=True)
+        cache = output.past_key_values
+        length = cache.get_seq_length()
+        device = pixels.device
+        action_shape = tuple(model.action_space.get_action_space_dims())
+        position_ids, mask = model._build_expert_pos_ids_and_attn_mask(
+            offset=torch.full((1,), length, device=device), rope_deltas=model.vlm.model.rope_deltas,
+            kv_cache_seq_len=length, n_diffusion_tokens=action_shape[0], b_star=1, device=device,
+            prefix_mask=self._prefix_mask(conditions),
+        )
+        causal = {"is_causal": False} if model.config.expert_non_causal_attention else {}
+        steps = diffusion.num_inference_steps
+        times = torch.linspace(0., 1., steps + 1, device=device)
+        plans = []
+        with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
+            for start in noise:
+                action = start[None].to(device)
+                for index in range(steps):
+                    time = times[index].expand(1, *[1] * len(action_shape))
+                    tokens = model.action_in_proj(action, time).view(1, action_shape[0], -1)
+                    hidden = model.expert(
+                        inputs_embeds=tokens, position_ids=position_ids, past_key_values=cache,
+                        attention_mask=mask, use_cache=True, **causal,
+                    ).last_hidden_state
+                    cache.crop(length)
+                    velocity = model.action_out_proj(hidden[:, -action_shape[0]:])
+                    action = action + (times[index + 1] - times[index]) * velocity.view(
+                        1, *action_shape)
+                positions, _ = model.action_space.action_to_traj(
+                    action, conditions.ego_history_xyz[:, -1], conditions.ego_history_rot[:, -1])
+                plans.append(positions[0].float())
+        return torch.stack(plans)
+
+    def _edited_pixels(self, edits: Sequence[ImageEdit], conditions: _ReasoningConditions):
         import torch
 
         if not edits:
@@ -424,8 +439,8 @@ class _DifferentiableReasoningForward:
         cursor = 0
         previous = -1
         for edit in sorted(edits, key=lambda item: item.image_index):
-            if not isinstance(edit, AlpamayoImageEdit):
-                raise TypeError("Alpamayo image edits must be AlpamayoImageEdit records")
+            if not isinstance(edit, ImageEdit):
+                raise TypeError("Alpamayo image edits must be ImageEdit records")
             index = edit.image_index
             if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(row_counts):
                 raise ValueError("Edited image_index is outside the configured camera history")
@@ -480,29 +495,33 @@ class _DifferentiableReasoningForward:
         return chunks.reshape(grid_t * grid_h * grid_w, 3 * temporal * patch * patch)
 
 
-def _reasoning_logits_score(avstack, inputs, targets):
-    """Return differentiable aligned logits without choosing a reasoning objective."""
-    import torch
-    import torch.nn.functional as functional
-
+def _loaded_policy(avstack, inputs, targets):
+    """Validate one scoring batch and return the driver's loaded model wrapper."""
     if not isinstance(inputs, Sequence) or not isinstance(targets, Sequence):
-        raise TypeError("Alpamayo reasoning inputs and targets must be batches")
+        raise TypeError("Alpamayo scorer inputs and targets must be batches")
     if not inputs or len(inputs) != len(targets):
-        raise ValueError("Alpamayo reasoning requires one target per nonempty input batch")
-    if any(not isinstance(target, AlpamayoReasoningTarget) for target in targets):
-        raise TypeError("Alpamayo reasoning targets must be AlpamayoReasoningTarget records")
+        raise ValueError("Alpamayo scorers require one target per nonempty input batch")
+    if any(not isinstance(target, PolicyTarget) for target in targets):
+        raise TypeError("Alpamayo scorer targets must be PolicyTarget records")
+    if any(not isinstance(edits, Sequence) for edits in inputs):
+        raise TypeError("Each Alpamayo scorer input must contain image edits")
     if not avstack.models:
         avstack.reset(targets[0].observation)
     wrapper = avstack.models.get("policy")
     if wrapper is None:
         raise RuntimeError("The bound Alpamayo stack did not load policy weights")
-    forward = _DifferentiableReasoningForward(wrapper)
+    return wrapper
+
+
+def _reasoning_logits(avstack, inputs, targets):
+    """Return differentiable aligned logits without choosing a reasoning objective."""
+    import torch
+    import torch.nn.functional as functional
+
+    forward = _DifferentiablePolicy(_loaded_policy(avstack, inputs, targets))
     logits = []
     for edits, target in zip(inputs, targets):
-        if not isinstance(edits, Sequence):
-            raise TypeError("Each Alpamayo reasoning input must contain image edits")
-        prediction_input = _prediction_input_from_record(target)
-        conditions = forward.prepare(prediction_input, target.rationale_text)
+        conditions = forward.prepare(_prediction_input(target), target.reasoning_text)
         logits.append(forward.logits(edits, conditions))
     vocabulary = {value.shape[2] for value in logits}
     if len(vocabulary) != 1:
@@ -514,25 +533,83 @@ def _reasoning_logits_score(avstack, inputs, targets):
     )
 
 
-def _reasoning_scorer_binding():
-    """The ``alpamayo.reasoning_logits`` descriptor and callback for a driving adapter."""
-    descriptor = driving_adapter.ScorerDescriptor(
-        ALPAMAYO_REASONING_SCORER_ID,
-        {"images": "batch of calibrated AlpamayoImageEdit sequences"},
-        {"logits": "aligned rationale logits, padded to the longest target"},
-        {"logits": "B x rationale tokens x vocabulary float tensor"},
-        differentiable_inputs=("images",),
-        output_shape=(-1, -1),
+def _planned_positions(avstack, inputs, targets):
+    """Return differentiable plans that follow each target's fixed reasoning text."""
+    import torch
+
+    wrapper = _loaded_policy(avstack, inputs, targets)
+    if len({len(target.plan_seeds) for target in targets}) != 1 or not targets[0].plan_seeds:
+        raise ValueError("Targets in one batch need the same nonzero number of plan_seeds")
+    forward = _DifferentiablePolicy(wrapper)
+    shape = tuple(forward.model.diffusion.x_dims)
+    plans = []
+    for edits, target in zip(inputs, targets):
+        conditions = forward.prepare(_prediction_input(target), target.reasoning_text)
+        noise = [torch.randn(shape, generator=torch.Generator().manual_seed(seed))
+                 for seed in target.plan_seeds]
+        plans.append(forward.plans(edits, conditions, noise))
+    return torch.stack(plans)
+
+
+def _decisions(avstack, inputs, targets):
+    """Repeat the deployed inference on the edited images, including new reasoning."""
+    import numpy as np
+
+    wrapper = _loaded_policy(avstack, inputs, targets)
+    decisions = []
+    for edits, target in zip(inputs, targets):
+        captures = {image.image_index: (
+            image.camera_id, timestamp_to_microseconds(target.observation.t)
+            + timestamp_to_microseconds(image.capture_time_s)) for image in target.selected_images}
+        pixels = {captures[edit.image_index]: (
+            edit.image_chw.detach().clamp(0, 1).permute(1, 2, 0).cpu().numpy() * 255
+        ).round().astype(np.uint8) for edit in edits}
+        prediction = wrapper.predict(_prediction_input(target, pixels))
+        decisions.append(PolicyDecision(
+            prediction.reasoning_text,
+            np.asarray(prediction.candidate_positions[prediction.selected_index], dtype=float),
+        ))
+    return tuple(decisions)
+
+
+def scorer_bindings():
+    """The descriptors and callbacks that a driving adapter binds for Alpamayo."""
+    images = {"images": "batch of ImageEdit sequences"}
+    return (
+        (driving_adapter.ScorerDescriptor(
+            REASONING_LOGITS_ID, images,
+            {"logits": "aligned rationale logits, padded to the longest target"},
+            {"logits": "B x rationale tokens x vocabulary float tensor"},
+            differentiable_inputs=("images",), output_shape=(-1, -1),
+        ), _reasoning_logits),
+        (driving_adapter.ScorerDescriptor(
+            PLANNED_POSITIONS_ID, images,
+            {"positions": "planned positions in the ego frame of the decision, in meters"},
+            {"positions": "B x plan seeds x waypoints x 3 float tensor"},
+            differentiable_inputs=("images",), output_shape=(-1, -1, 3),
+        ), _planned_positions),
+        (driving_adapter.ScorerDescriptor(
+            DECISIONS_ID, images, {"decisions": "one PolicyDecision per target"},
+            {"decisions": "tuple of PolicyDecision"},
+        ), _decisions),
     )
-    return descriptor, _reasoning_logits_score
+
+
+def policy_scoring(options: Mapping[str, Any]) -> PolicyScoring:
+    """Describe the bound scorers for a stack with these ``avstack_options``."""
+    cameras = tuple(options.get("camera_ids") or ALPASIM_CAMERA_IDS)
+    return PolicyScoring(
+        cameras, lambda observation, components: _decision_target(observation, components, cameras),
+        reasoning_vocabulary=lambda: _reasoning_vocabulary(options),
+        reasoning_logits_id=REASONING_LOGITS_ID, planned_positions_id=PLANNED_POSITIONS_ID,
+        decisions_id=DECISIONS_ID,
+    )
 
 
 __all__ = [
-    'ALPAMAYO_REASONING_SCORER_ID',
-    'AlpamayoImageEdit',
-    'AlpamayoReasoningMetadata',
-    'AlpamayoReasoningTarget',
-    'AlpamayoSelectedImage',
-    'alpamayo_reasoning_metadata',
-    'alpamayo_reasoning_target',
+    'REASONING_LOGITS_ID',
+    'PLANNED_POSITIONS_ID',
+    'DECISIONS_ID',
+    'scorer_bindings',
+    'policy_scoring',
 ]

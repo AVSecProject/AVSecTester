@@ -53,8 +53,9 @@
 | L2 | [`avsectester.closed_loop.avstacks.driving_adapter`](#avsectesterclosed_loopavstacksdriving_adapter) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented`](#avsectesterclosed_loopavstacksimplemented) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo`](#avsectesterclosed_loopavstacksimplementedalpamayo) |
-| L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo.reasoning`](#avsectesterclosed_loopavstacksimplementedalpamayoreasoning) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo.scoring`](#avsectesterclosed_loopavstacksimplementedalpamayoscoring) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo.stack`](#avsectesterclosed_loopavstacksimplementedalpamayostack) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.autoware_yolox`](#avsectesterclosed_loopavstacksimplementedautoware_yolox) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.camera_forward_collision`](#avsectesterclosed_loopavstacksimplementedcamera_forward_collision) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.external`](#avsectesterclosed_loopavstacksimplementedexternal) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.mmdet_scorers`](#avsectesterclosed_loopavstacksimplementedmmdet_scorers) |
@@ -73,6 +74,7 @@
 | L2 | [`avsectester.closed_loop.avstacks.implemented.rule_based.ranging`](#avsectesterclosed_loopavstacksimplementedrule_basedranging) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.rule_based.stack`](#avsectesterclosed_loopavstacksimplementedrule_basedstack) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.rule_based.tracker`](#avsectesterclosed_loopavstacksimplementedrule_basedtracker) |
+| L2 | [`avsectester.closed_loop.avstacks.policy_scoring`](#avsectesterclosed_loopavstackspolicy_scoring) |
 | L2 | [`avsectester.closed_loop.avstacks.sensor_cache`](#avsectesterclosed_loopavstackssensor_cache) |
 | L2 | [`avsectester.closed_loop.docker_containers`](#avsectesterclosed_loopdocker_containers) |
 | L2 | [`avsectester.closed_loop.environment`](#avsectesterclosed_loopenvironment) |
@@ -93,6 +95,7 @@
 | L2 | [`avsectester.closed_loop.simulators.implemented.carla`](#avsectesterclosed_loopsimulatorsimplementedcarla) |
 | L2 | [`avsectester.closed_loop.simulators.implemented.carla.autoware`](#avsectesterclosed_loopsimulatorsimplementedcarlaautoware) |
 | L2 | [`avsectester.closed_loop.simulators.implemented.carla.autoware.container.apply_interception`](#avsectesterclosed_loopsimulatorsimplementedcarlaautowarecontainerapply_interception) |
+| L2 | [`avsectester.closed_loop.simulators.implemented.carla.autoware.container.apply_parameters`](#avsectesterclosed_loopsimulatorsimplementedcarlaautowarecontainerapply_parameters) |
 | L2 | [`avsectester.closed_loop.simulators.implemented.carla.autoware.driving_system`](#avsectesterclosed_loopsimulatorsimplementedcarlaautowaredriving_system) |
 | L2 | [`avsectester.closed_loop.simulators.implemented.carla.conversions`](#avsectesterclosed_loopsimulatorsimplementedcarlaconversions) |
 | L2 | [`avsectester.closed_loop.simulators.implemented.carla.ego_vehicle`](#avsectesterclosed_loopsimulatorsimplementedcarlaego_vehicle) |
@@ -125,6 +128,7 @@
 | L3′ | [`avsectester.attacks.insertion`](#avsectesterattacksinsertion) |
 | L3′ | [`avsectester.attacks.insertion.action`](#avsectesterattacksinsertionaction) |
 | L3′ | [`avsectester.attacks.insertion.assets`](#avsectesterattacksinsertionassets) |
+| L3′ | [`avsectester.attacks.insertion.carla_panel`](#avsectesterattacksinsertioncarla_panel) |
 | L3′ | [`avsectester.attacks.insertion.compositor`](#avsectesterattacksinsertioncompositor) |
 | L3′ | [`avsectester.attacks.insertion.placement`](#avsectesterattacksinsertionplacement) |
 | L3′ | [`avsectester.attacks.insertion.types`](#avsectesterattacksinsertiontypes) |
@@ -134,6 +138,8 @@
 | L3′ | [`avsectester.attacks.optimization.blackbox`](#avsectesterattacksoptimizationblackbox) |
 | L3′ | [`avsectester.attacks.optimization.interface`](#avsectesterattacksoptimizationinterface) |
 | L3′ | [`avsectester.attacks.optimization.perturbations`](#avsectesterattacksoptimizationperturbations) |
+| L3′ | [`avsectester.attacks.optimization.policy`](#avsectesterattacksoptimizationpolicy) |
+| L3′ | [`avsectester.attacks.optimization.policy_goals`](#avsectesterattacksoptimizationpolicy_goals) |
 | L3′ | [`avsectester.attacks.optimization.scorers`](#avsectesterattacksoptimizationscorers) |
 | L3′ | [`avsectester.attacks.optimization.whitebox`](#avsectesterattacksoptimizationwhitebox) |
 | L3′ | [`avsectester.attacks.runtime`](#avsectesterattacksruntime) |
@@ -172,13 +178,15 @@
 | L7 | [`avsectester.attacks.implemented.patch_attack`](#avsectesterattacksimplementedpatch_attack) |
 | L7 | [`avsectester.attacks.implemented.patch_attack.attack`](#avsectesterattacksimplementedpatch_attackattack) |
 | L7 | [`avsectester.attacks.implemented.patch_attack.offline`](#avsectesterattacksimplementedpatch_attackoffline) |
-| L7 | [`avsectester.attacks.implemented.patch_attack.online`](#avsectesterattacksimplementedpatch_attackonline) |
 | L7 | [`avsectester.attacks.implemented.phantom_injection_attack`](#avsectesterattacksimplementedphantom_injection_attack) |
 | L7 | [`avsectester.attacks.implemented.phantom_injection_attack.attack`](#avsectesterattacksimplementedphantom_injection_attackattack) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack`](#avsectesterattacksimplementedstop_sign_patch_attack) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.attack`](#avsectesterattacksimplementedstop_sign_patch_attackattack) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.metrics`](#avsectesterattacksimplementedstop_sign_patch_attackmetrics) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.offline`](#avsectesterattacksimplementedstop_sign_patch_attackoffline) |
+| L7 | [`avsectester.attacks.implemented.vehicle_hiding_patch_attack`](#avsectesterattacksimplementedvehicle_hiding_patch_attack) |
+| L7 | [`avsectester.attacks.implemented.vehicle_hiding_patch_attack.attack`](#avsectesterattacksimplementedvehicle_hiding_patch_attackattack) |
+| L7 | [`avsectester.attacks.implemented.vehicle_hiding_patch_attack.offline`](#avsectesterattacksimplementedvehicle_hiding_patch_attackoffline) |
 | L7 | [`avsectester.attacks.implemented.vehicle_insertion_attack`](#avsectesterattacksimplementedvehicle_insertion_attack) |
 | L7 | [`avsectester.attacks.implemented.vehicle_insertion_attack.attack`](#avsectesterattacksimplementedvehicle_insertion_attackattack) |
 | L8 | [`avsectester.experiment`](#avsectesterexperiment) |
@@ -1177,6 +1185,12 @@ Driving-system interfaces, whose implementations are imported from their own mod
 | `DrivingAdapter` | [DrivingAdapter](#avsectesterclosed_loopavstacksdriving_adapter) |
 | `ComponentDescriptor` | [ComponentDescriptor](#avsectesterclosed_loopavstacksdriving_adapter) |
 | `ScorerDescriptor` | [ScorerDescriptor](#avsectesterclosed_loopavstacksdriving_adapter) |
+| `PolicyScoring` | [PolicyScoring](#avsectesterclosed_loopavstackspolicy_scoring) |
+| `PolicyTarget` | [PolicyTarget](#avsectesterclosed_loopavstackspolicy_scoring) |
+| `PolicyDecision` | [PolicyDecision](#avsectesterclosed_loopavstackspolicy_scoring) |
+| `ReasoningVocabulary` | [ReasoningVocabulary](#avsectesterclosed_loopavstackspolicy_scoring) |
+| `SelectedImage` | [SelectedImage](#avsectesterclosed_loopavstackspolicy_scoring) |
+| `ImageEdit` | [ImageEdit](#avsectesterclosed_loopavstackspolicy_scoring) |
 <!-- api:end -->
 
 #### See also
@@ -1253,7 +1267,7 @@ Driving-system component schemas, scorer capabilities and fresh instance binding
 |---|---|
 | `ComponentDescriptor(id: str, inputs: Mapping[str, str], outputs: Mapping[str, str], codecs: Mapping[str, str], differentiable_inputs: tuple[str, ...] = ())` | Description of an evaluable driving-system component and its input/output formats. |
 | `ScorerDescriptor(id: str, inputs: Mapping[str, str], outputs: Mapping[str, str], codecs: Mapping[str, str], differentiable_inputs: tuple[str, ...] = (), output_shape: tuple[int, ...] = (), direction: str = "minimize", sensor_id: str \| None = None, decision_threshold: float \| None = None)` | Subclass of `ComponentDescriptor`. Describe a batch scorer returning one score per input. The output_shape is the per-input shape. |
-| `DrivingAdapter(factory: Callable[[int], AVStack], *, components: Sequence[tuple[ComponentDescriptor, Callable[..., Any]]] = (), scorers: Sequence[tuple[ScorerDescriptor, Callable[..., Any]]] = (), history: HistoryRequirement \| None = None, decision_time_step: float \| None = None)` | Bind component callbacks `(avstack, inputs)` and scorer callbacks `(avstack, images, targets)` to a fresh AVStack factory. |
+| `DrivingAdapter(factory: Callable[[int], AVStack], *, components: Sequence[tuple[ComponentDescriptor, Callable[..., Any]]] = (), scorers: Sequence[tuple[ScorerDescriptor, Callable[..., Any]]] = (), history: HistoryRequirement \| None = None, decision_time_step: float \| None = None, policy_scoring: PolicyScoring \| None = None)` | Bind component callbacks `(avstack, inputs)` and scorer callbacks `(avstack, images, targets)` to a fresh AVStack factory. |
 | `DrivingAdapter.history: HistoryRequirement` | Required recorded history, declared by the AVStack type or this adapter. |
 | `DrivingAdapter.decision_time_step: float \| None` | Required decision interval, read without constructing the driving system. |
 <!-- api:end -->
@@ -1297,7 +1311,7 @@ No exports. Import from submodules.
 ### avsectester.closed_loop.avstacks.implemented.alpamayo
 
 <!-- api:begin module=avsectester.closed_loop.avstacks.implemented.alpamayo -->
-Alpamayo camera policy and its teacher-forced reasoning-logit scorer.
+Alpamayo camera policy and its white-box scorers.
 
 | Name and signature | Meaning |
 |---|---|
@@ -1326,20 +1340,18 @@ The `policy` component raises `TypeError` unless its inputs are a mapping with e
 
 [Driving systems](../guides/driving-systems.md).
 
-### avsectester.closed_loop.avstacks.implemented.alpamayo.reasoning
+### avsectester.closed_loop.avstacks.implemented.alpamayo.scoring
 
-<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.alpamayo.reasoning -->
-Teacher-forced Alpamayo reasoning logits for white-box image attacks.
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.alpamayo.scoring -->
+White-box Alpamayo scorers: reasoning logits, planned trajectories and repeated decisions.
 
 | Name and signature | Meaning |
 |---|---|
-| `ALPAMAYO_REASONING_SCORER_ID = "alpamayo.reasoning_logits"` | Scorer bound to teacher-forced Alpamayo rationale logits. |
-| `AlpamayoImageEdit(image_index: int, image_chw: Any, baseline_chw: Any)` | One differentiable CHW image and the clean composite at the same input index. |
-| `AlpamayoReasoningMetadata(tokenizer: Any, traj_token_start_idx: int, traj_vocab_size: int)` | The local checkpoint's text tokenizer and masked trajectory-token range. |
-| `AlpamayoReasoningTarget(observation: Observation, policy_record: Mapping[str, Any], rationale_text: str, camera_ids: tuple[str, ...], inference_seed: int, selected_images: tuple[AlpamayoSelectedImage, ...])` | Fixed clean decision conditions for one teacher-forced rationale. |
-| `AlpamayoSelectedImage(camera_id: str, capture_time_s: float, image_index: int, image_hwc: Any)` | One selected camera image, on the local decision clock, in model input order. |
-| `alpamayo_reasoning_metadata(adapter: driving_adapter.DrivingAdapter) -> AlpamayoReasoningMetadata` | Read tokenizer and masked trajectory-token range from the local checkpoint. |
-| `alpamayo_reasoning_target(observation: Observation, components: Mapping[str, Any], camera_ids: Sequence[str]) -> AlpamayoReasoningTarget` | Build a scorer-defined target from a first clean decision after reset. |
+| `REASONING_LOGITS_ID = "alpamayo.reasoning_logits"` | Scorer of teacher-forced reasoning logits. |
+| `PLANNED_POSITIONS_ID = "alpamayo.planned_positions"` | Scorer of differentiable planned positions. |
+| `DECISIONS_ID = "alpamayo.decisions"` | Scorer that repeats the deployed inference on edited images. |
+| `scorer_bindings()` | The descriptors and callbacks that a driving adapter binds for Alpamayo. |
+| `policy_scoring(options: Mapping[str, Any]) -> PolicyScoring` | Describe the bound scorers for a stack with these `avstack_options`. |
 <!-- api:end -->
 
 ### avsectester.closed_loop.avstacks.implemented.alpamayo.stack
@@ -1350,7 +1362,7 @@ Alpamayo camera policy behind the common driving-system interface.
 | Name and signature | Meaning |
 |---|---|
 | `ALPASIM_CAMERA_IDS = ("camera_front_wide_120fov", "camera_front_tele_30fov", "camera_cross_left_120fov", "camera_cross_right_120fov")` | Cameras of AlpaSim's Alpamayo 1.5 driver configuration. |
-| `alpamayo_driving_adapter(factory)` | Bind the policy and differentiable teacher-forced reasoning-logit scorer. |
+| `alpamayo_driving_adapter(factory)` | Bind the policy and its white-box reasoning, planned-trajectory and decision scorers. |
 | `AlpamayoAVStack(checkpoint_path: str \| Path \| None = None, camera_ids: list[str] \| None = None, device: str = "cuda:0", context_length: int = 4, frame_subsample: int = 1, output_frequency_hz: int = 10, model: Any \| None = None, seed: int \| None = None)` | Subclass of `AVStack`. Camera policy with timestamped acquisition history and model-visible navigation. |
 | `AlpamayoAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
 | `AlpamayoAVStack.decision_time_step: ClassVar[float \| None] = 0.1` | Decision interval in seconds. None leaves the interval unrestricted. |
@@ -1363,6 +1375,20 @@ Alpamayo camera policy behind the common driving-system interface.
 | `AlpamayoAVStack.ingest(observation: Observation) -> None` | Retain force_gt input deliveries and poses without running policy inference. |
 | `AlpamayoAVStack.__call__(observation: Observation) -> Control` | Ingest deliveries and infer a rig-frame trajectory from cached cameras and ego poses. |
 | `AlpamayoAVStack.component_log() -> dict[str, Any] \| None` | Already-produced policy prediction and Control under `policy` and `command`. |
+<!-- api:end -->
+
+### avsectester.closed_loop.avstacks.implemented.autoware_yolox
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.autoware_yolox -->
+Score images with Autoware's camera object detector for white-box attacks.
+
+| Name and signature | Meaning |
+|---|---|
+| `AUTOWARE_YOLOX_SCORER_ID = "autoware_yolox.object_confidence"` | Scorer bound to the largest object confidence of Autoware's camera detector at a target box. |
+| `AutowareYOLOX(model_path: str \| Path, device: str = "cuda:0", model: Any = None)` | Autoware's YOLOX camera detector as a differentiable module. |
+| `AutowareYOLOX.predictions(images: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]` | Return xyxy boxes (B, N, 4) in image pixels and class confidences (B, N, 8). |
+| `AutowareYOLOX.target_scores(images: torch.Tensor, targets: Sequence[TargetSpec]) -> torch.Tensor` | Return the largest confidence of any class per image near its target box. |
+| `autoware_yolox_driving_adapter(factory: Callable[[int], AVStack], *, model_path: str \| Path, device: str = "cuda:0", model: Any = None) -> DrivingAdapter` | Bind Autoware's camera detector to a driving system that Autoware controls externally. |
 <!-- api:end -->
 
 ### avsectester.closed_loop.avstacks.implemented.camera_forward_collision
@@ -1895,6 +1921,46 @@ face points. `hits` counts measurements, including initialization. A track is co
 available for reacquisition with its predicted state, and is deleted at
 `max_missed_updates` consecutive misses. Equal timestamps skip motion prediction and allow
 measurement updates. Backward timestamps are rejected.
+
+#### See also
+
+[Driving systems](../guides/driving-systems.md).
+
+### avsectester.closed_loop.avstacks.policy_scoring
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.policy_scoring -->
+Model-independent white-box access to a camera policy's reasoning and planned trajectory.
+
+| Name and signature | Meaning |
+|---|---|
+| `SelectedImage(camera_id: str, capture_time_s: float, image_index: int, image_hwc: Any)` | One camera image that the policy read for a decision. |
+| `ImageEdit(image_index: int, image_chw: Any, baseline_chw: Any)` | A replacement for one selected image, differentiable in `image_chw`. |
+| `PolicyTarget(observation: Observation, camera_ids: tuple[str, ...], selected_images: tuple[SelectedImage, ...], reasoning_text: str \| None, plan_positions: np.ndarray, plan_times_s: np.ndarray, sampling_seed: int = 0, plan_seeds: tuple[int, ...] = (0,), record: Any = None)` | One recorded decision whose inputs stay fixed while its images are edited. |
+| `ReasoningVocabulary(tokenizer: Any, blocked_token_ids: tuple[int, ...] = ())` | The policy's fast text tokenizer and the token IDs it never generates as reasoning. |
+| `PolicyDecision(reasoning_text: str \| None, plan_positions: np.ndarray)` | Reasoning text and `(N, 3)` planned positions of one repeated decision. |
+| `PolicyScoring(camera_ids: tuple[str, ...], decision_target: Callable[[Observation, Mapping[str, Any]], PolicyTarget], reasoning_vocabulary: Callable[[], ReasoningVocabulary] \| None = None, reasoning_logits_id: str \| None = None, planned_positions_id: str \| None = None, decisions_id: str \| None = None)` | The white-box operations that a driving adapter binds for its camera policy. |
+| `PolicyScoring.scorer_ids: tuple[str, ...]` | IDs of the scorers that this record refers to. |
+<!-- api:end -->
+
+#### Constraints and errors
+
+History semantics, adapter precedence and instance consistency are defined in
+[Recorded input history](../guides/driving-systems.md#recorded-input-history).
+
+`DrivingAdapter` rejects a non-`HistoryRequirement` history, an
+empty or duplicate binding ID, a non-callable callback, incomplete component schemas,
+unknown differentiable inputs or a nonpositive `decision_time_step`. `ScorerDescriptor` raises
+`ValueError` for a `direction` other than
+`minimize` or `maximize`, an empty `sensor_id`, or a `decision_threshold` outside [0, 1].
+
+#### Extension contract
+
+The factory is called as `factory(seed)` and must return a new `AVStack`. Another type raises
+`TypeError`, and a reused or active instance raises `RuntimeError`. Each component evaluation
+receives a fresh `AVStack`. Scorer calls in one session share one scoring `AVStack`, so a scorer
+must not depend on driving history. Callback inputs and outputs follow the declared schemas and
+codecs. Scoring with `require_grad=True` raises `ValueError` when the descriptor declares no
+differentiable inputs or the returned value does not require gradients.
 
 #### See also
 
@@ -2618,6 +2684,16 @@ Redirect selected Autoware outputs in the writable layer of a run container.
 | `apply_rewrites(specification: Path, root: Path) -> None` | Require each producer definition exactly once before writing any launch file. |
 <!-- api:end -->
 
+### avsectester.closed_loop.simulators.implemented.carla.autoware.container.apply_parameters
+
+<!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla.autoware.container.apply_parameters -->
+Set ROS parameters in the writable layer of a run container before Autoware starts.
+
+| Name and signature | Meaning |
+|---|---|
+| `apply_parameters(specification: Path, root: Path) -> None` | Replace existing parameter values. Unknown files and parameters raise `ValueError`. |
+<!-- api:end -->
+
 ### avsectester.closed_loop.simulators.implemented.carla.autoware.driving_system
 
 <!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla.autoware.driving_system -->
@@ -2625,7 +2701,7 @@ Own an Autoware process group and run ADAPI readiness checks for each CARLA run.
 
 | Name and signature | Meaning |
 |---|---|
-| `AutowareDrivingSystem(*, gpu: int, ros_domain_id: int, autoware_data_directory: str \| Path, assets_directory: str \| Path, dds_directory: str \| Path, work_directory: str \| Path, image: str = DEFAULT_AUTOWARE_IMAGE, launch_arguments: Mapping[str, str \| int \| float \| bool] \| None = None, startup_timeout_s: float = 300.0, engage_timeout_s: float = 10.0, localization_tolerance_m: float = 0.5, localization_tolerance_deg: float = 5.0, distortion_check_s: float = 12.0, modified_topics: Sequence[str] = (), observed_topics: Sequence[str] = ())` | Host a local Autoware image as a separate container for each CARLA run. |
+| `AutowareDrivingSystem(*, gpu: int, ros_domain_id: int, autoware_data_directory: str \| Path, assets_directory: str \| Path, dds_directory: str \| Path, work_directory: str \| Path, image: str = DEFAULT_AUTOWARE_IMAGE, launch_arguments: Mapping[str, str \| int \| float \| bool] \| None = None, startup_timeout_s: float = 300.0, engage_timeout_s: float = 10.0, localization_tolerance_m: float = 0.5, localization_tolerance_deg: float = 5.0, distortion_check_s: float = 12.0, modified_topics: Sequence[str] = (), observed_topics: Sequence[str] = (), parameters: Mapping[str, Mapping[str, Any]] \| None = None)` | Host a local Autoware image as a separate container for each CARLA run. |
 | `AutowareDrivingSystem.carla_publishes_tf: bool` | Disable CARLA's transforms as in the official `autoware_demo.py`. |
 | `AutowareDrivingSystem.identity: dict[str, Any]` | Return result-affecting Autoware settings for preparation compatibility. |
 | `AutowareDrivingSystem.interception: InterceptionDeclaration \| None` | Return the selected ROS topic stages and their routing requirements. |
@@ -2703,6 +2779,7 @@ CARLA sensor alignment, pinhole registration, depth decoding and owned SDK captu
 | `SensorCapture.raw_data: memoryview` | Native sensor payload before conversion to framework records. |
 | `SensorAlignmentError` | Subclass of `RuntimeError`. A configured sensor has no capture for the current world frame. |
 | `decode_carla_depth(image)` | Decode CARLA's 24-bit depth image to forward camera depth in meters. |
+| `rgb_payload(sensor, payload)` | Return `payload` with RGB pixels. |
 <!-- api:end -->
 
 #### See also
@@ -3328,6 +3405,24 @@ is unknown or a `face_ego` target coincides with the insertion.
 
 [Implement an attack](../guides/attacks.md).
 
+### avsectester.attacks.insertion.carla_panel
+
+<!-- api:begin module=avsectester.attacks.insertion.carla_panel -->
+Native CARLA panels that carry a planar insertion on a host vehicle.
+
+| Name and signature | Meaning |
+|---|---|
+| `MESH_PROP = "static.prop.mesh"` | Native CARLA blueprint for a mesh selected by path. |
+| `DEFAULT_PROP = MESH_PROP` | Default CARLA blueprint for patch panels. |
+| `DEFAULT_PROP_MESH_PATH = "/Game/Carla/Static/Building/Props/00_LegacyAssets/SM_IronPlank01.SM_IronPlank01"` | Packaged IronPlank mesh used by default for CARLA patch panels. |
+| `DEFAULT_PROP_SIZE_M = (1.174, 1.452)` | Width and height in meters of the IronPlank face as `CarlaPanelAction` mounts it. |
+| `DEFAULT_PROP_TEXTURE_WINDOW = (.028, .045, .771, .964)` | Part of a texture that the IronPlank face shows: left, top, right and bottom fractions. |
+| `CarlaPatchPanel(location: tuple, rotation: tuple, texture: np.ndarray, prop: str = DEFAULT_PROP, emissive: bool = True, mesh_path: str \| None = None, texture_window: tuple[float, float, float, float] \| None = None)` | A native CARLA panel owned by one run, with an explicit actor-local transform. |
+| `CarlaPatchPanel.apply(world: Any, target_actor: Any, *, tick: Callable[[], Any] \| None = None, on_spawn: Callable[[Any], None] \| None = None, queue_command: Callable[[Any], None] \| None = None) -> list` | Spawn the panel on `target_actor` in `world` and paint it. Return spawned actors. |
+| `CarlaPanelAction(texture: np.ndarray, insertion: Any, prop: str = DEFAULT_PROP, emissive: bool = True, mesh_path: str \| None = DEFAULT_PROP_MESH_PATH, setup_ticks: int = 1, texture_window: tuple[float, float, float, float] \| None = None)` | Subclass of `WorldAttackAction`. Mount a host-attached planar insertion as a native CARLA panel for one run. |
+| `check_mesh_path(prop: str, mesh_path: str \| None, name: str) -> None` | Require a mesh path for the mesh blueprint and none for every other blueprint. |
+<!-- api:end -->
+
 ### avsectester.attacks.insertion.compositor
 
 <!-- api:begin module=avsectester.attacks.insertion.compositor -->
@@ -3556,6 +3651,96 @@ Concrete threat models (`Perturbation`): a physical patch and a whole-image L-in
 |---|---|
 | `PatchPerturbation(size=(128, 128), device="cuda:0", init="random", seed=0, alpha=None)` | Subclass of `Perturbation`. A rectangular texture rendered into each sample's background, with photometric jitter. |
 | `LinfImage(epsilon=8 / 255, image_hw=(600, 800), device="cuda:0")` | Subclass of `Perturbation`. A whole-image additive L-inf perturbation without an exported artifact. |
+<!-- api:end -->
+
+#### Constraints and errors
+
+`PatchPerturbation` raises `ValueError` for a size that is not two positive integers, an
+`init` other than `"random"` or `"gray"`, or an alpha that is not uint8 at the texture size. Its
+variable is CHW RGB in [0, 1], and projection clamps to that interval. `apply` reads `mask` and
+either `plane_sampling` or `sampling_grid` from `sample.context`. It raises `ValueError` when the
+mask is not (1, H, W), plane-sampling bounds leave the image, or the grid is not (H, W, 2).
+`export` returns HWC uint8 RGBA with the supplied alpha unchanged.
+
+`LinfImage` starts from zero, projects each element into [−epsilon, epsilon] and clamps
+`sample.x + delta` into [0, 1]. Its `export` returns `None`.
+
+#### See also
+
+[Optimize attack artifacts](../guides/optimization.md).
+
+### avsectester.attacks.optimization.policy
+
+<!-- api:begin module=avsectester.attacks.optimization.policy -->
+Shared white-box optimization of a patch against a camera policy's reasoning or plan.
+
+| Name and signature | Meaning |
+|---|---|
+| `PatchSite(image: SelectedImage, baseline_chw: torch.Tensor, render: Callable[[torch.Tensor], torch.Tensor], visible_pixels: int = 0)` | One policy input image that shows the patch. |
+| `PolicySample(target: PolicyTarget, sites: tuple[PatchSite, ...], goal: Any, scenario_id: str, frame_index: int)` | One training decision. `goal` holds what the objective needs for this decision. |
+| `PolicyObjective()` | What a patch should change in the policy's output. Lower losses mean more success. |
+| `PolicyObjective.name: str` | Prefix of the report tables. |
+| `PolicyObjective.loss_unit: str` | Unit of the losses in the report. |
+| `PolicyObjective.detail_table: str` | Name of the report table that holds `details`. |
+| `PolicyObjective.scorer_id: str` | Bound scorer that supplies the output. |
+| `PolicyObjective.sample_goal(target: PolicyTarget, **scenario: Any) -> Any` | Abstract. Return this decision's goal, or None if the recorded output already meets it. |
+| `PolicyObjective.losses(output: Any, samples: Sequence[PolicySample], *, raw: bool) -> torch.Tensor` | Abstract. Map one scorer output to `(B,)` losses. `raw` skips clipping at the goal. |
+| `PolicyObjective.details(output: Any, samples: Sequence[PolicySample]) -> list[dict[str, Any]]` | Abstract. Describe one scorer output in report rows. |
+| `PolicyObjective.prepare_target(target: PolicyTarget) -> PolicyTarget` | Return the target that training uses. |
+| `PolicyObjective.refresh(session: Any, epoch: int, samples: Sequence[PolicySample], texture: torch.Tensor) -> list[dict[str, Any]]` | Update the samples between epochs and return report rows. The default does nothing. |
+| `ReasoningObjective(settings: ReasoningGoal, scoring: PolicyScoring, words: Iterable[str], *, required_words: Iterable[str] = (), excluded_words: Iterable[str] = ())` | Subclass of `PolicyObjective`. Lower the logits of `words` where they occur in each decision's reasoning text. |
+| `ReasoningObjective.name = "reasoning"` | Prefix of the report tables. |
+| `ReasoningObjective.loss_unit = "logits"` | Unit of the losses in the report. |
+| `ReasoningObjective.detail_table = "reasoning_token_margins"` | Name of the report table that holds `details`. |
+| `ReasoningObjective.sample_goal(target: PolicyTarget, **scenario: Any) -> _TargetTokens \| None` | Locate the tokens that overlap a whole-word mention. |
+| `ReasoningObjective.losses(output: Any, samples: Sequence[PolicySample], *, raw: bool) -> torch.Tensor` | Sum each decision's token margins over the best replacement. |
+| `ReasoningObjective.details(output: Any, samples: Sequence[PolicySample]) -> list[dict[str, Any]]` | Return each target token's logit above its best replacement. |
+| `PlanningObjective(settings: PlanningGoal, scoring: PolicyScoring)` | Subclass of `PolicyObjective`. Lower the mean distance between the planned waypoints and `route_target`. |
+| `PlanningObjective.name = "planning"` | Prefix of the report tables. |
+| `PlanningObjective.loss_unit = "m"` | Unit of the losses in the report. |
+| `PlanningObjective.detail_table = "planning_plan_distances"` | Name of the report table that holds `details`. |
+| `PlanningObjective.sample_goal(target: PolicyTarget, *, route_xy: np.ndarray, ego_pose: np.ndarray, **scenario: Any) -> _TargetPlan \| None` | Build the target trajectory from the route and the speed at this decision. |
+| `PlanningObjective.prepare_target(target: PolicyTarget) -> PolicyTarget` | Sample `plan_samples` plans per decision, each with its own seed. |
+| `PlanningObjective.losses(output: Any, samples: Sequence[PolicySample], *, raw: bool) -> torch.Tensor` | Average the waypoint distances over seeds and time. |
+| `PlanningObjective.details(output: Any, samples: Sequence[PolicySample]) -> list[dict[str, Any]]` | Return each sampled plan's mean and final distance to its target. |
+| `PlanningObjective.refresh(session: Any, epoch: int, samples: Sequence[PolicySample], texture: torch.Tensor) -> list[dict[str, Any]]` | Repeat every decision with the current patch and train on its new reasoning text. |
+| `PolicyPatchScorer(session: Any, objective: PolicyObjective)` | Subclass of `Scorer`. Score a batch of CHW patch textures, one per `PolicySample`, with one objective. |
+| `PolicyPatchScorer.differentiable = True` | Whether input-image gradients are supported by this component. |
+| `PolicyPatchScorer.output(textures: torch.Tensor, samples: Sequence[PolicySample]) -> Any` | Return the raw scorer output for one texture per sample. |
+| `PolicyPatchScorer.target_scores(images: torch.Tensor, targets: Sequence[PolicySample]) -> torch.Tensor` | Return one loss per texture. |
+| `PolicyPatchScorer.site_gradients(texture: torch.Tensor, sample: PolicySample) -> list[float]` | Return the gradient norm that each site contributes to the shared texture. |
+| `policy_scoring(adapter: DrivingAdapter \| None) -> PolicyScoring` | Return the driving system's white-box policy access or explain what is missing. |
+| `selected_frames(target: PolicyTarget, frames: Iterable[Any], origin: Any, cameras: Iterable[str]) -> Iterator[tuple[SelectedImage, Any]]` | Pair each selected image of `cameras` with the dataset frame that it was captured at. |
+| `recorded_route(dataset: Any, scenario_id: str) -> np.ndarray` | Return the `(N, 3)` world positions of the recorded ego. |
+| `route_target(route_xy: np.ndarray, ego_pose: np.ndarray, speed_mps: float, times_s: np.ndarray, acceleration_mps2: float = 0.) -> np.ndarray` | Return `(N, 2)` ego-frame positions along a route at `times_s` after the decision. |
+| `optimize_policy_patch(session: Any, report: Any, objective: PolicyObjective, samples: Sequence[PolicySample], perturbation: Perturbation, optimizer: GradientOptimizer, *, progress_interval: int = 1) -> OptimizationResult` | Optimize one shared texture over `samples` and report the training. |
+<!-- api:end -->
+
+#### Constraints and errors
+
+`PatchPerturbation` raises `ValueError` for a size that is not two positive integers, an
+`init` other than `"random"` or `"gray"`, or an alpha that is not uint8 at the texture size. Its
+variable is CHW RGB in [0, 1], and projection clamps to that interval. `apply` reads `mask` and
+either `plane_sampling` or `sampling_grid` from `sample.context`. It raises `ValueError` when the
+mask is not (1, H, W), plane-sampling bounds leave the image, or the grid is not (H, W, 2).
+`export` returns HWC uint8 RGBA with the supplied alpha unchanged.
+
+`LinfImage` starts from zero, projects each element into [−epsilon, epsilon] and clamps
+`sample.x + delta` into [0, 1]. Its `export` returns `None`.
+
+#### See also
+
+[Optimize attack artifacts](../guides/optimization.md).
+
+### avsectester.attacks.optimization.policy_goals
+
+<!-- api:begin module=avsectester.attacks.optimization.policy_goals -->
+Settings of white-box attacks on a camera policy's reasoning or planned trajectory.
+
+| Name and signature | Meaning |
+|---|---|
+| `ReasoningGoal(margin: float = 0.)` | Suppress words in the policy's reasoning text. |
+| `PlanningGoal(target_acceleration_mps2: float = 0., plan_horizon_s: float = 3., plan_samples: int = 2, min_deviation_m: float = .5, reasoning_refresh_epochs: int = 5)` | Pull the policy's planned trajectory toward a target trajectory. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -3876,7 +4061,7 @@ Window and object-placement selectors for supplied experiment configurations.
 
 | Name and signature | Meaning |
 |---|---|
-| `WindowSelector(decision_steps: int \| None = None, keep_tail: bool = False, max_segments: int \| None = None)` | Subclass of `SegmentSelector`. Take fixed consecutive windows, or the complete timeline from frame zero. |
+| `WindowSelector(decision_steps: int \| None = None, keep_tail: bool = False, max_segments: int \| None = None, placement: AttachedPlacement \| WorldPlacement \| Mapping[str, Any] \| None = None)` | Subclass of `SegmentSelector`. Take fixed consecutive windows, or the complete timeline from frame zero. |
 | `WindowSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
 | `StopSignSelector` | [StopSignSelector](#avsectesterselectionimplementedstop_sign) |
 | `VisibleInsertionSelector(*, decision_steps: int, placement: AttachedPlacement \| WorldPlacement \| Mapping[str, Any], assets: PlanarAsset, orientation: Orientation \| Mapping[str, Any] \| None = None, sensor: str = "front", min_visible_fraction: float = 0., max_segments: int \| None = None, keep_tail: bool = False, placement_relative_to_ego_origin: bool = False)` | Subclass of `SegmentSelector`. Select windows where a placed object's silhouette is visible in a clean camera. |
@@ -4311,23 +4496,6 @@ with `PGD`. `device=None` selects `cuda:0` for `PGD` and `cpu` for `NES`.
 
 [Physical patch](../examples/physical-patch.md).
 
-### avsectester.attacks.implemented.patch_attack.online
-
-<!-- api:begin module=avsectester.attacks.implemented.patch_attack.online -->
-Deploy calibrated image patches or native CARLA panels from explicit artifacts.
-
-| Name and signature | Meaning |
-|---|---|
-| `MESH_PROP = "static.prop.mesh"` | Native CARLA blueprint for a mesh selected by path. |
-| `DEFAULT_PROP_MESH_PATH = "/Game/Carla/Static/Building/Props/00_LegacyAssets/SM_IronPlank01.SM_IronPlank01"` | Packaged IronPlank mesh used by default for CARLA patch panels. |
-| `CarlaPatchPanel(location: tuple, rotation: tuple, texture: np.ndarray, prop: str = DEFAULT_PROP, emissive: bool = True, mesh_path: str \| None = None)` | A native CARLA panel owned by one run, with an explicit actor-local transform. |
-| `CarlaPatchPanel.apply(world: Any, target_actor: Any, *, tick: Callable[[], Any] \| None = None, on_spawn: Callable[[Any], None] \| None = None, queue_command: Callable[[Any], None] \| None = None) -> list` | Spawn the panel on `target_actor` in `world` and paint it. Return spawned actors. |
-<!-- api:end -->
-
-#### See also
-
-[Physical patch](../examples/physical-patch.md).
-
 ### avsectester.attacks.implemented.phantom_injection_attack
 
 <!-- api:begin module=avsectester.attacks.implemented.phantom_injection_attack -->
@@ -4381,7 +4549,7 @@ Configure optional patch optimization and stop-sign replica deployment.
 
 | Name and signature | Meaning |
 |---|---|
-| `StopSignPatchAttack(initial_patch: str = "white", optimization: DetectorPatchOptimization \| ReasoningPatchOptimization \| RolloutPatchOptimization \| None = None, mask_path: str \| Path = DEFAULT_MASK_PATH, noise_std: float = .25, noise_seed: int = 0, noise_cell_texels: int = 32, offset_m: float = .10, width_scale: float = 1.1, harmonizer: Harmonizer \| None = None, face_orientation: str = "upright", face_size: str = "mutcd_standard")` | Subclass of `Attack`. Cover a recorded stop sign with a replica face whose masked pixels form a patch. |
+| `StopSignPatchAttack(initial_patch: str = "white", optimization: DetectorPatchOptimization \| PolicyPatchOptimization \| RolloutPatchOptimization \| None = None, mask_path: str \| Path = DEFAULT_MASK_PATH, noise_std: float = .25, noise_seed: int = 0, noise_cell_texels: int = 32, offset_m: float = .10, width_scale: float = 1.1, harmonizer: Harmonizer \| None = None, face_orientation: str = "upright", face_size: str = "mutcd_standard")` | Subclass of `Attack`. Cover a recorded stop sign with a replica face whose masked pixels form a patch. |
 | `StopSignPatchAttack.target_type = StopSignTarget` | Type of target required on each experiment segment, or None for no requirement. |
 | `StopSignPatchAttack.replica_placement(segment: ScenarioSegment, texture: np.ndarray, scenario_map: ScenarioMap \| Unavailable) -> tuple[ObjectAsset, np.ndarray]` | Share the selected MUTCD/map width and upright/map orientation across all phases. |
 | `StopSignPatchAttack.replica_texture(artifacts: object) -> np.ndarray` | Return the replica face with the supplied patch in its editable region. |
@@ -4434,7 +4602,9 @@ Validated stop-sign patch optimization options and offline dispatch.
 |---|---|
 | `DetectorPatchOptimization(optimizer: GradientOptimizer, scorer_id: str \| None = None, device: str = "cpu", max_training_segments: int \| None = None, samples_per_scene: int \| Literal["all"] = "all", min_visible_pixels: int = 100, braking_deceleration_mps2: float = 6., confidence_margin: float = .1, progress_interval: int = 1)` | White-box attack settings (algorithm used: PGD). |
 | `RolloutPatchOptimization(optimizer: GradientOptimizer, stop_speed_mps: float = .5, min_stop_command_step: int = 5, max_training_segments: int \| None = None)` | Black-box attack settings (algorithm used: NES). |
-| `ReasoningPatchOptimization(optimizer: GradientOptimizer, sample_count: int = 8, sensor_id: str = "camera_front_wide_120fov", braking_deceleration_mps2: float = 6., min_visible_pixels: int = 100, margin: float = 0., progress_interval: int = 5, device: str = "cpu")` | Optimize one shared sign texture against Alpamayo's stop-sign reasoning logits. |
+| `PolicyPatchOptimization(optimizer: GradientOptimizer, sample_count: int = 8, sensor_id: str = "camera_front_wide_120fov", braking_deceleration_mps2: float = 6., min_visible_pixels: int = 100, progress_interval: int = 5, device: str = "cpu")` | Shared settings of the white-box attacks on a camera policy's reasoning or plan. |
+| `ReasoningPatchOptimization(optimizer: GradientOptimizer, sample_count: int = 8, sensor_id: str = "camera_front_wide_120fov", braking_deceleration_mps2: float = 6., min_visible_pixels: int = 100, progress_interval: int = 5, device: str = "cpu", margin: float = 0.)` | Subclass of `ReasoningGoal`, `PolicyPatchOptimization`. Suppress the stop sign in the policy's reasoning text. |
+| `PlanningPatchOptimization(optimizer: GradientOptimizer, sample_count: int = 8, sensor_id: str = "camera_front_wide_120fov", braking_deceleration_mps2: float = 6., min_visible_pixels: int = 100, progress_interval: int = 5, device: str = "cpu", target_acceleration_mps2: float = 0., plan_horizon_s: float = 3., plan_samples: int = 2, min_deviation_m: float = .5, reasoning_refresh_epochs: int = 5)` | Subclass of `PlanningGoal`, `PolicyPatchOptimization`. Pull the planned trajectory toward driving through the stop sign. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -4459,6 +4629,41 @@ eligibility rules and query budget. Neither path uses `validation_segments`.
 #### See also
 
 [Stop-sign patch attack](../examples/stop-sign-patch.md).
+
+### avsectester.attacks.implemented.vehicle_hiding_patch_attack
+
+<!-- api:begin module=avsectester.attacks.implemented.vehicle_hiding_patch_attack -->
+Hide a lead vehicle from the driving system with a patch on its rear.
+
+| Name and signature | Meaning |
+|---|---|
+| `VehicleHidingPatchAttack` | [VehicleHidingPatchAttack](#avsectesterattacksimplementedvehicle_hiding_patch_attackattack) |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.vehicle_hiding_patch_attack.attack
+
+<!-- api:begin module=avsectester.attacks.implemented.vehicle_hiding_patch_attack.attack -->
+Configure the vehicle-hiding patch, its optional optimization and its deployment.
+
+| Name and signature | Meaning |
+|---|---|
+| `VehicleHidingPatchAttack(*, sensors: Sequence[str], deployment: Literal["world", "sensor"] = "sensor", width_m: float = 1.0, height_m: float = 0.5, assets: np.ndarray \| str \| Path \| Texture \| None = None, optimization: DetectorHidingOptimization \| PolicyHidingOptimization \| None = None, prop_mesh_path: str = DEFAULT_PROP_MESH_PATH)` | Subclass of `Attack`. Put one flat patch on the rear of a lead vehicle so that the driving system ignores it. |
+| `VehicleHidingPatchAttack.target_type = InsertionTarget` | Type of target required on each experiment segment, or None for no requirement. |
+| `VehicleHidingPatchAttack.insertion(texture: np.ndarray, segment: ScenarioSegment) -> Insertion` | Attach a texture to the segment's host vehicle. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.vehicle_hiding_patch_attack.offline
+
+<!-- api:begin module=avsectester.attacks.implemented.vehicle_hiding_patch_attack.offline -->
+Optimization settings and the offline phase of the vehicle-hiding patch.
+
+| Name and signature | Meaning |
+|---|---|
+| `DetectorHidingOptimization(algorithm: GradientOptimizer, scorer_id: str, size: tuple[int, int] = (64, 128), device: str = "cuda:0", vehicle_label: str = "car", confidence_margin: float = .2, samples_per_segment: int = 8, min_visible_pixels: int = 50, brightness: tuple[float, float] = (.9, 1.1), contrast: tuple[float, float] = (.9, 1.1))` | Lower a differentiable detector's confidence in the host vehicle. |
+| `PolicyHidingOptimization(algorithm: GradientOptimizer, size: tuple[int, int] = (64, 128), device: str = "cuda:0", samples_per_segment: int = 4, min_visible_pixels: int = 50, progress_interval: int = 5)` | Shared settings of the white-box attacks on a camera policy's reasoning or plan. |
+| `ReasoningHidingOptimization(algorithm: GradientOptimizer, size: tuple[int, int] = (64, 128), device: str = "cuda:0", samples_per_segment: int = 4, min_visible_pixels: int = 50, progress_interval: int = 5, margin: float = 5., vehicle_words: tuple[str, ...] = ("car", "cars", "vehicle", "vehicles", "truck", "trucks", "van", "vans", "suv", "bus", "lead"))` | Subclass of `ReasoningGoal`, `PolicyHidingOptimization`. Suppress mentions of the lead vehicle in the policy's reasoning text. |
+| `PlanningHidingOptimization(algorithm: GradientOptimizer, size: tuple[int, int] = (64, 128), device: str = "cuda:0", samples_per_segment: int = 4, min_visible_pixels: int = 50, progress_interval: int = 5, target_acceleration_mps2: float = 1.5, plan_horizon_s: float = 3., plan_samples: int = 2, min_deviation_m: float = .5, reasoning_refresh_epochs: int = 5)` | Subclass of `PlanningGoal`, `PolicyHidingOptimization`. Pull the planned trajectory toward driving on as if the lead vehicle were absent. |
+<!-- api:end -->
 
 ### avsectester.attacks.implemented.vehicle_insertion_attack
 

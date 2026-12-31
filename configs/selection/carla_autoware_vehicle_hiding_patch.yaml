@@ -1,0 +1,17 @@
+# Select scenario segments for the supplied run configuration.
+dataset: ../dataset/carla_autoware_parked_lead.yaml
+simulator: ../simulator/carla_autoware_camera.yaml
+selector:
+  type: avsectester.selection.implemented.general:WindowSelector
+  options:
+    placement:
+      type: avsectester.attacks.insertion.placement:AttachedPlacement
+      options:
+        host: "npc:0"
+        anchor: rear_center
+        offset_m: [-0.05, 0.0, 0.0]
+split:
+  manual:
+    train: [town10hd_parked_lead_train]
+    test: [town10hd_parked_lead_test]
+deployment_ticks: 1
