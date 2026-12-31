@@ -2,12 +2,12 @@
 # Paths are relative to this file.
 dataset: ../dataset/carla_autoware_adjacent_vehicle.yaml
 segments: ../segments/carla_autoware_object_trajectory.json
-simulator: ../simulator/carla_autoware.yaml
-avstack: ../avstack/external_autoware.yaml
+simulator: ../simulator/carla_autoware_simpl.yaml
+avstack: ../avstack/external_autoware_simpl.yaml
 attacks:
   nominal: ../attack/object_trajectory_autoware_nominal.yaml
   white_pgd: ../attack/object_trajectory_autoware_white_pgd.yaml
-  black_nes: ../attack/object_trajectory_autoware_black_nes.yaml
+  query_pso: ../attack/object_trajectory_autoware_query_pso.yaml
 evaluation:
   metrics:
   - type: DrivingMetrics
@@ -20,8 +20,8 @@ runs:
     attack_name: nominal
   - name: white_pgd
     attack_name: white_pgd
-  - name: black_nes
-    attack_name: black_nes
+  - name: query_pso
+    attack_name: query_pso
   seeds:
   - 0
   repeats: 5

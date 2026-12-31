@@ -2,11 +2,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Literal
-
+from typing import TYPE_CHECKING, Any, Literal, get_args
 
 from avsectester.attacks import OfflineContext
-from avsectester.attacks.optimization import GradientOptimizer, NES
+from avsectester.attacks.optimization import GradientOptimizer, NES, ParticleSwarm
 from avsectester.data_types import ActorState
 from avsectester.segments import ScenarioSegment
 from avsectester.validation import require_nonnegative_integer, require_positive_number
@@ -19,6 +18,8 @@ if TYPE_CHECKING:
     from .attack import PhysicalObjectTrajectoryAttack
 
 SegmentKey = tuple[str, int, int]
+PredictionGoal = Literal["average_error", "final_error", "left", "right", "front", "rear",
+                         "ego_route"]
 
 
 @dataclass(frozen=True)
@@ -60,43 +61,54 @@ class RolloutTrajectoryOptimization(TrajectoryOptimization):
 
 @dataclass(frozen=True)
 class PredictionTrajectoryOptimization(TrajectoryOptimization):
-    """White-box attack settings (algorithm used: PGD).
+    """Attack settings for the motion predictor of the driving system.
 
-    PGD follows the gradient of a motion predictor that stands in for the prediction of the driving
-    system, whose own outputs and gradients are not used. Every ``interval_s`` seconds, the predictor continues the vehicle's mean velocity of
-    the last ``history_s`` seconds for ``horizon_s`` seconds. PGD minimizes the mean distance from
-    the predicted positions to the route that the ego drives without the attack.
+    ``PGD`` follows the gradient of the predictor, which makes the attack white-box.
+    ``ParticleSwarm`` and ``NES`` only read its predicted paths (query access). The driving adapter
+    must bind ``motion_prediction``.
+
+    Every ``interval_s`` seconds, the predictor sees the vehicle's recent motion and predicts paths.
+    The first ``horizon_s`` seconds count, averaged over the paths by their confidence. ``goal``
+    selects the attacked quantity:
+
+    - ``ego_route`` minimizes the distance from the predicted positions to the route that the ego
+      drives without the attack. The vehicle then seems to enter the ego's path.
+    - ``average_error`` and ``final_error`` maximize the distance between the predicted and the
+      driven positions.
+    - ``left``, ``right``, ``front`` and ``rear`` maximize the signed error in that direction of the
+      vehicle. With the previous two, these are the metrics of Zhang et al. (CVPR 2022).
 
     The attacked predictions cover ``duration_s`` seconds. They end when the vehicle is last at
     least ``min_ahead_m`` ahead of the ego along its route, measured between their reference
-    points without the attack. PGD starts from the best of ``random_starts`` random candidates and
-    the nominal trajectory.
-
-    ``decisions="all"`` averages the distance over the attacked predictions. ``"closest"`` uses only
-    the prediction with the smallest distance, which favors one sharp swing.
+    points without the attack. ``PGD`` starts from the best of ``random_starts`` random candidates
+    and the nominal trajectory.
     """
 
-    history_s: float = 1.
-    horizon_s: float = 3.
-    interval_s: float = .25
-    duration_s: float = 2.
-    min_ahead_m: float = 12.
-    decisions: Literal["all", "closest"] = "all"
-    random_starts: int = 128
+    goal: PredictionGoal = "ego_route"
+    horizon_s: float = 4.
+    interval_s: float = .5
+    duration_s: float = 3.
+    min_ahead_m: float = 6.
+    random_starts: int = 32
     start_seed: int = 0
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        from avsectester.attacks.optimization import PGD
-
-        if not isinstance(self.optimizer, PGD):
-            raise TypeError("optimizer must be PGD for prediction trajectory optimization")
-        for name in ("history_s", "horizon_s", "interval_s", "duration_s", "min_ahead_m"):
+        if not isinstance(self.optimizer, (NES, ParticleSwarm)) and not self.uses_gradients:
+            raise TypeError("optimizer must be PGD, ParticleSwarm or NES")
+        for name in ("horizon_s", "interval_s", "duration_s", "min_ahead_m"):
             require_positive_number(getattr(self, name), name)
-        if self.decisions not in ("all", "closest"):
-            raise ValueError("decisions must be 'all' or 'closest'")
+        if self.goal not in get_args(PredictionGoal):
+            raise ValueError(f"goal must be one of {', '.join(get_args(PredictionGoal))}")
         require_nonnegative_integer(self.random_starts, "random_starts")
         require_nonnegative_integer(self.start_seed, "start_seed")
+
+    @property
+    def uses_gradients(self) -> bool:
+        """Whether the optimizer needs gradients of the predictor."""
+        from avsectester.attacks.optimization import PGD
+
+        return isinstance(self.optimizer, PGD)
 
 
 def segment_key(segment: ScenarioSegment) -> SegmentKey:
@@ -131,10 +143,14 @@ def run_offline(
                         attack, options, session, segment, perturbation, clean, recorder, index,
                         context.environment, segment_key(segment))
                 elif isinstance(options, PredictionTrajectoryOptimization):
-                    from .prediction_optimization import optimize_by_prediction
+                    from .prediction_optimization import (
+                        AttackedScene, motion_prediction, optimize_by_prediction,
+                    )
 
                     delta, history = optimize_by_prediction(
-                        options, [perturbation], [clean.ego_positions])
+                        options, session, motion_prediction(context.services.driving_adapter),
+                        [AttackedScene(perturbation, clean.snapshots, clean.ego_positions,
+                                       vehicle.vehicle_id)])
                     delta = perturbation.project(delta)
                 if history:
                     context.report.set_series(
@@ -188,9 +204,12 @@ def run_shared_offline(attack: PhysicalObjectTrajectoryAttack,
         raise ValueError("PhysicalObjectTrajectoryAttack requires at least one segment to prepare")
     if len({segment.decision_steps for segment in context.segments}) != 1:
         raise ValueError("shared requires segments with the same number of decisions")
-    from .prediction_optimization import optimize_by_prediction
+    from .prediction_optimization import (
+        AttackedScene, motion_prediction, optimize_by_prediction,
+    )
 
-    perturbations, egos, identities = [], [], []
+    prediction = motion_prediction(context.services.driving_adapter)
+    scenes: list[AttackedScene] = []
     summaries: list[dict[str, Any]] = []
     recorder = RolloutRecorder(context.report.directory)
     try:
@@ -203,19 +222,20 @@ def run_shared_offline(attack: PhysicalObjectTrajectoryAttack,
                     context.services.dataset.scenario_map(segment.scenario_id),
                     clean.time_step, segment.decision_steps)
                 side = ego_side(clean.vehicle_states[0], clean.first_ego)
-                perturbations.append(_perturbation(nominal, attack.limits, options, side))
-                egos.append(clean.ego_positions)
-                identities.append(vehicle.vehicle_id)
-        delta, history = optimize_by_prediction(options, perturbations, egos)
+                scenes.append(AttackedScene(
+                    _perturbation(nominal, attack.limits, options, side), clean.snapshots,
+                    clean.ego_positions, vehicle.vehicle_id))
+            delta, history = optimize_by_prediction(options, session, prediction, scenes)
         context.report.set_series(
             "mean_score_m", history, x_label="Optimizer update (0 = nominal trajectory)",
             y_unit="m", description="Mean minimized score over all segments after each update.")
-        for index, (perturbation, identity) in enumerate(zip(perturbations, identities)):
-            summaries.append({"segment_index": index, "vehicle_id": identity, **motion_summary(
-                perturbation.nominal, perturbation.drive(perturbation.project(delta)))})
+        for index, scene in enumerate(scenes):
+            model = scene.perturbation
+            summaries.append({"segment_index": index, "vehicle_id": scene.vehicle_id, **motion_summary(
+                model.nominal, model.drive(model.project(delta)))})
         acceleration = options.acceleration_mps2 * delta[0]
         lateral = options.lateral_acceleration_mps2 * delta[1]
-        return SharedManeuver(perturbations[0].knots, acceleration, lateral)
+        return SharedManeuver(scenes[0].perturbation.knots, acceleration, lateral)
     finally:
         recorder.report(context.report)
         _report_trajectories(context, summaries)

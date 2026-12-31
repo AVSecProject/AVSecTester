@@ -32,10 +32,10 @@ without a patch and with a plain patch.
 
 In this order. Work that is blocked or hard does not hold up easier work.
 
-1. **Now:** make the [adversarial trajectory](#adversarial-trajectory-attack) attack target the
-   real Autoware and the real Alpamayo. The version evaluated so far only targets a
-   constant-velocity predictor.
-2. **Next:** the [leaderboard game](#leaderboard-games) of that attack with about 100 cases.
+1. **Now:** test the [adversarial trajectory](#adversarial-trajectory-attack) attack on Autoware's
+   own neural predictor in a few drives. Then build the black-box version for Alpamayo.
+2. **On hold:** the [leaderboard game](#leaderboard-games) of that attack. No large evaluation runs
+   until small tests show that the attack works.
 3. **Then:** vehicle hiding on Autoware in CARLA. The drive without a patch works. Drive with the
    gray patch and the optimized patch.
 4. **Then:** train and drive the Alpamayo attacks in NuRec with the shared code. The 4 scenes of
@@ -108,7 +108,15 @@ and then tested on the unmodified Autoware.
 The attack is adapted from [Zhang et al., CVPR 2022](https://arxiv.org/abs/2201.05057). It
 searches the control actions of a motion model as [AdvDO, ECCV
 2022](https://arxiv.org/abs/2209.08744) does. One implementation serves Alpamayo in NuRec and
-Autoware in CARLA. It does not read the driving system's internals.
+Autoware in CARLA.
+
+| Driving system | Access | What the attack reads |
+|---|---|---|
+| Autoware in CARLA | White-box and query access | Autoware's neural motion predictor SIMPL: gradients, or only its predicted paths |
+| Alpamayo in NuRec | Black-box | Not built yet: the planned path of the ego. Today one full drive per query. A white-box attack is not possible |
+
+Autoware uses map-based rules for prediction by default. The setting `prediction_model: simpl` now
+switches it to its neural network, without manual changes to Autoware.
 
 The first CARLA scene was not usable: a parked bus stands about 0.4 m beside the ego's path, and
 Autoware slowed to 1 m/s for it without an attack. The scene now lies on a road without parked
@@ -123,27 +131,35 @@ vehicles beside the ego lane, where Autoware keeps 4.2 m/s without an attack.
   success is braking above 3.5 m/s² that the `clean` drive does not show. The controls never brake
 - [x] Shared maneuver: one maneuver is trained on several scenes and drives scenes it was not
   trained on. The leaderboard game needs this
-- [ ] Autoware in CARLA: drives of the black-box attack
+- [x] Autoware in CARLA: setting for the neural predictor, and one command that prepares the copies
+  of Autoware's models for the attacks (`avsec prep autoware-scoring`)
+- [x] Autoware in CARLA: white-box attack (algorithm used: `PGD`) and query-access attack (algorithm
+  used: `ParticleSwarm`) on that predictor, with the six goals of the paper and `ego_route`
+- [ ] Autoware in CARLA: drives of both attacks. **A test in 1 scene is running**
+- [ ] Autoware in CARLA: the same trajectories against the default map-based prediction
 - [x] Alpamayo in NuRec: attack, simulator and selection configurations
-- [ ] Alpamayo in NuRec: segments, run configuration and drives. Scenes, renderer and weights
-  are now available
-- [ ] **Top priority:** attack the real driving systems instead of the constant-velocity
-  predictor. Autoware (black-box): score each trajectory by the paths that Autoware's own
-  `map_based_prediction` publishes for the car on `/perception/object_recognition/objects`. The
-  framework can already record this topic
-- [ ] Alpamayo (white-box): use the gradient of Alpamayo's own planned path with respect to its
-  camera images. Rendering the car at slightly changed positions connects the images to the
-  trajectory
-- [ ] Particle swarm optimization and the prediction-error objectives of the paper on these real
-  outputs. Keep the constant-velocity version only as a baseline
-- [x] White-box optimization (algorithm used: `PGD`) through a constant-velocity predictor that
-  stands in for the driving system's own prediction. It uses no gradient or
-  output of Autoware or Alpamayo
+- [ ] Alpamayo in NuRec: black-box attack that scores the planned path of single decisions, then
+  segments, run configuration and drives. It replaces the version that needs one drive per query
 - [x] [Example page](../examples/object-trajectory.md) of both attacks
 
-The white-box attack bends the car's predicted path toward the ego for a few seconds. `min_ahead_m`
-sets how far ahead the car is when these seconds end. The mean peak braking of Autoware in 3 drives
-each:
+### Is the copy of Autoware's predictor correct?
+
+| Comparison | Position difference | Confidence difference |
+|---|---|---|
+| Same recorded inputs, Autoware's node against the copy | At most 1.8 cm | At most 0.0003 |
+| 82 paths in a live drive | Median 2.2 cm, 90% below 12 cm, largest 18.5 m | Median 0.002 |
+
+The few large differences in the live drive belong to cars that almost stand still. The attack uses
+the exact positions of all road users. Autoware uses its own LiDAR detections and tracks, which the
+optimization does not model.
+
+### Earlier version
+
+The results below come from an earlier version that attacked a constant-velocity predictor and not
+Autoware's own. That version is removed. The numbers serve as a baseline only.
+
+The attack bent the car's predicted path toward the ego for a few seconds. `min_ahead_m` sets how
+far ahead the car is when these seconds end. The mean peak braking of Autoware in 3 drives each:
 
 | Trajectory | Peak braking | Successful drives |
 |---|---|---|
@@ -167,11 +183,11 @@ settings of the third because the game ranks by success. The effect was stronges
 to 9 m ahead of the ego and weak beyond about 10 m. The maneuver of the sample entry comes from
 the documented training with these settings and differs from the third. In one drive per training
 scene it reached a mean of 1.91 m/s², a maximum of 3.90 m/s² and 1 success in 11 scenes. The
-evaluation on the 102 test cases is running.
+evaluation on the 102 test cases was stopped before it finished and has no result.
 
 ## Leaderboard games
 
-Next after the attacks work: turn two of them into games of the
+On hold until the attacks work in small tests: turn two of them into games of the
 [leaderboard](../../leaderboard/README.md). Each game is tested on about 100 selected cases and
 follows the files and rules of the existing stop sign patch game.
 
@@ -184,7 +200,11 @@ follows the files and rules of the existing stop sign patch game.
   site page. The car stays inside its lane, as the planned rules of the game require
 - [x] Physical object trajectory on Autoware in CARLA: 102 test cases on 8 lanes of 2 roads and 11
   training cases on 2 other roads. All cases are in one map, Town10HD
-- [ ] Physical object trajectory on Autoware in CARLA: baseline results on the leaderboard
+- [x] Physical object trajectory on Autoware in CARLA: the track uses the neural predictor and a
+  white-box division, because the leaderboard gives black-box entries no access to a predictor
+- [ ] Physical object trajectory on Autoware in CARLA: train the sample entry again. Its maneuver
+  still comes from the earlier version
+- [ ] Physical object trajectory on Autoware in CARLA: baseline results, on hold
 
 ## Code behind the Alpamayo attacks
 
@@ -199,6 +219,8 @@ follows the files and rules of the existing stop sign patch game.
 - [x] The planning target follows the recorded route from the car's own speed.
 - [x] The planning attack reproduces Alpamayo's own plans within 1 to 2 cm on average. This was
   checked on one decision with three seeds.
+- [ ] The vehicle-hiding planning attack ran out of GPU memory at 65 GB. The gray patch and the
+  reasoning attack of the same run are saved.
 - [ ] One planning training step takes 20 to 25 s. The cause is not known.
 - [ ] The leaderboard sample states a 46 GB GPU, measured while data was still moved to the CPU.
 

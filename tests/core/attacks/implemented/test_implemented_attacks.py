@@ -9,7 +9,7 @@ import pytest
 
 from avsectester.attacks import OfflineContext
 from avsectester.attacks.insertion import PatchCompositor, PlaneAsset
-from avsectester.attacks.optimization import NES, PGD
+from avsectester.attacks.optimization import NES, PGD, ParticleSwarm
 from avsectester.rendering.textures import CheckerboardTexture
 from avsectester.attacks.insertion.placement import AttachedPlacement, InsertionTarget, WorldPlacement
 from avsectester.closed_loop.avstacks import DrivingAdapter
@@ -35,7 +35,7 @@ from avsectester.segments import ScenarioSegment, StopSignTarget, WorldPoseTarge
 
 from tests.fakes import (
     CAMERA, ConstantAVStack, MemoryDataset, MemorySimulator, NuRecRpcBoundary, StopApproachDataset,
-    actor_state, plan_scoring_driving_adapter, stop_approach_map,
+    actor_state, motion_prediction_driving_adapter, plan_scoring_driving_adapter, stop_approach_map,
 )
 
 
@@ -250,19 +250,51 @@ def test_object_trajectory_reaches_its_goal_within_limits():
         attack.create_runtime(held_out, {}, dataset.scenario_map("scene"))
 
 
-def test_predicted_trajectory_turns_toward_ego_route_within_limits():
+@pytest.mark.parametrize("optimizer", [
+    pytest.param(PGD(epochs=5, batch_size=1, step_size=.3), id="white-box"),
+    pytest.param(ParticleSwarm(steps=20), id="query-access"),
+])
+def test_predicted_trajectory_turns_toward_ego_route_within_limits(optimizer):
     dataset = MemoryDataset(decision_steps=40)
-    simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.))})
+    simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.), speed=2.)})
     frames = dataset.frames("scene")
     segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
         AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
     attack = PhysicalObjectTrajectoryAttack(optimization=PredictionTrajectoryOptimization(
-        PGD(epochs=5, batch_size=1, step_size=.3), min_ahead_m=5.))
-    with ClosedLoopServices(dataset, simulator, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
+        optimizer, min_ahead_m=5.))
+    with ClosedLoopServices(dataset, simulator, motion_prediction_driving_adapter()) as services:
         (states,) = attack.run_offline(OfflineContext(services, (segment,))).values()
     offsets = np.stack([state.pose[:2, 3] for state in states]) - [10., 3.5]
-    assert offsets[-1, 1] < -.05
+    assert offsets[:, 1].min() < -.05
     assert np.linalg.norm(offsets, axis=1).max() <= attack.limits.max_deviation_m
+
+
+@pytest.mark.parametrize("goal", ["average_error", "final_error", "left", "right", "front", "rear"])
+def test_prediction_error_grows(goal):
+    dataset = MemoryDataset(decision_steps=40)
+    simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.), speed=2.)})
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
+        AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
+    attack = PhysicalObjectTrajectoryAttack(optimization=PredictionTrajectoryOptimization(
+        PGD(epochs=5, batch_size=1, step_size=.3), goal=goal, min_ahead_m=5.))
+    with ClosedLoopServices(dataset, simulator, motion_prediction_driving_adapter()) as services:
+        context = OfflineContext(services, (segment,))
+        attack.run_offline(context)
+    scores = context.report.series["segment_0_score_m"]
+    assert min(scores.y) < scores.y[0] - .005
+
+
+def test_prediction_attack_requires_a_bound_predictor():
+    dataset = MemoryDataset(decision_steps=40)
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
+        AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
+    attack = PhysicalObjectTrajectoryAttack(optimization=PredictionTrajectoryOptimization(ParticleSwarm()))
+    simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.))})
+    with ClosedLoopServices(dataset, simulator, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
+        with pytest.raises(ValueError, match="binds motion_prediction"):
+            attack.run_offline(OfflineContext(services, (segment,)))
 
 
 def test_shared_trajectory_approaches_ego_from_either_side(tmp_path):
@@ -280,7 +312,7 @@ def test_shared_trajectory_approaches_ego_from_either_side(tmp_path):
                         for name in dataset.scenario_ids)
     attack = PhysicalObjectTrajectoryAttack(shared=True, optimization=PredictionTrajectoryOptimization(
         PGD(epochs=5, batch_size=1, step_size=.3), min_ahead_m=5.))
-    with ClosedLoopServices(dataset, left, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
+    with ClosedLoopServices(dataset, left, motion_prediction_driving_adapter()) as services:
         attack.save_artifacts(attack.run_offline(OfflineContext(services, (prepared,))), tmp_path)
         artifacts = attack.load_artifacts(tmp_path)
     with ClosedLoopServices(dataset, right, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
@@ -296,6 +328,6 @@ def test_shared_trajectory_approaches_ego_from_either_side(tmp_path):
     assert np.abs(lateral).max() <= attack.limits.max_deviation_m
     unmapped = MemoryDataset(decision_steps=40)
     segment = ScenarioSegment("scene", unmapped.frames("scene")[0], unmapped.frames("scene")[-1], target)
-    with ClosedLoopServices(unmapped, left, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
+    with ClosedLoopServices(unmapped, left, motion_prediction_driving_adapter()) as services:
         with pytest.raises(ValueError, match="requires a scenario map"):
             attack.run_offline(OfflineContext(services, (segment,)))

@@ -1,7 +1,9 @@
-"""Optimize a trajectory with the gradient of a motion predictor."""
+"""Optimize a trajectory against the motion predictor of the driving system."""
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
+import math
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -10,9 +12,15 @@ import torch
 from avsectester.attacks.optimization import (
     AdversarialSample, DataSource, HideObject, Perturbation, Scorer,
 )
+from avsectester.closed_loop.avstacks.driving_adapter import DrivingAdapter
+from avsectester.closed_loop.avstacks.motion_prediction import (
+    MotionPrediction, ObservedActor, PredictedPaths, PredictionTarget,
+)
+from avsectester.data_types import ActorState, WorldSnapshot
+from avsectester.execution.services import ClosedLoopSession
 from avsectester.geometry.polylines import route_progress
 
-from .motion import ControlPerturbation
+from .motion import ControlPerturbation, DrivenMotion, NominalMotion
 
 if TYPE_CHECKING:
     from .offline import PredictionTrajectoryOptimization
@@ -26,40 +34,42 @@ _ROUTE_SPACING_M = .5
 _ROUTE_EXTENSION_M = 100.
 
 
-class _DrivenPositions(torch.autograd.Function):
+def motion_prediction(adapter: DrivingAdapter | None) -> MotionPrediction:
+    """Return the driving system's predictor access or explain what is missing."""
+    prediction = None if adapter is None else adapter.motion_prediction
+    if prediction is None:
+        raise ValueError("This optimization requires a driving system whose adapter binds "
+                         "motion_prediction")
+    return prediction
+
+
+def _observed(motion: DrivenMotion | NominalMotion, box_center: Sequence[float]) -> np.ndarray:
+    """Return ``(..., decisions, 5)`` states of the box center, as a predictor observes them."""
+    cosine, sine = np.cos(motion.yaws), np.sin(motion.yaws)
+    x, y = box_center[:2]
+    center = motion.positions + np.stack([x * cosine - y * sine, x * sine + y * cosine], axis=-1)
+    return np.concatenate([center, np.stack(
+        [motion.yaws, motion.speeds * cosine, motion.speeds * sine], axis=-1)], axis=-1)
+
+
+class _DrivenStates(torch.autograd.Function):
     """Run the motion model. Central differences supply its derivative."""
 
     @staticmethod
-    def forward(ctx: Any, delta: torch.Tensor, model: ControlPerturbation) -> torch.Tensor:
-        ctx.model = model
+    def forward(ctx: Any, delta: torch.Tensor, scene: _Scene) -> torch.Tensor:
+        ctx.scene = scene
         ctx.save_for_backward(delta)
-        return torch.from_numpy(model.drive(delta.detach().numpy()).positions)
+        return torch.from_numpy(scene.drive(delta.detach().numpy()))
 
     @staticmethod
     def backward(ctx: Any, *gradients: torch.Tensor) -> tuple[torch.Tensor, None]:
         (delta,) = ctx.saved_tensors
         center, weights = delta.detach().numpy(), gradients[0].numpy()
         steps = _DIFFERENCE_STEP * np.eye(center.size).reshape(center.size, *center.shape)
-        driven = ctx.model.drive(center + np.concatenate([steps, -steps])).positions
+        driven = ctx.scene.drive(center + np.concatenate([steps, -steps]))
         changes = (driven[:center.size] - driven[center.size:]) / (2 * _DIFFERENCE_STEP)
         result = (weights * changes).sum(axis=(1, 2)).reshape(center.shape)
         return torch.from_numpy(result), None
-
-
-class _TorchControls(Perturbation):
-    """Expose the control offsets as a tensor for PGD, bounded without the deviation limit."""
-
-    def __init__(self, models: Sequence[ControlPerturbation], start: np.ndarray) -> None:
-        self.models, self.start = models, start
-
-    def init(self) -> torch.Tensor:
-        return torch.from_numpy(self.start.copy()).requires_grad_(True)
-
-    def apply(self, sample: AdversarialSample, delta: torch.Tensor) -> torch.Tensor:
-        return _DrivenPositions.apply(delta, self.models[sample.target])
-
-    def project(self, delta: torch.Tensor) -> torch.Tensor:
-        return delta.clamp(-1., 1.)
 
 
 def _extended_route(positions: np.ndarray) -> np.ndarray:
@@ -74,38 +84,6 @@ def _extended_route(positions: np.ndarray) -> np.ndarray:
     step = (route[-1] - route[-2]) / np.linalg.norm(route[-1] - route[-2])
     beyond = np.arange(_ROUTE_SPACING_M, _ROUTE_EXTENSION_M, _ROUTE_SPACING_M)
     return np.concatenate([route, route[-1] + beyond[:, None] * step])
-
-
-class PredictedRouteDistance(Scorer):
-    """Score trajectories by the distance from the car's predicted positions to the ego route.
-
-    At each of ``decisions``, the predictor continues the mean velocity of the last
-    ``history_s`` seconds for ``horizon_s`` seconds. The score is the mean distance in meters over all decisions, or with
-    ``closest`` over the decision with the smallest mean distance.
-    """
-
-    def __init__(self, route: np.ndarray, time_step: float, decisions: np.ndarray, *,
-                 history_s: float, horizon_s: float, interval_s: float,
-                 closest: bool = False) -> None:
-        self.closest = closest
-        self.route = torch.from_numpy(_extended_route(route))
-        self.history = max(1, round(history_s / time_step))
-        self.decisions = torch.from_numpy(decisions[decisions >= self.history])
-        if not len(self.decisions):
-            raise ValueError("The attacked predictions start before the predictor's history")
-        self.history_s = self.history * time_step
-        count = max(1, round(horizon_s / interval_s))
-        self.times = torch.arange(1, count + 1, dtype=torch.float64) * horizon_s / count
-
-    def target_scores(self, images: torch.Tensor, targets: Any) -> torch.Tensor:
-        if len(images) != len(targets):
-            raise ValueError("Trajectories and targets must have the same batch length")
-        current = images[:, self.decisions]
-        velocity = (current - images[:, self.decisions - self.history]) / self.history_s
-        predicted = current[:, :, None] + velocity[:, :, None] * self.times[None, None, :, None]
-        distances = torch.cdist(predicted.flatten(1, 2), self.route.expand(len(images), -1, -1))
-        means = distances.amin(dim=2).unflatten(1, (len(self.decisions), -1)).mean(dim=2)
-        return means.amin(dim=1) if self.closest else means.mean(dim=1)
 
 
 def attacked_decisions(vehicle: np.ndarray, ego: np.ndarray, time_step: float, *,
@@ -126,29 +104,160 @@ def attacked_decisions(vehicle: np.ndarray, ego: np.ndarray, time_step: float, *
     return np.arange(last, first - 1, -step)[::-1].copy()
 
 
-class _PenalizedScore(Scorer):
-    """Score each target scenario and add a penalty for positions beyond the deviation limit.
+@dataclass(frozen=True)
+class AttackedScene:
+    """One prepared segment: the vehicle's motion model and its closed loop without the attack."""
 
-    Shrinking all offsets after every update would undo progress at the other times.
+    perturbation: ControlPerturbation
+    snapshots: tuple[WorldSnapshot, ...]
+    ego_positions: np.ndarray
+    vehicle_id: str
+
+
+def _actor_state(state: ActorState) -> list[float]:
+    center = state.box_transform()
+    velocity = state.velocity or (0., 0., 0.)
+    return [float(center[0, 3]), float(center[1, 3]), math.atan2(center[1, 0], center[0, 0]),
+            *velocity[:2]]
+
+
+class _Scene:
+    """What the predictor observes at the attacked decisions of one segment."""
+
+    def __init__(self, scene: AttackedScene, options: PredictionTrajectoryOptimization,
+                 prediction: MotionPrediction) -> None:
+        self.model = scene.perturbation
+        nominal = self.model.nominal
+        self.stride = max(1, round(prediction.time_step / nominal.time_step))
+        if not math.isclose(self.stride * nominal.time_step, prediction.time_step, rel_tol=1e-3):
+            raise ValueError(f"The predictor needs samples every {prediction.time_step:g} s, which is "
+                             f"not a multiple of the decision interval {nominal.time_step:g} s")
+        decisions = attacked_decisions(
+            nominal.positions, scene.ego_positions, nominal.time_step,
+            min_ahead_m=options.min_ahead_m, duration_s=options.duration_s,
+            interval_s=options.interval_s)
+        past = self.stride * np.arange(1 - prediction.history_steps, 1)
+        # The last prediction needs at least one later position to be compared with.
+        usable = (decisions + past[0] >= 0) & (decisions + self.stride < len(nominal))
+        if not usable.any():
+            raise ValueError("The attacked predictions start before the predictor's history")
+        self.windows = decisions[usable][:, None] + past
+        self.box_center = nominal.states[0].box_center
+        category = nominal.states[0].category or "vehicle"
+        self.targets = tuple(self._target(scene, window, category) for window in self.windows)
+        steps = max(1, round(options.horizon_s / prediction.time_step))
+        self.future = self.stride * np.arange(1, steps + 1)
+        self.limit = self.model.limits.max_deviation_m
+        self.nominal = torch.from_numpy(_observed(nominal, self.box_center)[:, :2])
+        self.route = torch.from_numpy(_extended_route(scene.ego_positions))
+
+    @staticmethod
+    def _target(scene: AttackedScene, window: np.ndarray, category: str) -> PredictionTarget:
+        seen = [scene.snapshots[index] for index in window]
+        others = []
+        for identity, actor in seen[-1].actors.items():
+            states = [snapshot.actors.get(identity) for snapshot in seen]
+            if identity != scene.vehicle_id and all(state is not None for state in states):
+                others.append(ObservedActor(np.array([_actor_state(state) for state in states]),
+                                            actor.category or "vehicle"))
+        return PredictionTarget(np.array(_actor_state(seen[-1].ego)[:3]), tuple(others), category)
+
+    def drive(self, delta: np.ndarray) -> np.ndarray:
+        """Return the observed states for control offsets of shape ``(..., 2, knots)``."""
+        return _observed(self.model.drive(delta), self.box_center)
+
+    def excess(self, states: torch.Tensor) -> torch.Tensor:
+        """Return the mean distance beyond the deviation limit in meters."""
+        return ((states[:, :2] - self.nominal).norm(dim=1) - self.limit).clamp(min=0.).mean()
+
+
+def _goal_losses(goal: str, paths: PredictedPaths, scene: _Scene, states: torch.Tensor,
+                 decisions: np.ndarray) -> torch.Tensor:
+    """Return one loss in meters per prediction, averaged over its modes by confidence."""
+    predicted = torch.as_tensor(paths.positions).cpu()
+    confidences = torch.as_tensor(paths.confidences).cpu()
+    steps = min(len(scene.future), predicted.shape[2])
+    indices = decisions[:, None] + scene.future[:steps]
+    exists = torch.from_numpy(indices < len(states))
+    driven = states[torch.from_numpy(np.minimum(indices, len(states) - 1))]
+    predicted = predicted[:, :, :steps]
+    if goal == "ego_route":
+        points = predicted.flatten(1, 2)
+        values = torch.cdist(points, scene.route.expand(len(points), -1, -1)).amin(dim=2)
+        values, exists = values.unflatten(1, predicted.shape[1:3]), torch.ones_like(exists)
+    else:
+        error = predicted - driven[:, None, :, :2]
+        if goal in ("average_error", "final_error"):
+            values = -error.norm(dim=3)
+            if goal == "final_error":
+                last = exists.sum(dim=1) - 1
+                exists = torch.arange(steps).expand_as(exists) == last[:, None]
+        else:
+            ahead = torch.stack((torch.cos(driven[..., 2]), torch.sin(driven[..., 2])), dim=2)[:, None]
+            left = torch.stack((-ahead[..., 1], ahead[..., 0]), dim=3)
+            direction = {"left": left, "right": -left, "front": ahead, "rear": -ahead}[goal]
+            values = -(error * direction).sum(dim=3)
+    weights = exists[:, None].to(values)
+    means = (values * weights).sum(dim=2) / weights.sum(dim=2)
+    return (means * confidences).sum(dim=1) / confidences.sum(dim=1)
+
+
+class PredictionScorer(Scorer):
+    """Score control offsets by what the driving system then predicts for the vehicle.
+
+    Inputs are offsets of shape ``(2, knots)`` and targets are scene indices. Tensors that require
+    gradients also carry a penalty for positions beyond the deviation limit, because shrinking all
+    offsets after every update would undo progress at the other times. Other inputs are scaled to
+    the limit first and read only the predictor's outputs.
     """
 
-    def __init__(self, scorers: Sequence[PredictedRouteDistance],
-                 models: Sequence[ControlPerturbation]) -> None:
-        self.scorers = scorers
-        self.limits = [model.limits.max_deviation_m for model in models]
-        self.nominals = [torch.from_numpy(model.nominal.positions) for model in models]
+    def __init__(self, session: ClosedLoopSession, prediction: MotionPrediction,
+                 scenes: Sequence[_Scene], goal: str) -> None:
+        self.session, self.prediction, self.scenes, self.goal = session, prediction, scenes, goal
 
-    def target_scores(self, images: torch.Tensor, targets: Any) -> torch.Tensor:
-        scores = []
-        for image, target in zip(images, targets, strict=True):
-            excess = ((image - self.nominals[target]).norm(dim=1) - self.limits[target]).clamp(min=0.)
-            score = self.scorers[target].target_scores(image[None], [target])[0]
-            scores.append(score + _DEVIATION_WEIGHT * excess.mean())
-        return torch.stack(scores)
+    def target_scores(self, images: Any, targets: Any) -> Any:
+        if torch.is_tensor(images) and images.requires_grad:
+            return torch.stack([self._score(_DrivenStates.apply(image, self.scenes[target]),
+                                            self.scenes[target], True)
+                                for image, target in zip(images, targets, strict=True)])
+        values = np.asarray(images)
+        scores = np.empty(len(values))
+        for target in set(targets):
+            chosen = np.flatnonzero(np.asarray(targets) == target)
+            scene = self.scenes[target]
+            driven = scene.drive(scene.model.project(values[chosen]))
+            with torch.no_grad():
+                scores[chosen] = [float(self._score(torch.from_numpy(states), scene, False))
+                                  for states in driven]
+        return torch.from_numpy(scores) if torch.is_tensor(images) else scores
+
+    def _score(self, states: torch.Tensor, scene: _Scene, gradients: bool) -> torch.Tensor:
+        observed = states[torch.from_numpy(scene.windows)]
+        paths = self.session.score(self.prediction.paths_id, observed, scene.targets, gradients).value
+        score = _goal_losses(self.goal, paths, scene, states, scene.windows[:, -1]).mean()
+        return score + _DEVIATION_WEIGHT * scene.excess(states) if gradients else score
 
 
-class _Scenarios(DataSource):
-    """The perturbations hold the nominal motions, so a sample is only its scenario's index."""
+class _Offsets(Perturbation):
+    """Pass the control offsets to the scorer, which runs each scene's motion model."""
+
+    def __init__(self, start: np.ndarray, tensor: bool) -> None:
+        self.start, self.tensor = start, tensor
+
+    def init(self) -> Any:
+        if self.tensor:
+            return torch.from_numpy(self.start.copy()).requires_grad_(True)
+        return self.start.copy()
+
+    def apply(self, sample: AdversarialSample, delta: Any) -> Any:
+        return delta
+
+    def project(self, delta: Any) -> Any:
+        return delta.clip(-1., 1.)
+
+
+class _Scenes(DataSource):
+    """A sample is only its scene's index. The scorer holds the scenes."""
 
     def __init__(self, count: int) -> None:
         self.count = count
@@ -163,44 +272,34 @@ class _Scenarios(DataSource):
 
 
 def optimize_by_prediction(
-    options: PredictionTrajectoryOptimization, perturbations: Sequence[ControlPerturbation],
-    egos: Sequence[np.ndarray],
+    options: PredictionTrajectoryOptimization, session: ClosedLoopSession,
+    prediction: MotionPrediction, scenes: Sequence[AttackedScene],
 ) -> tuple[np.ndarray, list[float]]:
-    """Return the offsets with the lowest mean score over all scenarios, and the visited scores.
+    """Return the offsets with the lowest mean score over all scenes, and the visited scores.
 
-    ``egos`` holds the ego positions of each scenario without the attack. Every score describes the
-    offsets after each scenario scaled them to its deviation limit. The returned offsets are not
-    scaled. The first score belongs to the nominal trajectory and the second to the best random
-    start.
+    Every score describes the offsets after each scene scaled them to its deviation limit. The
+    returned offsets are not scaled. The first score belongs to the nominal trajectory.
     """
-    scorers = []
-    for perturbation, ego in zip(perturbations, egos, strict=True):
-        nominal = perturbation.nominal
-        decisions = attacked_decisions(
-            nominal.positions, ego, nominal.time_step, min_ahead_m=options.min_ahead_m,
-            duration_s=options.duration_s, interval_s=options.interval_s)
-        scorers.append(PredictedRouteDistance(
-            ego, nominal.time_step, decisions, history_s=options.history_s,
-            horizon_s=options.horizon_s, interval_s=options.interval_s,
-            closest=options.decisions == "closest"))
+    prepared = [_Scene(scene, options, prediction) for scene in scenes]
+    scorer = PredictionScorer(session, prediction, prepared, options.goal)
 
-    def feasible_scores(deltas: np.ndarray) -> list[float]:
-        scores = [scorer.target_scores(
-            torch.from_numpy(perturbation.drive(perturbation.project(deltas)).positions),
-            [None] * len(deltas)) for scorer, perturbation in zip(scorers, perturbations)]
-        return torch.stack(scores).mean(dim=0).tolist()
+    def mean_scores(deltas: np.ndarray) -> np.ndarray:
+        return np.mean([scorer.target_scores(deltas, [index] * len(deltas))
+                        for index in range(len(prepared))], axis=0)
 
-    zero = perturbations[0].init()
-    random = np.random.default_rng(options.start_seed).uniform(
-        -1., 1., (options.random_starts, *zero.shape))
-    starts = np.concatenate([zero[None], random])
-    start = starts[int(np.argmin(feasible_scores(starts)))]
-    if len(perturbations) == 1:
-        start = perturbations[0].project(start)
+    zero = scenes[0].perturbation.init()
+    start, gradients = zero, options.uses_gradients
+    if gradients and options.random_starts:
+        random = np.random.default_rng(options.start_seed).uniform(
+            -1., 1., (options.random_starts, *zero.shape))
+        starts = np.concatenate([zero[None], random])
+        start = starts[int(np.argmin(mean_scores(starts)))]
+        if len(scenes) == 1:
+            start = scenes[0].perturbation.project(start)
     visited = [zero]
     options.optimizer.run(
-        _Scenarios(len(perturbations)), _TorchControls(perturbations, start),
-        _PenalizedScore(scorers, perturbations), HideObject(),
-        monitor=lambda epoch, delta: visited.append(delta.numpy().copy()))
-    history = feasible_scores(np.stack(visited))
-    return visited[int(np.argmin(history))], history
+        _Scenes(len(scenes)), _Offsets(start, gradients), scorer, HideObject(),
+        monitor=lambda step, delta: visited.append(
+            delta.detach().numpy().copy() if gradients else delta.copy()))
+    history = mean_scores(np.stack(visited))
+    return visited[int(np.argmin(history))], history.tolist()

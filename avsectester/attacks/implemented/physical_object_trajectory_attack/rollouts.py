@@ -14,7 +14,7 @@ from avsectester.attacks.offline_report import OfflineReport
 from avsectester.attacks.optimization import (
     AdversarialSample, DataSource, OptimizationObjective, Scorer,
 )
-from avsectester.data_types import ActorState
+from avsectester.data_types import ActorState, WorldSnapshot
 from avsectester.execution.runner import RecordingPolicy
 from avsectester.execution.services import CandidateRequest, ClosedLoopSession
 from avsectester.geometry.boxes import oriented_boxes_distance
@@ -31,8 +31,12 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class RolloutOutcome:
-    """What one closed loop measured. ``min_gap_m`` is infinite without the attacked vehicle."""
+    """What one closed loop measured. ``min_gap_m`` is infinite without the attacked vehicle.
 
+    ``snapshots`` holds the world before each decision.
+    """
+
+    snapshots: tuple[WorldSnapshot, ...]
     vehicle_states: tuple[ActorState, ...]
     time_step: float
     ego_positions: np.ndarray
@@ -59,7 +63,7 @@ def _outcome(steps: Sequence[StepRecord], vehicle: AttackedVehicle, attacked: bo
     ego_positions = np.stack([np.asarray(state.ego.pose)[:2, 3]
                               for state in (*before, steps[-1].physical_post)])
     return RolloutOutcome(
-        tuple(states), (before[-1].t - before[0].t) / (len(before) - 1), ego_positions, before[0].ego,
+        tuple(before), tuple(states), (before[-1].t - before[0].t) / (len(before) - 1), ego_positions, before[0].ego,
         float(np.linalg.norm(np.diff(ego_positions, axis=0), axis=1).sum()), gap)
 
 

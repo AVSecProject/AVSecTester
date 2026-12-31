@@ -757,6 +757,23 @@ def plan_scoring_driving_adapter(scorer=score_plan):
                           history=RecordedDecisionDriver.history)
 
 
+def motion_prediction_driving_adapter(time_step=.1):
+    """Bind a predictor that continues the vehicle's last observed velocity for 3 s."""
+    import torch
+    from avsectester.closed_loop.avstacks.motion_prediction import MotionPrediction, PredictedPaths
+
+    def paths(avstack, states, targets):
+        assert len(states) == len(targets)
+        times = time_step * torch.arange(1, 31, dtype=states.dtype)
+        positions = states[:, -1, None, :2] + states[:, -1, None, 3:] * times[:, None]
+        return PredictedPaths(positions[:, None], torch.ones(len(states), 1), time_step)
+
+    descriptor = ScorerDescriptor("test.predicted_paths", {"states": "vehicle states"},
+                                  {"paths": "predicted paths"}, {"paths": "PredictedPaths"}, ("states",))
+    return DrivingAdapter(lambda seed: ConstantAVStack(), scorers=((descriptor, paths),),
+                          motion_prediction=MotionPrediction("test.predicted_paths", 4, time_step))
+
+
 def dataset_segments(dataset, *, decision_steps=2, max_segments=2):
     """Consecutive complete windows used as experiment inputs in fixtures."""
     from avsectester.segments import ScenarioSegment

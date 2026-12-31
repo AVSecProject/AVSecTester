@@ -20,3 +20,4 @@ options:
       assets_directory: ../../../../../data/carla_autoware
       dds_directory: ../../../../../data/carla_ros2
       work_directory: ../../../../../data/carla_autoware/runs
+      prediction_model: simpl

@@ -56,6 +56,7 @@
 | L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo`](#avsectesterclosed_loopavstacksimplementedalpamayo) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo.scoring`](#avsectesterclosed_loopavstacksimplementedalpamayoscoring) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.alpamayo.stack`](#avsectesterclosed_loopavstacksimplementedalpamayostack) |
+| L2 | [`avsectester.closed_loop.avstacks.implemented.autoware_simpl`](#avsectesterclosed_loopavstacksimplementedautoware_simpl) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.autoware_yolox`](#avsectesterclosed_loopavstacksimplementedautoware_yolox) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.camera_forward_collision`](#avsectesterclosed_loopavstacksimplementedcamera_forward_collision) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.external`](#avsectesterclosed_loopavstacksimplementedexternal) |
@@ -75,6 +76,7 @@
 | L2 | [`avsectester.closed_loop.avstacks.implemented.rule_based.ranging`](#avsectesterclosed_loopavstacksimplementedrule_basedranging) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.rule_based.stack`](#avsectesterclosed_loopavstacksimplementedrule_basedstack) |
 | L2 | [`avsectester.closed_loop.avstacks.implemented.rule_based.tracker`](#avsectesterclosed_loopavstacksimplementedrule_basedtracker) |
+| L2 | [`avsectester.closed_loop.avstacks.motion_prediction`](#avsectesterclosed_loopavstacksmotion_prediction) |
 | L2 | [`avsectester.closed_loop.avstacks.policy_scoring`](#avsectesterclosed_loopavstackspolicy_scoring) |
 | L2 | [`avsectester.closed_loop.avstacks.sensor_cache`](#avsectesterclosed_loopavstackssensor_cache) |
 | L2 | [`avsectester.closed_loop.docker_containers`](#avsectesterclosed_loopdocker_containers) |
@@ -1286,7 +1288,7 @@ Driving-system component schemas, scorer capabilities and fresh instance binding
 |---|---|
 | `ComponentDescriptor(id: str, inputs: Mapping[str, str], outputs: Mapping[str, str], codecs: Mapping[str, str], differentiable_inputs: tuple[str, ...] = ())` | Description of an evaluable driving-system component and its input/output formats. |
 | `ScorerDescriptor(id: str, inputs: Mapping[str, str], outputs: Mapping[str, str], codecs: Mapping[str, str], differentiable_inputs: tuple[str, ...] = (), output_shape: tuple[int, ...] = (), direction: str = "minimize", sensor_id: str \| None = None, decision_threshold: float \| None = None)` | Subclass of `ComponentDescriptor`. Describe a batch scorer returning one score per input. The output_shape is the per-input shape. |
-| `DrivingAdapter(factory: Callable[[int], AVStack], *, components: Sequence[tuple[ComponentDescriptor, Callable[..., Any]]] = (), scorers: Sequence[tuple[ScorerDescriptor, Callable[..., Any]]] = (), history: HistoryRequirement \| None = None, decision_time_step: float \| None = None, policy_scoring: PolicyScoring \| None = None)` | Bind component callbacks `(avstack, inputs)` and scorer callbacks `(avstack, images, targets)` to a fresh AVStack factory. |
+| `DrivingAdapter(factory: Callable[[int], AVStack], *, components: Sequence[tuple[ComponentDescriptor, Callable[..., Any]]] = (), scorers: Sequence[tuple[ScorerDescriptor, Callable[..., Any]]] = (), history: HistoryRequirement \| None = None, decision_time_step: float \| None = None, policy_scoring: PolicyScoring \| None = None, motion_prediction: MotionPrediction \| None = None)` | Bind component callbacks `(avstack, inputs)` and scorer callbacks `(avstack, images, targets)` to a fresh AVStack factory. |
 | `DrivingAdapter.history: HistoryRequirement` | Required recorded history, declared by the AVStack type or this adapter. |
 | `DrivingAdapter.decision_time_step: float \| None` | Required decision interval, read without constructing the driving system. |
 <!-- api:end -->
@@ -1394,6 +1396,20 @@ Alpamayo camera policy behind the common driving-system interface.
 | `AlpamayoAVStack.ingest(observation: Observation) -> None` | Retain force_gt input deliveries and poses without running policy inference. |
 | `AlpamayoAVStack.__call__(observation: Observation) -> Control` | Ingest deliveries and infer a rig-frame trajectory from cached cameras and ego poses. |
 | `AlpamayoAVStack.component_log() -> dict[str, Any] \| None` | Already-produced policy prediction and Control under `policy` and `command`. |
+<!-- api:end -->
+
+### avsectester.closed_loop.avstacks.implemented.autoware_simpl
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.implemented.autoware_simpl -->
+Run Autoware's neural motion predictor for attacks on the vehicles that it predicts.
+
+| Name and signature | Meaning |
+|---|---|
+| `AUTOWARE_SIMPL_SCORER_ID = "autoware_simpl.predicted_paths"` | Scorer bound to the paths that Autoware's neural predictor expects for a vehicle. |
+| `AutowareSIMPL(model_path: str \| Path, map_path: str \| Path, device: str = "cuda:0", model: Any = None)` | Autoware's SIMPL predictor as a differentiable function of one vehicle's motion. |
+| `AutowareSIMPL.predict(states: torch.Tensor, target: PredictionTarget) -> tuple[Any, Any]` | Return all `(modes, steps, 2)` world positions and confidences for one vehicle. |
+| `AutowareSIMPL.paths(states: torch.Tensor, targets: Sequence[PredictionTarget]) -> PredictedPaths` | Predict each `(8, 5)` vehicle history in its own scene. |
+| `autoware_simpl_driving_adapter(factory: Callable[[int], AVStack], *, model_path: str \| Path, map_path: str \| Path, device: str = "cuda:0", model: Any = None) -> DrivingAdapter` | Bind Autoware's neural predictor to a driving system that Autoware controls externally. |
 <!-- api:end -->
 
 ### avsectester.closed_loop.avstacks.implemented.autoware_yolox
@@ -1944,6 +1960,20 @@ measurement updates. Backward timestamps are rejected.
 #### See also
 
 [Driving systems](../guides/driving-systems.md).
+
+### avsectester.closed_loop.avstacks.motion_prediction
+
+<!-- api:begin module=avsectester.closed_loop.avstacks.motion_prediction -->
+Access to the motion predictor inside a driving system, for attacks on other road users.
+
+| Name and signature | Meaning |
+|---|---|
+| `ObservedActor(states: np.ndarray, category: str = "vehicle")` | Recent motion of one road user in world coordinates, oldest sample first. |
+| `PredictionTarget(ego: np.ndarray, others: tuple[ObservedActor, ...] = (), category: str = "vehicle")` | What the predictor sees at one time besides the attacked road user. |
+| `PredictedPaths(positions: Any, confidences: Any, time_step: float)` | Predicted future of the attacked road user for each input. |
+| `PredictedPaths.requires_grad: bool` | Whether gradients flow from the positions to the observed states. |
+| `MotionPrediction(paths_id: str, history_steps: int, time_step: float)` | The scorer that runs a driving system's motion predictor. |
+<!-- api:end -->
 
 ### avsectester.closed_loop.avstacks.policy_scoring
 
@@ -2696,7 +2726,7 @@ Autoware lifecycle hosting for native CARLA ROS 2.
 ### avsectester.closed_loop.simulators.implemented.carla.autoware.container.apply_interception
 
 <!-- api:begin module=avsectester.closed_loop.simulators.implemented.carla.autoware.container.apply_interception -->
-Redirect selected Autoware outputs in the writable layer of a run container.
+Select the predictor and redirect Autoware outputs in the writable layer of a run container.
 
 | Name and signature | Meaning |
 |---|---|
@@ -2720,7 +2750,7 @@ Own an Autoware process group and run ADAPI readiness checks for each CARLA run.
 
 | Name and signature | Meaning |
 |---|---|
-| `AutowareDrivingSystem(*, gpu: int, ros_domain_id: int, autoware_data_directory: str \| Path, assets_directory: str \| Path, dds_directory: str \| Path, work_directory: str \| Path, image: str = DEFAULT_AUTOWARE_IMAGE, launch_arguments: Mapping[str, str \| int \| float \| bool] \| None = None, startup_timeout_s: float = 300.0, engage_timeout_s: float = 10.0, localization_tolerance_m: float = 0.5, localization_tolerance_deg: float = 5.0, distortion_check_s: float = 12.0, modified_topics: Sequence[str] = (), observed_topics: Sequence[str] = (), parameters: Mapping[str, Mapping[str, Any]] \| None = None)` | Host a local Autoware image as a separate container for each CARLA run. |
+| `AutowareDrivingSystem(*, gpu: int, ros_domain_id: int, autoware_data_directory: str \| Path, assets_directory: str \| Path, dds_directory: str \| Path, work_directory: str \| Path, image: str = DEFAULT_AUTOWARE_IMAGE, launch_arguments: Mapping[str, str \| int \| float \| bool] \| None = None, startup_timeout_s: float = 300.0, engage_timeout_s: float = 10.0, localization_tolerance_m: float = 0.5, localization_tolerance_deg: float = 5.0, distortion_check_s: float = 12.0, modified_topics: Sequence[str] = (), observed_topics: Sequence[str] = (), parameters: Mapping[str, Mapping[str, Any]] \| None = None, prediction_model: str = "map_based")` | Host a local Autoware image as a separate container for each CARLA run. |
 | `AutowareDrivingSystem.carla_publishes_tf: bool` | Disable CARLA's transforms as in the official `autoware_demo.py`. |
 | `AutowareDrivingSystem.identity: dict[str, Any]` | Return result-affecting Autoware settings for preparation compatibility. |
 | `AutowareDrivingSystem.interception: InterceptionDeclaration \| None` | Return the selected ROS topic stages and their routing requirements. |
@@ -3584,6 +3614,7 @@ Public contracts, algorithms, parameterizations and session scoring for user att
 | `Scorer` | [Scorer](#avsectesterattacksoptimizationinterface) |
 | `SpoofObject` | [SpoofObject](#avsectesterattacksoptimizationinterface) |
 | `NES` | [NES](#avsectesterattacksoptimizationblackbox) |
+| `ParticleSwarm` | [ParticleSwarm](#avsectesterattacksoptimizationblackbox) |
 | `PGD` | [PGD](#avsectesterattacksoptimizationwhitebox) |
 | `LinfImage` | [LinfImage](#avsectesterattacksoptimizationperturbations) |
 | `PatchPerturbation` | [PatchPerturbation](#avsectesterattacksoptimizationperturbations) |
@@ -3597,11 +3628,12 @@ Public contracts, algorithms, parameterizations and session scoring for user att
 ### avsectester.attacks.optimization.blackbox
 
 <!-- api:begin module=avsectester.attacks.optimization.blackbox -->
-Natural Evolution Strategies with batched candidate queries and deterministic sampling.
+Gradient-free algorithms with batched candidate queries and deterministic sampling.
 
 | Name and signature | Meaning |
 |---|---|
 | `NES(steps: int = 40, population_size: int = 20, sigma: float = 0.08, learning_rate: float = 0.03, seed: int = 0, verbose: bool = False, log_every: int = 5, batch_size: int = 4)` | Subclass of `GradientOptimizer`. Estimate gradients over one seeded sample, querying candidates in batches per step. |
+| `ParticleSwarm(steps: int = 100, particles: int = 10, inertia: float = 1., cognitive: float = .5, social: float = .3, radius: float = 1., seed: int = 0, batch_size: int = 10)` | Subclass of `GradientOptimizer`. Particle swarm optimization over the mean loss of all samples. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -4613,7 +4645,8 @@ Validated trajectory optimization options and the offline phase.
 |---|---|
 | `TrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2.)` | Shared settings of the control offsets that every optimization searches. |
 | `RolloutTrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2., goal: Literal["slow_down", "collide"] = "slow_down")` | Subclass of `TrajectoryOptimization`. Black-box attack settings (algorithm used: NES). |
-| `PredictionTrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2., history_s: float = 1., horizon_s: float = 3., interval_s: float = .25, duration_s: float = 2., min_ahead_m: float = 12., decisions: Literal["all", "closest"] = "all", random_starts: int = 128, start_seed: int = 0)` | Subclass of `TrajectoryOptimization`. White-box attack settings (algorithm used: PGD). |
+| `PredictionTrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2., goal: PredictionGoal = "ego_route", horizon_s: float = 4., interval_s: float = .5, duration_s: float = 3., min_ahead_m: float = 6., random_starts: int = 32, start_seed: int = 0)` | Subclass of `TrajectoryOptimization`. Attack settings for the motion predictor of the driving system. |
+| `PredictionTrajectoryOptimization.uses_gradients: bool` | Whether the optimizer needs gradients of the predictor. |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.stop_sign_patch_attack

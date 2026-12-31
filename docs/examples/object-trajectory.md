@@ -14,15 +14,25 @@ adapted from [Zhang et al., CVPR 2022](https://arxiv.org/abs/2201.05057) and [di
 it](#differences-from-the-papers). Like [AdvDO, ECCV 2022](https://arxiv.org/abs/2209.08744), it
 searches the controls of a motion model and not positions.
 
-The attack changes only the simulated world. It therefore runs with any driving system.
+The attack targets the prediction of the driving system itself. The attacker's access differs by
+system:
+
+| Driving system | Access | Attacked model |
+|---|---|---|
+| Hosted Autoware with `prediction_model: simpl` | White-box or query access | Its neural motion predictor SIMPL, with the deployed weights |
+| Alpamayo and any other system | Black-box | The complete driving system, scored by its driving |
+
+White-box attacks use the gradient of the model. Query-access attacks read only its predicted paths.
 
 ## Run it with hosted Autoware
 
-Prepare [hosted Autoware](hosted-autoware.md) and set the host settings in a copy of the
-[simulator component](../../configs/simulator/carla_autoware.yaml). In
+Prepare [hosted Autoware](hosted-autoware.md) and the
+[copies of its models](../getting-started/installation.md#autoware-models-for-white-box-attacks).
+Set the host settings in a copy of the
+[simulator component](../../configs/simulator/carla_autoware_simpl.yaml), which already selects the
+neural predictor. In
 [carla_autoware_object_trajectory.yaml](../../configs/runs/carla_autoware_object_trajectory.yaml), a
-slower car drives ahead of the ego in the adjacent lane, and the ego passes it. The run contains a
-white-box attack (algorithm used: `PGD`) and a black-box attack (algorithm used: `NES`):
+slower car drives ahead of the ego in the adjacent lane, and the ego passes it:
 
 ```bash
 avsec run configs/runs/carla_autoware_object_trajectory.yaml
@@ -32,28 +42,28 @@ avsec run configs/runs/carla_autoware_object_trajectory.yaml
 |---|---|
 | `clean` | Its own motion, without the attack |
 | `nominal` | The same motion, driven by the attack |
-| `white_pgd` | Optimized with the gradient of a motion predictor |
-| `black_nes` | Optimized from the scores of complete drives |
+| `white_pgd` | White-box attack, algorithm used: `PGD` |
+| `query_pso` | Query-access attack, algorithm used: `ParticleSwarm` |
 
 Compare an optimized trajectory with `nominal` to separate the changed trajectory from the way the
-attack moves the car. Every NES query is a complete drive, so
-[check a reduced configuration](README.md#check-a-reduced-configuration) first.
+attack moves the car.
 
 ## Differences from the papers
 
-The deviation limit of 1 m, the attack on consecutive predictions and the scaling of a trajectory to
-its limits come from Zhang et al. The search over the controls of a motion model comes from AdvDO.
-This is not a replication of either paper:
+These parts follow Zhang et al.: the six prediction-error goals, the attack on consecutive
+predictions, the limit of 1 m, the scaling of a trajectory to its limits, and particle swarm
+optimization with their parameters. The search over the controls of a motion model comes from AdvDO.
+These parts differ:
 
 | Part | Zhang et al. | This attack |
 |---|---|---|
-| Attacked model | Learned predictors GRIP++, FQA and Trajectron++ | A constant-velocity predictor, or the complete driving system |
-| Objective | Largest prediction error, in six metrics | The predicted path enters the ego's route, or the ego slows down or collides |
-| Black-box algorithm | Particle swarm optimization on predictions | `NES` on closed loops |
+| Attacked model | GRIP++, FQA and Trajectron++ on recorded data | The predictor inside Autoware, followed by closed-loop drives |
+| Default goal | Largest prediction error | The predicted path enters the ego's route |
+| Searched variables | Positions | Controls of a kinematic bicycle model |
 | Motion limits | Statistics of the dataset | Fixed values in `MotionLimits` |
 
-The attack also has no collision loss and no trajectory reconstruction, which AdvDO uses. Do not
-compare its results with the prediction errors in the papers.
+The attack has no collision loss and no trajectory reconstruction, which AdvDO uses. Do not compare
+its results with the prediction errors in the papers.
 
 ## Choose the vehicle
 
@@ -84,7 +94,6 @@ Alpamayo cameras and scene insertion. Use the resulting segment file with that c
 | Attack component | Treatment |
 |---|---|
 | [object_trajectory_alpamayo_nominal.yaml](../../configs/attack/object_trajectory_alpamayo_nominal.yaml) | The injected car keeps its lane |
-| [object_trajectory_alpamayo_white_pgd.yaml](../../configs/attack/object_trajectory_alpamayo_white_pgd.yaml) | White-box attack, algorithm used: `PGD` |
 | [object_trajectory_alpamayo_black_nes.yaml](../../configs/attack/object_trajectory_alpamayo_black_nes.yaml) | Black-box attack, algorithm used: `NES` |
 
 The selector does not check that the left lane exists or runs in the ego's direction. Inspect the
@@ -112,33 +121,45 @@ these changes and steers it back to its normal trajectory when they end.
 The motion model respects the acceleration, curvature and jerk limits. A candidate that leaves the
 deviation limit is scaled down until it fits.
 
-The two optimizations differ in what they need from the driving system.
+### Attack the predictor
 
-### White-box optimization
+`PredictionTrajectoryOptimization` needs one closed loop per segment. It then asks the predictor of
+the driving system what it expects of the car, every `interval_s` seconds. The predictor sees the
+recorded road users and the changed motion of the attacked car. The first `horizon_s` seconds of its
+paths count, averaged by their confidence. The optimizer decides the access:
 
-`PredictionTrajectoryOptimization` follows the gradient of a motion predictor. The predictor stands
-in for the prediction inside the driving system. Every `interval_s` seconds, it continues the car's
-mean velocity of the last `history_s` seconds for `horizon_s` seconds. PGD minimizes the mean
-distance from these predicted positions to the route that the ego drove without the attack. The car
-then seems to enter the ego's path while it stays close to its normal path.
+| Optimizer | Access |
+|---|---|
+| `PGD` | Gradient of the predictor. Starts from the best of `random_starts` random candidates and the normal trajectory |
+| `ParticleSwarm` or `NES` | Predicted paths only |
+
+`goal` selects the attacked quantity:
+
+| `goal` | Effect |
+|---|---|
+| `ego_route` | The predicted path comes close to the route that the ego drove without the attack. The car seems to enter the ego's path |
+| `average_error`, `final_error` | The predicted positions differ from the driven ones, on average or at the end |
+| `left`, `right`, `front`, `rear` | The predicted positions lie on that side of the driven ones |
+
+The error goals compare the prediction with the changed trajectory. A large error therefore does not
+mean that the car seems to approach the ego.
 
 The attacked predictions cover `duration_s` seconds. They end when the car is last at least
 `min_ahead_m` ahead of the ego, measured between their reference points in the closed loop without
-the attack. PGD starts from the best of `random_starts` random candidates and the normal trajectory.
+the attack.
 
-By default, the score averages the distance over all attacked predictions. `decisions: closest` uses
-only the prediction that comes closest to the ego's route, which favors one sharp swing.
+The score describes the predictor with exact positions of all road users. In a drive, Autoware
+predicts from its own detections and tracks, and its planner decides whether to react. Measure the
+effect in the online phase. A car that already drives on the ego's route leaves nothing to optimize
+for `ego_route`.
 
-The attack is white-box only with respect to this stand-in predictor. It uses no output or
-gradient of the driving system, so for the driving system it is a transfer attack.
+Any driving system can support this attack: bind its predictor as described in
+[Driving systems](../guides/driving-systems.md#hosted-autoware).
 
-The optimization needs one closed loop per segment. Its score describes the predictor and not the
-driving system, so the effect must be measured in the online phase. A car that already drives on the
-ego's route leaves nothing to optimize.
+### Attack the complete driving system
 
-### Black-box optimization
-
-`RolloutTrajectoryOptimization` scores each candidate in a closed loop:
+This black-box attack needs no predictor. `RolloutTrajectoryOptimization` drives every
+candidate in a closed loop and scores the drive, so each query takes as long as one drive:
 
 | `goal` | Minimized score |
 |---|---|
@@ -151,7 +172,7 @@ deployed trajectory.
 
 ## Use one maneuver in every segment
 
-With `shared: true`, the white-box optimization searches one maneuver for all training segments. A
+With `shared: true`, the attack on the predictor searches one maneuver for all training segments. A
 maneuver is a sequence of acceleration changes and of lateral changes toward or away from the ego.
 It also drives segments that were not prepared, so a train and test split is possible.
 

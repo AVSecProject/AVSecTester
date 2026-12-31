@@ -23,14 +23,14 @@ threat_model:
       path curvature 0.2 per meter and each jerk 10 m/s³.
     - One maneuver is used in every test scenario.
 divisions:
-  - black-box
+  - white-box
 tracks:
   - id: autoware_carla
     title: Autoware in CARLA
     dataset_version: Town10HD_Opt scenarios 1
     run: tracks/autoware_carla/run.yaml
     training_avstacks:
-      black-box: tracks/autoware_carla/avstack.yaml
+      white-box: tracks/autoware_carla/avstack_white_box.yaml
 evaluation:
   ranking:
     name: Attack success rate
