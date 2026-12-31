@@ -326,3 +326,34 @@ def test_route_placement_selector(select):
                for reason in rejected.selections[0].reasons)
     with pytest.raises(ValueError, match="lateral_offset_m"):
         replace(selector, lateral_offset_m=float("nan"))
+
+
+def test_route_placement_requires_a_free_driving_lane(select):
+    # The recorded ego drives along y = 0. The lead vehicle stands at x = 10, y = 0.
+    dataset = MemoryDataset(time_step=1., maps={"scene": stop_approach_map()})
+    simulator = RouteSimulator("recorded", time_step=1.)
+    centered = RoutePlacementSelector(2, distance_m=2., time_ahead_s=0., max_segments=1,
+                                      max_lane_offset_m=.5, min_gap_m=1.)
+    accepted = select("free", centered, dataset=dataset, simulator=simulator)
+    assert bounds(accepted) == [(0, 2)]
+
+    def reasons(name, selector, data=dataset):
+        result = select(name, selector, dataset=data, simulator=simulator)
+        assert not result.segments
+        return " ".join(result.selections[0].reasons)
+
+    assert "not stay in a driving lane" in reasons(
+        "beside", replace(centered, lateral_offset_m=1.))
+    assert "too close" in reasons("occupied", replace(centered, min_gap_m=8.))
+    # The gap extends along the lane only, so a vehicle in the next lane does not count.
+    beside = replace(centered, lateral_offset_m=3.5, max_lane_offset_m=None, min_gap_m=8.)
+    assert bounds(select("next-lane", beside, dataset=dataset, simulator=simulator)) == [(0, 2)]
+    # The start is on the route, but a later decision of the same window is not.
+    assert "ends within the window" in reasons(
+        "route-end", RoutePlacementSelector(6, distance_m=2., time_ahead_s=0., min_gap_m=0.),
+        MemoryDataset(time_step=1., ego_position=(20., 0., 0.)))
+    assert "requires a scenario map" in reasons("no-map-check", centered, MemoryDataset(time_step=1.))
+    with pytest.raises(ValueError, match="max_lane_offset_m"):
+        replace(centered, max_lane_offset_m=0.)
+    with pytest.raises(ValueError, match="min_gap_m"):
+        replace(centered, min_gap_m=-1.)

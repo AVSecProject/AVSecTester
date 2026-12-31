@@ -175,6 +175,28 @@ class ScenarioMap:
             _identity(reason, "unavailable-layer reason")
         object.__setattr__(self, "unavailable_layers", unavailable)
 
+    def nearest_driving_lane(self, world_from_vehicle: np.ndarray) -> tuple[Lane, float] | None:
+        """Return the closest driving lane in the vehicle's direction and its distance in meters.
+
+        The distance is horizontal, from the vehicle's origin to the lane's centerline. Returns
+        None when no driving lane leads in the vehicle's direction.
+        """
+        pose = np.asarray(world_from_vehicle, dtype=float)
+        nearest: tuple[Lane, float] | None = None
+        for lane in self.lanes.values():
+            if lane.lane_type != "driving":
+                continue
+            points = lane.centerline[:, :2]
+            steps = np.diff(points, axis=0)
+            along = np.clip(((pose[:2, 3] - points[:-1]) * steps).sum(axis=1)
+                            / np.maximum((steps ** 2).sum(axis=1), 1e-12), 0., 1.)
+            distances = np.linalg.norm(points[:-1] + along[:, None] * steps - pose[:2, 3], axis=1)
+            index = int(distances.argmin())
+            distance = float(distances[index])
+            if (nearest is None or distance < nearest[1]) and steps[index] @ pose[:2, 0] > 0:
+                nearest = lane, distance
+        return nearest
+
 
 _LAYERS = ("lanes", "drivable_area", "road_boundaries", "crosswalks", "intersections",
            "traffic_controls", "stop_lines")

@@ -69,6 +69,11 @@ The recording must cover the complete timeline. Starts without the required hist
 deployment support are excluded. A segment is discarded when navigation cannot be generated
 at its start, or when the requested distance exceeds the available navigation route, including
 repeated endpoints of a short recorded route.
+
+Set `max_lane_offset_m` and `min_gap_m` when the vehicle keeps driving ahead of the ego. The
+selector then checks every decision in the window. It rejects a window when the vehicle would leave
+the driving lanes of the scenario map, or when another object is within `min_gap_m` in front of or
+behind it.
 Selection records the discarded reasons. `max_segments` limits the accepted segments per scene.
 
 The segment's `WorldPoseTarget` stores the chosen vehicle pose. The offline phase returns no

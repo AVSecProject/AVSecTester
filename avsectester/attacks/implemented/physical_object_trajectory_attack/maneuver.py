@@ -12,7 +12,7 @@ import numpy as np
 from avsectester.attacks import AttackRuntime, OnlineContext, ResultSubscription
 from avsectester.attacks.runtime import WorldAttackAction
 from avsectester.data_types import ActorState, Unavailable
-from avsectester.maps import Lane, ScenarioMap
+from avsectester.maps import ScenarioMap
 
 from .motion import (
     DrivenMotion, MotionLimits, NominalMotion, actor_states, drive, largest_scale, motion_summary,
@@ -74,25 +74,6 @@ class SharedManeuver:
         return cls(**value)
 
 
-def _lane_at(scenario_map: ScenarioMap, pose: np.ndarray) -> Lane:
-    """Return the driving lane in the vehicle's direction whose centerline is closest."""
-    best, nearest = math.inf, None
-    for lane in scenario_map.lanes.values():
-        if lane.lane_type != "driving":
-            continue
-        points = lane.centerline[:, :2]
-        steps = np.diff(points, axis=0)
-        along = np.clip(((pose[:2, 3] - points[:-1]) * steps).sum(axis=1)
-                        / np.maximum((steps ** 2).sum(axis=1), 1e-12), 0., 1.)
-        distances = np.linalg.norm(points[:-1] + along[:, None] * steps - pose[:2, 3], axis=1)
-        index = int(distances.argmin())
-        if distances[index] < best and steps[index] @ pose[:2, 0] > 0:
-            best, nearest = float(distances[index]), lane
-    if nearest is None:
-        raise ValueError("The map has no driving lane in the vehicle's direction")
-    return nearest
-
-
 def ego_side(state: ActorState, ego: ActorState) -> float:
     """Return 1 when the ego is to the left of the vehicle, otherwise -1."""
     pose = np.asarray(state.pose)
@@ -117,7 +98,10 @@ def lane_motion(state: ActorState, scenario_map: ScenarioMap | Unavailable, time
         raise ValueError("A shared trajectory requires the vehicle's velocity")
     pose = np.asarray(state.pose)
     distance = math.hypot(*state.velocity[:2]) * time_step * decision_steps
-    lane = _lane_at(scenario_map, pose)
+    nearest = scenario_map.nearest_driving_lane(pose)
+    if nearest is None:
+        raise ValueError("The map has no driving lane in the vehicle's direction")
+    lane = nearest[0]
     route = [lane.centerline]
     # The first lane can lie behind the vehicle, so only the following lanes count.
     remaining = distance - float(np.linalg.norm(lane.centerline[-1, :2] - pose[:2, 3]))

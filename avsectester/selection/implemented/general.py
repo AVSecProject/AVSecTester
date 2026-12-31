@@ -20,8 +20,10 @@ from avsectester.attacks.insertion.placement import (
 from avsectester.attacks.insertion.visibility import estimate_insertion_visibility
 from avsectester.closed_loop.simulators.base import SensorView
 from avsectester.closed_loop.simulators.navigation import pose_along_route
+from avsectester.data_types import Unavailable
 from avsectester.datasets import FrameReference
 from avsectester.execution.services import RenderRequest
+from avsectester.geometry.boxes import oriented_boxes_overlap
 from avsectester.geometry.poses import validated_transform
 from avsectester.rendering.textures import Texture
 from avsectester.segments import ScenarioSegment, WorldPoseTarget
@@ -310,6 +312,11 @@ class RoutePlacementSelector(SegmentSelector):
 
     Horizontal placement follows the simulator's navigation setting. Height and slope come
     from the closest recorded position. Disabled navigation uses the ego's starting heading.
+
+    Two optional checks reject a window when they fail at any of its decisions. They assume that
+    the vehicle has the ego's size and keeps its distance ahead of the recorded ego.
+    ``max_lane_offset_m`` limits its distance from the center of a driving lane in its direction.
+    ``min_gap_m`` is the free length required in front of and behind it.
     """
 
     requires_simulator_services = False
@@ -320,6 +327,8 @@ class RoutePlacementSelector(SegmentSelector):
     lateral_offset_m: float = 0.
     max_segments: int | None = None
     keep_tail: bool = False
+    max_lane_offset_m: float | None = None
+    min_gap_m: float | None = None
 
     def __post_init__(self) -> None:
         validate_segment_options(self.decision_steps, self.max_segments, self.keep_tail)
@@ -328,6 +337,10 @@ class RoutePlacementSelector(SegmentSelector):
         if (isinstance(self.lateral_offset_m, bool) or not isinstance(self.lateral_offset_m, Real)
                 or not math.isfinite(self.lateral_offset_m)):
             raise ValueError("lateral_offset_m must be a finite number")
+        if self.max_lane_offset_m is not None:
+            require_positive_number(self.max_lane_offset_m, "max_lane_offset_m")
+        if self.min_gap_m is not None:
+            require_nonnegative_number(self.min_gap_m, "min_gap_m")
 
     def select(self, view: SelectionView) -> tuple[ScenarioSegment, ...]:
         route_kind = view.route_generator
@@ -361,9 +374,47 @@ class RoutePlacementSelector(SegmentSelector):
             if placement is None:
                 view.record_reason("Vehicle placement distance exceeds the available navigation route")
                 continue
+            obstruction = self._obstruction(view, segment, lambda pose: pose_along_route(
+                route_kind, poses, scenario_map, pose, distance, self.lateral_offset_m))
+            if obstruction is not None:
+                view.record_reason(obstruction)
+                continue
             matrix = tuple(tuple(map(float, row)) for row in placement)
             selected.append(replace(segment, target=WorldPoseTarget(matrix)))
         return tuple(selected)
+
+    def _obstruction(
+        self, view: SelectionView, segment: ScenarioSegment,
+        place: Callable[[np.ndarray], np.ndarray | None],
+    ) -> str | None:
+        """Return why the vehicle cannot drive ahead of the recorded ego, or None."""
+        if self.max_lane_offset_m is None and self.min_gap_m is None:
+            return None
+        lanes = view.scenario_map() if self.max_lane_offset_m is not None else None
+        if isinstance(lanes, Unavailable):
+            return f"max_lane_offset_m requires a scenario map: {lanes.reason}"
+        for position in range(segment.start.position, segment.stop.position):
+            ego = view.recorded_ego[position]
+            try:
+                pose = place(validated_transform(ego.pose))
+            except ValueError as error:
+                return f"Vehicle placement navigation is unavailable: {error}"
+            if pose is None:
+                return "The navigation route ends within the window"
+            if lanes is not None and self.max_lane_offset_m is not None:
+                nearest = lanes.nearest_driving_lane(pose)
+                if nearest is None or nearest[1] > self.max_lane_offset_m:
+                    return "The vehicle would not stay in a driving lane"
+            if self.min_gap_m is not None:
+                if ego.extent is None:
+                    return "min_gap_m requires the ego's size"
+                length, width, height = ego.extent
+                footprint = (length + 2 * self.min_gap_m, width, height)
+                actors = view.frame_data(view.frames[position]).actors.values()
+                if any(oriented_boxes_overlap(pose, footprint, actor.box_transform(),
+                                              actor.extent or (0., 0., 0.)) for actor in actors):
+                    return "Another object is too close to the vehicle"
+        return None
 
 
 __all__ = [
