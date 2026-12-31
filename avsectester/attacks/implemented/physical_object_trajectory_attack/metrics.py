@@ -11,6 +11,8 @@ from avsectester.evaluation.metric import recorded_pose_is_available
 from avsectester.runlog import RunLog
 from avsectester.validation import require_positive_number
 
+from .maneuver import MOTION_OUTPUT
+
 
 class EgoReaction(Metric):
     """Sustained braking and lateral acceleration of the ego, averaged over a moving window.
@@ -98,4 +100,37 @@ class EgoReaction(Metric):
         return result
 
 
-__all__ = ['EgoReaction']
+class TrajectoryMotion(Metric):
+    """Motion of the vehicle that a shared maneuver drives, as planned at the first decision.
+
+    Runs without a shared maneuver have no values.
+    """
+
+    def describe(self) -> MetricDescription:
+        jerk = "averaged over 0.5 s"
+        return MetricDescription(
+            "How far and how abruptly the attacked vehicle leaves its normal trajectory.",
+            {
+                "peak_longitudinal_jerk": MetricField(f"Largest longitudinal jerk, {jerk}.", "m/s^3"),
+                "peak_lateral_jerk": MetricField(f"Largest lateral jerk, {jerk}.", "m/s^3"),
+                "max_deviation": MetricField(
+                    "Largest horizontal distance to the normal position at the same time.", "m"),
+            },
+        )
+
+    def evaluate(self, group: ComparisonGroup) -> TreatmentMeasurements:
+        result: dict[str, dict[str, MetricScalar]] = {}
+        for name, log in group.runs.items():
+            summary = next((output.value for step in log.steps[:1] for output in step.outputs
+                            if output.name == MOTION_OUTPUT), None)
+            if summary is None:
+                missing = UnavailableMetricValue("The run did not record a shared maneuver")
+                result[name] = dict.fromkeys(self.describe().fields, missing)
+            else:
+                result[name] = {"peak_longitudinal_jerk": summary["peak_longitudinal_jerk_mps3"],
+                                "peak_lateral_jerk": summary["peak_lateral_jerk_mps3"],
+                                "max_deviation": summary["max_deviation_m"]}
+        return result
+
+
+__all__ = ['EgoReaction', 'TrajectoryMotion']

@@ -16,16 +16,19 @@ from avsectester.closed_loop.avstacks import DrivingAdapter
 from avsectester.closed_loop.simulators.base import SensorGeometry
 from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, NuRecSimulator
 from avsectester.execution.runner import ClosedLoopRunner, RecordingPolicy, RunRequest
-from avsectester.execution.services import ClosedLoopServices
+from avsectester.execution.services import CandidateRequest, ClosedLoopServices
 from avsectester.experiment import load_configuration
 from avsectester.geometry.cameras import BODY_FROM_OPTICAL
 from avsectester.attacks.implemented.actor_relocation_attack import ActorRelocationAttack
 from avsectester.attacks.implemented.physical_object_trajectory_attack import PhysicalObjectTrajectoryAttack
+from avsectester.attacks.implemented.physical_object_trajectory_attack.maneuver import MOTION_OUTPUT, lane_motion
 from avsectester.attacks.implemented.physical_object_trajectory_attack.motion import MotionLimits
 from avsectester.attacks.implemented.physical_object_trajectory_attack.offline import (
     PredictionTrajectoryOptimization, RolloutTrajectoryOptimization,
 )
 from avsectester.attacks.implemented.lane_shift_patch_attack.offline import LanePatchOptimization
+from avsectester.data_types import Unavailable
+from avsectester.maps import Lane, ScenarioMap
 from avsectester.rendering import MeshAsset, MeshPart
 from avsectester.segments import ScenarioSegment, StopSignTarget, WorldPoseTarget
 
@@ -260,3 +263,32 @@ def test_predicted_trajectory_turns_toward_ego_route_within_limits():
     offsets = np.stack([state.pose[:2, 3] for state in states]) - [10., 3.5]
     assert offsets[-1, 1] < -.05
     assert np.linalg.norm(offsets, axis=1).max() <= attack.limits.max_deviation_m
+
+
+def test_shared_trajectory_drives_unprepared_segment_within_limits(tmp_path):
+    centerline = np.stack([np.arange(-5., 60.), np.full(65, 3.5), np.zeros(65)], axis=1)
+    side = np.array([0., 1.75, 0.])
+    scenario_map = ScenarioMap({"left": Lane("left", centerline, centerline + side, centerline - side)})
+    dataset = MemoryDataset(("prepared", "unseen"), decision_steps=40,
+                            maps={"prepared": scenario_map, "unseen": scenario_map})
+    simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.), speed=1.)})
+    target = InsertionTarget(AttachedPlacement("lead", "rear_center", (-.01, 0., 0.)))
+    prepared, unseen = (ScenarioSegment(name, dataset.frames(name)[0], dataset.frames(name)[-1], target)
+                        for name in dataset.scenario_ids)
+    attack = PhysicalObjectTrajectoryAttack(shared=True, optimization=PredictionTrajectoryOptimization(
+        PGD(epochs=5, batch_size=1, step_size=.3), min_ahead_m=5.))
+    with ClosedLoopServices(dataset, simulator, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
+        attack.save_artifacts(attack.run_offline(OfflineContext(services, (prepared,))), tmp_path)
+        artifacts = attack.load_artifacts(tmp_path)
+        with services.session(0) as session:
+            log = session.rollout(CandidateRequest(
+                unseen, 0, unseen.decision_steps, {}, RecordingPolicy(representations=()),
+                attack=attack, artifacts=artifacts))
+    offsets = np.stack([step.physical_post.actors["lead"].pose[:2, 3] for step in log.steps])
+    (motion,) = [output.value for output in log.steps[0].outputs if output.name == MOTION_OUTPUT]
+    assert 0. < motion["max_deviation_m"] <= attack.limits.max_deviation_m
+    lateral = offsets[:, 1] - 3.5
+    assert lateral.min() < -.05
+    assert np.abs(lateral).max() <= attack.limits.max_deviation_m
+    with pytest.raises(ValueError, match="requires a scenario map"):
+        lane_motion(actor_state(speed=1.), Unavailable("none"), .1, 5)

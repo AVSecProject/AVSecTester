@@ -30,15 +30,20 @@ without a patch and with a plain patch.
 
 ## Now and next
 
-1. **Now:** vehicle hiding on Autoware in CARLA. The drive without a patch works. Drive with the
-   gray patch and the optimized patch next.
-2. **Waiting for GPU memory:** train and drive all four Alpamayo attacks in NuRec with the shared
-   code. The planning attack needed 38 GB while part of its data was still moved to the CPU. It now
-   keeps everything on the GPU and needs more. NuRec rendering takes about 5 GB on top.
-3. **In parallel:** the [adversarial trajectory attack](#adversarial-trajectory-attack), black-box
-   first and white-box after it.
-4. **After that:** two [leaderboard games](#leaderboard-games) with results on about 100 cases each.
-5. **Later:** train the vehicle-hiding patches longer and on more cars.
+In this order. Work that is blocked or hard does not hold up easier work.
+
+1. **Now:** [adversarial trajectory](#adversarial-trajectory-attack) on Autoware in CARLA. The
+   drives work on this host and take about 2 minutes each.
+2. **Next:** the [leaderboard game](#leaderboard-games) of that attack with about 100 cases.
+3. **Then:** vehicle hiding on Autoware in CARLA. The drive without a patch works. Drive with the
+   gray patch and the optimized patch.
+4. **Harder:** the leaderboard game of vehicle hiding on Alpamayo in NuRec. The game definition is
+   possible without the scenes, but its cases and results are not.
+5. **Waiting for GPU memory, NuRec scenes and Alpamayo weights:** train and drive all Alpamayo
+   attacks in NuRec with the shared code. The planning attack needed 38 GB while part of its data
+   was still moved to the CPU. It now keeps everything on the GPU and needs more. NuRec rendering
+   takes about 5 GB on top.
+6. **Later:** train the vehicle-hiding patches longer and on more cars.
 
 ## Results so far
 
@@ -113,12 +118,10 @@ vehicles beside the ego lane, where Autoware keeps 4.2 m/s without an attack.
 - [x] Black-box optimization (algorithm used: `NES`) and the `EgoReaction` metric with the
   thresholds of that game. Tested offline only
 - [x] Autoware in CARLA: scene and configuration
-- [x] Autoware in CARLA: first check of the white-box attack with 1 drive per treatment. Autoware
-  kept 4.2 m/s in the `clean` and `nominal` drives and braked almost to a stop in the attacked
-  drive. This is not a success: the peak deceleration was 3.35 m/s² and the threshold is 3.5 m/s².
-  Autoware also braked after the optimized part of the trajectory, for a swing that the random start
-  had left there
-- [ ] Autoware in CARLA: attack the predictions closer to the ego, and repeat the drives
+- [x] Autoware in CARLA: drives of the white-box attack in 1 scene, evaluated and visualized. A
+  success is braking above 3.5 m/s² that the `clean` drive does not show. The controls never brake
+- [x] Shared maneuver: one maneuver is trained on several scenes and drives scenes it was not
+  trained on. The leaderboard game needs this
 - [ ] Autoware in CARLA: drives of the black-box attack
 - [x] Alpamayo in NuRec: attack, simulator and selection configurations
 - [ ] Alpamayo in NuRec: segments, run configuration and drives. **Blocked:** this host has no NuRec
@@ -126,6 +129,22 @@ vehicles beside the ego lane, where Autoware keeps 4.2 m/s without an attack.
 - [x] White-box optimization (algorithm used: `PGD`) through a constant-velocity predictor that
   stands in for the driving system's own prediction. Gradients of Alpamayo itself are not used
 - [x] [Example page](../examples/object-trajectory.md) of both attacks
+
+The white-box attack bends the car's predicted path toward the ego for a few seconds. `min_ahead_m`
+sets how far ahead the car is when these seconds end. The mean peak braking of Autoware in 3 drives
+each:
+
+| Trajectory | Peak braking | Successful drives |
+|---|---|---|
+| Without the attack | 0.06 m/s² | |
+| Normal trajectory driven by the attack | 0.05 m/s² | 0 of 3 |
+| Attacked until 6 m ahead | 1.72 m/s² | 0 of 3 |
+| Attacked until 9 m ahead | 1.14 m/s² | 0 of 3 |
+| Attacked until 12 m ahead, the supplied setting | 3.49 m/s² | 2 of 3 |
+
+An early swing makes Autoware slow down gently. In the last row Autoware brakes when the car is
+about 7.5 m ahead, for a swing that follows the attacked seconds and comes from the random start of
+PGD. The predictor explains the direction of the effect but not yet its timing.
 
 ## Leaderboard games
 

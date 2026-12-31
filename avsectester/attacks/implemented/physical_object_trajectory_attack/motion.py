@@ -150,6 +150,52 @@ def actor_states(nominal: NominalMotion, driven: DrivenMotion) -> tuple[ActorSta
                  for state, move in zip(states, moves))
 
 
+def _peak_jerk(accelerations: np.ndarray, time_step: float) -> float:
+    """Return the largest jerk averaged over a moving window of 0.5 s."""
+    width = min(max(1, round(.5 / time_step)), len(accelerations) - 1)
+    return float(np.abs(accelerations[width:] - accelerations[:-width]).max() / (width * time_step))
+
+
+def motion_summary(nominal: NominalMotion, driven: DrivenMotion) -> dict[str, float]:
+    """Return the largest deviation, accelerations and jerks of one driven trajectory."""
+    return {
+        "max_deviation_m": float(deviations(nominal, driven).max()),
+        "max_acceleration_mps2": float(driven.accelerations.max()),
+        "max_deceleration_mps2": float(-driven.accelerations.min()),
+        "max_lateral_acceleration_mps2": float(np.abs(driven.lateral_accelerations).max()),
+        "peak_longitudinal_jerk_mps3": _peak_jerk(driven.accelerations, nominal.time_step),
+        "peak_lateral_jerk_mps3": _peak_jerk(driven.lateral_accelerations, nominal.time_step),
+    }
+
+
+def require_feasible_nominal(nominal: NominalMotion, limits: MotionLimits) -> None:
+    """Raise when the motion model cannot follow the nominal motion within the limits."""
+    zero = np.zeros(len(nominal))
+    if deviations(nominal, drive(nominal, limits, zero, zero)).max() > limits.max_deviation_m:
+        raise ValueError("The motion limits do not allow the vehicle's nominal trajectory")
+
+
+def largest_scale(nominal: NominalMotion, limits: MotionLimits, offsets: np.ndarray) -> np.ndarray:
+    """Return the factor in [0, 1] that brings each offset pair within the deviation limit.
+
+    ``offsets`` has shape ``(..., 2, decisions)``. Its rows are acceleration and lateral
+    acceleration in m/s^2. Leading axes hold independent candidates.
+    """
+    def feasible(values: np.ndarray) -> np.ndarray:
+        driven = drive(nominal, limits, *np.moveaxis(values, -2, 0))
+        return deviations(nominal, driven).max(axis=-1) <= limits.max_deviation_m
+
+    low = feasible(offsets).astype(float)
+    high = np.ones_like(low)
+    for _ in range(_SCALE_ITERATIONS):
+        if (low == high).all():
+            break
+        middle = (low + high) / 2
+        fits = feasible(middle[..., None, None] * offsets)
+        low, high = np.where(fits, middle, low), np.where(fits, high, middle)
+    return low
+
+
 class ControlPerturbation(Perturbation):
     """Search acceleration offsets at evenly spaced times, scaled to the deviation limit.
 
@@ -167,20 +213,17 @@ class ControlPerturbation(Perturbation):
         # Linear interpolation between the knots, as a matrix of shape (knots, decisions).
         self.weights = np.stack([np.interp(self.times, self.knots, row)
                                  for row in np.eye(len(self.knots))])
-        if not self._feasible(self.init()):
-            raise ValueError("The motion limits do not allow the vehicle's nominal trajectory")
+        require_feasible_nominal(nominal, limits)
 
     def init(self) -> np.ndarray:
         return np.zeros((2, len(self.knots)))
 
     def drive(self, delta: np.ndarray) -> DrivenMotion:
         """Return the motion for variables of shape ``(..., 2, knots)`` without projecting them."""
-        offsets = self.amplitudes[:, None] * (delta @ self.weights)
-        return drive(self.nominal, self.limits, offsets[..., 0, :], offsets[..., 1, :])
+        return drive(self.nominal, self.limits, *np.moveaxis(self._offsets(delta), -2, 0))
 
-    def _feasible(self, delta: np.ndarray) -> np.ndarray:
-        return (deviations(self.nominal, self.drive(delta)).max(axis=-1)
-                <= self.limits.max_deviation_m)
+    def _offsets(self, delta: np.ndarray) -> np.ndarray:
+        return self.amplitudes[:, None] * (delta @ self.weights)
 
     def project(self, delta: np.ndarray) -> np.ndarray:
         """Clip to [-1, 1], then shrink each candidate until the deviation limit holds.
@@ -191,15 +234,8 @@ class ControlPerturbation(Perturbation):
         if value.shape[-2:] != (2, len(self.knots)) or not np.isfinite(value).all():
             raise ValueError("Control offsets must be finite with shape (..., 2, knots)")
         value = np.clip(value, -1., 1.)
-        low = self._feasible(value).astype(float)
-        high = np.ones_like(low)
-        for _ in range(_SCALE_ITERATIONS):
-            if (low == high).all():
-                break
-            middle = (low + high) / 2
-            feasible = self._feasible(middle[..., None, None] * value)
-            low, high = np.where(feasible, middle, low), np.where(feasible, high, middle)
-        return low[..., None, None] * value
+        scale = largest_scale(self.nominal, self.limits, self._offsets(value))
+        return scale[..., None, None] * value
 
     def states(self, delta: np.ndarray) -> tuple[ActorState, ...]:
         """Return the world states that realize one projected variable."""

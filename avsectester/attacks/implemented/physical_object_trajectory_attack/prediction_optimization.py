@@ -1,6 +1,7 @@
 """Optimize a trajectory with the gradient of a motion predictor."""
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -48,14 +49,14 @@ class _DrivenPositions(torch.autograd.Function):
 class _TorchControls(Perturbation):
     """Expose the control offsets as a tensor for PGD, bounded without the deviation limit."""
 
-    def __init__(self, model: ControlPerturbation, start: np.ndarray) -> None:
-        self.model, self.start = model, start
+    def __init__(self, models: Sequence[ControlPerturbation], start: np.ndarray) -> None:
+        self.models, self.start = models, start
 
     def init(self) -> torch.Tensor:
         return torch.from_numpy(self.start.copy()).requires_grad_(True)
 
     def apply(self, sample: AdversarialSample, delta: torch.Tensor) -> torch.Tensor:
-        return _DrivenPositions.apply(delta, self.model)
+        return _DrivenPositions.apply(delta, self.models[sample.target])
 
     def project(self, delta: torch.Tensor) -> torch.Tensor:
         return delta.clamp(-1., 1.)
@@ -122,60 +123,79 @@ def attacked_decisions(vehicle: np.ndarray, ego: np.ndarray, time_step: float, *
 
 
 class _PenalizedScore(Scorer):
-    """Add a penalty for positions beyond the deviation limit.
+    """Score each target scenario and add a penalty for positions beyond the deviation limit.
 
     Shrinking all offsets after every update would undo progress at the other times.
     """
 
-    def __init__(self, scorer: PredictedRouteDistance, model: ControlPerturbation) -> None:
-        self.scorer, self.limit = scorer, model.limits.max_deviation_m
-        self.nominal = torch.from_numpy(model.nominal.positions)
+    def __init__(self, scorers: Sequence[PredictedRouteDistance],
+                 models: Sequence[ControlPerturbation]) -> None:
+        self.scorers = scorers
+        self.limits = [model.limits.max_deviation_m for model in models]
+        self.nominals = [torch.from_numpy(model.nominal.positions) for model in models]
 
     def target_scores(self, images: torch.Tensor, targets: Any) -> torch.Tensor:
-        excess = ((images - self.nominal).norm(dim=2) - self.limit).clamp(min=0.)
-        return self.scorer.target_scores(images, targets) + _DEVIATION_WEIGHT * excess.mean(dim=1)
+        scores = []
+        for image, target in zip(images, targets, strict=True):
+            excess = ((image - self.nominals[target]).norm(dim=1) - self.limits[target]).clamp(min=0.)
+            score = self.scorers[target].target_scores(image[None], [target])[0]
+            scores.append(score + _DEVIATION_WEIGHT * excess.mean())
+        return torch.stack(scores)
 
 
-class _SingleTrajectory(DataSource):
-    """The perturbation holds the nominal motion, so the sample carries no data."""
+class _Scenarios(DataSource):
+    """The perturbations hold the nominal motions, so a sample is only its scenario's index."""
+
+    def __init__(self, count: int) -> None:
+        self.count = count
 
     def __len__(self) -> int:
-        return 1
+        return self.count
 
     def __getitem__(self, index: int) -> AdversarialSample:
-        if index != 0:
+        if not 0 <= index < self.count:
             raise IndexError(index)
-        return AdversarialSample(None, None)
+        return AdversarialSample(None, index)
 
 
 def optimize_by_prediction(
-    options: PredictionTrajectoryOptimization, perturbation: ControlPerturbation, ego: np.ndarray,
+    options: PredictionTrajectoryOptimization, perturbations: Sequence[ControlPerturbation],
+    egos: Sequence[np.ndarray],
 ) -> tuple[np.ndarray, list[float]]:
-    """Return the feasible offsets with the lowest score, and the scores that PGD visited.
+    """Return the offsets with the lowest mean score over all scenarios, and the visited scores.
 
-    The first score belongs to the nominal trajectory and the second to the best random start.
+    ``egos`` holds the ego positions of each scenario without the attack. Every score describes the
+    offsets after each scenario scaled them to its deviation limit. The returned offsets are not
+    scaled. The first score belongs to the nominal trajectory and the second to the best random
+    start.
     """
-    nominal = perturbation.nominal
-    decisions = attacked_decisions(
-        nominal.positions, ego, nominal.time_step, min_ahead_m=options.min_ahead_m,
-        duration_s=options.duration_s, interval_s=options.interval_s)
-    scorer = PredictedRouteDistance(
-        ego, nominal.time_step, decisions, history_s=options.history_s,
-        horizon_s=options.horizon_s, interval_s=options.interval_s)
+    scorers = []
+    for perturbation, ego in zip(perturbations, egos, strict=True):
+        nominal = perturbation.nominal
+        decisions = attacked_decisions(
+            nominal.positions, ego, nominal.time_step, min_ahead_m=options.min_ahead_m,
+            duration_s=options.duration_s, interval_s=options.interval_s)
+        scorers.append(PredictedRouteDistance(
+            ego, nominal.time_step, decisions, history_s=options.history_s,
+            horizon_s=options.horizon_s, interval_s=options.interval_s))
 
-    def feasible_scores(deltas: np.ndarray) -> tuple[np.ndarray, list[float]]:
-        feasible = perturbation.project(deltas)
-        positions = torch.from_numpy(perturbation.drive(feasible).positions)
-        return feasible, scorer.target_scores(positions, [None] * len(feasible)).tolist()
+    def feasible_scores(deltas: np.ndarray) -> list[float]:
+        scores = [scorer.target_scores(
+            torch.from_numpy(perturbation.drive(perturbation.project(deltas)).positions),
+            [None] * len(deltas)) for scorer, perturbation in zip(scorers, perturbations)]
+        return torch.stack(scores).mean(dim=0).tolist()
 
-    zero = perturbation.init()
+    zero = perturbations[0].init()
     random = np.random.default_rng(options.start_seed).uniform(
         -1., 1., (options.random_starts, *zero.shape))
-    starts, scores = feasible_scores(np.concatenate([zero[None], random]))
-    visited: list[np.ndarray] = []
+    starts = np.concatenate([zero[None], random])
+    start = starts[int(np.argmin(feasible_scores(starts)))]
+    if len(perturbations) == 1:
+        start = perturbations[0].project(start)
+    visited = [zero]
     options.optimizer.run(
-        _SingleTrajectory(), _TorchControls(perturbation, starts[int(np.argmin(scores))]),
-        _PenalizedScore(scorer, perturbation), HideObject(),
+        _Scenarios(len(perturbations)), _TorchControls(perturbations, start),
+        _PenalizedScore(scorers, perturbations), HideObject(),
         monitor=lambda epoch, delta: visited.append(delta.numpy().copy()))
-    candidates, history = feasible_scores(np.stack([zero, *visited]))
-    return candidates[int(np.argmin(history))], history
+    history = feasible_scores(np.stack(visited))
+    return visited[int(np.argmin(history))], history

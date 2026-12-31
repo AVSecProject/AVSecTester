@@ -54,7 +54,8 @@ must be a moving recorded actor. Insertion requires
 [scene insertion](../guides/simulators.md) in the simulator component.
 
 An optimized trajectory belongs to one segment. The offline phase prepares only training segments,
-so use a segment file without a train and test split.
+so use a segment file without a train and test split, or a [shared
+maneuver](#use-one-maneuver-in-every-segment).
 
 ## Attack Alpamayo in NuRec
 
@@ -126,6 +127,17 @@ Both optimizations deploy the candidate with the best score, which can be the no
 offline report lists every closed loop and the largest deviation, acceleration and jerk of each
 deployed trajectory.
 
+## Use one maneuver in every segment
+
+With `shared: true`, the white-box optimization searches one maneuver for all training segments. A
+maneuver is a sequence of acceleration and lateral acceleration changes. It also drives segments
+that were not prepared, so a train and test split is possible.
+
+The car's normal motion then follows its lane at its speed at the start. This requires a vehicle of
+the scenario and a [semantic map](../getting-started/installation.md#carla-semantic-maps). All
+training segments need the same number of decisions. Each segment scales the maneuver down until it
+fits `max_deviation_m`. Without `optimization`, the car keeps its lane as a control.
+
 ## Online phase
 
 The attack sets the car's state at every decision with `SetActorState` or `MoveObject`. The car
@@ -136,6 +148,7 @@ does not react to the ego.
 `EgoReaction` averages the ego's deceleration and lateral acceleration over a moving window. A run
 reacts when either average exceeds its threshold. `success` is true when the attacked run reacted
 and the `clean` run did not. The metric does not detect that the ego leaves its lane.
+`TrajectoryMotion` reports the deviation and jerk of a shared maneuver.
 
 The black-box optimization chooses its best candidate from noisy drives, so the offline score
 overstates the effect. Judge the attack on the repeated runs. Hosted Autoware does not repeat a

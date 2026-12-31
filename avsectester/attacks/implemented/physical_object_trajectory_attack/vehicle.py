@@ -90,7 +90,7 @@ class InjectedVehicle(AttackedVehicle):
                 raise ValueError("speed_mps is required when the recording has no ego velocity")
             speed = math.hypot(*velocity[:2])
         route = np.stack([np.asarray(state.pose)[:3, 3] for state in start.recorded_ego])
-        poses = _poses_beside(route, validated_transform(self.world_from_object),
+        poses = poses_beside(route, validated_transform(self.world_from_object),
                               speed * time_step * np.arange(decision_steps + 1))
         return tuple(ActorState(pose, (0., 0., 0.), self.asset.category, self.asset.extent)
                      for pose in poses)
@@ -105,7 +105,7 @@ class InjectedVehicle(AttackedVehicle):
         return (MoveObject(self.vehicle_id, states[index + 1].pose),)
 
 
-def _poses_beside(route: np.ndarray, start: np.ndarray, distances: np.ndarray) -> list[np.ndarray]:
+def poses_beside(route: np.ndarray, start: np.ndarray, distances: np.ndarray) -> list[np.ndarray]:
     """Move ``start`` along the route, keeping its lateral offset, height above it and tilt."""
     kept = [0]
     for index in range(1, len(route)):

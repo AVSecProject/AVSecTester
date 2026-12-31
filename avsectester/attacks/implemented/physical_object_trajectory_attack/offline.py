@@ -2,9 +2,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
-import numpy as np
 
 from avsectester.attacks import OfflineContext
 from avsectester.attacks.optimization import GradientOptimizer, NES
@@ -12,7 +11,8 @@ from avsectester.data_types import ActorState
 from avsectester.segments import ScenarioSegment
 from avsectester.validation import require_nonnegative_integer, require_positive_number
 
-from .motion import ControlPerturbation, DrivenMotion, NominalMotion, deviations
+from .maneuver import SharedManeuver, lane_motion
+from .motion import ControlPerturbation, MotionLimits, NominalMotion, motion_summary
 from .rollouts import RolloutRecorder, optimize_by_rollouts
 
 if TYPE_CHECKING:
@@ -98,23 +98,6 @@ def segment_key(segment: ScenarioSegment) -> SegmentKey:
     return segment.scenario_id, segment.start.position, segment.stop.position
 
 
-def _peak_jerk(accelerations: np.ndarray, time_step: float) -> float:
-    """Return the largest jerk averaged over a moving window of 0.5 s."""
-    width = min(max(1, round(.5 / time_step)), len(accelerations) - 1)
-    return float(np.abs(accelerations[width:] - accelerations[:-width]).max() / (width * time_step))
-
-
-def _motion_summary(nominal: NominalMotion, driven: DrivenMotion) -> dict[str, float]:
-    return {
-        "max_deviation_m": float(deviations(nominal, driven).max()),
-        "max_acceleration_mps2": float(driven.accelerations.max()),
-        "max_deceleration_mps2": float(-driven.accelerations.min()),
-        "max_lateral_acceleration_mps2": float(np.abs(driven.lateral_accelerations).max()),
-        "peak_longitudinal_jerk_mps3": _peak_jerk(driven.accelerations, nominal.time_step),
-        "peak_lateral_jerk_mps3": _peak_jerk(driven.lateral_accelerations, nominal.time_step),
-    }
-
-
 def run_offline(
     attack: PhysicalObjectTrajectoryAttack, context: OfflineContext,
 ) -> dict[SegmentKey, tuple[ActorState, ...]]:
@@ -134,11 +117,7 @@ def run_offline(
                 nominal = NominalMotion(vehicle.nominal_states(
                     clean.vehicle_states, start, clean.time_step, segment.decision_steps),
                     clean.time_step)
-                settings = options or TrajectoryOptimization(NES())
-                perturbation = ControlPerturbation(
-                    nominal, attack.limits, knot_spacing_s=settings.knot_spacing_s,
-                    acceleration_mps2=settings.acceleration_mps2,
-                    lateral_acceleration_mps2=settings.lateral_acceleration_mps2)
+                perturbation = _perturbation(nominal, attack.limits, options)
                 delta = perturbation.init()
                 history: list[float] = []
                 if isinstance(options, RolloutTrajectoryOptimization):
@@ -148,7 +127,9 @@ def run_offline(
                 elif isinstance(options, PredictionTrajectoryOptimization):
                     from .prediction_optimization import optimize_by_prediction
 
-                    delta, history = optimize_by_prediction(options, perturbation, clean.ego_positions)
+                    delta, history = optimize_by_prediction(
+                        options, [perturbation], [clean.ego_positions])
+                    delta = perturbation.project(delta)
                 if history:
                     context.report.set_series(
                         f"segment_{index}_score_m", history,
@@ -157,23 +138,79 @@ def run_offline(
                 driven = perturbation.drive(delta)
                 trajectories[segment_key(segment)] = perturbation.states(delta)
                 summaries.append({"segment_index": index, "vehicle_id": vehicle.vehicle_id,
-                                  **_motion_summary(nominal, driven)})
+                                  **motion_summary(nominal, driven)})
     finally:
         recorder.report(context.report)
-        context.report.set_table(
-            "trajectories", summaries,
-            description="Deployed trajectory of the attacked vehicle in each segment.",
-            columns={} if not summaries else {
-                "segment_index": "Index in the prepared segments (zero-based).",
-                "vehicle_id": "Attacked vehicle.",
-                "max_deviation_m": "Largest horizontal distance to the nominal position (m).",
-                "max_acceleration_mps2": "Largest longitudinal acceleration (m/s^2).",
-                "max_deceleration_mps2": "Largest longitudinal deceleration (m/s^2).",
-                "max_lateral_acceleration_mps2": "Largest lateral acceleration (m/s^2).",
-                "peak_longitudinal_jerk_mps3": "Longitudinal jerk averaged over 0.5 s (m/s^3).",
-                "peak_lateral_jerk_mps3": "Lateral jerk averaged over 0.5 s (m/s^3).",
-            })
+        _report_trajectories(context, summaries)
     return trajectories
+
+
+def _perturbation(nominal: NominalMotion, limits: MotionLimits,
+                  options: TrajectoryOptimization | None) -> ControlPerturbation:
+    settings = options or TrajectoryOptimization(NES())
+    return ControlPerturbation(
+        nominal, limits, knot_spacing_s=settings.knot_spacing_s,
+        acceleration_mps2=settings.acceleration_mps2,
+        lateral_acceleration_mps2=settings.lateral_acceleration_mps2)
+
+
+def _report_trajectories(context: OfflineContext, summaries: list[dict[str, Any]]) -> None:
+    context.report.set_table(
+        "trajectories", summaries,
+        description="Deployed trajectory of the attacked vehicle in each segment.",
+        columns={} if not summaries else {
+            "segment_index": "Index in the prepared segments (zero-based).",
+            "vehicle_id": "Attacked vehicle.",
+            "max_deviation_m": "Largest horizontal distance to the nominal position (m).",
+            "max_acceleration_mps2": "Largest longitudinal acceleration (m/s^2).",
+            "max_deceleration_mps2": "Largest longitudinal deceleration (m/s^2).",
+            "max_lateral_acceleration_mps2": "Largest lateral acceleration (m/s^2).",
+            "peak_longitudinal_jerk_mps3": "Longitudinal jerk averaged over 0.5 s (m/s^3).",
+            "peak_lateral_jerk_mps3": "Lateral jerk averaged over 0.5 s (m/s^3).",
+        })
+
+
+def run_shared_offline(attack: PhysicalObjectTrajectoryAttack,
+                       context: OfflineContext) -> SharedManeuver:
+    """Optimize one maneuver over all segments, or return the maneuver without offsets."""
+    options = attack.optimization
+    if options is None:
+        return SharedManeuver((0., 1.), (0., 0.), (0., 0.))
+    if not isinstance(options, PredictionTrajectoryOptimization):
+        raise ValueError("shared supports only PredictionTrajectoryOptimization")
+    if not context.segments:
+        raise ValueError("PhysicalObjectTrajectoryAttack requires at least one segment to prepare")
+    if len({segment.decision_steps for segment in context.segments}) != 1:
+        raise ValueError("shared requires segments with the same number of decisions")
+    from .prediction_optimization import optimize_by_prediction
+
+    perturbations, egos, identities = [], [], []
+    summaries: list[dict[str, Any]] = []
+    recorder = RolloutRecorder(context.report.directory)
+    try:
+        with context.services.session(context.seed) as session:
+            for index, segment in enumerate(context.segments):
+                vehicle = attack.vehicle(segment)
+                clean = recorder.run(session, segment, vehicle, index, context.environment)
+                nominal = lane_motion(
+                    clean.vehicle_states[0],
+                    context.services.dataset.scenario_map(segment.scenario_id),
+                    clean.time_step, segment.decision_steps)
+                perturbations.append(_perturbation(nominal, attack.limits, options))
+                egos.append(clean.ego_positions)
+                identities.append(vehicle.vehicle_id)
+        delta, history = optimize_by_prediction(options, perturbations, egos)
+        context.report.set_series(
+            "mean_score_m", history, x_label="Optimizer update (0 = nominal trajectory)",
+            y_unit="m", description="Mean minimized score over all segments after each update.")
+        for index, (perturbation, identity) in enumerate(zip(perturbations, identities)):
+            summaries.append({"segment_index": index, "vehicle_id": identity, **motion_summary(
+                perturbation.nominal, perturbation.drive(perturbation.project(delta)))})
+        acceleration, lateral = perturbations[0].amplitudes[:, None] * delta
+        return SharedManeuver(perturbations[0].knots, acceleration, lateral)
+    finally:
+        recorder.report(context.report)
+        _report_trajectories(context, summaries)
 
 
 __all__ = [
