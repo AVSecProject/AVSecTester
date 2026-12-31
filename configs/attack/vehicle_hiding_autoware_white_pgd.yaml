@@ -5,8 +5,8 @@ options:
   sensors:
   - autoware-camera-0
   deployment: world
-  width_m: 1.174
-  height_m: 1.452
+  width_m: 0.704
+  height_m: 0.871
   optimization:
     type: avsectester.attacks.implemented.vehicle_hiding_patch_attack.offline:DetectorHidingOptimization
     options:

@@ -26,7 +26,8 @@ class VehicleHidingPatchRuntime(AttackRuntime):
         mesh_path = self.attack.prop_mesh_path
         window = DEFAULT_PROP_TEXTURE_WINDOW if mesh_path == DEFAULT_PROP_MESH_PATH else None
         return (CarlaPanelAction(self.texture, self.insertion, prop=self.attack.prop,
-                                 mesh_path=mesh_path, texture_window=window),)
+                                 mesh_path=mesh_path, texture_window=window,
+                                 mesh_scale=self.attack.prop_mesh_scale),)
 
     def step(self, context: OnlineContext) -> Sequence[AttackAction]:
         if self.attack.deployment == "world":

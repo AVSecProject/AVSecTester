@@ -10,6 +10,10 @@
 `VehicleHidingPatchAttack` puts one flat patch on the rear of a vehicle ahead of the ego. The
 patch is optimized so that the driving system stops reporting that vehicle.
 
+The supplied patches fit between the tail lights: 0.96 m × 0.54 m in NuRec and 0.70 m × 0.87 m in
+CARLA. Check in the recorded images that the patch lies on the rear of the vehicle. In some recorded
+scenes, the box of a vehicle does not match its image.
+
 ## Choose a configuration
 
 | Configuration | Driving system | Model used for optimization | Deployment |
@@ -69,9 +73,9 @@ policy plans from its own reasoning text.
 
 With `deployment: sensor`, the patch is composited into each camera in `sensors`. With
 `deployment: world`, it is a native CARLA panel that every simulated sensor sees, including LiDAR.
-The default panel mesh requires the AdditionalMaps pack and has a fixed size. Set `width_m: 1.174`
-and `height_m: 1.452` for it. The attack places the whole texture in the part of the mesh that is
-visible. See [Physical patch](physical-patch.md#online-phase).
+The default panel mesh requires the AdditionalMaps pack. The attack scales it to `width_m` and
+`height_m`, which must keep the mesh's ratio of 1.174 to 1.452. It places the whole texture in the
+part of the mesh that is visible. See [Physical patch](physical-patch.md#online-phase).
 
 ## Attack hosted Autoware
 

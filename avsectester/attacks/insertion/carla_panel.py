@@ -12,6 +12,7 @@ from avsectester.attacks.runtime import WorldAttackAction
 from avsectester.closed_loop.simulators.implemented.carla.conversions import rotation_to_carla
 from avsectester.geometry.poses import rotation_matrix
 from avsectester.rendering.textures import load_rgba_image
+from avsectester.validation import require_positive_number
 
 from .placement import AttachedPlacement
 
@@ -84,7 +85,7 @@ class CarlaPatchPanel:
 
     A mesh can show only a part of its texture. ``texture_window`` names that part as left, top,
     right and bottom fractions, and the whole ``texture`` is then placed inside it. ``None``
-    paints the texture unchanged.
+    paints the texture unchanged. ``mesh_scale`` resizes a ``static.prop.mesh`` panel uniformly.
     """
 
     location: tuple
@@ -94,6 +95,7 @@ class CarlaPatchPanel:
     emissive: bool = True
     mesh_path: str | None = None
     texture_window: tuple[float, float, float, float] | None = None
+    mesh_scale: float = 1.0
 
     def apply(
         self, world: Any, target_actor: Any, *,
@@ -111,6 +113,9 @@ class CarlaPatchPanel:
         import carla
 
         check_mesh_path(self.prop, self.mesh_path, "mesh_path")
+        require_positive_number(self.mesh_scale, "mesh_scale")
+        if self.mesh_scale != 1. and self.prop != MESH_PROP:
+            raise ValueError(f"mesh_scale is only supported for {MESH_PROP}")
         bl = world.get_blueprint_library()
         hits = bl.filter(self.prop)
         if not hits:
@@ -119,6 +124,8 @@ class CarlaPatchPanel:
         if self.prop == MESH_PROP:
             blueprint.set_attribute("mesh_path", self.mesh_path)
             blueprint.set_attribute("mass", "1")
+            if self.mesh_scale != 1.:
+                blueprint.set_attribute("scale", str(self.mesh_scale))
         rel = carla.Transform(
             carla.Location(x=self.location[0], y=self.location[1], z=self.location[2]),
             carla.Rotation(pitch=self.rotation[0], yaw=self.rotation[1], roll=self.rotation[2]),
@@ -169,8 +176,8 @@ class CarlaPanelAction(WorldAttackAction):
     """Mount a host-attached planar insertion as a native CARLA panel for one run.
 
     ``insertion`` needs an ``AttachedPlacement`` and a ``follow_host`` orientation. The prop's
-    own size applies, so it must match the insertion's declared plane. ``texture_window`` is
-    described in ``CarlaPatchPanel``.
+    own size, multiplied by ``mesh_scale``, applies, so it must match the insertion's declared
+    plane. ``CarlaPatchPanel`` describes ``texture_window`` and ``mesh_scale``.
     """
 
     texture: np.ndarray
@@ -180,6 +187,7 @@ class CarlaPanelAction(WorldAttackAction):
     mesh_path: str | None = DEFAULT_PROP_MESH_PATH
     setup_ticks: int = 1
     texture_window: tuple[float, float, float, float] | None = None
+    mesh_scale: float = 1.0
 
     def apply(self, simulator_runtime, resources):
         if simulator_runtime.simulator.harmonizer is not None:
@@ -213,7 +221,8 @@ class CarlaPanelAction(WorldAttackAction):
         panel = CarlaPatchPanel(location=tuple(flip @ position),
             rotation=rotation_to_carla(native_rotation), texture=self.texture,
             prop=self.prop, emissive=self.emissive,
-            mesh_path=self.mesh_path, texture_window=self.texture_window)
+            mesh_path=self.mesh_path, texture_window=self.texture_window,
+            mesh_scale=self.mesh_scale)
         panel.apply(world, actors[host_id], tick=simulator_runtime.setup_tick,
                     on_spawn=lambda created: resources.callback(_destroy_panel, created),
                     queue_command=native.get("queue_command"))

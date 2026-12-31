@@ -8,8 +8,8 @@ selector:
   options:
     decision_steps: 20
     sensor: camera_front_wide_120fov
-    width_m: 1.6
-    height_m: 0.9
+    width_m: 0.96
+    height_m: 0.54
     anchor: rear_center
     max_distance: 40.0
     max_lateral_m: 1.5
@@ -22,6 +22,6 @@ history:
   samples: 4
 split:
   random:
-    train: 0.5
-    test: 0.5
+    train: 0.67
+    test: 0.33
     seed: 0

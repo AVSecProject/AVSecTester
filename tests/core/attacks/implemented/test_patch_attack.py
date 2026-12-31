@@ -124,6 +124,12 @@ def test_carla_patch_panel(monkeypatch, carla_dataset):
             with pytest.raises(ValueError, match="mesh_path is only supported"):
                 replace(panel, prop="static.prop.streetbarrier").apply(
                     native["world"], native["actors"]["ego"])
+            with pytest.raises(ValueError, match="mesh_scale is only supported"):
+                replace(panel, prop="static.prop.streetbarrier", mesh_path=None, mesh_scale=.6).apply(
+                    native["world"], native["actors"]["ego"])
+            assert "scale" not in actors[0].attributes
+            actors += replace(panel, mesh_scale=.6).apply(native["world"], native["actors"]["ego"])
+            assert actors[1].attributes["scale"] == "0.6"
         finally:
             for actor in actors:
                 actor.destroy()

@@ -3,8 +3,8 @@ type: VehicleHidingPatchAttack
 options:
   sensors:
   - camera_front_wide_120fov
-  width_m: 1.6
-  height_m: 0.9
+  width_m: 0.96
+  height_m: 0.54
   optimization:
     type: avsectester.attacks.implemented.vehicle_hiding_patch_attack.offline:DetectorHidingOptimization
     options:

@@ -62,7 +62,8 @@ def test_detector_optimization(segment, attack_type, deployment):
     descriptor = ScorerDescriptor("detector", {"images": "BCHW float tensor [0,1]"},
                                   {"scores": "scalar"}, {"scores": "tensor"}, ("images",))
     adapter = DrivingAdapter(lambda seed: ConstantAVStack(), scorers=[(descriptor, brightness)])
-    attack = attack_type(sensors=["front"], deployment=deployment, optimization=DetectorHidingOptimization(
+    attack = attack_type(sensors=["front"], deployment=deployment,
+                         prop_mesh_path="/Game/User/Panel.Panel", optimization=DetectorHidingOptimization(
         PGD(epochs=6, step_size=.1, batch_size=1), "detector", size=(8, 16), device="cpu",
         min_visible_pixels=1, brightness=(1., 1.), contrast=(1., 1.)))
     simulator = MemorySimulator(
@@ -110,12 +111,24 @@ def test_policy_optimization(name, optimization):
     pytest.param("world", [CarlaPanelAction], [], id="one-native-panel"),
 ])
 def test_deployment(segment, deployment, setup, step):
-    attack = VehicleHidingPatchAttack(sensors=["wide", "tele"], deployment=deployment)
+    # 60% of the default panel mesh.
+    attack = VehicleHidingPatchAttack(sensors=["wide", "tele"], deployment=deployment,
+                                      width_m=.7044, height_m=.8712)
     runtime = attack.create_runtime(segment, attack.assets, None)
     context = OnlineContext(0, "setup", 0., 0)
-    assert [type(action) for action in runtime.setup(context)] == setup
+    actions = runtime.setup(context)
+    assert [type(action) for action in actions] == setup
+    assert [action.mesh_scale for action in actions] == pytest.approx([.6] * len(setup))
     assert [type(action) for action in runtime.step(context)] == step
     assert attack.deployment_ticks(segment) == len(setup)
+
+
+def test_native_panel_keeps_its_aspect_ratio():
+    with pytest.raises(ValueError, match="aspect ratio"):
+        VehicleHidingPatchAttack(sensors=["front"], deployment="world", width_m=1., height_m=.5)
+    custom = VehicleHidingPatchAttack(sensors=["front"], deployment="world", width_m=1.,
+                                      height_m=.5, prop_mesh_path="/Game/User/Panel.Panel")
+    assert custom.prop_mesh_scale == 1.
 
 
 def test_patch_artifact_holds_only_an_opaque_image(tmp_path):

@@ -10,7 +10,9 @@ from PIL import Image
 
 from avsectester.attacks.attack import Attack
 from avsectester.attacks.insertion import Insertion, PlaneAsset
-from avsectester.attacks.insertion.carla_panel import MESH_PROP, DEFAULT_PROP_MESH_PATH
+from avsectester.attacks.insertion.carla_panel import (
+    DEFAULT_PROP_MESH_PATH, DEFAULT_PROP_SIZE_M, MESH_PROP,
+)
 from avsectester.attacks.insertion.placement import AttachedPlacement, InsertionTarget, Orientation
 from avsectester.rendering.textures import Texture, load_rgba_image
 from avsectester.segments import ScenarioSegment
@@ -30,8 +32,9 @@ class VehicleHidingPatchAttack(Attack):
     ``deployment="sensor"`` composites it into every camera in ``sensors``, which should list
     all cameras that see the host and that the driving system reads. ``deployment="world"``
     mounts it as a native CARLA panel, which every simulated sensor sees, and uses ``sensors``
-    only for optimization. ``width_m`` and ``height_m`` must then match the panel mesh, which is
-    ``DEFAULT_PROP_SIZE_M`` for the default mesh.
+    only for optimization. The default panel mesh is scaled to ``width_m`` and ``height_m``, which
+    must keep the aspect ratio of ``DEFAULT_PROP_SIZE_M``. Another mesh keeps its own size, which
+    the two options must match.
 
     Without ``optimization``, ``assets`` is deployed unchanged. The default is plain gray.
     """
@@ -62,6 +65,12 @@ class VehicleHidingPatchAttack(Attack):
         self.width_m, self.height_m = float(width_m), float(height_m)
         self.optimization, self.prop_mesh_path = optimization, prop_mesh_path
         self.prop = MESH_PROP
+        self.prop_mesh_scale = 1.
+        if deployment == "world" and prop_mesh_path == DEFAULT_PROP_MESH_PATH:
+            self.prop_mesh_scale = self.width_m / DEFAULT_PROP_SIZE_M[0]
+            if abs(self.height_m / DEFAULT_PROP_SIZE_M[1] - self.prop_mesh_scale) > .01:
+                raise ValueError("width_m and height_m must keep the aspect ratio of the default "
+                                 f"panel mesh, which measures {DEFAULT_PROP_SIZE_M} m")
         self.orientation = Orientation("follow_host", (0., 0., 180.))
         self.assets = PlaneAsset(load_rgba_image(_GRAY if assets is None else assets),
                                  self.width_m, self.height_m).texture
