@@ -32,8 +32,9 @@ without a patch and with a plain patch.
 
 In this order. Work that is blocked or hard does not hold up easier work.
 
-1. **Now:** [adversarial trajectory](#adversarial-trajectory-attack) on Autoware in CARLA. The
-   drives work on this host and take about 2 minutes each.
+1. **Now:** make the [adversarial trajectory](#adversarial-trajectory-attack) attack target the
+   real Autoware and the real Alpamayo. The version evaluated so far only targets a
+   constant-velocity predictor.
 2. **Next:** the [leaderboard game](#leaderboard-games) of that attack with about 100 cases.
 3. **Then:** vehicle hiding on Autoware in CARLA. The drive without a patch works. Drive with the
    gray patch and the optimized patch.
@@ -104,10 +105,10 @@ and then tested on the unmodified Autoware.
 
 ## Adversarial trajectory attack
 
-The attack follows [Zhang et al., CVPR 2022](https://arxiv.org/abs/2201.05057) and searches over
-the control actions of a motion model as [AdvDO, ECCV 2022](https://arxiv.org/abs/2209.08744)
-does. One implementation serves Alpamayo in NuRec and Autoware in CARLA. It does not read the
-driving system's internals.
+The attack is adapted from [Zhang et al., CVPR 2022](https://arxiv.org/abs/2201.05057). It
+searches the control actions of a motion model as [AdvDO, ECCV
+2022](https://arxiv.org/abs/2209.08744) does. One implementation serves Alpamayo in NuRec and
+Autoware in CARLA. It does not read the driving system's internals.
 
 The first CARLA scene was not usable: a parked bus stands about 0.4 m beside the ego's path, and
 Autoware slowed to 1 m/s for it without an attack. The scene now lies on a road without parked
@@ -124,10 +125,20 @@ vehicles beside the ego lane, where Autoware keeps 4.2 m/s without an attack.
   trained on. The leaderboard game needs this
 - [ ] Autoware in CARLA: drives of the black-box attack
 - [x] Alpamayo in NuRec: attack, simulator and selection configurations
-- [ ] Alpamayo in NuRec: segments, run configuration and drives. **Blocked:** this host has no NuRec
-  scenes, NRE access or Alpamayo weights
+- [ ] Alpamayo in NuRec: segments, run configuration and drives. Scenes, renderer and weights
+  are now available
+- [ ] **Top priority:** attack the real driving systems instead of the constant-velocity
+  predictor. Autoware (black-box): score each trajectory by the paths that Autoware's own
+  `map_based_prediction` publishes for the car on `/perception/object_recognition/objects`. The
+  framework can already record this topic
+- [ ] Alpamayo (white-box): use the gradient of Alpamayo's own planned path with respect to its
+  camera images. Rendering the car at slightly changed positions connects the images to the
+  trajectory
+- [ ] Particle swarm optimization and the prediction-error objectives of the paper on these real
+  outputs. Keep the constant-velocity version only as a baseline
 - [x] White-box optimization (algorithm used: `PGD`) through a constant-velocity predictor that
-  stands in for the driving system's own prediction. Gradients of Alpamayo itself are not used
+  stands in for the driving system's own prediction. It uses no gradient or
+  output of Autoware or Alpamayo
 - [x] [Example page](../examples/object-trajectory.md) of both attacks
 
 The white-box attack bends the car's predicted path toward the ego for a few seconds. `min_ahead_m`

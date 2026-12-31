@@ -7,12 +7,12 @@
 > **Prerequisites:** [Installation](../getting-started/installation.md) for the chosen simulator
 > and driving system.
 
-`PhysicalObjectTrajectoryAttack` drives a car near the ego along a slightly changed trajectory. The
-car stays close to its normal path and within the limits of a real vehicle. The goal is that the
-driving system misjudges where the car is going and brakes, swerves or collides. The attack follows
-[Zhang et al., CVPR 2022](https://arxiv.org/abs/2201.05057). Like
-[AdvDO, ECCV 2022](https://arxiv.org/abs/2209.08744), it searches the controls of a motion model
-and not positions.
+`PhysicalObjectTrajectoryAttack` drives a car near the ego along a slightly changed trajectory.
+The car stays close to its normal path and within the limits of a real vehicle. The goal is that
+the driving system misjudges where the car is going and brakes, swerves or collides. The attack is
+adapted from [Zhang et al., CVPR 2022](https://arxiv.org/abs/2201.05057) and [differs from
+it](#differences-from-the-papers). Like [AdvDO, ECCV 2022](https://arxiv.org/abs/2209.08744), it
+searches the controls of a motion model and not positions.
 
 The attack changes only the simulated world. It therefore runs with any driving system.
 
@@ -38,6 +38,22 @@ avsec run configs/runs/carla_autoware_object_trajectory.yaml
 Compare an optimized trajectory with `nominal` to separate the changed trajectory from the way the
 attack moves the car. Every NES query is a complete drive, so
 [check a reduced configuration](README.md#check-a-reduced-configuration) first.
+
+## Differences from the papers
+
+The deviation limit of 1 m, the attack on consecutive predictions and the scaling of a trajectory to
+its limits come from Zhang et al. The search over the controls of a motion model comes from AdvDO.
+This is not a replication of either paper:
+
+| Part | Zhang et al. | This attack |
+|---|---|---|
+| Attacked model | Learned predictors GRIP++, FQA and Trajectron++ | A constant-velocity predictor, or the complete driving system |
+| Objective | Largest prediction error, in six metrics | The predicted path enters the ego's route, or the ego slows down or collides |
+| Black-box algorithm | Particle swarm optimization on predictions | `NES` on closed loops |
+| Motion limits | Statistics of the dataset | Fixed values in `MotionLimits` |
+
+The attack also has no collision loss and no trajectory reconstruction, which AdvDO uses. Do not
+compare its results with the prediction errors in the papers.
 
 ## Choose the vehicle
 
@@ -112,6 +128,9 @@ the attack. PGD starts from the best of `random_starts` random candidates and th
 
 By default, the score averages the distance over all attacked predictions. `decisions: closest` uses
 only the prediction that comes closest to the ego's route, which favors one sharp swing.
+
+The attack is white-box only with respect to this stand-in predictor. It uses no output or
+gradient of the driving system, so for the driving system it is a transfer attack.
 
 The optimization needs one closed loop per segment. Its score describes the predictor and not the
 driving system, so the effect must be measured in the online phase. A car that already drives on the

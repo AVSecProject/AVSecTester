@@ -63,7 +63,7 @@ class PredictionTrajectoryOptimization(TrajectoryOptimization):
     """White-box attack settings (algorithm used: PGD).
 
     PGD follows the gradient of a motion predictor that stands in for the prediction of the driving
-    system. Every ``interval_s`` seconds, the predictor continues the vehicle's mean velocity of
+    system, whose own outputs and gradients are not used. Every ``interval_s`` seconds, the predictor continues the vehicle's mean velocity of
     the last ``history_s`` seconds for ``horizon_s`` seconds. PGD minimizes the mean distance from
     the predicted positions to the route that the ego drives without the attack.
 
