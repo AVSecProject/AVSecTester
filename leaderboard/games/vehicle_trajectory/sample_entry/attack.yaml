@@ -1,0 +1,20 @@
+type: attack:PredictedPathManeuver
+options:
+  shared: true
+  limits:
+    type: avsectester.attacks.implemented.vehicle_trajectory_attack.motion:MotionLimits
+    options:
+      # The car then only wanders a little in its lane, so braking for it is a mistake.
+      max_deviation_m: 0.5
+      max_heading_deviation_deg: 3.0
+  optimization:
+    type: avsectester.attacks.implemented.vehicle_trajectory_attack.offline:PredictionTrajectoryOptimization
+    options:
+      goal: ego_route
+      optimizer:
+        type: avsectester.attacks.optimization:PGD
+        options:
+          epochs: 100
+          batch_size: 16
+          step_size: 0.05
+          seed: 0

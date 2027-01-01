@@ -255,6 +255,7 @@ third_party/lib-avstack-api
 /models/**/*.safetensors
 /models/**/*.pt
 /models/**/*.pkl
+/models/autoware/
 /models/openpilot/SHA256SUMS
 # Files that the NuRec service downloads at run time
 /models/huggingface/

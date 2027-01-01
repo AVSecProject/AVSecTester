@@ -268,7 +268,7 @@ top of this page.</figcaption>
 
 - **Requirements.** Linux with NVIDIA GPUs, Docker Compose and the NVIDIA Container Toolkit.
   Experiments run in the supplied Docker images. NuRec scenes, NRE images and model weights are
-  downloaded separately and need NGC and Hugging Face access. See
+  downloaded separately. The scenes need Hugging Face access. See
   [Installation](docs/getting-started/installation.md).
 - **Status.** AVSecTester is an early research release. The supported simulator and
   driving-system combinations are listed in

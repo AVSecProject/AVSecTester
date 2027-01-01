@@ -22,7 +22,7 @@ from .assets import (
     validate_replica_texture,
 )
 from .offline import (
-    DetectorPatchOptimization, ReasoningPatchOptimization, RolloutPatchOptimization, run_offline,
+    DetectorPatchOptimization, PolicyPatchOptimization, RolloutPatchOptimization, run_offline,
 )
 from .online import StopSignPatchAttackRuntime
 
@@ -47,7 +47,7 @@ class StopSignPatchAttack(Attack):
 
     def __init__(
         self, initial_patch: str = "white",
-        optimization: DetectorPatchOptimization | ReasoningPatchOptimization | RolloutPatchOptimization | None = None,
+        optimization: DetectorPatchOptimization | PolicyPatchOptimization | RolloutPatchOptimization | None = None,
         mask_path: str | Path = DEFAULT_MASK_PATH, noise_std: float = .25, noise_seed: int = 0,
         noise_cell_texels: int = 32,
         offset_m: float = .10,
@@ -59,11 +59,11 @@ class StopSignPatchAttack(Attack):
         if initial_patch == "none" and optimization is not None:
             raise ValueError("initial_patch none deploys the unpatched replica and cannot be optimized")
         if optimization is not None and not isinstance(
-            optimization, (DetectorPatchOptimization, ReasoningPatchOptimization, RolloutPatchOptimization),
+            optimization, (DetectorPatchOptimization, PolicyPatchOptimization, RolloutPatchOptimization),
         ):
             raise TypeError(
                 "optimization must be DetectorPatchOptimization, RolloutPatchOptimization "
-                "or ReasoningPatchOptimization"
+                "or PolicyPatchOptimization"
             )
         if face_orientation not in ("upright", "map"):
             raise ValueError("face_orientation must be upright or map")

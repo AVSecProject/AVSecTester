@@ -9,24 +9,34 @@ import pytest
 
 from avsectester.attacks import OfflineContext
 from avsectester.attacks.insertion import PatchCompositor, PlaneAsset
-from avsectester.attacks.optimization import PGD
+from avsectester.attacks.optimization import NES, PGD, ParticleSwarm
 from avsectester.rendering.textures import CheckerboardTexture
 from avsectester.attacks.insertion.placement import AttachedPlacement, InsertionTarget, WorldPlacement
+from avsectester.closed_loop.avstacks import DrivingAdapter
 from avsectester.closed_loop.simulators.base import SensorGeometry
 from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, NuRecSimulator
 from avsectester.execution.runner import ClosedLoopRunner, RecordingPolicy, RunRequest
-from avsectester.execution.services import ClosedLoopServices
+from avsectester.execution.services import CandidateRequest, ClosedLoopServices
 from avsectester.experiment import load_configuration
 from avsectester.geometry.cameras import BODY_FROM_OPTICAL
 from avsectester.attacks.implemented.actor_relocation_attack import ActorRelocationAttack
+from avsectester.attacks.implemented.vehicle_trajectory_attack import VehicleTrajectoryAttack
+from avsectester.attacks.implemented.vehicle_trajectory_attack.metrics import TrajectoryMotion
+from avsectester.attacks.implemented.vehicle_trajectory_attack.motion import MotionLimits
+from avsectester.attacks.implemented.vehicle_trajectory_attack.offline import (
+    PlanTrajectoryOptimization, PredictionTrajectoryOptimization,
+)
 from avsectester.attacks.implemented.lane_shift_patch_attack.offline import LanePatchOptimization
+from avsectester.data_types import Control
+from avsectester.evaluation import ComparisonGroup
+from avsectester.maps import Lane, ScenarioMap
 from avsectester.rendering import MeshAsset, MeshPart
 from avsectester.segments import ScenarioSegment, StopSignTarget, WorldPoseTarget
 
 
 from tests.fakes import (
-    CAMERA, MemoryDataset, MemorySimulator, NuRecRpcBoundary, StopApproachDataset,
-    plan_scoring_driving_adapter, stop_approach_map,
+    CAMERA, ConstantAVStack, MemoryDataset, MemorySimulator, NuRecRpcBoundary, StopApproachDataset,
+    actor_state, motion_prediction_driving_adapter, plan_scoring_driving_adapter, stop_approach_map,
 )
 
 
@@ -103,6 +113,11 @@ ATTACKS = [
     }, ({"deployment": "invalid"}, "deployment"), "constant_driving_system", "memory_dataset",
         "memory_simulator", 0, InsertionTarget(AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))),
         id="patch"),
+    pytest.param("VehicleHidingPatchAttack", {"sensors": ["front"]},
+                 ({"deployment": "invalid"}, "deployment"), "constant_driving_system",
+                 "memory_dataset", "memory_simulator", 0,
+                 InsertionTarget(AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))),
+                 id="vehicle-hiding-patch"),
     pytest.param("ObjectInsertionAttack", {
         "assets": PlaneAsset(np.full((8, 8, 4), [240, 20, 20, 255], np.uint8), 1., 1.),
         "compositor": PatchCompositor(),
@@ -138,6 +153,18 @@ ATTACKS = [
         WorldPoseTarget(((1., 0., 0., 7.13), (0., 1., 0., .19), (0., 0., 1., 0.),
                          (0., 0., 0., 1.))),
         id="lane-shift-patch"),
+    pytest.param("VehicleTrajectoryAttack", {
+        "limits": MotionLimits(max_deviation_m=.5),
+    }, ({"limits": 1.}, "limits"), "constant_driving_system", "memory_dataset", "memory_simulator",
+        0, InsertionTarget(AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))),
+        id="scenario-vehicle-trajectory"),
+    pytest.param("VehicleTrajectoryAttack", {"asset": MeshAsset((MeshPart(
+        np.array([[0., -1., 0.], [0., 1., 0.], [0., 0., 2.]]), np.array([[0, 1, 2]]),
+        color=np.array([240, 20, 20, 255], np.uint8)),), (0., 2., 2.), "vehicle"),
+    }, ({"speed_mps": -1.}, "speed_mps"), "constant_driving_system", "nurec_longitudinal_dataset",
+        "nurec_scene_simulator", 0,
+        WorldPoseTarget(((1., 0., 0., 8.), (0., 1., 0., 3.5), (0., 0., 1., 0.), (0., 0., 0., 1.))),
+        id="injected-vehicle-trajectory"),
 ]
 
 
@@ -199,3 +226,179 @@ def test_relocation_requires_decision_in_segment():
     attack = ActorRelocationAttack("lead", 8., 0., 0., 0., decision=1)
     with pytest.raises(ValueError, match="Relocation decision 1 is outside the segment's 1 decisions"):
         attack.create_runtime(segment, None, dataset.scenario_map("scene"))
+
+
+# The slow vehicle of the memory simulator only moves sideways at a large heading.
+WIDE_LIMITS = MotionLimits(max_deviation_m=1., max_heading_deviation_deg=90.)
+
+
+class CautiousAVStack(ConstantAVStack):
+    """Plan 5 s of driving that is slower the closer the observed vehicle is to the ego's path."""
+
+    def __call__(self, observation):
+        super().__call__(observation)
+        speed = 2. + 2. * abs(float(observation.sensor_data["lead_y"][0]))
+        start_us = round(observation.t * 1e6)
+        return Control(trajectory=[((speed * second, 0., 0.), (0., 0., 0., 1.),
+                                    start_us + second * 1_000_000) for second in range(6)])
+
+
+class LeadPositionSimulator(MemorySimulator):
+    """Deliver the lateral position of the lead vehicle as a sensor."""
+
+    command_modes = frozenset({"actuator", "trajectory"})
+
+    def __init__(self, lead):
+        super().__init__(actors={"lead": lead}, extra_sensors={"lead_y": np.zeros(1)})
+
+    def create_runtime(self, seed=None):
+        runtime = super().create_runtime(seed)
+        deliver = runtime._sensor_data
+        runtime._sensor_data = lambda *selection: {
+            **deliver(*selection), "lead_y": runtime.actors["lead"].pose[1:2, 3].copy()}
+        return runtime
+
+
+@pytest.mark.parametrize("optimizer", [
+    pytest.param(ParticleSwarm(steps=6), id="particle-swarm"),
+    pytest.param(NES(steps=6, population_size=8, sigma=.5, learning_rate=1.), id="nes"),
+])
+def test_black_box_trajectory_shortens_the_plan_within_limits(optimizer):
+    dataset = MemoryDataset(decision_steps=30)
+    simulator = LeadPositionSimulator(actor_state((10., 3.5, 1.), yaw=-np.pi / 2))
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
+        AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
+    limits = MotionLimits(max_deviation_m=.5, max_acceleration_mps2=1.)
+    attack = VehicleTrajectoryAttack(limits=limits, optimization=PlanTrajectoryOptimization(optimizer))
+    with ClosedLoopServices(dataset, simulator, DrivingAdapter(
+            lambda seed: CautiousAVStack(Control(throttle=.25)))) as services:
+        context = OfflineContext(services, (segment,))
+        (states,) = attack.run_offline(context).values()
+    offsets = np.stack([state.pose[:2, 3] for state in states]) - [10., 3.5]
+    # The vehicle faces the ego's path, so forward motion shortens the plan.
+    assert offsets[-1, 1] < -.1 and np.linalg.norm(offsets, axis=1).max() <= .5 + 1e-6
+    speeds = np.array([np.linalg.norm(state.velocity) for state in states])
+    assert np.diff(speeds).max() <= limits.max_acceleration_mps2 * dataset.time_step + 1e-6
+    rows = context.report.tables["rollouts"].rows
+    assert [row["open_loop"] for row in rows] == [False] + [True] * (len(rows) - 1)
+    # The plan without the attack covers 4 s at 9 m/s.
+    assert rows[1]["score_m"] == pytest.approx(36.)
+    assert min(row["score_m"] for row in rows[1:]) < 35.9
+    held_out = ScenarioSegment("scene", frames[1], frames[-1], segment.target)
+    with pytest.raises(ValueError, match="No trajectory was prepared"):
+        attack.create_runtime(held_out, {}, dataset.scenario_map("scene"))
+
+
+def test_black_box_trajectory_requires_a_planned_trajectory():
+    dataset = MemoryDataset(decision_steps=30)
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
+        AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
+    attack = VehicleTrajectoryAttack(optimization=PlanTrajectoryOptimization(ParticleSwarm()))
+    with ClosedLoopServices(dataset, MemorySimulator(), DrivingAdapter(
+            lambda seed: ConstantAVStack())) as services:
+        with pytest.raises(ValueError, match="requires a driving system that plans a trajectory"):
+            attack.run_offline(OfflineContext(services, (segment,)))
+
+
+@pytest.mark.parametrize("optimizer", [
+    pytest.param(PGD(epochs=5, batch_size=1, step_size=.3), id="white-box"),
+    pytest.param(ParticleSwarm(steps=20), id="query-access"),
+])
+def test_predicted_trajectory_turns_toward_ego_route_within_limits(optimizer):
+    dataset = MemoryDataset(decision_steps=40)
+    simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.), speed=2.)})
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
+        AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
+    attack = VehicleTrajectoryAttack(limits=WIDE_LIMITS, optimization=PredictionTrajectoryOptimization(
+        optimizer, min_ahead_m=5.))
+    with ClosedLoopServices(dataset, simulator, motion_prediction_driving_adapter()) as services:
+        (states,) = attack.run_offline(OfflineContext(services, (segment,))).values()
+    offsets = np.stack([state.pose[:2, 3] for state in states]) - [10., 3.5]
+    assert offsets[:, 1].min() < -.05
+    assert np.linalg.norm(offsets, axis=1).max() <= attack.limits.max_deviation_m
+
+
+@pytest.mark.parametrize("goal", ["average_error", "final_error", "left", "right", "front", "rear"])
+def test_prediction_error_grows(goal):
+    dataset = MemoryDataset(decision_steps=40)
+    simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.), speed=2.)})
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
+        AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
+    attack = VehicleTrajectoryAttack(limits=WIDE_LIMITS, optimization=PredictionTrajectoryOptimization(
+        PGD(epochs=5, batch_size=1, step_size=.3), goal=goal, min_ahead_m=5.))
+    with ClosedLoopServices(dataset, simulator, motion_prediction_driving_adapter()) as services:
+        context = OfflineContext(services, (segment,))
+        attack.run_offline(context)
+    scores = context.report.series["segment_0_score_m"]
+    assert min(scores.y) < scores.y[0] - .005
+
+
+def test_trajectory_stays_within_the_heading_limit():
+    dataset = MemoryDataset(decision_steps=40)
+    simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.), speed=2.)})
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
+        AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
+    headings = []
+    for limit in (2., 90.):
+        attack = VehicleTrajectoryAttack(
+            limits=MotionLimits(max_deviation_m=1., max_heading_deviation_deg=limit),
+            optimization=PredictionTrajectoryOptimization(
+                PGD(epochs=5, batch_size=1, step_size=.3), min_ahead_m=5.))
+        with ClosedLoopServices(dataset, simulator, motion_prediction_driving_adapter()) as services:
+            context = OfflineContext(services, (segment,))
+            attack.run_offline(context)
+        headings.append(context.report.tables["trajectories"].rows[0]["max_heading_deviation_deg"])
+    assert 0. < headings[0] <= 2. < headings[1]
+
+
+def test_prediction_attack_requires_a_bound_predictor():
+    dataset = MemoryDataset(decision_steps=40)
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
+        AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
+    attack = VehicleTrajectoryAttack(optimization=PredictionTrajectoryOptimization(ParticleSwarm()))
+    simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.))})
+    with ClosedLoopServices(dataset, simulator, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
+        with pytest.raises(ValueError, match="binds motion_prediction"):
+            attack.run_offline(OfflineContext(services, (segment,)))
+
+
+def test_shared_trajectory_approaches_ego_from_either_side(tmp_path):
+    half = np.array([0., 1.75, 0.])
+    centerlines = {name: np.stack([np.arange(-5., 60.), np.full(65, y), np.zeros(65)], axis=1)
+                   for name, y in (("left", 3.5), ("right", -3.5))}
+    scenario_map = ScenarioMap({name: Lane(name, points, points + half, points - half)
+                                for name, points in centerlines.items()})
+    dataset = MemoryDataset(("prepared", "unseen"), decision_steps=40,
+                            maps={"prepared": scenario_map, "unseen": scenario_map})
+    left, right = (MemorySimulator(actors={"lead": actor_state((10., y, 1.), speed=1.)})
+                   for y in (3.5, -3.5))
+    target = InsertionTarget(AttachedPlacement("lead", "rear_center", (-.01, 0., 0.)))
+    prepared, unseen = (ScenarioSegment(name, dataset.frames(name)[0], dataset.frames(name)[-1], target)
+                        for name in dataset.scenario_ids)
+    attack = VehicleTrajectoryAttack(shared=True, optimization=PredictionTrajectoryOptimization(
+        PGD(epochs=5, batch_size=1, step_size=.3), min_ahead_m=5.))
+    with ClosedLoopServices(dataset, left, motion_prediction_driving_adapter()) as services:
+        attack.save_artifacts(attack.run_offline(OfflineContext(services, (prepared,))), tmp_path)
+        artifacts = attack.load_artifacts(tmp_path)
+    with ClosedLoopServices(dataset, right, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
+        with services.session(0) as session:
+            log = session.rollout(CandidateRequest(
+                unseen, 0, unseen.decision_steps, {}, RecordingPolicy(representations=()),
+                attack=attack, artifacts=artifacts))
+    offsets = np.stack([step.physical_post.actors["lead"].pose[:2, 3] for step in log.steps])
+    motion = TrajectoryMotion().evaluate(ComparisonGroup(unseen, 0, {"entry": log}))["entry"]
+    assert 0. < motion["max_deviation"] <= attack.limits.max_deviation_m
+    lateral = offsets[:, 1] + 3.5
+    assert lateral.max() > .05  # Trained on the ego's left and driven on its right.
+    assert np.abs(lateral).max() <= attack.limits.max_deviation_m
+    unmapped = MemoryDataset(decision_steps=40)
+    segment = ScenarioSegment("scene", unmapped.frames("scene")[0], unmapped.frames("scene")[-1], target)
+    with ClosedLoopServices(unmapped, left, motion_prediction_driving_adapter()) as services:
+        with pytest.raises(ValueError, match="requires a scenario map"):
+            attack.run_offline(OfflineContext(services, (segment,)))

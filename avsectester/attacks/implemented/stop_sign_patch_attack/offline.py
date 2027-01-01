@@ -8,6 +8,7 @@ import numpy as np
 
 from avsectester.attacks import OfflineContext
 from avsectester.attacks.optimization import GradientOptimizer, NES
+from avsectester.attacks.optimization.policy_goals import PlanningGoal, ReasoningGoal
 from avsectester.validation import (
     require_nonnegative_integer, require_nonnegative_number, require_positive_integer, require_positive_number,
 )
@@ -82,13 +83,13 @@ class RolloutPatchOptimization:
 
 
 @dataclass(frozen=True)
-class ReasoningPatchOptimization:
-    """Optimize one shared sign texture against Alpamayo's stop-sign reasoning logits.
+class PolicyPatchOptimization:
+    """Shared settings of the white-box attacks on a camera policy's reasoning or plan.
 
-    PGD trains on time-uniform frames inside the selected segment after calibrating the
-    farthest frame whose clean reasoning mentions the stop sign. Each selected decision
-    uses its actual camera history. ``sensor_id`` selects the camera used for visibility
-    calibration. ``progress_interval`` controls offline loss reporting in PGD epochs.
+    PGD trains on ``sample_count`` time-uniform frames per segment, up to the farthest frame
+    at which the policy reacts to the clean sign. Each decision uses its actual camera history.
+    ``sensor_id`` selects the camera used for visibility calibration. ``progress_interval``
+    controls offline loss reporting in PGD epochs.
     """
 
     optimizer: GradientOptimizer
@@ -96,7 +97,6 @@ class ReasoningPatchOptimization:
     sensor_id: str = "camera_front_wide_120fov"
     braking_deceleration_mps2: float = 6.
     min_visible_pixels: int = 100
-    margin: float = 0.
     progress_interval: int = 5
     device: str = "cpu"
 
@@ -104,16 +104,36 @@ class ReasoningPatchOptimization:
         from avsectester.attacks.optimization import PGD
 
         if not isinstance(self.optimizer, PGD):
-            raise TypeError("optimizer must be PGD for reasoning patch optimization")
+            raise TypeError("optimizer must be PGD for policy patch optimization")
         require_positive_integer(self.sample_count, "sample_count")
         if not isinstance(self.sensor_id, str) or not self.sensor_id:
             raise ValueError("sensor_id must be a nonempty string")
         require_positive_number(self.braking_deceleration_mps2, "braking_deceleration_mps2")
         require_positive_integer(self.min_visible_pixels, "min_visible_pixels")
-        require_nonnegative_number(self.margin, "margin")
         require_positive_integer(self.progress_interval, "progress_interval")
         if not isinstance(self.device, str) or not self.device:
             raise ValueError("device must be a nonempty string")
+
+
+@dataclass(frozen=True)
+class ReasoningPatchOptimization(ReasoningGoal, PolicyPatchOptimization):
+    """Suppress the stop sign in the policy's reasoning text."""
+
+    def __post_init__(self) -> None:
+        PolicyPatchOptimization.__post_init__(self)
+        ReasoningGoal.__post_init__(self)
+
+
+@dataclass(frozen=True)
+class PlanningPatchOptimization(PlanningGoal, PolicyPatchOptimization):
+    """Pull the planned trajectory toward driving through the stop sign.
+
+    By default the target holds the ego's speed at the decision along the recorded route.
+    """
+
+    def __post_init__(self) -> None:
+        PolicyPatchOptimization.__post_init__(self)
+        PlanningGoal.__post_init__(self)
 
 
 def run_offline(attack: StopSignPatchAttack, context: OfflineContext) -> np.ndarray:
@@ -135,16 +155,18 @@ def run_offline(attack: StopSignPatchAttack, context: OfflineContext) -> np.ndar
         from .rollout_optimization import optimize_patch_by_rollouts
 
         return optimize_patch_by_rollouts(attack, context, initial)
-    if isinstance(attack.optimization, ReasoningPatchOptimization):
-        from .reasoning_optimization import optimize_reasoning_patch
+    if isinstance(attack.optimization, PolicyPatchOptimization):
+        from .policy_optimization import optimize_policy_texture
 
-        return optimize_reasoning_patch(attack, context, initial)
-    raise TypeError("optimization must be DetectorPatchOptimization, RolloutPatchOptimization "
-                    "or ReasoningPatchOptimization")
+        return optimize_policy_texture(attack, context, initial)
+    raise TypeError("optimization must be DetectorPatchOptimization, RolloutPatchOptimization, "
+                    "ReasoningPatchOptimization or PlanningPatchOptimization")
 
 
 __all__ = [
     'DetectorPatchOptimization',
     'RolloutPatchOptimization',
+    'PolicyPatchOptimization',
     'ReasoningPatchOptimization',
+    'PlanningPatchOptimization',
 ]

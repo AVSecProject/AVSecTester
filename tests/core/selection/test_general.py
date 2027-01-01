@@ -45,6 +45,9 @@ def test_window_selector(select):
     assert all(segment.target is None for segment in windows.segments)
     assert bounds(select("limited", WindowSelector(2, max_segments=1))) == [(0, 2)]
     assert bounds(select("origin", WindowSelector())) == [(0, 6)]
+    placement = AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))
+    placed = select("placed", WindowSelector(placement=placement))
+    assert bounds(placed) == [(0, 6)] and placed.segments[0].target == InsertionTarget(placement)
     late = select("late", WindowSelector(), history=HistoryRequirement(duration_us=200_000))
     assert bounds(late) == []
     assert "scene origin" in late.selections[0].reasons[0]
@@ -241,6 +244,16 @@ def test_visible_host_selector(select):
     assert [segment.target.placement.host for segment in ranked.segments] == ["center", "edge"]
 
 
+def test_visible_host_selector_keeps_to_the_ego_lane(select):
+    """The nearest and most visible vehicle in the next lane is not the lead vehicle."""
+    actors = {"beside": actor_state((8., 3.5, 1.)), "lead": actor_state((14., .5, 1.)),
+              "behind": actor_state((-10., 0., 1.))}
+    result = select("lane", VisibleHostSelector(decision_steps=3, max_windows=1, max_lateral_m=1.5),
+                    simulator=MemorySimulator(actors=actors))
+    assert [segment.target.placement.host for segment in result.segments] == ["lead"]
+    assert any("not ahead in the ego's lane" in reason for reason in result.selections[0].reasons)
+
+
 def test_visible_host_window_reserves_deployment_at_its_start(select):
     selector = VisibleHostSelector(decision_steps=3, candidate_hosts=("lead",), max_windows=1)
     actors = {"lead": actor_state((10., 0., 1.))}
@@ -313,3 +326,34 @@ def test_route_placement_selector(select):
                for reason in rejected.selections[0].reasons)
     with pytest.raises(ValueError, match="lateral_offset_m"):
         replace(selector, lateral_offset_m=float("nan"))
+
+
+def test_route_placement_requires_a_free_driving_lane(select):
+    # The recorded ego drives along y = 0. The lead vehicle stands at x = 10, y = 0.
+    dataset = MemoryDataset(time_step=1., maps={"scene": stop_approach_map()})
+    simulator = RouteSimulator("recorded", time_step=1.)
+    centered = RoutePlacementSelector(2, distance_m=2., time_ahead_s=0., max_segments=1,
+                                      max_lane_offset_m=.5, min_gap_m=1.)
+    accepted = select("free", centered, dataset=dataset, simulator=simulator)
+    assert bounds(accepted) == [(0, 2)]
+
+    def reasons(name, selector, data=dataset):
+        result = select(name, selector, dataset=data, simulator=simulator)
+        assert not result.segments
+        return " ".join(result.selections[0].reasons)
+
+    assert "not stay in a driving lane" in reasons(
+        "beside", replace(centered, lateral_offset_m=1.))
+    assert "too close" in reasons("occupied", replace(centered, min_gap_m=8.))
+    # The gap extends along the lane only, so a vehicle in the next lane does not count.
+    beside = replace(centered, lateral_offset_m=3.5, max_lane_offset_m=None, min_gap_m=8.)
+    assert bounds(select("next-lane", beside, dataset=dataset, simulator=simulator)) == [(0, 2)]
+    # The start is on the route, but a later decision of the same window is not.
+    assert "ends within the window" in reasons(
+        "route-end", RoutePlacementSelector(6, distance_m=2., time_ahead_s=0., min_gap_m=0.),
+        MemoryDataset(time_step=1., ego_position=(20., 0., 0.)))
+    assert "requires a scenario map" in reasons("no-map-check", centered, MemoryDataset(time_step=1.))
+    with pytest.raises(ValueError, match="max_lane_offset_m"):
+        replace(centered, max_lane_offset_m=0.)
+    with pytest.raises(ValueError, match="min_gap_m"):
+        replace(centered, min_gap_m=-1.)

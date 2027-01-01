@@ -8,6 +8,9 @@ import numpy as np
 
 from avsectester.attacks.attack import Attack
 from avsectester.attacks.insertion import Insertion, PlaneAsset
+from avsectester.attacks.insertion.carla_panel import (
+    DEFAULT_PROP, DEFAULT_PROP_MESH_PATH, MESH_PROP, check_mesh_path,
+)
 from avsectester.attacks.insertion.compositor import PatchCompositor
 from avsectester.attacks.insertion.placement import (
     AttachedPlacement, InsertionTarget, Orientation, orientation_from_spec,
@@ -15,9 +18,7 @@ from avsectester.attacks.insertion.placement import (
 from avsectester.rendering.textures import CheckerboardTexture, Texture, load_rgba_image
 from avsectester.segments import ScenarioSegment
 from .offline import PatchOptimization, run_offline
-from .online import (
-    DEFAULT_PROP, DEFAULT_PROP_MESH_PATH, MESH_PROP, PatchAttackRuntime, _check_mesh_path,
-)
+from .online import PatchAttackRuntime
 
 
 class PatchAttack(Attack):
@@ -28,7 +29,7 @@ class PatchAttack(Attack):
     ``deployment="sensor"`` composites the patch into the selected camera.
 
     ``prop`` defaults to ``static.prop.mesh``. For that blueprint, ``prop_mesh_path`` selects
-    the mesh and defaults to ``DEFAULT_PROP_MESH_PATH`` from the online module. Other
+    the mesh and defaults to ``DEFAULT_PROP_MESH_PATH`` from ``attacks.insertion.carla_panel``. Other
     blueprints require ``prop_mesh_path=None``. The installation orientation is calibrated
     for the default IronPlank mesh and is not guaranteed for other meshes or props.
     """
@@ -58,7 +59,7 @@ class PatchAttack(Attack):
             raise ValueError("prop must be a nonempty CARLA blueprint name")
         if prop == MESH_PROP and prop_mesh_path is None:
             prop_mesh_path = DEFAULT_PROP_MESH_PATH
-        _check_mesh_path(prop, prop_mesh_path, "prop_mesh_path")
+        check_mesh_path(prop, prop_mesh_path, "prop_mesh_path")
         if not isinstance(emissive, bool):
             raise TypeError("emissive must be boolean")
         if compositor is not None and not isinstance(compositor, PatchCompositor):

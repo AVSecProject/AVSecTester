@@ -13,19 +13,21 @@ NUREC = "closed_loop.simulators.implemented.nurec"
 ROS_INTERCEPTION = "closed_loop.ros_interception"
 HARMONIZER_CONTAINER = "closed_loop.harmonizer_service.container"
 ALPAMAYO = AVSTACKS + ".alpamayo.stack"
-ALPAMAYO_REASONING = AVSTACKS + ".alpamayo.reasoning"
+ALPAMAYO_SCORING = AVSTACKS + ".alpamayo.scoring"
 OPENPILOT = AVSTACKS + ".openpilot"
+AUTOWARE_YOLOX = AVSTACKS + ".autoware_yolox"
+AUTOWARE_SIMPL = AVSTACKS + ".autoware_simpl"
 CAMERA_COLLISION = AVSTACKS + ".camera_forward_collision"
 MODULAR_STACK = AVSTACKS + ".modular"
 DETECTOR = AVSTACKS + ".rule_based.detector"
 SCORERS = AVSTACKS + ".mmdet_scorers"
 
 OPTIONAL_DEPENDENCY_OWNERS = {
-    "carla": (CARLA, "maps.opendrive", "attacks.implemented.patch_attack.online"),
+    "carla": (CARLA, "maps.opendrive", "attacks.insertion.carla_panel"),
     "avcarla": (CARLA,),
     "avstack": (CAMERA_COLLISION, MODULAR_STACK, "attacks.implemented.phantom_injection_attack.online"),
     "alpasim_controller": ("closed_loop.simulators.ego_dynamics",),
-    "alpasim_driver": (ALPAMAYO, ALPAMAYO_REASONING),
+    "alpasim_driver": (ALPAMAYO, ALPAMAYO_SCORING),
     "alpasim_grpc": (ALPAMAYO, NUREC, "closed_loop.simulators.ego_dynamics"),
     "alpasim_utils": (ALPAMAYO,),
     "autoware_adapi_v1_msgs": (AUTOWARE_CONTAINER,),
@@ -41,12 +43,16 @@ OPTIONAL_DEPENDENCY_OWNERS = {
     "mmdet3d": (MODULAR_STACK,),
     "scenic": ("datasets.implemented.carla.scenic_scenarios",),
     "torch": (
-        "attacks.optimization", ALPAMAYO, ALPAMAYO_REASONING, OPENPILOT, DETECTOR,
-        SCORERS, NUREC + ".scene",
+        "attacks.optimization", ALPAMAYO, ALPAMAYO_SCORING, AUTOWARE_YOLOX, AUTOWARE_SIMPL, OPENPILOT,
+        DETECTOR, SCORERS, NUREC + ".scene",
         "rendering", HARMONIZER_CONTAINER, "attacks.implemented.patch_attack.optimization_data",
         "attacks.implemented.lane_shift_patch_attack",
+        "attacks.implemented.vehicle_trajectory_attack.prediction_optimization",
         "attacks.implemented.stop_sign_patch_attack.detector_optimization",
-        "attacks.implemented.stop_sign_patch_attack.reasoning_optimization",
+        "attacks.implemented.stop_sign_patch_attack.policy_optimization",
+        "attacks.implemented.vehicle_hiding_patch_attack.detector_optimization",
+        "attacks.implemented.vehicle_hiding_patch_attack.patch_rendering",
+        "attacks.implemented.vehicle_hiding_patch_attack.policy_optimization",
     ),
     "torchmetrics": ("rendering.image_similarity",),
     "torchvision": (DETECTOR,),
@@ -162,3 +168,16 @@ def test_optional_dependency_ownership():
                 if allowed and not any(owner == prefix or owner.startswith(prefix + ".") for prefix in allowed):
                     errors.append(f"{module}:{node.lineno} imports {target} outside {', '.join(allowed)}")
     assert not errors, "\n".join(errors)
+
+
+def test_attacks_do_not_import_driving_systems():
+    """Attacks reach a driving system through its adapter, so they run against any that binds it."""
+    known = {"avsectester.attacks.implemented.lane_shift_patch_attack.offline"}
+    importers = {
+        module for module, package, source in _source_modules()
+        if module.startswith("avsectester.attacks.")
+        for node in ast.walk(source) if isinstance(node, ast.ImportFrom)
+        if importlib.util.resolve_name("." * node.level + (node.module or ""), package).startswith(
+            "avsectester.closed_loop.avstacks.implemented")
+    }
+    assert importers == known

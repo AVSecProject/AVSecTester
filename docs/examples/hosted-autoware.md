@@ -238,6 +238,25 @@ and `detected_objects` are modified, the `detected_objects` hook receives the de
 from the modified tracks. The default radar sorter passes only targets farther than 80 m and
 faster than 5.5 m/s into the next perception stage.
 
+## Use the camera
+
+The [camera simulator component](../../configs/simulator/carla_autoware_camera.yaml) launches
+Autoware with `perception_mode: camera_lidar_fusion` and the PointPainting detector. It reads the
+camera of the supplied rig. Set the same host settings as in the LiDAR component. The first launch
+builds more TensorRT engines, so keep `startup_timeout_s: 1200`.
+
+`parameters` changes values in Autoware's configuration files:
+
+```yaml
+parameters:
+  perception/object_recognition/detection/image_projection_based_fusion/fusion_common.param.yaml:
+    rois_timestamp_offsets: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+```
+
+Paths are relative to `autoware_launch/config`. A file or parameter that does not exist fails
+startup. See [Vehicle-hiding patch](vehicle-hiding-patch.md#attack-hosted-autoware) for an attack
+on this setup.
+
 ## Add sensor noise
 
 The supplied IMU, GNSS and LiDAR are noise-free, and camera noise follows each camera's

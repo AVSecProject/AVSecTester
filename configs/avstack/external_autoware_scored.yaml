@@ -1,0 +1,6 @@
+# Component config (avstack). Hosted Autoware with its camera detector as an in-process surrogate.
+type: ExternalAVStack
+bindings:
+  type: avsectester.closed_loop.avstacks.implemented.autoware_yolox:autoware_yolox_driving_adapter
+  options:
+    model_path: ../../models/autoware/yolox-sPlus-opt-pseudoV2-T4-960x960-T4-seg16cls.pt

@@ -15,11 +15,16 @@ from avsectester.geometry.cameras import BODY_FROM_OPTICAL, FThetaCamera, Pinhol
 from avsectester.geometry.poses import transform
 from avsectester.data_types import ActorState
 from avsectester.runlog import CaptureRecord, RunLog, StepRecord
+from avsectester.validation import require_positive_integer
 
 from .metric import executed_brakes, speeds
 
 View = Callable[[StepRecord], Any]
 """A callable that renders one recorded step into an image-compatible value."""
+# Saved sequences stay small enough to share: GIFs are scaled down and filmstrips are JPEG files.
+_GIF_WIDTH = 960
+_JPEG_QUALITY = 85
+_JPEG_MAX_SIDE = 65500
 _BOX_EDGES = ((0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 7), (7, 4),
               (0, 4), (1, 5), (2, 6), (3, 7))
 
@@ -351,12 +356,17 @@ def model_output_view(record: StepRecord, camera: str | None = None, *,
 
 
 def save_image(image: Any, path: str | Path) -> None:
-    """Write an RGB frame without a plotting backend."""
+    """Write an RGB frame without a plotting backend. The suffix selects the format."""
     from PIL import Image
 
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(np.asarray(image).astype(np.uint8)).save(destination)
+    picture = Image.fromarray(np.asarray(image).astype(np.uint8))
+    if destination.suffix.lower() in (".jpg", ".jpeg"):
+        picture.thumbnail((_JPEG_MAX_SIDE, _JPEG_MAX_SIDE))
+        picture.save(destination, quality=_JPEG_QUALITY)
+    else:
+        picture.save(destination)
 
 
 def _images(source: RunLog | Sequence[Any], visualize: View) -> list[np.ndarray]:
@@ -408,13 +418,20 @@ def filmstrip(source: RunLog | Sequence[Any], cols: int = 4, pad: int = 6,
 
 
 def save_gif(source: RunLog | Sequence[Any], path: str | Path, fps: int = 5,
-             *, visualize: View = camera_view) -> None:
-    """Write an animation from recorded frames, without model or simulator imports."""
+             *, visualize: View = camera_view, max_width: int | None = None) -> None:
+    """Write an animation from recorded frames, without model or simulator imports.
+
+    ``max_width`` scales wider frames down and keeps their aspect ratio.
+    """
     from PIL import Image
 
     frames = [Image.fromarray(image.astype(np.uint8)) for image in _images(source, visualize)]
     if not frames or fps <= 0:
         raise ValueError("GIF needs frames and positive fps")
+    if max_width is not None:
+        require_positive_integer(max_width, "max_width")
+        for frame in frames:
+            frame.thumbnail((max_width, frame.height))
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     frames[0].save(destination, save_all=True, append_images=frames[1:], duration=round(1000 / fps), loop=0)
@@ -426,9 +443,9 @@ def save_sequence(log: RunLog, out_dir: str | Path, name: str = "sequence", cols
     frames = _images(log, visualize)
     if not frames:
         return None
-    strip, gif = Path(out_dir) / f"{name}_filmstrip.png", Path(out_dir) / f"{name}.gif"
+    strip, gif = Path(out_dir) / f"{name}_filmstrip.jpg", Path(out_dir) / f"{name}.gif"
     save_image(filmstrip(frames, cols), strip)
-    save_gif(frames, gif, fps)
+    save_gif(frames, gif, fps, max_width=_GIF_WIDTH)
     return str(strip), str(gif)
 
 

@@ -36,6 +36,8 @@ def copied_submission_sources(tmp_path, nurec_usdz_path):
         identity_file.write_text(yaml.safe_dump(identity))
         track = load_game(destination / "game.yaml").track(identity["track"])
         run = load_track_run(track.run, destination)
+        if yaml.safe_load(Path(run["dataset"]).read_text())["type"] != "NuRecDataset":
+            return entry, destination.parent  # CARLA scenarios need no recorded scene archives.
 
         held_out = tmp_path / "held-out-data" / "held-out.usdz"
         held_out.parent.mkdir()

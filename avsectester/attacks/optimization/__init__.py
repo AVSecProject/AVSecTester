@@ -3,7 +3,7 @@ from .interface import (
     AdversarialSample, DataSource, GradientOptimizer, HideBelowThreshold, HideObject,
     OptimizationObjective, OptimizationResult, Perturbation, Scorer, SpoofObject,
 )
-from .blackbox import NES
+from .blackbox import NES, ParticleSwarm
 from .scorers import SessionScorer
 
 
@@ -30,6 +30,7 @@ __all__ = [
     'Scorer',
     'SpoofObject',
     'NES',
+    'ParticleSwarm',
     'PGD',
     'LinfImage',
     'PatchPerturbation',

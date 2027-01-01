@@ -35,8 +35,8 @@ from avsectester.validation import (
 
 from .container.apply_carla_overrides import OVERRIDE_VERSION
 from .interception import (
-    INTERCEPTION_VERSION, OPERATION_MODE_TOPIC, ReadinessTopic, interception_declaration,
-    launch_changes, readiness_topics, validate_topics,
+    INTERCEPTION_VERSION, OPERATION_MODE_TOPIC, PREDICTION_MODELS, ReadinessTopic,
+    interception_declaration, launch_changes, readiness_topics, validate_topics,
 )
 
 
@@ -55,18 +55,22 @@ _CYCLONEDDS_URI = f"file://{_MOUNTED_DDS}/cyclonedds.xml"
 _UNICAST_DDS_URI = f"{_CYCLONEDDS_URI},<General><AllowMulticast>spdp</AllowMulticast></General>"
 _MOUNTED_ADAPTER = "/avsectester-adapter"
 _MOUNTED_RUN = "/avsectester-run"
+_SIMPL_MODEL = "/root/autoware_data/ml_models/simpl_prediction/simpl.onnx"
 _MOUNTED_PUBLISHER = "/avsectester-publisher.py"
 # The relay runs as a module of the read-only framework package, which imports only NumPy.
 _MOUNTED_SOURCE = "/avsectester-src"
 _RELAY_MODULE = "avsectester.closed_loop.ros_interception.relay"
 _RELAY_SOCKET = "interception.sock"
 _REWRITE_SPEC = "interception-rewrites.json"
+_PARAMETER_SPEC = "parameters.json"
 _SETUP = (
     'for s in /opt/autoware/setup.bash /opt/ros/*/setup.bash; do '
     '[ -f "$s" ] && source "$s" && break; done; exec "$@"'
 )
 _DOCKER_TIMEOUT_S = 10.0
-_LOCALIZATION_ATTEMPTS = 6
+# Autoware rejects requests until its LiDAR pipeline has loaded. Engine builds on a first launch
+# delay this by minutes.
+_LOCALIZATION_ATTEMPTS = 30
 _LOCALIZATION_RETRY_S = 8.0
 # A goal published as DDS discovery completes can be lost. Republishing before engagement
 # only replaces the route with the same one.
@@ -96,8 +100,17 @@ class AutowareDrivingSystem:
         localization_tolerance_m: float = 0.5, localization_tolerance_deg: float = 5.0,
         distortion_check_s: float = 12.0, modified_topics: Sequence[str] = (),
         observed_topics: Sequence[str] = (),
+        parameters: Mapping[str, Mapping[str, Any]] | None = None,
+        prediction_model: str = "map_based",
     ) -> None:
-        """Configure the Autoware image, host mounts, launch arguments and readiness checks."""
+        """Configure the Autoware image, host mounts, launch arguments and readiness checks.
+
+        ``parameters`` maps a file below ``autoware_launch/config`` to new values for its
+        existing ROS parameters. Dots in a parameter name select nested parameters.
+
+        ``prediction_model`` selects how Autoware predicts other road users: ``map_based`` is its
+        rule-based default and ``simpl`` its neural network.
+        """
         require_nonnegative_integer(gpu, "gpu")
         require_nonnegative_integer(ros_domain_id, "ros_domain_id")
         if ros_domain_id > 232:
@@ -109,6 +122,9 @@ class AutowareDrivingSystem:
         require_nonnegative_number(distortion_check_s, "distortion_check_s")
         if not isinstance(image, str) or not image.strip() or image.startswith("-"):
             raise ValueError("image must be a nonempty Docker image reference")
+        if prediction_model not in PREDICTION_MODELS:
+            raise ValueError(f"prediction_model must be one of {', '.join(PREDICTION_MODELS)}")
+        self.prediction_model = prediction_model
         arguments = dict(_DEFAULT_LAUNCH)
         for key, value in (launch_arguments or {}).items():
             if key in _FIXED_LAUNCH or key == "map_path":
@@ -130,11 +146,14 @@ class AutowareDrivingSystem:
         self.localization_tolerance_deg = localization_tolerance_deg
         self.distortion_check_s = distortion_check_s
         sensor_model = arguments["sensor_model"]
-        self._readiness_topics = readiness_topics(sensor_model)
+        self._readiness_topics = readiness_topics(
+            sensor_model, arguments["perception_mode"], prediction_model)
+        self.parameters = _validated_parameters(parameters or {})
         self.modified_topics, self.observed_topics = validate_topics(
             modified_topics, observed_topics, sensor_model)
-        self._interception = interception_declaration(self.modified_topics, self.observed_topics)
-        _, intercepted_arguments = launch_changes(self.modified_topics)
+        self._interception = interception_declaration(
+            self.modified_topics, self.observed_topics, prediction_model)
+        _, intercepted_arguments = launch_changes(self.modified_topics, prediction_model)
         conflict = self.launch_arguments.keys() & intercepted_arguments.keys()
         if conflict:
             raise ValueError(f"Interception supplies Autoware launch argument {sorted(conflict)[0]!r}")
@@ -157,6 +176,10 @@ class AutowareDrivingSystem:
             "localization_tolerance_deg": self.localization_tolerance_deg,
             "distortion_check_s": self.distortion_check_s,
         }
+        if self.parameters:
+            identity["parameters"] = self.parameters
+        if self.prediction_model != "map_based":
+            identity["prediction_model"] = self.prediction_model
         if self._interception is not None:
             identity.update(modified_topics=list(self.modified_topics),
                             observed_topics=list(self.observed_topics),
@@ -175,6 +198,20 @@ class AutowareDrivingSystem:
             raise ValueError(f"Autoware has no map for {town!r}. "
                              "Generate the Autoware map with CARLA map_tools first.")
         return _AutowareSession(self, context, town)
+
+
+def _validated_parameters(
+    parameters: Mapping[str, Mapping[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """Return a detached copy that JSON can carry into the container."""
+    for name, values in parameters.items():
+        path = Path(name)
+        if path.is_absolute() or ".." in path.parts or path.suffix != ".yaml":
+            raise ValueError(f"Autoware parameter file must be a relative YAML path: {name!r}")
+        if not isinstance(values, Mapping) or not values:
+            raise ValueError(f"Autoware parameter file {name!r} needs at least one parameter")
+    return json.loads(json.dumps({name: dict(values) for name, values in parameters.items()},
+                                 allow_nan=False))
 
 
 def _exec(arguments: list[str]) -> subprocess.CompletedProcess[str]:
@@ -295,6 +332,19 @@ class _AutowareProcessGroup:
                           f"{_MOUNTED_ADAPTER}/apply_carla_overrides.py"])
         self.logs["overrides"].write_text(override.stdout + override.stderr)
         _require_success(override, "Applying CARLA configuration overrides failed")
+        if system.parameters:
+            (self.directory / _PARAMETER_SPEC).write_text(json.dumps(system.parameters))
+            applied = _exec(["exec", self._identity, "python3",
+                             f"{_MOUNTED_ADAPTER}/apply_parameters.py",
+                             f"{_MOUNTED_RUN}/{_PARAMETER_SPEC}"])
+            with self.logs["overrides"].open("a") as log:
+                log.write(applied.stdout + applied.stderr)
+            _require_success(applied, "Applying Autoware parameters failed")
+        if system.prediction_model == "simpl":
+            _require_success(_exec(["exec", self._identity, "test", "-f", _SIMPL_MODEL]),
+                             "The neural predictor requires ml_models/simpl_prediction/simpl.onnx "
+                             "below autoware_data_directory")
+        launch_arguments = self._rewrite_launch_files()
         self.events.put({"event": "milestone", "name": "overrides_applied"})
         if self.close_requested.is_set():
             return
@@ -304,7 +354,8 @@ class _AutowareProcessGroup:
         for topic in system._readiness_topics:
             adapter.extend(("--ready-topic", topic.name, topic.type))
         if system.interception is not None:
-            launch.update(self._launch_relays())
+            launch.update(launch_arguments)
+            self._launch_relays()
             if OPERATION_MODE_TOPIC in system.modified_topics:
                 adapter.extend(("--raw-operation-mode-topic", private_topic(OPERATION_MODE_TOPIC)))
         signal_file = "traffic_light_states.json"
@@ -320,10 +371,11 @@ class _AutowareProcessGroup:
         ]))
         self._process("adapter", self._container_command(adapter, interactive=True), interactive=True)
 
-    def _launch_relays(self) -> dict[str, str]:
+    def _rewrite_launch_files(self) -> dict[str, str]:
+        """Select the predictor and redirect modified topics. Return the added launch arguments."""
         identity = self._identity
         assert identity is not None
-        edits, arguments = launch_changes(self.system.modified_topics)
+        edits, arguments = launch_changes(self.system.modified_topics, self.system.prediction_model)
         if edits:
             (self.directory / _REWRITE_SPEC).write_text(json.dumps(edits))
             rewrite = _exec(["exec", identity, "python3", f"{_MOUNTED_ADAPTER}/apply_interception.py",
@@ -331,7 +383,10 @@ class _AutowareProcessGroup:
             log = self.directory / "interception-overrides.log"
             self.logs["interception_overrides"] = log
             log.write_text(rewrite.stdout + rewrite.stderr)
-            _require_success(rewrite, "Applying Autoware interception launch overrides failed")
+            _require_success(rewrite, "Applying Autoware launch overrides failed")
+        return arguments
+
+    def _launch_relays(self) -> None:
         for configuration in self._relay_configurations:
             role = configuration["role"]
             filename = f"interception-{role}.json"
@@ -342,7 +397,6 @@ class _AutowareProcessGroup:
                 "--socket", f"{_MOUNTED_RUN}/{_RELAY_SOCKET}",
                 "--configuration", f"{_MOUNTED_RUN}/{filename}",
             ], workdir=_MOUNTED_SOURCE, environment=environment))
-        return arguments
 
     def _container_command(self, command: list[str], *, interactive: bool = False,
                            workdir: str | None = None,

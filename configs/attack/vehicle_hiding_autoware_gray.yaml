@@ -1,0 +1,8 @@
+# Component config (attack). Plain gray panel, the control for the optimized patch.
+type: VehicleHidingPatchAttack
+options:
+  sensors:
+  - autoware-camera-0
+  deployment: world
+  width_m: 0.704
+  height_m: 0.871

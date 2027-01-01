@@ -25,4 +25,3 @@ options:
       min_visible_pixels: 100
       margin: 0.0
       progress_interval: 5
-      device: cpu

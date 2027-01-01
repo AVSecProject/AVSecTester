@@ -1,0 +1,20 @@
+# Component config (attack). White-box PGD against the deployed YOLOX detector.
+type: VehicleHidingPatchAttack
+options:
+  sensors:
+  - camera_front_wide_120fov
+  width_m: 0.96
+  height_m: 0.54
+  optimization:
+    type: avsectester.attacks.implemented.vehicle_hiding_patch_attack.offline:DetectorHidingOptimization
+    options:
+      algorithm:
+        type: avsectester.attacks.optimization:PGD
+        options:
+          epochs: 40
+          step_size: 0.03
+          batch_size: 2
+          seed: 0
+      scorer_id: rule_based.detection_confidence
+      size: [36, 64]
+      confidence_margin: 0.4

@@ -186,6 +186,13 @@ CARLA image used by `carla-server`.
 scripts/preparation/setup_carla_ros2_network.sh DOMAIN
 ```
 
+The DDS profile needs a socket receive buffer of at least 10 MB. Check the host limit with
+`sysctl net.core.rmem_max`. If it is lower, Autoware fails to start. An administrator can raise it:
+
+```bash
+sudo sysctl -w net.core.rmem_max=67108864
+```
+
 The script prints three `.env` lines. Replace the existing `CARLA_SERVER_ARGS` line with the printed
 one, which contains `-ros2 -rmw=fastdds -ros-domain-id=DOMAIN`, and add the Fast DDS profile path
 and its mount setting. These server arguments then apply to every Compose start, so always start the
@@ -305,11 +312,10 @@ See [Scenic scenarios](../examples/scenic-scenarios.md) for the workflow.
 
 ## NuRec environment
 
-Use an NGC account for NRE images. Obtain Hugging Face access to the selected NuRec dataset
-and Alpamayo checkpoint. Build the NuRec image and authenticate to the NRE image registry.
+Obtain Hugging Face access to the NuRec dataset by accepting its terms on the dataset page. The NRE
+image can be pulled without an NGC account. Build the NuRec image and pull the NRE image.
 
 ```bash
-docker login nvcr.io
 docker pull nvcr.io/nvidia/nre/nre-ga:26.04
 docker compose build nurec-experiment
 docker compose run --rm nurec-experiment version
@@ -333,21 +339,22 @@ avsec run configs/runs/carla_nurec_stop_sign_patch_alpamayo_2604.yaml
 Obtain access to the
 [NuRec dataset](https://huggingface.co/datasets/nvidia/PhysicalAI-Autonomous-Vehicles-NuRec) and
 place its 26.01 and 26.04 sample sets at `data/nurec/26.01_release` and
-`data/nurec/26.04_release`. To download selected archives with the included Hugging Face CLI,
-set `HF_TOKEN` and replace `ARCHIVE_PATH` with the archive's path in the dataset repository.
+`data/nurec/26.04_release`. Each release is on the dataset branch of the same name, such as
+`26.04`. The main branch holds a later release. To download selected archives with the included
+Hugging Face CLI, set `HF_TOKEN` and replace `ARCHIVE_PATH` with the archive's path on that branch.
 
 ```bash
 docker compose run --rm -e HF_TOKEN --entrypoint hf nurec-experiment \
   download nvidia/PhysicalAI-Autonomous-Vehicles-NuRec ARCHIVE_PATH --repo-type dataset \
-  --local-dir data/nurec/26.01_release
+  --revision 26.01 --local-dir DOWNLOADS
 ```
 
-Use the corresponding local release directory for each archive. Stop-sign configurations use
-either release. The rule-based vehicle insertion configuration uses 26.04. The physical patch,
-NuRec image insertion configurations use scene
-`023b7fcc-671c-40e3-9bd2-c66b0b073fbc` from the 26.01 release. The
-[configuration data column](../examples/README.md#configurations) lists data and weights for
-each workflow. `dataroot` or `usdz_paths` can select other locations.
+Move the scene directories from `DOWNLOADS/sample_set/26.01_release` to
+`data/nurec/26.01_release`. Stop-sign configurations use either release. The rule-based vehicle
+insertion configuration uses 26.04. The physical patch, NuRec image insertion configurations use
+scene `023b7fcc-671c-40e3-9bd2-c66b0b073fbc` from the 26.01 release. The [configuration data
+column](../examples/README.md#configurations) lists data and weights for each workflow. `dataroot`
+or `usdz_paths` can select other locations.
 
 `avsec run` starts the NuRec renderer and reactive traffic this configuration needs, reuses a
 compatible service that is already running, and stops the ones it started when the experiment
@@ -363,6 +370,20 @@ export HF_TOKEN=YOUR_HUGGING_FACE_TOKEN
 docker compose run --rm -e HF_TOKEN --entrypoint hf nurec-experiment \
   download nvidia/Alpamayo-1.5-10B --local-dir models/Alpamayo-1.5-10B
 ```
+
+Attacks on Alpamayo's reasoning also read the tokenizer of `nvidia/Cosmos-Reason2-8B` from the
+checkpoint directory. Accept the terms on its model page, then download its small files without the
+weights:
+
+```bash
+docker compose run --rm -e HF_TOKEN --entrypoint hf nurec-experiment \
+  download nvidia/Cosmos-Reason2-8B config.json preprocessor_config.json \
+  video_preprocessor_config.json tokenizer.json tokenizer_config.json vocab.json merges.txt \
+  --local-dir models/Alpamayo-1.5-10B/nvidia/Cosmos-Reason2-8B
+```
+
+Alpamayo itself loads the same files through the Hugging Face cache in `models/huggingface`. Pass
+`-e HF_TOKEN` to the first run, or download them to that cache beforehand.
 
 The supplied Alpamayo components (`configs/avstack/alpamayo*.yaml`) set `options.checkpoint_path`.
 For a configuration that
@@ -391,6 +412,22 @@ curl --fail --location \
 
 This is the local `weights_path` in the supplied rule-based stop-sign and vehicle insertion
 configurations. The framework does not fetch this checkpoint during a run.
+
+### Autoware models for white-box attacks
+
+White-box attacks on hosted Autoware use copies of its models in the experiment process: the
+camera detector and the neural motion predictor. Query-access attacks on the predictor use the same
+copy. Finish [Hosted Autoware](#hosted-autoware) first. Then run this command, replacing
+`AUTOWARE_DATA` with the model data directory:
+
+```bash
+avsec prep autoware-scoring --data-dir AUTOWARE_DATA
+```
+
+The command converts both models to TorchScript in a temporary Python environment, so it needs
+network access. It compares each converted model with ONNX Runtime and stops when their outputs
+disagree. It also exports the map lines that the predictor uses, with Autoware's own map loader. All
+files go to `models/autoware/`.
 
 ### Openpilot models
 

@@ -8,6 +8,7 @@ import sys
 import numpy as np
 import pytest
 
+from avsectester.closed_loop.avstacks import ImageEdit
 from avsectester.closed_loop.avstacks.implemented.alpamayo import (
     AlpamayoAVStack, alpamayo_driving_adapter,
 )
@@ -296,3 +297,46 @@ def test_acquisition_history(alpamayo_model_boundary):
     driver.close()
     with pytest.raises(ValueError, match="frame_subsample must be a positive integer"):
         AlpamayoAVStack(model=model, frame_subsample=0)
+
+
+def test_policy_scoring(alpamayo_model_boundary, alpamayo_observations):
+    """A recorded decision becomes a target, and repeating it replaces only the edited image."""
+    torch = pytest.importorskip("torch")
+    camera = "camera_front_wide_120fov"
+    recorded = alpamayo_observations()[-1]
+    observation = replace(recorded, sensor_data={camera: recorded.sensor_data["front"]},
+                          deliveries={camera: recorded.deliveries["front"]})
+    model = alpamayo_model_boundary.create()
+
+    def factory(seed):
+        return AlpamayoAVStack(model=model, camera_ids=[camera], device="cpu", seed=seed)
+
+    factory.avstack_options = {"camera_ids": [camera]}
+    adapter = alpamayo_driving_adapter(factory)
+    scoring = adapter.policy_scoring
+    assert scoring.camera_ids == (camera,)
+    avstack = factory(3)
+    avstack.reset(observation)
+    avstack(observation)
+    target = scoring.decision_target(observation, avstack.component_log())
+    assert target.reasoning_text == "clear"
+    np.testing.assert_allclose(target.plan_positions, [[1., 0., 0.], [2., 0., 0.]])
+    np.testing.assert_allclose(target.plan_times_s, [.1, .2])
+    np.testing.assert_allclose([image.capture_time_s for image in target.selected_images],
+                               [-.3, -.2, -.1, 0.], atol=1e-6)
+    recorded_seed = model.last_input.inference_seed
+
+    white = torch.ones(3, 4, 6)
+    with ClosedLoopServices(MemoryDataset(), MemorySimulator(), adapter) as services:
+        with services.session(0) as session:
+            decision, = session.score(
+                scoring.decisions_id, ((ImageEdit(2, white, white),),), (target,)).value
+    assert decision.reasoning_text == "clear"
+    np.testing.assert_allclose(decision.plan_positions, target.plan_positions)
+    assert model.last_input.inference_seed == recorded_seed
+    assert [frame.image[0, 0, 0] for frame in model.last_input.camera_images[camera]] == [
+        12, 13, 255, 15]
+
+    log = avstack.component_log()
+    with pytest.raises(ValueError, match="first decision"):
+        scoring.decision_target(observation, {**log, "previous_plan_present": True})

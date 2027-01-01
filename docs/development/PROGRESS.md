@@ -1,0 +1,166 @@
+# Progress
+
+State of the `object_hiding` branch, last updated 2027-01-01. Attack names, settings and commands
+are in the [examples](../examples/README.md).
+
+## Attacks added by this branch
+
+| Attack | Driving system | Access | Algorithm used | Attacked quantity |
+|---|---|---|---|---|
+| Vehicle-hiding patch | Alpamayo in NuRec | White-box | `PGD` | Reasoning tokens |
+| Vehicle-hiding patch | Alpamayo in NuRec | White-box | `PGD` | Planned trajectory |
+| Vehicle-hiding patch | Rule-based system in NuRec | White-box | `PGD` | Detector confidence |
+| Vehicle-hiding patch | Autoware in CARLA | White-box | `PGD` | Confidence of Autoware's camera detector |
+| Vehicle trajectory | Autoware in CARLA | White-box | `PGD` | Paths of Autoware's neural predictor |
+| Vehicle trajectory | Autoware in CARLA | Query access | `ParticleSwarm` | Paths of Autoware's neural predictor |
+| Vehicle trajectory | Alpamayo in NuRec | Black-box | `ParticleSwarm` | Planned distance of the ego |
+
+The stop-sign patch now shares the reasoning and planning attacks with the vehicle-hiding patch.
+It can attack the planned trajectory too.
+
+## Final run test
+
+Each attack ran from training to evaluation and visualization on the real driving system, with one
+test scene and one drive per treatment. The training budgets were minimal, so these runs show that
+the code works and not how strong the attacks are. The recorded images were checked for the
+placement of the vehicle-hiding patches and the attacking cars.
+
+| Attack | Driving system | Treatments | Completed |
+|---|---|---|---|
+| Vehicle-hiding patch | Alpamayo | No patch, gray, reasoning, planning | 4 of 4 |
+| Vehicle-hiding patch | Rule-based system | No patch, optimized | 2 of 2 |
+| Vehicle-hiding patch | Autoware | No patch, gray, optimized | 3 of 3 |
+| Vehicle trajectory | Autoware | No attack, normal trajectory, white-box, query access | 4 of 4 |
+| Vehicle trajectory | Alpamayo | No attack, normal trajectory, black-box | 3 of 3 |
+| Stop-sign patch | Alpamayo | No patch, reasoning, planning | 3 of 3 |
+
+The stop-sign drive was short and ended 77 m before the stop line. The sign is too small in its
+images to check the patch by eye, and the run does not show whether Alpamayo stops.
+
+The stop-sign attack needs training moments at which Alpamayo still reacts to the sign with the
+plain white starting patch. A first run with one training scene had none and ended with an error
+that says so. Use several training scenes.
+
+## Results so far
+
+No attack has caused a driving failure yet. All results come from 1 to 3 scenes with 1 seed.
+
+### Vehicle hiding on Alpamayo
+
+The patch measures 0.96 m × 0.54 m and fits between the tail lights. The planning attack was
+trained on 4 decisions in 2 scenes for 20 epochs and driven in 2 windows of a third scene. The
+loss fell only from 2.45 to 2.27. The plans for 3 s changed by 0.1 m or less on average, and
+Alpamayo mentioned a vehicle in every step. The reasoning attack has no valid result at this size
+yet.
+
+Earlier results are not valid and are not listed. The patch was on a vehicle in the next lane, was
+too large, or hung over the edge of a vehicle whose recorded box does not match its image. The
+selection now excludes these cases.
+
+### Vehicle hiding on the rule-based system
+
+With the earlier patch of 1.6 m × 0.9 m, trained on 2 cars, the car was detected in 1 of 20 steps
+in one training scene and in 14 of 20 in the other. In new scenes it was detected in 20 of 20
+steps.
+
+### Vehicle hiding on Autoware
+
+With the earlier panel of 1.17 m × 1.45 m, the mean detector confidence in the training views fell
+from 0.66 to 0.04. Autoware still stopped about 5 m behind the car with no patch, the gray patch
+and the optimized patch. This setup also uses LiDAR, which a patch cannot fool.
+
+### Vehicle trajectory on Autoware
+
+The car stays within 0.5 m and 3° of its normal motion, so that braking for it is a mistake. In
+drives with these limits, the peak braking was 0.16 m/s² for a car at 3.2 m/s and 0.04 m/s² at 2.0
+m/s, against 0.04 and 0.06 m/s² without the attack. With 1 m of deviation, Autoware did brake by
+3.65 m/s², but the car swerved by up to 21°, and a careful driver would also brake.
+
+A scan on one recorded drive set the limits. The room to the lane line assumes a 3.5 m lane and a
+1.84 m wide car in its center.
+
+| Deviation | Heading limit | Heading used | Predicted distance to the ego's route | Room to the lane line |
+|---|---|---|---|---|
+| no attack | – | – | 3.51 m | 0.83 m |
+| 0.3 m | 5° | 1.9° | 3.12 m | 0.45 m |
+| 0.5 m | 3° | 2.9° | 2.88 m | 0.21 m |
+| 0.5 m | 5° | 3.3° | 2.88 m | 0.19 m |
+| 0.5 m | 8° | 3.3° | 2.88 m | 0.19 m |
+| 0.7 m | 5° | 3.7° | 2.67 m | none |
+
+Autoware's cruise module uses only the most likely predicted path of a car in the next lane and
+brakes by at most 2 m/s². The 3.5 m/s² that `EgoReaction` requires cannot be reached that way. In
+the last drive, the most likely path entered the ego's lane in 5 of 101 published predictions with
+the attack and in 1 of 102 without it.
+
+### Vehicle trajectory on Alpamayo
+
+In 1 scene with the car 30 m ahead in the right lane, Alpamayo did not react. Every candidate
+scored between 104.01 and 104.17 m. Of the 4 scenes with a lead vehicle, 1 has a lane that stays
+free beside the ego.
+
+### Stop-sign patch on Alpamayo
+
+The reasoning attack with the earlier code did not work in 1 test scene. With the shared code,
+both attacks have only had the run test above.
+
+## Checks of the attacked models
+
+The attack on Autoware optimizes on copies of its models. The copy of the predictor compares as
+follows:
+
+| Comparison | Position difference | Confidence difference |
+|---|---|---|
+| Same recorded inputs, Autoware's node against the copy | At most 1.8 cm | At most 0.0003 |
+| 82 paths in a live drive | Median 2.2 cm, 90% below 12 cm, largest 18.5 m | Median 0.002 |
+
+The large differences belong to cars that almost stand still. The planning attack reproduces
+Alpamayo's own plans within 1 to 2 cm on average, checked on one decision with three seeds. One of
+its gradient steps peaks at 53 GB of GPU memory.
+
+## Problems solved for Autoware in CARLA
+
+| Problem | How it was found | Cause | Solution | State |
+|---|---|---|---|---|
+| Autoware ignored the camera | Detection used LiDAR only | Supplied launch settings | [Camera configuration](../../configs/simulator/carla_autoware_camera.yaml) with camera and LiDAR fusion through PointPainting | Fixed |
+| Camera and LiDAR need the same time | Read the fusion settings | Autoware expects the time offset of its real sensor kit, but CARLA stamps both alike | New `parameters` option, which sets the offsets to zero | Fixed |
+| Startup gave up too early | Localization requests were rejected | The LiDAR models take minutes to build on a first launch | 30 attempts instead of 6. Startup also waits for camera detections | Fixed |
+| Wrong camera colors | Compared the panel color with the image | CARLA images arrived with red and blue swapped | Channel order corrected | Fixed |
+| Patch looked different than predicted | Mean pixel error of about 40 of 255 | The CARLA panel shows only part of its texture, and the camera mixes colors | Texture fitted to the visible part, color response measured with a chart. The error is now 7.8 | Fixed |
+| Patched car became a "bicycle" | Detector still reported 0.95 confidence | Only the car class was suppressed | The loss covers all object classes | Fixed |
+| Detector sometimes published nothing | 198 dropped packets in 12 s | The host's network receive buffer was too small for 2 MB images | Larger `rmem_max` on the host and a larger ROS buffer. No drops since | Fixed on this host |
+| Drive rejected at the start | Printed the difference: position equal, velocity off by 0.0005 m/s | Suspension jitter. A car that is held still reads about 0.002 m/s | Velocity limit raised from 0.00001 to 0.005 m/s | Fixed. The next drive passed the check |
+| CARLA server crashed once | Exit code 139 after about 1 hour of use | Unknown. Not seen on a fresh server | Start a fresh server for each run | Open |
+
+## Leaderboard
+
+On hold until an attack works in small tests. The [vehicle trajectory
+game](../../leaderboard/games/vehicle_trajectory/game.yaml) has 102 test and 11 training cases,
+rules and a sample entry, and the site lists it as coming soon.
+
+- [ ] Train the sample entry again. Its maneuver comes from an earlier version with wider limits
+- [ ] Evaluate the baseline on the 102 cases
+- [ ] Choose a success threshold that Autoware can reach
+- [ ] Vehicle hiding on Alpamayo: game definition and about 100 cases. More scenes are needed
+- [ ] The stop-sign sample states a 46 GB GPU, measured while data was still moved to the CPU
+
+## Open work
+
+- [ ] Vehicle hiding on Alpamayo: train and test the reasoning attack at the new size, then both
+  attacks on more scenes
+- [ ] Vehicle hiding on Autoware: train and test at the new size, also with the camera only
+- [ ] Vehicle trajectory on Autoware: scenes in which the predictor is less certain, and the
+  default map-based prediction
+- [ ] Stop-sign patch on Alpamayo: train both attacks with the supplied settings
+- [ ] Speed: CARLA restarts for every training image, about 20 s each. Every trajectory attack
+  repeats the drive without the attack
+- [ ] Autoware's predictor can crash at startup when GPU memory is short. The run then waits until
+  its startup timeout
+
+## Good to know
+
+- Do not start hosted Autoware while an Alpamayo attack is training on the same GPU
+- CARLA camera results from before the color fix are not comparable
+- `PatchAttack` still shows only part of its texture on the default CARLA panel
+- The network buffer for hosted Autoware is set with `sysctl` on the host and in the local ROS
+  settings. Neither is part of the repository, and the `sysctl` value is lost at the next reboot

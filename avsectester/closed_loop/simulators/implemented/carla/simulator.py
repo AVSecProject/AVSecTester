@@ -49,7 +49,8 @@ from .scenario import (
 )
 from .sensors import (
     SensorAlignmentError, SensorCapture, _require_pinhole_sensor, _use_pinhole_cameras,
-    configure_recipe_blueprints, decode_carla_depth, register_pinhole_camera, validate_native_sensor_tick,
+    configure_recipe_blueprints, decode_carla_depth, register_pinhole_camera, rgb_payload,
+    validate_native_sensor_tick,
 )
 from .world import (NativeCommands, carla_world_key, configure_world_settings, ticks_for_duration,
                     validated_client_settings)
@@ -60,6 +61,11 @@ if TYPE_CHECKING:
 _MAPS_WITHOUT_LAYERS = frozenset({"Town10HD_Opt"})
 # Default acceptable_lag in CARLA's autoware_demo.py.
 _RESYNC_LAG_S = 0.05
+
+
+# A held vehicle on its suspension still reports a few millimeters per second. An acceleration of
+# 0.1 m/s^2 reaches this within one 50 ms tick.
+_HELD_VELOCITY_TOLERANCE_MPS = 5e-3
 
 
 @dataclass
@@ -1003,9 +1009,14 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
                     raise ValueError("ROS 2 run initialization requires an expected ego state")
                 assert actual.ego is not None
                 if (not np.allclose(actual.ego.pose, expected_ego.pose, rtol=0., atol=1e-5)
-                        or not np.allclose(actual.ego.velocity, expected_ego.velocity, rtol=0., atol=1e-5)):
-                    raise RuntimeError("External controls before the CARLA run changed the ego's "
-                                       "initial state from the prepared reference.")
+                        or not np.allclose(actual.ego.velocity, expected_ego.velocity, rtol=0.,
+                                           atol=_HELD_VELOCITY_TOLERANCE_MPS)):
+                    raise RuntimeError(
+                        "External controls before the CARLA run changed the ego's "
+                        "initial state from the prepared reference. Pose difference: "
+                        f"{np.subtract(actual.ego.pose, expected_ego.pose).tolist()}, velocity "
+                        "difference: "
+                        f"{np.subtract(actual.ego.velocity, expected_ego.velocity).tolist()}.")
                 self._check_traffic_light_initialization(
                     initialization.expected.provenance, actual.provenance)
         base_ids = {actor.id for actor in self._native_resources()["actors"].values()}
@@ -1479,7 +1490,7 @@ class CarlaSimulatorRuntime(SimulatorRuntime):
         while pending:
             for name, sensor in tuple(pending.items()):
                 while manager.has_data(name):
-                    payload = manager.pop(name)
+                    payload = rgb_payload(sensor, manager.pop(name))
                     native_frame = payload.frame + sensor.frame0
                     seen[name] = native_frame
                     if native_frame == frame:

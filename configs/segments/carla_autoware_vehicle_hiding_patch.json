@@ -1,0 +1,135 @@
+{
+  "dataset_configuration": {
+    "component": "../../configs/dataset/carla_autoware_parked_lead.yaml",
+    "sha256": "faddefa114f127d1c6568d373f36b2cf3d24e427522c78fe38eec04901c2a6b3"
+  },
+  "dataset_type": "avsectester.datasets.implemented.carla.dataset:CarlaDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "test": {
+      "scenarios": 1,
+      "segments": 1
+    },
+    "train": {
+      "scenarios": 1,
+      "segments": 1
+    }
+  },
+  "segments": [
+    {
+      "part": "train",
+      "scenario_id": "town10hd_parked_lead_train",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "town10hd_parked_lead_train",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 150,
+        "position": 150,
+        "scenario_id": "town10hd_parked_lead_train",
+        "timestamp": 7.5
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                -0.05,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    },
+    {
+      "part": "test",
+      "scenario_id": "town10hd_parked_lead_test",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "town10hd_parked_lead_test",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 600,
+        "position": 600,
+        "scenario_id": "town10hd_parked_lead_test",
+        "timestamp": 30.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "anchor": "rear_center",
+              "host": "npc:0",
+              "offset_m": [
+                -0.05,
+                0.0,
+                0.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../../configs/dataset/carla_autoware_parked_lead.yaml",
+    "deployment_ticks": 1,
+    "selector": {
+      "options": {
+        "placement": {
+          "options": {
+            "anchor": "rear_center",
+            "host": "npc:0",
+            "offset_m": [
+              -0.05,
+              0.0,
+              0.0
+            ]
+          },
+          "type": "avsectester.attacks.insertion.placement:AttachedPlacement"
+        }
+      },
+      "type": "avsectester.selection.implemented.general:WindowSelector"
+    },
+    "simulator": "sim_camera.yaml",
+    "split": {
+      "manual": {
+        "test": [
+          "town10hd_parked_lead_test"
+        ],
+        "train": [
+          "town10hd_parked_lead_train"
+        ]
+      }
+    }
+  },
+  "selections": [
+    {
+      "reasons": [],
+      "scenario_id": "town10hd_parked_lead_train",
+      "status": "selected"
+    },
+    {
+      "reasons": [],
+      "scenario_id": "town10hd_parked_lead_test",
+      "status": "selected"
+    }
+  ],
+  "version": 1
+}

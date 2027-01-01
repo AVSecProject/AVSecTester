@@ -1,0 +1,2 @@
+# Frozen hosted Autoware for the vehicle trajectory game. It runs in the simulator component.
+type: ExternalAVStack

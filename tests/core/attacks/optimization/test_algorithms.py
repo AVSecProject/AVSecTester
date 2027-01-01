@@ -8,8 +8,8 @@ import pytest
 import torch
 
 from avsectester.attacks.optimization import (
-    AdversarialSample, DataSource, HideBelowThreshold, HideObject, NES, PGD, Perturbation, Scorer,
-    SpoofObject,
+    AdversarialSample, DataSource, HideBelowThreshold, HideObject, NES, ParticleSwarm, PGD, Perturbation,
+    Scorer, SpoofObject,
 )
 from avsectester.data_types import TargetSpec
 
@@ -85,6 +85,8 @@ class ArrayBrightnessScore(Scorer):
                  TensorImage, TensorBrightnessScore, 8, id="PGD"),
     pytest.param(NES(steps=12, population_size=10, learning_rate=.3, sigma=.1, seed=0),
                  ArrayImage, ArrayBrightnessScore, 12, id="NES"),
+    pytest.param(ParticleSwarm(steps=12, radius=.3), ArrayImage, ArrayBrightnessScore, 12,
+                 id="ParticleSwarm"),
 ])
 @pytest.mark.parametrize("objective", [HideObject(), SpoofObject()], ids=["hide", "spoof"])
 def test_optimize(optimizer, perturbation, make_scorer, last_index, objective):
@@ -209,6 +211,20 @@ def test_nes_candidate_batches():
         NES().run(ImageSource(0), ArrayImage(), ArrayBrightnessScore(), HideObject())
     with pytest.raises(ValueError, match="positive integer"):
         NES(batch_size=False)
+
+
+def test_particle_swarm_uses_every_sample_and_keeps_its_best_position():
+    source, scorer = ImageSource(3), ArrayBrightnessScore()
+    result = ParticleSwarm(steps=4, particles=5, batch_size=2, radius=.3).run(
+        source, ArrayImage(), scorer, HideObject())
+    assert source.accesses == [0, 1, 2]
+    assert scorer.batch_sizes == [2, 2, 1] * 3 * 5
+    assert result.history == sorted(result.history, reverse=True)
+    assert result.final_score == pytest.approx(result.history[-1])
+    with pytest.raises(ValueError, match="ParticleSwarm requires a nonempty data source"):
+        ParticleSwarm().run(ImageSource(0), ArrayImage(), scorer, HideObject())
+    with pytest.raises(ValueError, match="inertia must be finite"):
+        ParticleSwarm(inertia=-1.)
 
 
 class CheckerImage(TensorImage):

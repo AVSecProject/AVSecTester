@@ -1,0 +1,8 @@
+# Component config (attack). Plain gray patch, the control for the optimized patch.
+type: VehicleHidingPatchAttack
+options:
+  sensors:
+  - camera_front_wide_120fov
+  - camera_front_tele_30fov
+  width_m: 0.96
+  height_m: 0.54

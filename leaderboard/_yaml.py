@@ -11,13 +11,14 @@ import yaml  # type: ignore[import-untyped]
 
 
 class _UniqueKeysLoader(yaml.SafeLoader):
-    """Reject repeated explicit keys before constructing a mapping."""
+    """Reject repeated explicit keys before constructing a mapping. Merge keys can be overridden."""
 
     def construct_mapping(self, node: yaml.Node, deep: bool = False) -> dict[Any, Any]:
         if isinstance(node, yaml.MappingNode):
             keys: set[Hashable] = set()
             for key_node, _ in node.value:
-                key = self.construct_object(key_node, deep=deep)
+                merge = key_node.tag == "tag:yaml.org,2002:merge"
+                key = key_node.value if merge else self.construct_object(key_node, deep=deep)
                 if isinstance(key, Hashable):
                     if key in keys:
                         raise yaml.constructor.ConstructorError(

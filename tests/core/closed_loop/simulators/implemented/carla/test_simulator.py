@@ -691,7 +691,12 @@ def test_hosted_driver_lifecycle(hosted_start):
     assert gc.get_freeze_count() == 0
     assert tuple(gc.callbacks) == callbacks_before
 
-    wrong_ego = replace(initialization.expected.ego, velocity=(1., 0., 0.))
+    # Suspension jitter of a held vehicle is accepted. Motion from external controls is not.
+    settled_ego = replace(initialization.expected.ego, velocity=(.002, 0., 0.))
+    with settings.create_runtime() as settled:
+        settled.reset(start, replace(initialization, expected=replace(
+            initialization.expected, ego=settled_ego)), closed_loop_run=True)
+    wrong_ego = replace(initialization.expected.ego, velocity=(.02, 0., 0.))
     wrong_origin = replace(initialization, expected=replace(initialization.expected, ego=wrong_ego))
     with settings.create_runtime() as failed:
         with pytest.raises(RuntimeError, match="External controls before the CARLA run changed"):

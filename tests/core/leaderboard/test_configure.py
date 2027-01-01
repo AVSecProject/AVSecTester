@@ -157,6 +157,26 @@ def test_configure_checks_framework_commit_ancestor(submission_sources, tmp_path
     assert not rejected.exists()
 
 
+def test_carla_training_contains_only_training_scenarios(copied_submission_sources, tmp_path):
+    sample = Path(__file__).resolve().parents[3] / "leaderboard/games/vehicle_trajectory/sample_entry"
+    entry, games = copied_submission_sources(sample)
+    output = tmp_path / "workspace"
+    workspace = configure(entry, output, games_root=games)
+    frozen = load_segments(workspace.submission.track.run.parent / "segments.json").segments
+    training = yaml.safe_load((output / "training.yaml").read_text())
+    segments = load_segments(output / "training_segments.json").segments
+    scenarios = {segment.scenario_id for segment in segments}
+    assert scenarios == {segment.scenario_id for segment in frozen if segment.part == "train"}
+    assert training["dataset"]["options"]["recipes"].keys() == scenarios
+    assert Path(training["dataset"]["options"]["map_directory"]).is_absolute()
+    reproduced = yaml.safe_load((output / "reproduced_evaluation.yaml").read_text())
+    assert reproduced["artifacts"] == {"entry": str(output / "training/attacks/entry/artifacts")}
+
+    (entry / "artifacts" / "maneuver.json").write_text('{"times_s": [0, 1]}')
+    with pytest.raises(ValueError, match="must contain exactly"):
+        configure(entry, tmp_path / "rejected", games_root=games)
+
+
 _SAMPLE_ENTRIES = tuple(sorted((Path(__file__).resolve().parents[3] / "leaderboard" / "games")
                                .glob("*/sample_entry")))
 

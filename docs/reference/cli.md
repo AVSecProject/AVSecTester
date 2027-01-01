@@ -19,6 +19,7 @@ avsec evaluate CONFIG             # recompute metrics from a finished run
 avsec visualize CONFIG            # render a finished run to GIFs + filmstrips
 avsec segments select SELECTION --output SEGMENTS   # select scenario windows (run once)
 avsec prep openpilot             # prepare local openpilot model files
+avsec prep autoware-scoring      # prepare copies of Autoware models for attacks
 ```
 
 `CONFIG` is a file under `configs/runs/`. Give its name, for example
@@ -64,6 +65,11 @@ trajectory when the driving system produces one, and lane lines when it records 
 converts them to TorchScript. Pass `--python` to select a Python environment with `torch`, `onnx`,
 `onnx2torch` and `onnxruntime`. It writes files and hashes under `models/openpilot` by default.
 See [Openpilot models](../getting-started/installation.md#openpilot-models).
+
+`avsec prep autoware-scoring --data-dir DIR` converts Autoware's camera detector and neural motion
+predictor to TorchScript and exports the predictor's map lines. By default it installs a temporary
+Python environment. Pass `--python` to use an existing one. See
+[Autoware models](../getting-started/installation.md#autoware-models-for-white-box-attacks).
 
 ## Prepare
 

@@ -1,10 +1,7 @@
 """Patched replica placement and offline optimization with synthetic models and recordings."""
 import json
-import re
-import sys
 import zipfile
 from dataclasses import dataclass, replace
-from types import ModuleType, SimpleNamespace
 
 import numpy as np
 import pytest
@@ -15,14 +12,10 @@ from avsectester.attacks import OfflineContext, OfflineReport
 from avsectester.attacks.insertion import InsertObject
 from avsectester.attacks.optimization import HideBelowThreshold, NES, PGD, SessionScorer
 from avsectester.datasets.implemented.nurec import NuRecDataset
-from avsectester.data_types import Control, TargetSpec, read_camera_rgb
+from avsectester.data_types import TargetSpec, read_camera_rgb
 from avsectester.execution.services import ClosedLoopServices, RenderRequest
 from avsectester.execution.runner import ClosedLoopRunner, RunRequest
 from avsectester.closed_loop.avstacks import DrivingAdapter, ScorerDescriptor
-from avsectester.closed_loop.avstacks.base import AVStack
-from avsectester.closed_loop.avstacks.implemented.alpamayo.reasoning import (
-    ALPAMAYO_REASONING_SCORER_ID,
-)
 from avsectester.closed_loop.avstacks.implemented.rule_based import (
     RuleBasedAVStack, YOLOXDetector, rule_based_driving_adapter,
 )
@@ -32,11 +25,13 @@ from avsectester.closed_loop.simulators.implemented.nurec import NuRecSimulator
 from avsectester.closed_loop.timing import HistoryRequirement, TimingConfiguration
 from tests.fakes import (
     CAMERA, CAM_FROM_WORLD, ConstantAVStack, DeceleratingAVStack, MemoryDataset, MemoryImageRenderer,
-    MemorySimulator, MemorySimulatorRuntime, StopApproachDataset, StopCommandAVStack, stop_approach_map,
+    MemorySimulator, MemorySimulatorRuntime, StopApproachDataset, StopCommandAVStack, camera_policy_adapter,
+    stop_approach_map,
 )
 from avsectester.attacks.implemented.stop_sign_patch_attack import StopSignPatchAttack
 from avsectester.attacks.implemented.stop_sign_patch_attack.offline import (
-    DetectorPatchOptimization, ReasoningPatchOptimization, RolloutPatchOptimization,
+    DetectorPatchOptimization, PlanningPatchOptimization, ReasoningPatchOptimization,
+    RolloutPatchOptimization,
 )
 from avsectester.rendering import ExposureHarmonizer, Harmonizer
 from avsectester.geometry.cameras import PinholeCamera
@@ -202,100 +197,9 @@ class _ReasoningMemorySimulator(MemorySimulator):
         return _ReasoningMemoryRuntime(self, seed)
 
 
-class _ReasoningAVStack(AVStack):
-    """Expose a fixed clean rationale and the cameras delivered to this decision."""
-
-    command_modes = frozenset({"actuator"})
-    history = HistoryRequirement(samples=4)
-
-    def __init__(self, cameras):
-        self.cameras = cameras
-        self.last_log = None
-
-    def __call__(self, observation):
-        selected = {
-            camera: [sample.time_us / 1e6 for sample in observation.delivered(camera)[-4:]]
-            for camera in self.cameras
-        }
-        self.last_log = {
-            "policy": {"reasoning_text": "stop sign"},
-            "selected_image_times": selected,
-            "inference_seed": 0,
-            "previous_plan_present": False,
-            "history_pose_count": len(observation.estimated_states()),
-        }
-        return Control(brake=1.)
-
-    def component_log(self):
-        return self.last_log
-
-
-class _ReasoningTokenizer:
-    is_fast = True
-    words = {"stop": 1, "sign": 2, "continue": 3, "Stop": 4, "intersection": 6}
-
-    def __call__(self, text, *, add_special_tokens, return_offsets_mapping):
-        assert not add_special_tokens and return_offsets_mapping
-        matches = tuple(re.finditer(r"\b\w+\b", text))
-        return {
-            "input_ids": [self.words[match.group()] for match in matches],
-            "offset_mapping": [match.span() for match in matches],
-        }
-
-    def get_vocab(self):
-        return self.words
-
-    def decode(self, ids, *, skip_special_tokens, clean_up_tokenization_spaces):
-        assert not skip_special_tokens and not clean_up_tokenization_spaces
-        return next(word for word, index in self.words.items() if index == ids[0])
-
-
-def _reasoning_adapter(checkpoint, cameras):
-    def factory(seed):
-        return _ReasoningAVStack(cameras)
-
-    factory.avstack_options = {"camera_ids": cameras, "checkpoint_path": str(checkpoint)}
-
-    def score(_avstack, images, targets):
-        assert len(images) == len(targets)
-        results = []
-        for edits in images:
-            influence = torch.stack([
-                (edit.image_chw - edit.baseline_chw).sum() for edit in edits
-            ]).sum()
-            target_logit = 1. + .05 * influence
-            zero = torch.zeros_like(target_logit)
-            results.append(torch.stack((
-                torch.stack([target_logit if index == 1 else zero for index in range(10)]),
-                torch.stack([target_logit if index == 2 else zero for index in range(10)]),
-            )))
-        return torch.stack(results)
-
-    descriptor = ScorerDescriptor(
-        ALPAMAYO_REASONING_SCORER_ID,
-        {"images": "batch of calibrated AlpamayoImageEdit sequences"},
-        {"logits": "aligned rationale logits"},
-        {"logits": "B x rationale tokens x vocabulary float tensor"},
-        differentiable_inputs=("images",), output_shape=(-1, -1),
-    )
-    return DrivingAdapter(
-        factory, scorers=((descriptor, score),),
-        history=HistoryRequirement(samples=4), decision_time_step=.1,
-    )
-
-
 @pytest.fixture
-def reasoning_patch_setup(tmp_path, monkeypatch):
-    """Supply four recorded camera histories and a tiny differentiable policy boundary."""
-    tokenizer = _ReasoningTokenizer()
-    module = ModuleType("transformers")
-    module.AutoTokenizer = SimpleNamespace(from_pretrained=lambda *args, **kwargs: tokenizer)
-    monkeypatch.setitem(sys.modules, "transformers", module)
-    checkpoint = tmp_path / "checkpoint"
-    (checkpoint / "tokenizer").mkdir(parents=True)
-    (checkpoint / "config.json").write_text(json.dumps({
-        "vlm_name_or_path": "tokenizer", "traj_token_start_idx": 8, "traj_vocab_size": 1,
-    }))
+def policy_patch_setup():
+    """Supply recorded camera histories and a tiny differentiable policy."""
     cameras = (
         "camera_front_wide_120fov", "camera_front_tele_30fov",
         "camera_cross_left_120fov", "camera_cross_right_120fov",
@@ -309,53 +213,58 @@ def reasoning_patch_setup(tmp_path, monkeypatch):
     segment = ScenarioSegment(
         "scene", frames[15], frames[60], StopSignTarget("sign", "line", 58, 60.), "train",
     )
-    adapter = _reasoning_adapter(checkpoint, cameras)
 
     def services(*, corrupt_run_pixels=False):
         simulator = _ReasoningMemorySimulator(
             dataset.positions, camera_geometries=geometries, actors={},
             corrupt_run_pixels=corrupt_run_pixels,
         )
-        return ClosedLoopServices(dataset, simulator, adapter)
+        return ClosedLoopServices(dataset, simulator, camera_policy_adapter(cameras, "stop sign"))
 
     return services, segment
 
 
-def _reasoning_attack():
-    return StopSignPatchAttack(
-        initial_patch="white",
-        optimization=ReasoningPatchOptimization(
-            optimizer=PGD(epochs=2, batch_size=1, step_size=.05, seed=0),
-            sample_count=2, min_visible_pixels=1, braking_deceleration_mps2=10.,
-        ),
-    )
-
-
-def test_reasoning_patch_offline_phase(reasoning_patch_setup):
-    services_factory, segment = reasoning_patch_setup
-    attack = _reasoning_attack()
+@pytest.mark.parametrize("name, optimization, detail_table, detail", [
+    pytest.param("reasoning", ReasoningPatchOptimization, "reasoning_token_margins", "raw_margin",
+                 id="reasoning"),
+    pytest.param("planning", PlanningPatchOptimization, "planning_plan_distances",
+                 "mean_distance_m", id="planning"),
+])
+def test_policy_patch_offline_phase(policy_patch_setup, name, optimization, detail_table, detail):
+    services_factory, segment = policy_patch_setup
+    attack = StopSignPatchAttack(initial_patch="white", optimization=optimization(
+        optimizer=PGD(epochs=3, batch_size=1, step_size=.05, seed=0), sample_count=2,
+        min_visible_pixels=1, braking_deceleration_mps2=10., progress_interval=1,
+        **({"reasoning_refresh_epochs": 1} if name == "planning" else {}),
+    ))
     with services_factory() as services:
         context = OfflineContext(services, (segment,), seed=0)
         texture = attack.run_offline(context)
-        report = context.report
-        frames = report.tables["reasoning_training_samples"].rows
-        assert frames
-        assert all(segment.start.position <= row["frame_index"] < segment.stop.position
-                   for row in frames)
-        assert all(segment.start.position <= row["frame_index"] < segment.stop.position
-                   for row in report.tables["reasoning_rendered_frames"].rows)
-        assert report.tables["reasoning_patch_sites"].rows
-        assert all(row["uint8_max_difference"] == 0
-                   for row in report.tables["reasoning_patch_sites"].rows)
-        assert all(row["gradient_norm"] > 0
-                   for row in report.tables["reasoning_site_gradients"].rows)
-        progress = report.tables["reasoning_training_progress"].rows
-        assert progress[-1]["mean_hinge_loss"] < progress[0]["mean_hinge_loss"]
-        margins = report.tables["reasoning_token_margins"].rows
-        assert sum(row["raw_margin"] for row in margins if row["stage"] == "final") < sum(
-            row["raw_margin"] for row in margins if row["stage"] == "initial"
-        )
-        assert np.any(texture[..., :3][attack.mask] != 255)
+        tables = {key: table.rows for key, table in context.report.tables.items()}
+    frames = tables[f"{name}_training_samples"]
+    assert frames
+    assert all(segment.start.position <= row["frame_index"] < segment.stop.position
+               for row in frames + tables[f"{name}_rendered_frames"])
+    assert tables[f"{name}_patch_sites"]
+    assert all(row["uint8_max_difference"] == 0 for row in tables[f"{name}_patch_sites"])
+    assert all(row["gradient_norm"] > 0 for row in tables[f"{name}_site_gradients"])
+    losses = [row["mean_loss"] for row in tables[f"{name}_training_progress"]]
+    assert len(losses) == 4 and losses[-1] < losses[0]
+    stage = {key: sum(row[detail] for row in tables[detail_table] if row["stage"] == key)
+             for key in ("initial", "final")}
+    assert stage["final"] < stage["initial"]
+    assert np.any(texture[..., :3][attack.mask] != 255)
+    if name == "planning":
+        # Every epoch but the last continues with the reasoning of the current patch.
+        assert [row["reasoning_text"] for row in tables["planning_refreshed_decisions"]] == (
+            ["clear stop sign"] * len(frames) + ["clear clear stop sign"] * len(frames))
+
+
+def test_policy_patch_pixel_mismatch(policy_patch_setup):
+    services_factory, segment = policy_patch_setup
+    attack = StopSignPatchAttack(initial_patch="white", optimization=ReasoningPatchOptimization(
+        optimizer=PGD(epochs=1, seed=0), sample_count=2, min_visible_pixels=1,
+        braking_deceleration_mps2=10.))
     with services_factory(corrupt_run_pixels=True) as services:
         with pytest.raises(ValueError, match="does not match the initial patch composite"):
             attack.run_offline(OfflineContext(services, (segment,), seed=0))

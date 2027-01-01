@@ -26,7 +26,7 @@ REPOSITORY_URL = "https://github.com/AVSecProject/AVSecTester"
 DOCS_PREFIX = "docs/"
 NO_EDIT_LINK = {"index.md", "docs/reference/python-api.md"}
 # These documentation pages are published only on GitHub.
-UNPUBLISHED_DOCS = frozenset({"docs/development/TODO.md"})
+UNPUBLISHED_DOCS = frozenset({"docs/development/PROGRESS.md", "docs/development/TODO.md"})
 
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _CODE_SPAN = re.compile(r"(`+)(.+?)\1")

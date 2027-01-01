@@ -86,7 +86,7 @@ A part with a positive ratio or listed scenarios must contain at least one segme
 
 | Selector | Window and target |
 | --- | --- |
-| `WindowSelector` | Fixed decision windows or one full scenario. No target |
+| `WindowSelector` | Fixed decision windows or one full scenario. No target, or the `InsertionTarget` of an explicit `placement` |
 | `StopSignSelector` | A visible recorded approach with sign and line IDs, the recorded stop frame and route distance to the crossing |
 | `VisibleInsertionSelector` | A visible fixed or attached insertion with an `InsertionTarget` |
 | `VisibleHostSelector` | A visible host and mount with an `InsertionTarget` |

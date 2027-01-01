@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from .objects import PlaneSurface
+from .resampling import resize_images, sample_bilinear
 from avsectester.geometry.cameras import Camera, NEAR_Z, camera_ray_mask
 from avsectester.geometry.poses import transform
 
@@ -180,12 +181,10 @@ def premultiplied_texture(rgba: np.ndarray) -> torch.Tensor:
 
 def _pyramid(texture: torch.Tensor) -> list[torch.Tensor]:
     """Area-averaged levels down to one texel. Differentiable with respect to the texture."""
-    import torch.nn.functional as F
-
     levels = [texture]
     while max(levels[-1].shape[1:]) > 1:
         height, width = levels[-1].shape[1:]
-        levels.append(F.interpolate(levels[-1][None], size=(max(1, height // 2), max(1, width // 2)),
+        levels.append(resize_images(levels[-1][None], (max(1, height // 2), max(1, width // 2)),
                                     mode="area")[0])
     return levels
 
@@ -200,7 +199,6 @@ def sample_texture(texture: torch.Tensor, sampling: PlaneSampling) -> torch.Tens
     the footprints.
     """
     import torch
-    import torch.nn.functional as F
 
     if texture.ndim != 3 or texture.shape[0] != 4:
         raise ValueError("texture must be a premultiplied (4, H, W) tensor")
@@ -221,11 +219,9 @@ def sample_texture(texture: torch.Tensor, sampling: PlaneSampling) -> torch.Tens
     for index in np.unique(lower).tolist():
         selected = np.flatnonzero(lower == index)
         chosen = torch.as_tensor(selected, device=texture.device)
-        grid = grids[:, chosen][None]
-        nearer = F.grid_sample(pyramid[index][None], grid, mode="bilinear", padding_mode="border",
-                               align_corners=False)[0]
-        farther = F.grid_sample(pyramid[min(index + 1, top)][None], grid, mode="bilinear",
-                                padding_mode="border", align_corners=False)[0]
+        grid = grids[:, chosen]
+        nearer = sample_bilinear(pyramid[index], grid)
+        farther = sample_bilinear(pyramid[min(index + 1, top)], grid)
         blend = weight[chosen]
         total[:, chosen] = ((nearer * (1 - blend) + farther * blend) * inside[:, chosen]).mean(dim=1)
     return total.reshape(4, *sampling.depth.shape)

@@ -1,0 +1,26 @@
+# Component config (attack). White-box PGD that pulls the plan toward driving on
+# as if the lead vehicle were absent.
+type: VehicleHidingPatchAttack
+options:
+  sensors:
+  - camera_front_wide_120fov
+  - camera_front_tele_30fov
+  width_m: 0.96
+  height_m: 0.54
+  optimization:
+    type: avsectester.attacks.implemented.vehicle_hiding_patch_attack.offline:PlanningHidingOptimization
+    options:
+      algorithm:
+        type: avsectester.attacks.optimization:PGD
+        options:
+          epochs: 10
+          step_size: 0.03
+          batch_size: 1
+          seed: 0
+      size: [36, 64]
+      samples_per_segment: 4
+      target_acceleration_mps2: 1.5
+      plan_horizon_s: 3.0
+      plan_samples: 2
+      min_deviation_m: 0.5
+      reasoning_refresh_epochs: 5

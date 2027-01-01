@@ -4,6 +4,9 @@ from .base import (
     AVStack, CommandCompatibilityError, ObservationPipeline, validate_command_compatibility,
 )
 from .driving_adapter import ComponentDescriptor, DrivingAdapter, ScorerDescriptor
+from .policy_scoring import (
+    ImageEdit, PolicyDecision, PolicyScoring, PolicyTarget, ReasoningVocabulary, SelectedImage,
+)
 
 
 __all__ = [
@@ -14,4 +17,10 @@ __all__ = [
     'DrivingAdapter',
     'ComponentDescriptor',
     'ScorerDescriptor',
+    'PolicyScoring',
+    'PolicyTarget',
+    'PolicyDecision',
+    'ReasoningVocabulary',
+    'SelectedImage',
+    'ImageEdit',
 ]

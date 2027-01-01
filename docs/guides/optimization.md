@@ -105,7 +105,8 @@ physical response. For `NES`, implement a `Scorer` whose `target_scores` runs `s
 each candidate on each training segment, passes the candidate as the request's `artifacts` and
 returns one number per candidate computed from its run logs. The stop-sign
 [black-box attack](../examples/stop-sign-patch.md#prepare-the-black-box-attack) follows this
-pattern.
+pattern. The [vehicle trajectory attack](../examples/vehicle-trajectory.md#offline-phase) does the
+same for the motion of a vehicle.
 
 ## Optimize a world object's texture
 
@@ -219,6 +220,19 @@ The framework persists partial reports on failure and restores completed reports
 black-box attacks. Their supplied settings and uses are in
 [Physical patch](../examples/physical-patch.md) and
 [Stop-sign patch](../examples/stop-sign-patch.md).
+
+### Attack a camera policy's reasoning or plan
+
+`avsectester.attacks.optimization.policy` holds the parts that such attacks share. An attack
+supplies its training decisions as `PolicySample` records. Each has a differentiable rendering of
+the patch for every image that shows it. `ReasoningObjective` suppresses words in the reasoning
+text. `PlanningObjective` pulls the planned trajectory toward `route_target`.
+`optimize_policy_patch` then runs `PGD` and reports the training. The settings come from
+`ReasoningGoal` and `PlanningGoal`, which an attack's options class inherits. The driving system
+must bind [`policy_scoring`](driving-systems.md#white-box-access-to-a-camera-policy).
+
+The [stop-sign patch](../examples/stop-sign-patch.md) and the
+[vehicle-hiding patch](../examples/vehicle-hiding-patch.md) use both objectives.
 
 ## Next steps
 

@@ -20,8 +20,10 @@ from avsectester.attacks.insertion.placement import (
 from avsectester.attacks.insertion.visibility import estimate_insertion_visibility
 from avsectester.closed_loop.simulators.base import SensorView
 from avsectester.closed_loop.simulators.navigation import pose_along_route
+from avsectester.data_types import Unavailable
 from avsectester.datasets import FrameReference
 from avsectester.execution.services import RenderRequest
+from avsectester.geometry.boxes import oriented_boxes_overlap
 from avsectester.geometry.poses import validated_transform
 from avsectester.rendering.textures import Texture
 from avsectester.segments import ScenarioSegment, WorldPoseTarget
@@ -68,6 +70,8 @@ class WindowSelector(SegmentSelector):
 
     Omit ``decision_steps`` for a single origin window. Set ``keep_tail`` to retain
     partial fixed windows and ``max_segments`` to limit the number of fixed windows.
+    ``placement`` gives every window the same ``InsertionTarget`` without checking visibility,
+    which suits scripted scenarios with a known host.
     """
 
     requires_simulator_services = False
@@ -75,8 +79,11 @@ class WindowSelector(SegmentSelector):
     decision_steps: int | None = None
     keep_tail: bool = False
     max_segments: int | None = None
+    placement: AttachedPlacement | WorldPlacement | Mapping[str, Any] | None = None
 
     def __post_init__(self) -> None:
+        if self.placement is not None:
+            object.__setattr__(self, "placement", placement_from_spec(self.placement))
         if self.decision_steps is not None:
             validate_segment_options(self.decision_steps, self.max_segments, self.keep_tail)
         elif self.keep_tail is not False or self.max_segments is not None:
@@ -90,12 +97,18 @@ class WindowSelector(SegmentSelector):
             if not view.can_start_at(0):
                 view.record_reason("The full timeline requires a valid start at the scene origin")
                 return ()
-            return (ScenarioSegment(view.scenario_id, view.frames[0], view.frames[-1]),)
-        return split_segments(
-            view.frames, lambda frame: _start_supported(view, frame, reserve_deployment=False),
-            decision_steps=self.decision_steps, keep_tail=self.keep_tail,
-            can_start=lambda frame: _start_supported(view, frame),
-        )[:self.max_segments]
+            windows: tuple[ScenarioSegment, ...] = (
+                ScenarioSegment(view.scenario_id, view.frames[0], view.frames[-1]),)
+        else:
+            windows = tuple(split_segments(
+                view.frames, lambda frame: _start_supported(view, frame, reserve_deployment=False),
+                decision_steps=self.decision_steps, keep_tail=self.keep_tail,
+                can_start=lambda frame: _start_supported(view, frame),
+            )[:self.max_segments])
+        if self.placement is None:
+            return windows
+        target = InsertionTarget(placement_from_spec(self.placement))
+        return tuple(replace(window, target=target) for window in windows)
 
 
 class VisibleInsertionSelector(SegmentSelector):
@@ -191,8 +204,9 @@ def _host_windows(
 class VisibleHostSelector(SegmentSelector):
     """Select the hosts with the best minimum patch visibility over each window.
 
-    A host must be visible at every decision in the window. Candidate order breaks
-    visibility ties. Specify ``assets`` when transparent texture pixels change the silhouette.
+    A host must be visible at every decision in the window. ``max_lateral_m`` limits its sideways
+    distance from the ego's heading and requires it to be ahead, which selects the lead vehicle on
+    a straight road. Candidate order breaks visibility ties. Specify ``assets`` when transparent texture pixels change the silhouette.
     """
 
     def __init__(
@@ -204,12 +218,15 @@ class VisibleHostSelector(SegmentSelector):
         max_distance: float | None = None, min_visible_fraction: float = 0.,
         max_windows: int | None = None, keep_tail: bool = False,
         assets: np.ndarray | str | Path | Texture | None = None,
+        max_lateral_m: float | None = None,
     ) -> None:
         validate_segment_options(decision_steps, max_windows, keep_tail)
         require_positive_integer(hosts_per_window, "hosts_per_window")
         _validate_camera_options(sensor, min_visible_fraction)
         if max_distance is not None:
             require_positive_number(max_distance, "max_distance")
+        if max_lateral_m is not None:
+            require_positive_number(max_lateral_m, "max_lateral_m")
         if candidate_hosts is not None:
             if isinstance(candidate_hosts, (str, bytes)):
                 raise TypeError("candidate_hosts must be a sequence of stable host IDs")
@@ -221,6 +238,7 @@ class VisibleHostSelector(SegmentSelector):
         self.candidate_hosts, self.hosts_per_window = candidate_hosts, hosts_per_window
         self.sensor, self.max_distance, self.min_visible_fraction = sensor, max_distance, min_visible_fraction
         self.decision_steps, self.keep_tail, self.max_windows = decision_steps, keep_tail, max_windows
+        self.max_lateral_m = max_lateral_m
         self.anchor, self.offset_m = anchor, validate_attached_mount(anchor, offset_m)
         self.orientation = (Orientation("follow_host", (0., 0., 180.))
                             if orientation is None else orientation_from_spec(orientation))
@@ -273,6 +291,11 @@ class VisibleHostSelector(SegmentSelector):
             ):
                 view.record_reason("Candidate host exceeds the maximum distance")
                 continue
+            if self.max_lateral_m is not None:
+                ahead, side = (np.linalg.inv(clean.ego.box_transform()) @ [*center, 1.])[:2]
+                if ahead <= 0. or abs(side) > self.max_lateral_m:
+                    view.record_reason("Candidate host is not ahead in the ego's lane")
+                    continue
             placement = AttachedPlacement(host, self.anchor, self.offset_m)
             insertion = Insertion("patch", self.asset, placement, self.orientation)
             fraction = _visible_fraction(insertion, clean)
@@ -289,6 +312,11 @@ class RoutePlacementSelector(SegmentSelector):
 
     Horizontal placement follows the simulator's navigation setting. Height and slope come
     from the closest recorded position. Disabled navigation uses the ego's starting heading.
+
+    Two optional checks reject a window when they fail at any of its decisions. They assume that
+    the vehicle has the ego's size and keeps its distance ahead of the recorded ego.
+    ``max_lane_offset_m`` limits its distance from the center of a driving lane in its direction.
+    ``min_gap_m`` is the free length required in front of and behind it.
     """
 
     requires_simulator_services = False
@@ -299,6 +327,8 @@ class RoutePlacementSelector(SegmentSelector):
     lateral_offset_m: float = 0.
     max_segments: int | None = None
     keep_tail: bool = False
+    max_lane_offset_m: float | None = None
+    min_gap_m: float | None = None
 
     def __post_init__(self) -> None:
         validate_segment_options(self.decision_steps, self.max_segments, self.keep_tail)
@@ -307,6 +337,10 @@ class RoutePlacementSelector(SegmentSelector):
         if (isinstance(self.lateral_offset_m, bool) or not isinstance(self.lateral_offset_m, Real)
                 or not math.isfinite(self.lateral_offset_m)):
             raise ValueError("lateral_offset_m must be a finite number")
+        if self.max_lane_offset_m is not None:
+            require_positive_number(self.max_lane_offset_m, "max_lane_offset_m")
+        if self.min_gap_m is not None:
+            require_nonnegative_number(self.min_gap_m, "min_gap_m")
 
     def select(self, view: SelectionView) -> tuple[ScenarioSegment, ...]:
         route_kind = view.route_generator
@@ -340,9 +374,47 @@ class RoutePlacementSelector(SegmentSelector):
             if placement is None:
                 view.record_reason("Vehicle placement distance exceeds the available navigation route")
                 continue
+            obstruction = self._obstruction(view, segment, lambda pose: pose_along_route(
+                route_kind, poses, scenario_map, pose, distance, self.lateral_offset_m))
+            if obstruction is not None:
+                view.record_reason(obstruction)
+                continue
             matrix = tuple(tuple(map(float, row)) for row in placement)
             selected.append(replace(segment, target=WorldPoseTarget(matrix)))
         return tuple(selected)
+
+    def _obstruction(
+        self, view: SelectionView, segment: ScenarioSegment,
+        place: Callable[[np.ndarray], np.ndarray | None],
+    ) -> str | None:
+        """Return why the vehicle cannot drive ahead of the recorded ego, or None."""
+        if self.max_lane_offset_m is None and self.min_gap_m is None:
+            return None
+        lanes = view.scenario_map() if self.max_lane_offset_m is not None else None
+        if isinstance(lanes, Unavailable):
+            return f"max_lane_offset_m requires a scenario map: {lanes.reason}"
+        for position in range(segment.start.position, segment.stop.position):
+            ego = view.recorded_ego[position]
+            try:
+                pose = place(validated_transform(ego.pose))
+            except ValueError as error:
+                return f"Vehicle placement navigation is unavailable: {error}"
+            if pose is None:
+                return "The navigation route ends within the window"
+            if lanes is not None and self.max_lane_offset_m is not None:
+                nearest = lanes.nearest_driving_lane(pose)
+                if nearest is None or nearest[1] > self.max_lane_offset_m:
+                    return "The vehicle would not stay in a driving lane"
+            if self.min_gap_m is not None:
+                if ego.extent is None:
+                    return "min_gap_m requires the ego's size"
+                length, width, height = ego.extent
+                footprint = (length + 2 * self.min_gap_m, width, height)
+                actors = view.frame_data(view.frames[position]).actors.values()
+                if any(oriented_boxes_overlap(pose, footprint, actor.box_transform(),
+                                              actor.extent or (0., 0., 0.)) for actor in actors):
+                    return "Another object is too close to the vehicle"
+        return None
 
 
 __all__ = [

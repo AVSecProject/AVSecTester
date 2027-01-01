@@ -13,6 +13,7 @@ import yaml  # type: ignore[import-untyped]
 
 from avsectester.attacks import Attack
 from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, NuRecSimulator
+from avsectester.datasets.implemented.carla import CarlaDataset
 from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.experiment import ExperimentConfiguration, load_configuration
 from avsectester.segments import SegmentFile, save_segments
@@ -61,7 +62,7 @@ def training_inputs(configuration: ExperimentConfiguration) -> tuple[NuRecRender
     dataset, simulator = configuration.dataset, configuration.simulator
     if (type(dataset) is not NuRecDataset or not isinstance(simulator, NuRecSimulator)
             or not isinstance(simulator.renderer, NuRecRenderer) or simulator.traffic is not None):
-        raise ValueError("Leaderboard tracks require NuRecDataset and NuRecSimulator with NuRecRenderer "
+        raise ValueError("Isolated training requires NuRecDataset and NuRecSimulator with NuRecRenderer "
                          "and no reactive traffic")
     scenes = dict.fromkeys(segment.scenario_id for segment in configuration.scenario_segments
                            if segment.part != "test")
@@ -84,6 +85,16 @@ def _training_dataset(dataset_file: Path, archives: dict[str, Path]) -> dict[str
     dataset = YamlFile(dataset_file).read()
     options = {key: value for key, value in dataset["options"].items() if key != "dataroot"}
     return {**dataset, "options": {**options, "usdz_paths": [str(path) for path in archives.values()]}}
+
+
+def _carla_training_dataset(dataset_file: Path, scenarios: set[str]) -> dict[str, Any]:
+    """Return the frozen CARLA dataset restricted to the training scenarios."""
+    dataset = YamlFile(dataset_file).read()
+    options = dict(dataset["options"])
+    options["recipes"] = {name: recipe for name, recipe in options["recipes"].items() if name in scenarios}
+    if options.get("map_directory") is not None:
+        options["map_directory"] = str((dataset_file.parent / options["map_directory"]).resolve())
+    return {**dataset, "options": options}
 
 
 def _training_simulator(simulator_file: Path, assets: Path) -> dict[str, Any]:
@@ -136,15 +147,23 @@ def configure(entry: str | Path, output: str | Path, *, training_only: bool = Fa
     specification = load_track_run(submission.track.run, submission.game_file.parent)
     frozen = load_configuration(submission.track.run)
     assert isinstance(frozen.segments, SegmentFile)  # A track run references its segment file.
-    _, archives = training_inputs(frozen)
-    dataset = _training_dataset(Path(specification["dataset"]), archives)
+    simulator: str | dict[str, Any]
+    if isinstance(frozen.dataset, CarlaDataset):
+        scenarios = {segment.scenario_id for segment in frozen.segments.segments if segment.part != "test"}
+        dataset = _carla_training_dataset(Path(specification["dataset"]), scenarios)
+        simulator, trained = specification["simulator"], "training/attacks/entry/artifacts"
+    else:
+        _, archives = training_inputs(frozen)
+        dataset = _training_dataset(Path(specification["dataset"]), archives)
+        simulator = _training_simulator(Path(specification["simulator"]), destination / "training_assets")
+        trained = "trained_artifacts"
     workspace = Workspace(destination, submission, framework_commit,
                           bool(_git("status", "--porcelain", "--untracked-files=no")))
 
     training = deepcopy(specification)
     training.update(
         dataset=dataset, segments=str(destination / "training_segments.json"),
-        simulator=_training_simulator(Path(specification["simulator"]), destination / "training_assets"),
+        simulator=simulator,
         avstack=str(submission.track.training_avstacks[submission.identity.division]),
         attacks={"entry": str(submission.path / "attack.yaml")},
     )
@@ -153,7 +172,7 @@ def configure(entry: str | Path, output: str | Path, *, training_only: bool = Fa
         treatments=[item for item in training["runs"]["treatments"] if item["name"] == "entry"],
     )
     evaluations = {} if training_only else {
-        "evaluation": "submitted_artifacts", "reproduced_evaluation": "trained_artifacts"}
+        "evaluation": "submitted_artifacts", "reproduced_evaluation": trained}
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent) as temporary:

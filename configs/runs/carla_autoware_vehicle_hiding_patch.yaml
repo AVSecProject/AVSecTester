@@ -1,0 +1,31 @@
+# Run config: references reusable components under configs/{dataset,simulator,avstack,attack}/.
+# Paths are relative to this file.
+device: cuda:0
+dataset: ../dataset/carla_autoware_parked_lead.yaml
+segments: ../segments/carla_autoware_vehicle_hiding_patch.json
+simulator: ../simulator/carla_autoware_camera.yaml
+avstack: ../avstack/external_autoware_scored.yaml
+attacks:
+  gray: ../attack/vehicle_hiding_autoware_gray.yaml
+  white: ../attack/vehicle_hiding_autoware_white_pgd.yaml
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: StopImpact
+runs:
+  treatments:
+  - name: clean
+  - name: gray
+    attack_name: gray
+  - name: white
+    attack_name: white
+  seeds:
+  - 0
+  repeats: 5
+  recording:
+    sensor_ids:
+    - autoware-camera-0
+    representations:
+    - model_input
+    every_n_captures: 5
+  output: ../../results/carla_autoware_vehicle_hiding_patch

@@ -9,6 +9,8 @@ from avsectester.closed_loop.simulators.messages import require_absolute_topic
 
 
 INTERCEPTION_VERSION = 4
+PREDICTION_MODELS = ("map_based", "simpl")
+"""Object predictors of Autoware 1.9.0: its rule-based default and a neural network."""
 OPERATION_MODE_TOPIC = "/system/operation_mode/state"
 
 _CARLA = "/_CREATED_BY_BARE_DDS_APP_/_CREATED_BY_BARE_DDS_APP_"
@@ -31,6 +33,9 @@ _RAW_LIDAR = "/sensing/lidar/top/pointcloud_raw_ex"
 _RAW_RADAR = "/sensing/radar/front_center/pointcloud_raw"
 _RADAR_TRACKS = "/sensing/radar/front_center/objects_raw"
 _DETECTED_RADAR = "/sensing/radar/detected_objects"
+_PREDICTED_OBJECTS = "/perception/object_recognition/objects"
+_PREDICTED_OBJECTS_TYPE = "autoware_perception_msgs/msg/PredictedObjects"
+_PREDICTION_LAUNCH = "object_recognition/prediction/prediction.launch.xml"
 
 
 @dataclass(frozen=True)
@@ -106,6 +111,10 @@ class ReadinessTopic:
 
 _LIDAR_READINESS = ReadinessTopic(_RAW_LIDAR, _CLOUD, "Check the ROS domain ID and DDS network.",
                                    timeout_s=20.0)
+_CAMERA_READINESS = ReadinessTopic(
+    "/perception/object_recognition/detection/rois0",
+    "tier4_perception_msgs/msg/DetectedObjectsWithFeature",
+    "Check the camera topics and the camera detector output in the Autoware log.")
 _SUPPORTED_SENSOR_KITS = {
     _AWSIM: (_LIDAR_READINESS,),
     _RADAR_KIT: (_LIDAR_READINESS, ReadinessTopic(
@@ -150,10 +159,9 @@ _TOPICS = {
                rewrite=_attribute(_LOCALIZATION, _FUSION, "arg", "out_accel")),
     ),
     "perception": (
-        _Topic("/perception/object_recognition/objects", "autoware_perception_msgs/msg/PredictedObjects",
+        _Topic(_PREDICTED_OBJECTS, _PREDICTED_OBJECTS_TYPE,
                ("/perception/object_recognition/prediction/map_based_prediction",),
-               rewrite=_attribute(_PERCEPTION, "object_recognition/prediction/prediction.launch.xml",
-                                  "arg", "output_topic")),
+               rewrite=_attribute(_PERCEPTION, _PREDICTION_LAUNCH, "arg", "output_topic")),
         _Topic("/perception/obstacle_segmentation/pointcloud", _CLOUD,
                ("/perception/obstacle_segmentation/occupancy_grid_based_outlier_filter",),
                rewrite=_Rewrite(_location(_PERCEPTION, "obstacle_segmentation/ground_segmentation/ground_segmentation.launch.py"),
@@ -192,6 +200,20 @@ _TF_REWRITE = _remap(
     indent="    ",
 )
 
+# Autoware's launch files never set the argument that selects the predictor, so its default decides.
+_SIMPL_SELECTION = {
+    "path": _location(_PERCEPTION, _PREDICTION_LAUNCH), "topic": _PREDICTED_OBJECTS,
+    "original": '<arg name="prediction_model_type" default="map_based"',
+    "replacement": '<arg name="prediction_model_type" default="simpl"',
+}
+_SIMPL_OBJECTS = _Topic(
+    _PREDICTED_OBJECTS, _PREDICTED_OBJECTS_TYPE, ("/perception/object_recognition/prediction/simpl",),
+    rewrite=_attribute(_PERCEPTION, _PREDICTION_LAUNCH, "arg", "output/objects"))
+_PREDICTION_READINESS = ReadinessTopic(
+    _PREDICTED_OBJECTS, _PREDICTED_OBJECTS_TYPE,
+    "The first start of the neural predictor builds its TensorRT engine. Check the simpl node in "
+    "the Autoware log.")
+
 _TOPIC_BY_NAME = {topic.name: topic for group in _TOPICS.values() for topic in group}
 _MODIFIABLE_TOPICS = frozenset(topic.name for topic in _TOPIC_BY_NAME.values() if not topic.passthrough)
 
@@ -223,16 +245,26 @@ def validate_topics(
     return modified, observed
 
 
-def readiness_topics(sensor_model: str) -> tuple[ReadinessTopic, ...]:
-    """Return the required feeds for a supported Autoware sensor kit."""
+def _topic(name: str, prediction_model: str) -> _Topic:
+    if name == _PREDICTED_OBJECTS and prediction_model == "simpl":
+        return _SIMPL_OBJECTS
+    return _TOPIC_BY_NAME[name]
+
+
+def readiness_topics(sensor_model: str, perception_mode: str = "lidar",
+                     prediction_model: str = "map_based") -> tuple[ReadinessTopic, ...]:
+    """Return the required feeds for a supported sensor kit, perception mode and predictor."""
     if sensor_model not in _SUPPORTED_SENSOR_KITS:
         choices = ", ".join(sorted(_SUPPORTED_SENSOR_KITS))
         raise ValueError(f"Unsupported Autoware sensor_model {sensor_model!r}. Choose from: {choices}")
-    return _SUPPORTED_SENSOR_KITS[sensor_model]
+    camera = (_CAMERA_READINESS,) if perception_mode.startswith("camera_lidar") else ()
+    prediction = (_PREDICTION_READINESS,) if prediction_model == "simpl" else ()
+    return _SUPPORTED_SENSOR_KITS[sensor_model] + camera + prediction
 
 
 def interception_declaration(
     modified_topics: Sequence[str], observed_topics: Sequence[str] = (),
+    prediction_model: str = "map_based",
 ) -> InterceptionDeclaration | None:
     """Declare the selected stages and any companion routes required by modified outputs."""
     if not modified_topics and not observed_topics:
@@ -242,19 +274,21 @@ def interception_declaration(
     routed = list(modified_topics)
     if _GNSS_COVARIANCE in modified_topics:
         routed.append(_GNSS_POSE)
-    intercepted = tuple(_TOPIC_BY_NAME[name].declaration() for name in sorted(routed))
+    intercepted = tuple(_topic(name, prediction_model).declaration() for name in sorted(routed))
     observed_sensors = tuple((name, sensor) for name in observed_topics
                              if (topic := _TOPIC_BY_NAME.get(name)) is not None
                              and (sensor := topic.sensor) is not None)
     return InterceptionDeclaration(intercepted, projection, tuple(observed_topics), observed_sensors)
 
 
-def launch_changes(modified_topics: Sequence[str]) -> tuple[list[dict[str, str]], dict[str, str]]:
-    """Return launch changes for the explicitly modified topics and required projection."""
-    edits = []
+def launch_changes(
+    modified_topics: Sequence[str], prediction_model: str = "map_based",
+) -> tuple[list[dict[str, str]], dict[str, str]]:
+    """Return launch changes for the predictor, the modified topics and the required projection."""
+    edits = [_SIMPL_SELECTION] if prediction_model == "simpl" else []
     arguments = {}
     for name in modified_topics:
-        topic = _TOPIC_BY_NAME[name]
+        topic = _topic(name, prediction_model)
         if topic.rewrite is not None:
             edits.append(topic.rewrite.for_topic(topic.name))
         if topic.argument is not None:

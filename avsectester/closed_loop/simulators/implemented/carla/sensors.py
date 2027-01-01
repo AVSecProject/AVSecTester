@@ -226,6 +226,19 @@ def register_pinhole_camera():
     return PinholeRgbCamera
 
 
+def rgb_payload(sensor, payload):
+    """Return ``payload`` with RGB pixels.
+
+    avcarla's ``CarlaRgbCamera`` keeps CARLA's BGR order but declares RGB. Cameras with their own
+    decoder are unchanged.
+    """
+    decoder = getattr(sensor, "_on_sensor_event", None)
+    if (getattr(decoder, "__qualname__", "") == "CarlaRgbCamera._on_sensor_event"
+            and payload.calibration.channel_order == "rgb"):
+        payload.data = payload.data[:, :, ::-1].copy()
+    return payload
+
+
 def _use_pinhole_cameras(scenario):
     """Replace stock RGB cameras with the undistorted subclass. Custom classes are kept."""
     for sensor in scenario.get("ego", {}).get("sensors", ()):
@@ -271,4 +284,5 @@ __all__ = [
     'SensorCapture',
     'SensorAlignmentError',
     'decode_carla_depth',
+    'rgb_payload',
 ]
