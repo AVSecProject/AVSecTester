@@ -234,9 +234,9 @@ by side, and below them a timeline of what the vehicle does, such as its speed, 
 |---|---|---|
 | Stop sign patch | Implemented | In the gallery |
 | Vehicle hiding | Implemented, rule-based system | In the gallery, from a leaderboard test scene |
-| Vehicle trajectory | Implemented, Autoware | Waits for the leaderboard evaluation |
-| LiDAR spoofing that adds a vehicle | `lidar_spoofing_attack`, tested on synthetic scans | First drive pending |
-| LiDAR spoofing that removes a vehicle | `lidar_spoofing_attack`, tested on synthetic scans | First drive pending |
+| Vehicle trajectory | Implemented, Autoware | In the gallery, leaderboard test case 27 |
+| LiDAR spoofing that adds a vehicle | `lidar_spoofing_attack` | In the gallery. Autoware stops in front of the fake car |
+| LiDAR spoofing that removes a vehicle | `lidar_spoofing_attack` | No crash at 15 km/h, see below. Next drive at 30 km/h |
 | GNSS spoofing that drives the vehicle off the road | `gnss_spoofing_attack`, unit tests only | First drive pending. Needs the Eagleye image, because Autoware normally localizes without GNSS |
 | Radar injection of ghost objects | `radar_spoofing_attack`, unit tests only | First drive pending. Autoware ignores radar objects closer than 80 m by default |
 | Object insertion that stops the vehicle | `zhendong/ndss2022planfuzz-object-insertion-attack` | Optional, after the others |
@@ -264,6 +264,11 @@ code with published measurements led to these changes:
 | LiDAR, removing | Attacked points simply vanish | They move to random distances, as with an unsynchronized laser | Sato et al., NDSS 2024 |
 | GNSS | The branch grows the offset by 1.05 every 50 ms, which is 2.65 per second | 1.5 per second from 0.6 m, triggered at 0.295 m from the lane center | Shen et al., USENIX Security 2020 |
 | Radar | Finished tracks at any angle | Raw echoes before clustering, always in the direction of the spoofer, with measured errors | Vennam et al., IEEE S&P 2023 |
+
+First drive of LiDAR removal: Autoware notices the parked car 2 s later than without the attack and
+then brakes as hard as it can. It stops 3.4 m from the car, compared with 4.9 m. From 10 m on, the
+spoofer changes only about 87% of the points, and 90 to 180 of them remain on the car. This
+Autoware configuration drives at most 15 km/h, so it can still stop.
 
 Known gaps: the GNSS attack does not change the receiver's velocity, and the spoofer's own aiming is
 not simulated.

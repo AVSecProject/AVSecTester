@@ -1,0 +1,4 @@
+# Component config (attack). Moves the GNSS position of a hosted driving system to the left.
+type: GnssSpoofingAttack
+options:
+  direction: left

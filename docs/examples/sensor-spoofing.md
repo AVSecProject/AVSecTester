@@ -71,7 +71,40 @@ for such a scenario.
 Every sensor action records the distance to the vehicle and the number of its points before and
 after the change.
 
+## Spoof the GNSS
+
+`GnssSpoofingAttack` follows [FusionRipper][fusionripper]. It first reports a constant sideways
+offset. Once the vehicle is off the center of its lane, its localization follows the false
+signal, and the attack increases the offset every second until the vehicle leaves the road. See
+the [attack component](../../configs/attack/gnss_spoofing.yaml) and the
+[options](../reference/python-api.md) of `OffsetProfile`.
+
+- Autoware normally localizes with LiDAR and ignores the GNSS position while it drives. The attack
+  needs an Autoware image that fuses GNSS, for example with Eagleye. The framework does not supply
+  this image.
+- The topic is `/sensing/gnss/pose_with_covariance`.
+- The dataset needs a `map_directory`, so that the attack can measure the offset in the lane.
+- The `LaneDeparture` metric of the attack's package reports whether the vehicle left its road.
+
+Real spoofing would also change the velocity that the receiver reports. This attack does not.
+
+## Spoof the radar
+
+`RadarSpoofingAttack` adds echoes to the raw detections of a radar, like a device that replays
+the radar's signal with a delay. Each `RadarGhost` approaches the vehicle and then keeps its
+distance. A radar measures the direction from which a signal arrives, so all ghosts appear in
+the direction of the spoofer. The segment's `InsertionTarget` gives its position. See the
+[attack component](../../configs/attack/radar_spoofing.yaml).
+
+[Add the radar](hosted-autoware.md#add-radar) to Autoware first and list
+`/sensing/radar/front_center/pointcloud_raw` under `modified_topics`. By default, Autoware
+ignores radar objects that are closer than 80 m or slower than 5.5 m/s. `SpoofedEchoes` sets the
+measurement errors, which default to those of
+[mmSpoof](https://wcsng.ucsd.edu/files/mmspoof.pdf).
+
 ## Related pages
 
 - [Attacks](../guides/attacks.md) explains sensor actions.
 - [Simulators](../guides/simulators.md) lists the topics that an attack can change.
+
+[fusionripper]: https://www.usenix.org/conference/usenixsecurity20/presentation/shen
