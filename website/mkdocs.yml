@@ -110,6 +110,7 @@ extra_css:
 # Select a leaderboard metric heading to rank by it, always best first.
 extra_javascript:
   - javascripts/leaderboard-sort.js
+  - javascripts/demo-gallery.js
 
 extra:
   generator: false

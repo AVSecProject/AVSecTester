@@ -143,6 +143,57 @@
   background-color: var(--md-default-fg-color--lightest);
 }
 
+/* Demo gallery: a floating tab bar above the selected video */
+
+.avs-gallery__tabs {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 0.2rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 1rem auto -0.4rem;
+  padding: 0.25rem;
+  overflow-x: auto;
+  border-radius: 2rem;
+  background-color: var(--md-default-bg-color);
+  box-shadow: var(--md-shadow-z2);
+  scrollbar-width: none;
+}
+
+.avs-gallery__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.avs-gallery__tab {
+  flex: none;
+  padding: 0.4rem 0.9rem;
+  border-radius: 2rem;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.avs-gallery__tab:hover {
+  color: var(--md-accent-fg-color);
+}
+
+.avs-gallery__tab:focus-visible {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: -2px;
+}
+
+.avs-gallery__tab[aria-selected="true"] {
+  background-color: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+}
+
+.md-typeset .avs-gallery__panel[hidden] {
+  display: none;
+}
+
 /* Card grids */
 
 .avs-grid {

@@ -5,8 +5,11 @@ hide: [navigation, toc]
 
 ## See it run
 
-<figure class="avs-figure">
-  <video class="avs-video" muted loop playsinline autoplay preload="metadata"
+Each demo shows the same drive twice, without the attack on the left and with it on the right.
+
+<div class="avs-gallery" data-label="Attack demos">
+<figure class="avs-figure avs-gallery__panel" id="demo-stop-sign" data-tab="Stop sign patch">
+  <video class="avs-video" muted loop playsinline controls preload="none"
          poster="assets/media/stop-sign-white-box.webp"
          aria-label="Side-by-side video of a clean run and a white-box attack run of the same stop-sign approach in a NuRec scene, with the rule-based driving system's stop-sign detections and a speed plot">
     <source src="assets/media/stop-sign-white-box.mp4" type="video/mp4">
@@ -15,6 +18,18 @@ hide: [navigation, toc]
   patch from a white-box attack (PGD) <a href="#references">[1]</a> on its detector
   <a href="#references">[2]</a>, it sees the sign too late and runs the stop line.</figcaption>
 </figure>
+
+<figure class="avs-figure avs-gallery__panel" id="demo-vehicle-hiding" data-tab="Vehicle hiding">
+  <video class="avs-video" muted loop playsinline controls preload="none"
+         poster="assets/media/vehicle-hiding-patch.webp"
+         aria-label="Side-by-side video of a clean run and an attacked run behind a car in a NuRec street scene, with the rule-based driving system's vehicle detections and a timeline of its actions">
+    <source src="assets/media/vehicle-hiding-patch.mp4" type="video/mp4">
+  </video>
+  <figcaption>Left: the driving system sees the car ahead and brakes behind it. Right: a patch on the rear
+  of that car hides it from the detector <a href="#references">[2]</a> (white-box attack, algorithm
+  used: Adam). The driving system speeds up and crashes. The patch was optimized in other scenes.</figcaption>
+</figure>
+</div>
 
 ## Why AVSecTester
 

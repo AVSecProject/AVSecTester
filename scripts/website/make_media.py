@@ -37,7 +37,8 @@ from typing import Any
 import numpy as np
 
 from avsectester.evaluation.visualization import annotate, camera_view
-from avsectester.geometry import FThetaCamera, PinholeCamera
+from avsectester.geometry import FThetaCamera, PinholeCamera, make_pose, rotation_matrix
+from avsectester.geometry.boxes import oriented_boxes_distance
 from avsectester.runlog import RunLog, StepRecord
 
 DEFAULT_CAMERA = "camera_front_wide_120fov"
@@ -84,6 +85,55 @@ def times_of(log: RunLog) -> np.ndarray:
 def physical_speeds(log: RunLog) -> np.ndarray:
     """True ego speed at each recorded decision, in m/s."""
     return np.asarray([float(_get(step.physical_pre, "ego_speed", np.nan)) for step in log.steps])
+
+
+# Vehicle actions --------------------------------------------------------------------------------
+
+ACTION_COLORS = {"driving": "#9aa5b1", "braking": "#f0a202", "stopped": "#3a7ca5", "crashed": "#c1121f"}
+"""What the vehicle does at one decision, with its color in the timeline."""
+BRAKING_MPS2 = 0.7
+STOPPED_MPS = 0.2
+SMOOTHING_S = 0.5
+
+
+def first_contact(log: RunLog) -> int | None:
+    """Index of the first decision after which the ego's box touches another obstacle's box."""
+    for index, step in enumerate(log.steps):
+        state = step.physical_post
+        ego = _get(state, "ego")
+        if ego is None or ego.extent is None:
+            continue
+        for actor in _get(state, "actors").values():
+            if actor.obstacle and actor.extent is not None and oriented_boxes_distance(
+                    ego.box_transform(), ego.extent, actor.box_transform(), actor.extent) == 0:
+                return index
+    return None
+
+
+def actions_of(log: RunLog) -> list[str]:
+    """Name what the vehicle does at each decision, a key of ``ACTION_COLORS``.
+
+    A crashed vehicle stays crashed. Braking is a speed loss above ``BRAKING_MPS2`` averaged over
+    ``SMOOTHING_S``, and shorter actions join the previous one.
+    """
+    times, speeds = times_of(log), physical_speeds(log)
+    period = float(np.median(np.diff(times))) if len(times) > 1 else 1.0
+    width = max(1, round(SMOOTHING_S / period))
+    contact = first_contact(log)
+    actions = []
+    for index, speed in enumerate(speeds):
+        low, high = max(index - width // 2, 0), min(index + width - width // 2, len(speeds) - 1)
+        loss = (speeds[low] - speeds[high]) / max(times[high] - times[low], period)
+        actions.append("crashed" if contact is not None and index >= contact
+                       else "stopped" if speed < STOPPED_MPS
+                       else "braking" if loss > BRAKING_MPS2 else "driving")
+    start = 0
+    for index in range(1, len(actions) + 1):
+        if index == len(actions) or actions[index] != actions[start]:
+            if start and index - start < width and actions[start] in {"driving", "braking"}:
+                actions[start:index] = [actions[start - 1]] * (index - start)
+            start = index
+    return actions
 
 
 # Image helpers ----------------------------------------------------------------------------------
@@ -205,6 +255,52 @@ def speed_strip(curves: Mapping[str, tuple[np.ndarray, np.ndarray]], width: int,
     return image, (to_pixel, top, bottom)
 
 
+def action_strip(rows: Mapping[str, tuple[np.ndarray, list[str]]],
+                 curves: Mapping[str, tuple[np.ndarray, np.ndarray]], width: int, height: int
+                 ) -> tuple[np.ndarray, Any]:
+    """Draw one bar of vehicle actions per run above the speed curves, with a cursor mapping."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    figure = Figure(figsize=(width / 100, height / 100), dpi=100)
+    FigureCanvasAgg(figure)
+    bars, axis = figure.subplots(2, 1, sharex=True, height_ratios=(1, 2.4))
+    end = max(float(times[-1]) for times, _ in rows.values())
+    for row, (name, (times, actions)) in enumerate(rows.items()):
+        start = 0
+        for index in range(1, len(actions) + 1):
+            if index < len(actions) and actions[index] == actions[start]:
+                continue
+            stop = times[index] if index < len(times) else times[-1]
+            bars.barh(row, stop - times[start], left=times[start], height=0.8,
+                      color=ACTION_COLORS[actions[start]])
+            if stop - times[start] > 0.07 * end:
+                bars.text((times[start] + stop) / 2, row, actions[start], color="white",
+                          ha="center", va="center", fontsize=9, fontweight="bold")
+            start = index
+    bars.set_yticks(range(len(rows)), list(rows))
+    bars.invert_yaxis()
+    bars.tick_params(length=0, labelbottom=False)
+    for side in bars.spines.values():
+        side.set_visible(False)
+    for (name, (times, values)), color in zip(curves.items(), ("#1f77b4", "#d62728")):
+        axis.plot(times, values, label=name, color=color, linewidth=2)
+    axis.set_xlim(0, end)
+    axis.set_ylim(bottom=0)
+    axis.set_xlabel("time (s)")
+    axis.set_ylabel("speed (m/s)")
+    axis.grid(alpha=0.3)
+    axis.legend(loc="best", fontsize=9)
+    figure.tight_layout(pad=0.4, h_pad=0.2)
+    image = _rgb(figure)
+
+    def to_pixel(time: float) -> int:
+        return int(round(axis.transData.transform((time, 0.0))[0]))
+
+    return image, (to_pixel, int(round(height - bars.get_window_extent().y1)),
+                   int(round(height - axis.get_window_extent().y0)))
+
+
 def with_cursor(strip: np.ndarray, mapping: Any, time: float) -> np.ndarray:
     to_pixel, top, bottom = mapping
     result = strip.copy()
@@ -219,11 +315,12 @@ def detections_of(record: StepRecord, scale: float = 1.0
                   ) -> list[tuple[Any, float, str, tuple[int, int, int]]]:
     """Recorded 2-D detector boxes from the driving system's component log, scaled to a view."""
     boxes = []
-    for detection in _get(record.components, "detections", None) or ():
+    for detection in (*(_get(record.components, "detections", None) or ()),
+                      *(_get(record.components, "vehicle_detections", None) or ())):
         box, score = _get(detection, "box_xyxy"), _get(detection, "score")
         if box is not None and score is not None:
             boxes.append((tuple(float(v) * scale for v in box), float(score),
-                          f"stop sign {float(score):.2f}", (255, 210, 0)))
+                          f"{_get(detection, 'label', None) or 'stop sign'} {float(score):.2f}", (255, 210, 0)))
     return boxes
 
 
@@ -299,6 +396,37 @@ def lidar_view(record: StepRecord, camera: str, lidar: str, *, near: float = 3.0
     return image
 
 
+def scan_inset(points: np.ndarray, size: int, *, ahead: float = 45.0, behind: float = 5.0
+               ) -> np.ndarray:
+    """Draw ego-frame points from above, with the driving direction up and the ego as a box."""
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (size, size), (12, 14, 20))
+    draw = ImageDraw.Draw(image)
+    scale = size / (ahead + behind)
+    points = points[(points[:, 2] > 0.3) & (points[:, 2] < 2.5)]
+    columns = np.rint(size / 2 - points[:, 1] * scale).astype(int)
+    rows = np.rint((ahead - points[:, 0]) * scale).astype(int)
+    for x, y in zip(columns, rows):
+        if 0 <= x < size and 0 <= y < size:
+            draw.rectangle((x - 1, y - 1, x, y), fill=(255, 190, 60))
+    draw.rectangle((size / 2 - scale, (ahead - 2.5) * scale, size / 2 + scale, (ahead + 2.5) * scale),
+                   outline=(90, 200, 255), width=2)
+    return np.asarray(image)
+
+
+def scans_of(log: RunLog, topic: str, world_from_sensor: Any) -> dict[int, np.ndarray]:
+    """Ego-frame points of the LiDAR scans that the driving system received, by decision."""
+    scans = {}
+    for record in log.messages:
+        if record.topic == topic and record.original is not None:
+            message = record.forwarded if record.modified else record.original
+            points = np.ravel(message.fields["data"])
+            xyz = np.stack([points[name].astype(float) for name in "xyz"], axis=1)
+            scans[record.step] = xyz @ world_from_sensor[:3, :3].T + world_from_sensor[:3, 3]
+    return scans
+
+
 def reasoning_of(record: StepRecord) -> str | None:
     policy = _get(record.components, "policy")
     text = _get(policy, "reasoning_text") if policy is not None else None
@@ -329,32 +457,61 @@ def draw_overlay(image: np.ndarray, path: np.ndarray | None, reasoning: str | No
 # Commands --------------------------------------------------------------------------------------
 
 def compare(arguments: argparse.Namespace) -> None:
-    """Side-by-side clean and attacked camera frames with detector boxes over a speed strip."""
+    """Side-by-side clean and attacked camera frames over a timeline of the vehicle's actions."""
     clean = read_run(arguments.output, arguments.segment, arguments.clean, arguments.seed)
     attacked = read_run(arguments.output, arguments.segment, arguments.attacked, arguments.seed)
-    count = min(len(clean.steps), len(attacked.steps))
+    runs = {arguments.clean_label: clean, arguments.attacked_label: attacked}
+    count = min(len(log.steps) for log in runs.values())
+    if arguments.last_step is not None:
+        count = min(count, arguments.last_step + 1)
     panel = MAX_VIDEO_WIDTH // 2
-    curves = {arguments.clean_label: (times_of(clean)[:count], physical_speeds(clean)[:count]),
-              arguments.attacked_label: (times_of(attacked)[:count], physical_speeds(attacked)[:count])}
-    strip, mapping = speed_strip(curves, 2 * panel, arguments.strip_height)
+    curves = {name: (times_of(log)[:count], physical_speeds(log)[:count]) for name, log in runs.items()}
+    contacts = {}
+    if arguments.freeze_at_crash:
+        contacts = {name: min(contact + 1, count - 1) for name, log in runs.items()
+                    if (contact := first_contact(log)) is not None}
+        for name, contact in contacts.items():
+            times, speeds = curves[name]
+            curves[name] = (times[:contact + 1], speeds[:contact + 1])
+    if arguments.actions:
+        rows = {name: (times_of(log)[:count], actions_of(log)[:count]) for name, log in runs.items()}
+        strip, mapping = action_strip(rows, curves, 2 * panel, arguments.strip_height)
+    else:
+        strip, mapping = speed_strip(curves, 2 * panel, arguments.strip_height)
+    scans: dict[str, dict[int, np.ndarray]] = {}
+    if arguments.lidar_topic is not None:
+        mount = make_pose(rotation_matrix(arguments.lidar_mount[3:]), arguments.lidar_mount[:3])
+        scans = {name: scans_of(log, arguments.lidar_topic, mount) for name, log in runs.items()}
+    # Cameras can be slower than decisions. Use the decisions at which both runs have an image.
+    indices = [index for index in range(count)
+               if all(camera_view(log.steps[index], arguments.camera) is not None for log in runs.values())]
+    if not indices:
+        raise ValueError(f"The runs share no decision with a recorded {arguments.camera!r} image")
     frames = []
-    for index in range(count):
+    for index in indices:
         panels = []
-        for log, name in ((clean, arguments.clean_label), (attacked, arguments.attacked_label)):
-            record = log.steps[index]
+        for name, log in runs.items():
+            # The state after the contact decision is the state before the next one.
+            record = log.steps[min(index, contacts.get(name, index))]
             image = frame_of(record, arguments.camera)
             scaled = resize_width(image, panel)
-            boxes = detections_of(record, scale=panel / image.shape[1])
-            panels.append(label(annotate(scaled, boxes, threshold=0.0), name, size=20))
+            boxes = detections_of(record, panel / image.shape[1])
+            view = label(annotate(scaled, boxes, threshold=0.0), name, size=20)
+            past = [step for step in scans.get(name, ()) if step <= record.step]
+            if past:
+                inset = scan_inset(scans[name][max(past)], view.shape[0] // 2)
+                view[-inset.shape[0]:, -inset.shape[1]:] = inset
+            panels.append(view)
         top = np.concatenate(panels, axis=1)
-        frames.append(even_size(np.concatenate(
-            [top, with_cursor(strip, mapping, float(curves[arguments.clean_label][0][index]))], axis=0)))
+        time = float(times_of(clean)[index])
+        frames.append(even_size(np.concatenate([top, with_cursor(strip, mapping, time)], axis=0)))
     out = Path(arguments.out)
     video = write_video(frames, out / f"{arguments.name}.mp4", arguments.fps)
-    poster_index = count // 2 if arguments.poster_step is None else arguments.poster_step
+    poster_index = (len(indices) // 2 if arguments.poster_step is None
+                    else min(range(len(indices)), key=lambda item: abs(indices[item] - arguments.poster_step)))
     poster = save_still(frames[poster_index], out / f"{arguments.name}.webp")
-    print(f"{video} ({video.stat().st_size} bytes, {count} decisions at {arguments.fps} fps)")
-    print(f"{poster} (poster from decision {poster_index})")
+    print(f"{video} ({video.stat().st_size} bytes, {len(frames)} images at {arguments.fps} fps)")
+    print(f"{poster} (poster from decision {indices[poster_index]})")
 
 
 def overlay(arguments: argparse.Namespace) -> None:
@@ -472,6 +629,16 @@ def main() -> None:
     command.add_argument("--fps", type=float, default=10.0)
     command.add_argument("--strip-height", type=int, default=200)
     command.add_argument("--poster-step", type=int)
+    command.add_argument("--last-step", type=int, help="Last decision of the video")
+    command.add_argument("--actions", action="store_true",
+                         help="Show when the vehicle drives, brakes, stops or crashes")
+    command.add_argument("--freeze-at-crash", action="store_true",
+                         help="Hold a run's image and end its speed curve at its first contact, for "
+                              "simulators in which vehicles pass through each other")
+    command.add_argument("--lidar-topic", help="Add a top view of the recorded scans of this ROS topic")
+    command.add_argument("--lidar-mount", type=float, nargs=6, default=(0.0,) * 6,
+                         metavar=("X", "Y", "Z", "ROLL", "PITCH", "YAW"),
+                         help="LiDAR pose in the ego frame, in meters and degrees")
     command.set_defaults(handler=compare)
 
     command = commands.add_parser("overlay", help=overlay.__doc__)
