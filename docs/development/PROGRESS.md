@@ -266,7 +266,7 @@ authors. Never commit to them, change them or push to them.
 - [x] Check the gallery on a narrow screen with all tabs
 - [x] Drive each new attack once, pick the best case and add its video
 - [x] Documentation for GNSS and radar spoofing
-- [ ] CI checks on the demo branch
+- [x] CI checks on the demo branch
 
 ### How faithful the sensor attacks are
 
