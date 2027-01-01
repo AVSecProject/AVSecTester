@@ -17,10 +17,11 @@ class LidarSpoofingAttack(Attack):
     """Change the scans of a hosted driving system's LiDAR with an external laser.
 
     ``spoof`` decides the change. ``VehicleInjection`` adds a vehicle at the position that the
-    segment's ``InsertionTarget`` gives, and ``VehicleRemoval`` removes the vehicle that it names. The spoofer works while the vehicle is at most ``range_m`` from the
-    sensor. ``sensor`` is the LiDAR's name in the scenario's ``ros_rig``. The simulator must list
-    its topic under ``modified_topics``. The world itself does not change, and the attack requires
-    no offline artifacts.
+    segment's ``InsertionTarget`` gives, and ``VehicleRemoval`` removes the vehicle that it names.
+    The spoofer works while the vehicle is at most ``range_m`` from the sensor. ``sensor`` is the
+    LiDAR's name in the scenario's ``ros_rig``. The simulator must list its topic under
+    ``modified_topics``. The world itself does not change, and the attack requires no offline
+    artifacts.
     """
 
     def __init__(self, spoof: LidarSpoof, *, sensor: str = "lidar_top", range_m: float = 100.,
