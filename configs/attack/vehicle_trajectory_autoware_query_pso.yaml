@@ -1,5 +1,5 @@
-# Component config (attack). Query-access attack on the motion predictor, algorithm used: particle
-# swarm optimization.
+# Component config (attack). Query-access attack on the motion predictor, algorithm used:
+# ParticleSwarm.
 type: VehicleTrajectoryAttack
 options:
   optimization:

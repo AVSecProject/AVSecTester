@@ -139,7 +139,8 @@ segment selection.
 
 Use offline phase and online phase for attack lifecycle phases. Call an attack that uses model
 gradients a white-box attack and one that only queries rollouts a black-box attack.
-Identify its optimizer only as "algorithm used: PGD" or "algorithm used: NES".
+Identify its optimizer only by its class name, as in "algorithm used: PGD", "algorithm used: NES"
+or "algorithm used: ParticleSwarm".
 
 Use English, sentence-case headings and prose lines of at most 100 characters. Tables, code and
 URLs are exempt. Task pages begin with Audience, Outcome and Prerequisites. Guides end with
