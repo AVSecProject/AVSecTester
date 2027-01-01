@@ -240,7 +240,8 @@ with 24 test cases.
 - [x] Vehicle trajectory: limits, threshold and test cases, fixed before the first test drive
 - [x] Vehicle trajectory: evaluate the sample entry
 - [x] Vehicle trajectory: reproduce the sample entry
-- [ ] Vehicle trajectory: decide on the result. The reproduction reaches only 1 of 24
+- [x] Vehicle trajectory: decide on the result. The reproduction reaches only 1 of 24, so the game
+  stays open without an entry
 - [ ] Vehicle hiding on Alpamayo: a track once an attack works there
 - [ ] The stop-sign sample states a 46 GB GPU, measured while data was still moved to the CPU
 
