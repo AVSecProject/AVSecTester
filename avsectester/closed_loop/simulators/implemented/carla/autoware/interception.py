@@ -17,6 +17,8 @@ _CARLA = "/_CREATED_BY_BARE_DDS_APP_/_CREATED_BY_BARE_DDS_APP_"
 _AWSIM = "awsim_sensor_kit"
 _RADAR_KIT = "avsectester_sensor_kit"
 _KIT = f"{_AWSIM}_launch"
+# Adds Eagleye's GNSS inputs to the supplied kit, whose launch files it includes.
+_EAGLEYE_KIT = "eagleye_carla_sensor_kit"
 _LOCALIZATION = "tier4_localization_launch"
 _FUSION = "pose_twist_fusion_filter/pose_twist_fusion_filter.launch.xml"
 _PERCEPTION = "tier4_perception_launch"
@@ -117,6 +119,7 @@ _CAMERA_READINESS = ReadinessTopic(
     "Check the camera topics and the camera detector output in the Autoware log.")
 _SUPPORTED_SENSOR_KITS = {
     _AWSIM: (_LIDAR_READINESS,),
+    _EAGLEYE_KIT: (_LIDAR_READINESS,),
     _RADAR_KIT: (_LIDAR_READINESS, ReadinessTopic(
         _DETECTED_RADAR, _DETECTED_OBJECTS,
         "Check the radar driver and converter output in the Autoware log.")),
