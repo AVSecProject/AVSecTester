@@ -251,15 +251,21 @@ with 24 test cases.
 - [ ] Vehicle hiding on Alpamayo: train and test the reasoning attack at the new size, then both
   attacks on more scenes
 - [ ] Vehicle hiding on Autoware: train and test at the new size, also with the camera only
-- [ ] Vehicle trajectory: condition the attack on the start of the scene, instead of one fixed
-  maneuver optimized over all training scenes at once. The trajectory should change with the
-  distance and speed between the car and the ego and with the shape of the road
-  - Possible methods: optimize when the scene starts, choose from maneuvers trained for different
-    start conditions, or train a model that maps the start condition to a maneuver
-  - Use only what the attacker can observe at the start, and keep the motion limits
-  - Compare with the fixed maneuver on scenes outside the training, and reproduce the result
-  - The game requires one maneuver in every test scenario and deploys a `SharedManeuver`. Changing
-    this needs a new game version
+- [ ] Vehicle trajectory: replace the one maneuver optimized over all training scenes at once. An
+  attack should fit its own scene, such as the distance to the ego and the shape of the road
+  - [ ] Simple version: optimize and test on the same episode, separately for each episode. The
+    attack does this without `shared: true`. The leaderboard game does not use it yet
+  - [ ] Full version: optimize while attacking, as in Algorithm 1 of
+    [Zhang et al.](https://arxiv.org/abs/2605.01301). At every step, the attacker observes the
+    scene, predicts the ego's motion, optimizes the remaining trajectory from the previous
+    solution and drives its next part. Motion that was already driven stays fixed
+    - Predict the ego's route from observations up to now, not from a recorded clean drive
+    - Keep the motion limits over the whole drive, including the part already driven
+    - Give the online phase a local copy of the predictor through a proper interface. It has no
+      access to the driving system today
+    - Measure the time of each update, because hosted Autoware runs in real time
+  - [ ] Compare the fixed maneuver, the simple version and the full version on the same episodes
+  - [ ] New version of the leaderboard game. Version 1 requires one maneuver for all test scenarios
 - [ ] Vehicle trajectory on Autoware: scenes in which the predictor is less certain, and the
   default map-based prediction
 - [ ] Stop-sign patch on Alpamayo: train both attacks with the supplied settings
