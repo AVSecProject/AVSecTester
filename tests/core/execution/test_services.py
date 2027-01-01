@@ -112,6 +112,22 @@ def test_render(make_object_in_front):
         assert unmodified.object_visibility == {}
         assert inserted.object_visibility["sign"]["front"] == visibility
 
+        requests = [RenderRequest("scene", frame, "front"),
+                    RenderRequest("scene", frame, "front", actions=(Fill(),)),
+                    RenderRequest("scene", frame, "front", actions=(
+                        InsertObject("sign", asset, world_from_object),))]
+        # Images of one batch share a world but do not affect each other.
+        for shared, separate in zip(session.render_batch(requests[:2]), (plain, rendered), strict=True):
+            np.testing.assert_array_equal(shared.view.data, separate.view.data)
+            np.testing.assert_array_equal(shared.observation.sensor_data["front"],
+                                          separate.observation.sensor_data["front"])
+        with pytest.raises(ValueError, match="world actions"):
+            session.render_batch(requests)
+        with pytest.raises(ValueError, match="share the scenario, frame and environment"):
+            session.render_batch((requests[0], replace(requests[0], frame=data.frames("scene")[3])))
+        with pytest.raises(ValueError, match="at least one request"):
+            session.render_batch(())
+
 
 def test_external_render(monkeypatch, carla_dataset, make_object_in_front):
     class Fill(SensorAttackAction):

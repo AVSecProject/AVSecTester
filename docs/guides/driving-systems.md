@@ -225,6 +225,8 @@ belongs to [Configuration](../reference/configuration.md#driving-specification).
 from the configured `camera_id` or the stack default, and `decision_threshold` comes from
 `detector.score_threshold`. Missing detector configuration or a detector other than
 `YOLOXDetector` raises `ValueError`. The scorer accepts any COCO class name as `target.label`.
+The label `vehicle` stands for every class in `vehicle_labels`: the score is then the largest
+confidence near the target box, including detections of only a part of the vehicle.
 
 | Binding | Purpose |
 |---|---|

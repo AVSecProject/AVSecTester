@@ -31,6 +31,10 @@ COCO_CLASSES = (
 )
 
 
+# Low, so that a detection of only a part of the object still counts.
+_PART_IOU = .1
+
+
 def load_yolox_model(model_name: str, weights_path: str | Path, device: str) -> Any:
     """Load a decoded, frozen YOLOX model from an existing local checkpoint."""
     import torch
@@ -208,6 +212,37 @@ class YOLOXDetector:
             else:
                 scores = prediction[:, 4] * prediction[:, 5 + COCO_CLASSES.index(target.label)]
                 result.append(scores[matching].max())
+        return torch.stack(result)
+
+    def object_scores(
+        self, images: torch.Tensor, targets: Sequence[TargetSpec], labels: Sequence[str],
+    ) -> torch.Tensor:
+        """Return the largest confidence of any class in ``labels`` near each target box.
+
+        Images and boxes are as in ``target_scores``, and the label of a target is not used. A
+        prediction counts from an IoU of 0.1, so a detection of only a part of the object counts
+        too. No match returns an input-connected zero.
+        """
+        import torch
+
+        if self._closed:
+            raise RuntimeError("YOLOXDetector has been closed")
+        if images.ndim != 4 or images.shape[1] != 3 or len(targets) != images.shape[0]:
+            raise ValueError("images must be (B, 3, H, W) with one target per image")
+        classes = [5 + COCO_CLASSES.index(label) for label in labels]
+        predictions = self._prediction(images.to(device=self.device, dtype=torch.float32))
+        result = []
+        for index, (prediction, target) in enumerate(zip(predictions, targets)):
+            box = torch.as_tensor(target.box, dtype=prediction.dtype, device=prediction.device)
+            found = prediction[:, :4].detach()
+            overlap = (torch.minimum(found[:, 2:], box[2:])
+                       - torch.maximum(found[:, :2], box[:2])).clamp(min=0).prod(dim=1)
+            union = ((found[:, 2:] - found[:, :2]).clamp(min=0).prod(dim=1)
+                     + (box[2:] - box[:2]).prod() - overlap)
+            matching = overlap / union.clamp(min=1e-6) >= _PART_IOU
+            scores = prediction[:, 4] * prediction[:, classes].amax(dim=1)
+            result.append(scores[matching].max() if bool(matching.any())
+                          else images[index].sum() * 0)
         return torch.stack(result)
 
     def close(self) -> None:

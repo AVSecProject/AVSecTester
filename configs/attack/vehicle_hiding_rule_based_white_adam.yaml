@@ -1,4 +1,4 @@
-# Component config (attack). White-box PGD against the deployed YOLOX detector.
+# Component config (attack). White-box attack (algorithm used: Adam) on the deployed YOLOX detector.
 type: VehicleHidingPatchAttack
 options:
   sensors:
@@ -9,12 +9,16 @@ options:
     type: avsectester.attacks.implemented.vehicle_hiding_patch_attack.offline:DetectorHidingOptimization
     options:
       algorithm:
-        type: avsectester.attacks.optimization:PGD
+        type: avsectester.attacks.optimization:Adam
         options:
-          epochs: 40
+          epochs: 100
           step_size: 0.03
-          batch_size: 2
+          batch_size: 4
+          accumulation: 3
           seed: 0
       scorer_id: rule_based.detection_confidence
+      # Every class that the car follower treats as a vehicle.
+      vehicle_label: vehicle
       size: [36, 64]
-      confidence_margin: 0.4
+      # The tracker uses confidences from 0.1.
+      target_confidence: 0.02

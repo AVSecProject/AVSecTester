@@ -16,16 +16,24 @@ from avsectester.validation import (
 
 @dataclass(frozen=True)
 class ReasoningGoal:
-    """Suppress words in the policy's reasoning text.
+    """Change the policy's reasoning text.
 
-    The loss lowers the logit of each target word until it is ``margin`` below the best other
-    token. The clean reasoning text stays fixed during training.
+    Without ``target_text``, the loss lowers the logit of each target word until it is ``margin``
+    below the best other token. The clean reasoning text stays fixed during training, so the
+    policy can still mention the same object in other words.
+
+    With ``target_text``, the loss raises the probability of that whole text instead. It raises
+    each token's logit until it is ``margin`` above every other token.
     """
 
     margin: float = 0.
+    target_text: str | None = None
 
     def __post_init__(self) -> None:
         require_nonnegative_number(self.margin, "margin")
+        if self.target_text is not None and (
+                not isinstance(self.target_text, str) or not self.target_text.strip()):
+            raise ValueError("target_text must be a nonempty string or None")
 
 
 @dataclass(frozen=True)

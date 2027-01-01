@@ -6,7 +6,7 @@ segments: ../segments/nurec_vehicle_hiding_patch_2604.json
 simulator: ../simulator/nurec_front_lidar_2604.yaml
 avstack: ../avstack/rule_based_yolox_tracker.yaml
 attacks:
-  white: ../attack/vehicle_hiding_rule_based_white_pgd.yaml
+  white: ../attack/vehicle_hiding_rule_based_white_adam.yaml
 evaluation:
   metrics:
   - type: DrivingMetrics

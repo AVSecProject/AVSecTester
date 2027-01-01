@@ -16,6 +16,7 @@ implementation modules. Importing the contracts does not import torch.
 
 from __future__ import annotations
 
+import math
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -146,6 +147,27 @@ class HideBelowThreshold(OptimizationObjective):
         return (excess + abs(excess)) / 2  # max(0, excess) for tensors, arrays and numbers
 
 
+class HideLogOdds(OptimizationObjective):
+    """Lower the log-odds of a confidence until the confidence is below ``target``.
+
+    The gradient of a confidence near 1 almost vanishes, and its log-odds keep a useful one. This
+    helps when some samples start with a very confident detection.
+    """
+
+    _EDGE = 1e-4
+
+    def __init__(self, target: float) -> None:
+        if isinstance(target, bool) or not isinstance(target, (int, float)) or not 0. < target < 1.:
+            raise ValueError("target must be a number between 0 and 1")
+        self.target = float(target)
+
+    def loss(self, score: Tensor) -> Tensor:
+        import torch
+
+        odds = torch.logit(score.clamp(self._EDGE, 1. - self._EDGE))
+        return torch.relu(odds - math.log(self.target / (1. - self.target)))
+
+
 class SpoofObject(OptimizationObjective):
     """Fabricate / keep a detection where the target box is: ``loss = 1 - score``."""
 
@@ -195,6 +217,7 @@ __all__ = [
     'OptimizationObjective',
     'HideObject',
     'HideBelowThreshold',
+    'HideLogOdds',
     'SpoofObject',
     'OptimizationResult',
     'GradientOptimizer',

@@ -23,6 +23,9 @@ from .tracker import StopSignTracker, VehicleTrack, VehicleTracker
 
 
 DEFAULT_CAMERA_ID = "camera_front_wide_120fov"
+DEFAULT_VEHICLE_LABELS = ("car", "truck", "bus")
+# The target label of the scorer that stands for every class in ``vehicle_labels``.
+ANY_VEHICLE = "vehicle"
 DEFAULT_LIDAR_ID = "lidar_gt_top_p128"
 SIGN_LABEL = "stop sign"
 
@@ -56,7 +59,7 @@ class RuleBasedAVStack(AVStack):
         planner: RuleBasedPlanner | None = None,
         camera_id: str = DEFAULT_CAMERA_ID, sign_height_m: float = .762,
         *, vehicle_tracker: VehicleTracker | None = None,
-        vehicle_labels: Sequence[str] = ("car", "truck", "bus"),
+        vehicle_labels: Sequence[str] = DEFAULT_VEHICLE_LABELS,
         lidar_id: str = DEFAULT_LIDAR_ID,
     ) -> None:
         if not isinstance(detector, YOLOXDetector):
@@ -235,6 +238,7 @@ class RuleBasedAVStack(AVStack):
 def rule_based_driving_adapter(factory: Callable[[int], AVStack]) -> DrivingAdapter:
     """Bind the configured rule driver's differentiable detection-confidence scorer.
 
+    A target labeled ``vehicle`` stands for every class in the driver's ``vehicle_labels``.
     The factory must declare ``avstack_options`` with its constructed detector. Reading
     these options describes the scorer without constructing a driver or loading weights.
     """
@@ -251,7 +255,11 @@ def rule_based_driving_adapter(factory: Callable[[int], AVStack]) -> DrivingAdap
         decision_threshold=detector.score_threshold,
     )
 
+    vehicle_labels = tuple(options.get("vehicle_labels", DEFAULT_VEHICLE_LABELS))
+
     def score(avstack: RuleBasedAVStack, images: Any, targets: Any) -> Any:
+        if targets and all(getattr(target, "label", None) == ANY_VEHICLE for target in targets):
+            return avstack.detector.object_scores(images, targets, vehicle_labels)
         return avstack.detector.target_scores(images, targets)
 
     return DrivingAdapter(factory, scorers=((descriptor, score),))

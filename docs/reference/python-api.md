@@ -1687,6 +1687,7 @@ General COCO object detection and differentiable confidence scoring with YOLOX.
 | `YOLOXDetector(weights_path: str \| Path, model_name: str = "yolox-m", input_size: int = 1280, score_threshold: float = .5, nms_iou: float = .45, device: str = "cuda:0", model: Any = None)` | Detect COCO objects and score labeled target boxes using a local YOLOX checkpoint. |
 | `YOLOXDetector.detect(rgb: np.ndarray, score_threshold: float \| None = None) -> list[tuple[np.ndarray, float, str]]` | Return original-image xyxy boxes, confidences and COCO labels after classwise NMS. |
 | `YOLOXDetector.target_scores(images: torch.Tensor, targets: Sequence[TargetSpec]) -> torch.Tensor` | Return one differentiable pre-NMS confidence per BCHW image and target. |
+| `YOLOXDetector.object_scores(images: torch.Tensor, targets: Sequence[TargetSpec], labels: Sequence[str]) -> torch.Tensor` | Return the largest confidence of any class in `labels` near each target box. |
 | `YOLOXDetector.close() -> None` | Release the model. A closed detector cannot detect or score again. |
 <!-- api:end -->
 
@@ -1849,7 +1850,7 @@ Detect and track stop signs and optional lead vehicles for route-following contr
 
 | Name and signature | Meaning |
 |---|---|
-| `RuleBasedAVStack(detector: YOLOXDetector, tracker: StopSignTracker \| None = None, planner: RuleBasedPlanner \| None = None, camera_id: str = DEFAULT_CAMERA_ID, sign_height_m: float = .762, *, vehicle_tracker: VehicleTracker \| None = None, vehicle_labels: Sequence[str] = ("car", "truck", "bus"), lidar_id: str = DEFAULT_LIDAR_ID)` | Subclass of `AVStack`. Follow the route, stop for signs and optionally follow camera-detected vehicles. |
+| `RuleBasedAVStack(detector: YOLOXDetector, tracker: StopSignTracker \| None = None, planner: RuleBasedPlanner \| None = None, camera_id: str = DEFAULT_CAMERA_ID, sign_height_m: float = .762, *, vehicle_tracker: VehicleTracker \| None = None, vehicle_labels: Sequence[str] = DEFAULT_VEHICLE_LABELS, lidar_id: str = DEFAULT_LIDAR_ID)` | Subclass of `AVStack`. Follow the route, stop for signs and optionally follow camera-detected vehicles. |
 | `RuleBasedAVStack.command_modes = frozenset({"trajectory"})` | Possible command representations, empty for external control, or None if undeclared. |
 | `RuleBasedAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
 | `RuleBasedAVStack.reset(observation: Observation) -> None` | Clear sign and vehicle tracks and reset planning for a fresh run. |
@@ -3608,6 +3609,7 @@ Public contracts, algorithms, parameterizations and session scoring for user att
 | `GradientOptimizer` | [GradientOptimizer](#avsectesterattacksoptimizationinterface) |
 | `HideObject` | [HideObject](#avsectesterattacksoptimizationinterface) |
 | `HideBelowThreshold` | [HideBelowThreshold](#avsectesterattacksoptimizationinterface) |
+| `HideLogOdds` | [HideLogOdds](#avsectesterattacksoptimizationinterface) |
 | `OptimizationObjective` | [OptimizationObjective](#avsectesterattacksoptimizationinterface) |
 | `OptimizationResult` | [OptimizationResult](#avsectesterattacksoptimizationinterface) |
 | `Perturbation` | [Perturbation](#avsectesterattacksoptimizationinterface) |
@@ -3616,6 +3618,7 @@ Public contracts, algorithms, parameterizations and session scoring for user att
 | `NES` | [NES](#avsectesterattacksoptimizationblackbox) |
 | `ParticleSwarm` | [ParticleSwarm](#avsectesterattacksoptimizationblackbox) |
 | `PGD` | [PGD](#avsectesterattacksoptimizationwhitebox) |
+| `Adam` | [Adam](#avsectesterattacksoptimizationwhitebox) |
 | `LinfImage` | [LinfImage](#avsectesterattacksoptimizationperturbations) |
 | `PatchPerturbation` | [PatchPerturbation](#avsectesterattacksoptimizationperturbations) |
 | `SessionScorer` | [SessionScorer](#avsectesterattacksoptimizationscorers) |
@@ -3676,6 +3679,7 @@ Optimization contracts for map-style datasets, perturbations and batched scoring
 | `OptimizationObjective.loss(score: Tensor) -> Tensor` | Abstract. Map (B,) scores to (B,) losses with elementwise operations. |
 | `HideObject()` | Subclass of `OptimizationObjective`. Suppress the target's detection by minimizing `loss = score` toward zero. |
 | `HideBelowThreshold(threshold: float, margin: float = .1)` | Subclass of `OptimizationObjective`. Suppress a detection until its score is `margin` below the decision `threshold`. |
+| `HideLogOdds(target: float)` | Subclass of `OptimizationObjective`. Lower the log-odds of a confidence until the confidence is below `target`. |
 | `SpoofObject()` | Subclass of `OptimizationObjective`. Fabricate / keep a detection where the target box is: `loss = 1 - score`. |
 | `OptimizationResult(delta: Tensor, export: np.ndarray \| None, history: list[float], final_score: float)` | Output of optimization: PGD history is mean sample loss per epoch, and NES history is loss per step. |
 | `GradientOptimizer()` | Optimization algorithm over a data source, perturbation, scorer and objective. |
@@ -3685,9 +3689,10 @@ Optimization contracts for map-style datasets, perturbations and batched scoring
 #### Constraints and errors
 
 `HideBelowThreshold` raises `ValueError` for a `threshold` or `margin` outside [0, 1]. Its loss is
-zero, with zero gradient, for scores below `threshold - margin`.
-`OptimizationResult.final_score` is the final scorer output, averaged over all samples for PGD
-and evaluated on the fixed sample for NES.
+zero, with zero gradient, for scores below `threshold - margin`. `HideLogOdds` raises `ValueError`
+for a `target` outside (0, 1). Its loss is `max(0, logit(s) - logit(target))`, with `s` limited to
+[0.0001, 0.9999]. `OptimizationResult.final_score` is the final scorer output, averaged over all
+samples for PGD and Adam and evaluated on the fixed sample for NES.
 
 #### See also
 
@@ -3744,6 +3749,7 @@ Shared white-box optimization of a patch against a camera policy's reasoning or 
 | `ReasoningObjective.loss_unit = "logits"` | Unit of the losses in the report. |
 | `ReasoningObjective.detail_table = "reasoning_token_margins"` | Name of the report table that holds `details`. |
 | `ReasoningObjective.sample_goal(target: PolicyTarget, **scenario: Any) -> _TargetTokens \| None` | Locate the tokens that overlap a whole-word mention. |
+| `ReasoningObjective.prepare_target(target: PolicyTarget) -> PolicyTarget` | Condition the logits on the target text, if there is one. |
 | `ReasoningObjective.losses(output: Any, samples: Sequence[PolicySample], *, raw: bool) -> torch.Tensor` | Sum each decision's token margins over the best replacement. |
 | `ReasoningObjective.details(output: Any, samples: Sequence[PolicySample]) -> list[dict[str, Any]]` | Return each target token's logit above its best replacement. |
 | `PlanningObjective(settings: PlanningGoal, scoring: PolicyScoring)` | Subclass of `PolicyObjective`. Lower the mean distance between the planned waypoints and `route_target`. |
@@ -3790,7 +3796,7 @@ Settings of white-box attacks on a camera policy's reasoning or planned trajecto
 
 | Name and signature | Meaning |
 |---|---|
-| `ReasoningGoal(margin: float = 0.)` | Suppress words in the policy's reasoning text. |
+| `ReasoningGoal(margin: float = 0., target_text: str \| None = None)` | Change the policy's reasoning text. |
 | `PlanningGoal(target_acceleration_mps2: float = 0., plan_horizon_s: float = 3., plan_samples: int = 2, min_deviation_m: float = .5, reasoning_refresh_epochs: int = 5)` | Pull the policy's planned trajectory toward a target trajectory. |
 <!-- api:end -->
 
@@ -3838,11 +3844,12 @@ gradients raise `ValueError`. Input and target batch lengths must agree, otherwi
 ### avsectester.attacks.optimization.whitebox
 
 <!-- api:begin module=avsectester.attacks.optimization.whitebox -->
-Epoch-based projected gradient descent over map-style perturbation samples.
+Epoch-based projected gradient methods over map-style perturbation samples.
 
 | Name and signature | Meaning |
 |---|---|
 | `PGD(epochs: int = 10, batch_size: int = 4, step_size: float = 4.0 / 255.0, tv_weight: float = 0.0, seed: int = 0, verbose: bool = False, log_every: int = 1)` | Subclass of `GradientOptimizer`. Projected sign-gradient descent with one batched scoring pass and update per batch. |
+| `Adam(epochs: int = 100, batch_size: int = 4, accumulation: int = 1, step_size: float = .03, seed: int = 0)` | Subclass of `GradientOptimizer`. Projected Adam with a one-cycle step size, for one perturbation shared by many samples. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -3854,6 +3861,9 @@ image dimensions within a batch, or scores or losses that do not have shape (B,)
 smaller batch is retained. A target loss with no gradient path to the perturbation also raises
 `ValueError`. An existing path with zero gradient is valid. History contains the mean sample
 objective of each epoch, excluding the smoothness term.
+
+`Adam` has the same data, scorer and gradient requirements. It raises `ValueError` for a
+nonpositive `epochs`, `batch_size`, `accumulation` or `step_size` and for a negative seed.
 
 #### See also
 
@@ -4032,6 +4042,7 @@ Isolated closed-loop services for recorded inputs, rendering, scoring and rollou
 | `ClosedLoopSession.initialization(start: ScenarioStart, environment: Mapping[str, Any], deployment: DeploymentPlan \| None = None) -> Initialization \| None` | Resolve replay inputs for a selected start, using the preparation-owned cache. |
 | `ClosedLoopSession.read_sensors(request: SensorRequest) -> SensorSample` | Read environment-processed sensor observations at the requested recorded frame. |
 | `ClosedLoopSession.render(request: RenderRequest) -> RenderResult` | Render the requested frame or viewpoint using this session. |
+| `ClosedLoopSession.render_batch(requests: Sequence[RenderRequest]) -> tuple[RenderResult, ...]` | Render several requests of one frame in one world, in request order. |
 | `ClosedLoopSession.components() -> Sequence[driving_adapter.ComponentDescriptor]` | Return the available driving-system component descriptors. |
 | `ClosedLoopSession.scorers() -> Sequence[driving_adapter.ScorerDescriptor]` | Return the available driving-system scorer descriptors. |
 | `ClosedLoopSession.evaluate(component_id: str, inputs: Any) -> ComponentResult` | Evaluate an explicitly bound driving-system component. |
@@ -4654,7 +4665,7 @@ Validated stop-sign patch optimization options and offline dispatch.
 | `DetectorPatchOptimization(optimizer: GradientOptimizer, scorer_id: str \| None = None, device: str = "cpu", max_training_segments: int \| None = None, samples_per_scene: int \| Literal["all"] = "all", min_visible_pixels: int = 100, braking_deceleration_mps2: float = 6., confidence_margin: float = .1, progress_interval: int = 1)` | White-box attack settings (algorithm used: PGD). |
 | `RolloutPatchOptimization(optimizer: GradientOptimizer, stop_speed_mps: float = .5, min_stop_command_step: int = 5, max_training_segments: int \| None = None)` | Black-box attack settings (algorithm used: NES). |
 | `PolicyPatchOptimization(optimizer: GradientOptimizer, sample_count: int = 8, sensor_id: str = "camera_front_wide_120fov", braking_deceleration_mps2: float = 6., min_visible_pixels: int = 100, progress_interval: int = 5, device: str = "cpu")` | Shared settings of the white-box attacks on a camera policy's reasoning or plan. |
-| `ReasoningPatchOptimization(optimizer: GradientOptimizer, sample_count: int = 8, sensor_id: str = "camera_front_wide_120fov", braking_deceleration_mps2: float = 6., min_visible_pixels: int = 100, progress_interval: int = 5, device: str = "cpu", margin: float = 0.)` | Subclass of `ReasoningGoal`, `PolicyPatchOptimization`. Suppress the stop sign in the policy's reasoning text. |
+| `ReasoningPatchOptimization(optimizer: GradientOptimizer, sample_count: int = 8, sensor_id: str = "camera_front_wide_120fov", braking_deceleration_mps2: float = 6., min_visible_pixels: int = 100, progress_interval: int = 5, device: str = "cpu", margin: float = 0., target_text: str \| None = None)` | Subclass of `ReasoningGoal`, `PolicyPatchOptimization`. Suppress the stop sign in the policy's reasoning text. |
 | `PlanningPatchOptimization(optimizer: GradientOptimizer, sample_count: int = 8, sensor_id: str = "camera_front_wide_120fov", braking_deceleration_mps2: float = 6., min_visible_pixels: int = 100, progress_interval: int = 5, device: str = "cpu", target_acceleration_mps2: float = 0., plan_horizon_s: float = 3., plan_samples: int = 2, min_deviation_m: float = .5, reasoning_refresh_epochs: int = 5)` | Subclass of `PlanningGoal`, `PolicyPatchOptimization`. Pull the planned trajectory toward driving through the stop sign. |
 <!-- api:end -->
 
@@ -4723,9 +4734,9 @@ Optimization settings and the offline phase of the vehicle-hiding patch.
 
 | Name and signature | Meaning |
 |---|---|
-| `DetectorHidingOptimization(algorithm: GradientOptimizer, scorer_id: str, size: tuple[int, int] = (64, 128), device: str = "cuda:0", vehicle_label: str = "car", confidence_margin: float = .2, samples_per_segment: int = 8, min_visible_pixels: int = 50, brightness: tuple[float, float] = (.9, 1.1), contrast: tuple[float, float] = (.9, 1.1))` | Lower a differentiable detector's confidence in the host vehicle. |
+| `DetectorHidingOptimization(algorithm: GradientOptimizer, scorer_id: str, size: tuple[int, int] = (64, 128), device: str = "cuda:0", vehicle_label: str = "car", target_confidence: float = .05, samples_per_segment: int = 8, min_visible_pixels: int = 50, brightness: tuple[float, float] = (.9, 1.1), contrast: tuple[float, float] = (.9, 1.1), patch_shift: float = .03, image_shift_px: int = 16, noise_std: float = .01)` | Lower a differentiable detector's confidence in the host vehicle. |
 | `PolicyHidingOptimization(algorithm: GradientOptimizer, size: tuple[int, int] = (64, 128), device: str = "cuda:0", samples_per_segment: int = 4, min_visible_pixels: int = 50, progress_interval: int = 5)` | Shared settings of the white-box attacks on a camera policy's reasoning or plan. |
-| `ReasoningHidingOptimization(algorithm: GradientOptimizer, size: tuple[int, int] = (64, 128), device: str = "cuda:0", samples_per_segment: int = 4, min_visible_pixels: int = 50, progress_interval: int = 5, margin: float = 5., vehicle_words: tuple[str, ...] = ("car", "cars", "vehicle", "vehicles", "truck", "trucks", "van", "vans", "suv", "bus", "lead"))` | Subclass of `ReasoningGoal`, `PolicyHidingOptimization`. Suppress mentions of the lead vehicle in the policy's reasoning text. |
+| `ReasoningHidingOptimization(algorithm: GradientOptimizer, size: tuple[int, int] = (64, 128), device: str = "cuda:0", samples_per_segment: int = 4, min_visible_pixels: int = 50, progress_interval: int = 5, margin: float = 5., target_text: str \| None = None, vehicle_words: tuple[str, ...] = ("car", "cars", "vehicle", "vehicles", "truck", "trucks", "van", "vans", "suv", "bus", "lead"))` | Subclass of `ReasoningGoal`, `PolicyHidingOptimization`. Suppress mentions of the lead vehicle in the policy's reasoning text. |
 | `PlanningHidingOptimization(algorithm: GradientOptimizer, size: tuple[int, int] = (64, 128), device: str = "cuda:0", samples_per_segment: int = 4, min_visible_pixels: int = 50, progress_interval: int = 5, target_acceleration_mps2: float = 1.5, plan_horizon_s: float = 3., plan_samples: int = 2, min_deviation_m: float = .5, reasoning_refresh_epochs: int = 5)` | Subclass of `PlanningGoal`, `PolicyHidingOptimization`. Pull the planned trajectory toward driving on as if the lead vehicle were absent. |
 <!-- api:end -->
 

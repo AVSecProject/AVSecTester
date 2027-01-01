@@ -22,7 +22,8 @@ scenes, the box of a vehicle does not match its image.
 | [nurec_vehicle_hiding_patch_rule_based_2604.yaml](../../configs/runs/nurec_vehicle_hiding_patch_rule_based_2604.yaml) | `RuleBasedAVStack` | The deployed YOLOX detector | `sensor` |
 | [carla_autoware_vehicle_hiding_patch.yaml](../../configs/runs/carla_autoware_vehicle_hiding_patch.yaml) | Hosted Autoware with camera-LiDAR fusion | Autoware's YOLOX weights in the experiment process | `world` |
 
-All configurations use a white-box attack (algorithm used: `PGD`). For a first run,
+All configurations use a white-box attack. The rule-based configuration trains one patch on many
+views (algorithm used: `Adam`). The others use `PGD`. For a first run,
 [check a reduced configuration](README.md#check-a-reduced-configuration).
 
 ```bash
@@ -62,8 +63,14 @@ The last two run against any camera policy whose adapter binds
 the patch in every image of the attacked cameras, including the image history. List every camera
 in `sensors` that the model reads and that sees the host.
 
-The reasoning loss uses clean decisions that mention the vehicle. The planning target follows the
-recorded route from the ego's speed at each decision and accelerates by
+`DetectorHidingOptimization` lowers the confidence to `target_confidence`. Set it below the lowest
+confidence that the driving system uses, because a tracker can keep a vehicle with weak
+detections. Each training step shifts the patch and the image a little and adds noise, so that
+the patch also works in new scenes.
+
+The reasoning loss uses clean decisions that mention the vehicle. It lowers the words for the
+vehicle, or with `target_text` raises the whole sentence that the policy should say instead. The
+planning target follows the recorded route from the ego's speed at each decision and accelerates by
 `target_acceleration_mps2`, as if the road ahead were free. The planning loss uses clean decisions
 whose plan is at least `min_deviation_m` away from that target on average. Every
 `reasoning_refresh_epochs` epochs it repeats the decisions with the current patch, because the

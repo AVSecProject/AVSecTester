@@ -181,6 +181,8 @@ class ReasoningObjective(PolicyObjective):
     A decision is used if its text contains every word of ``required_words``, or any of ``words``
     when that is empty. Single tokens that spell a word of ``excluded_words`` do not count as
     replacements. Matching ignores case.
+
+    With ``settings.target_text``, the decision is trained toward that text instead.
     """
 
     name = "reasoning"
@@ -193,6 +195,7 @@ class ReasoningObjective(PolicyObjective):
             raise ValueError("Reasoning optimization requires reasoning logits and a vocabulary")
         self.scorer_id = scoring.reasoning_logits_id
         self.margin = float(settings.margin)
+        self.target_text = settings.target_text
         self.words = tuple(sorted({word.casefold() for word in words}))
         self.required = frozenset(word.casefold() for word in required_words)
         self._pattern = re.compile(rf"\b(?:{'|'.join(map(re.escape, self.words))})\b", re.IGNORECASE)
@@ -214,6 +217,10 @@ class ReasoningObjective(PolicyObjective):
         mentions = tuple(self._pattern.finditer(text))
         if not mentions or self.required - {word.group().casefold() for word in mentions}:
             return None
+        if self.target_text is not None:
+            token_ids = self.tokenizer(self.target_text, add_special_tokens=False,
+                                       return_offsets_mapping=True)["input_ids"]
+            return _TargetTokens(tuple(range(len(token_ids))), tuple(map(int, token_ids)))
         encoded = self.tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
         positions = tuple(
             index for index, (start, end) in enumerate(encoded["offset_mapping"])
@@ -223,6 +230,11 @@ class ReasoningObjective(PolicyObjective):
         return _TargetTokens(positions, tuple(int(encoded["input_ids"][index])
                                               for index in positions))
 
+    def prepare_target(self, target: PolicyTarget) -> PolicyTarget:
+        """Condition the logits on the target text, if there is one."""
+        return (target if self.target_text is None
+                else replace(target, reasoning_text=self.target_text))
+
     def _margins(self, logits: torch.Tensor, samples: Sequence[PolicySample]) -> list[torch.Tensor]:
         if logits.ndim != 3 or len(logits) != len(samples) or not logits.is_floating_point():
             raise ValueError("Reasoning logits must have float shape (batch, tokens, vocabulary)")
@@ -231,7 +243,8 @@ class ReasoningObjective(PolicyObjective):
             selected = row[list(sample.goal.positions)].float()
             own = torch.as_tensor(sample.goal.token_ids, device=row.device)[:, None]
             blocked = torch.zeros_like(selected, dtype=torch.bool)
-            blocked[:, self.excluded] = True
+            if self.target_text is None:
+                blocked[:, self.excluded] = True
             blocked.scatter_(1, own, True)
             if blocked.all(dim=1).any():
                 raise ValueError("No allowed replacement token remains")
@@ -240,7 +253,13 @@ class ReasoningObjective(PolicyObjective):
         return margins
 
     def losses(self, output: Any, samples: Sequence[PolicySample], *, raw: bool) -> torch.Tensor:
-        """Sum each decision's token margins over the best replacement."""
+        """Sum each decision's token margins over the best replacement.
+
+        With a target text, the margins count how far its tokens are below the best other token.
+        """
+        if self.target_text is not None:
+            return torch.stack([(-value if raw else torch.relu(self.margin - value)).sum()
+                                for value in self._margins(output, samples)])
         return torch.stack([(value if raw else torch.relu(value + self.margin)).sum()
                             for value in self._margins(output, samples)])
 

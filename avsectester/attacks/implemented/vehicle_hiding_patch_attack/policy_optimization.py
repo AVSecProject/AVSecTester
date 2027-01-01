@@ -19,7 +19,7 @@ from avsectester.attacks.optimization.policy import (
 )
 from avsectester.closed_loop.avstacks import PolicyTarget
 
-from .patch_rendering import TexturePerturbation, spread_frames, view_patch
+from .patch_rendering import TexturePerturbation, spread_frames, view_patches
 
 if TYPE_CHECKING:
     from avsectester.attacks.optimization import PGD
@@ -42,8 +42,15 @@ def _patch_sites(session, attack, context, segment, origin, target: PolicyTarget
     """Render the patch into every attacked image that the policy selected for one decision."""
     frames = session.services.dataset.frames(segment.scenario_id)
     sites = []
-    for selected, frame in selected_frames(target, frames, origin, attack.sensors):
-        view = view_patch(session, attack, segment, frame, selected.camera_id, context.environment)
+    selection = tuple(selected_frames(target, frames, origin, attack.sensors))
+    views = {}
+    for frame in {frame.position: frame for _, frame in selection}.values():
+        cameras = tuple(image.camera_id for image, other in selection if other == frame)
+        for camera, view in view_patches(session, attack, segment, frame, cameras,
+                                         context.environment).items():
+            views[camera, frame.position] = view
+    for selected, frame in selection:
+        view = views[selected.camera_id, frame.position]
         if view is None or view.visible_pixels < min_visible_pixels:
             continue
         clean = torch.as_tensor(np.array(selected.image_hwc)).permute(2, 0, 1).float() / 255
