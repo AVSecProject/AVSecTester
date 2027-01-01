@@ -399,32 +399,50 @@ def lidar_view(record: StepRecord, camera: str, lidar: str, *, near: float = 3.0
 
 def scan_inset(points: np.ndarray, size: int, *, ahead: float = 45.0, behind: float = 5.0
                ) -> np.ndarray:
-    """Draw ego-frame points from above, with the driving direction up and the ego as a box."""
+    """Draw ego-frame points from above, with the driving direction up and the ego as a box.
+
+    The fourth column of ``points`` marks the points that an attack changed. They are red.
+    """
     from PIL import Image, ImageDraw
 
     image = Image.new("RGB", (size, size), (12, 14, 20))
     draw = ImageDraw.Draw(image)
     scale = size / (ahead + behind)
     points = points[(points[:, 2] > 0.3) & (points[:, 2] < 2.5)]
+    points = points[np.argsort(points[:, 3], kind="stable")]
     columns = np.rint(size / 2 - points[:, 1] * scale).astype(int)
     rows = np.rint((ahead - points[:, 0]) * scale).astype(int)
-    for x, y in zip(columns, rows):
+    for x, y, changed in zip(columns, rows, points[:, 3]):
         if 0 <= x < size and 0 <= y < size:
-            draw.rectangle((x - 1, y - 1, x, y), fill=(255, 190, 60))
+            if changed:
+                draw.rectangle((x - 2, y - 2, x + 1, y + 1), fill=(255, 60, 60))
+            else:
+                draw.rectangle((x - 1, y - 1, x, y), fill=(255, 190, 60))
     draw.rectangle((size / 2 - scale, (ahead - 2.5) * scale, size / 2 + scale, (ahead + 2.5) * scale),
                    outline=(90, 200, 255), width=2)
     return np.asarray(image)
 
 
 def scans_of(log: RunLog, topic: str, world_from_sensor: Any) -> dict[int, np.ndarray]:
-    """Ego-frame points of the LiDAR scans that the driving system received, by decision."""
+    """LiDAR scans that the driving system received, by decision.
+
+    Each row has the ego-frame position and whether an attack changed the point.
+    """
+    def positions(message: Any) -> np.ndarray:
+        points = np.ravel(message.fields["data"])
+        return np.stack([points[name].astype(float) for name in "xyz"], axis=1)
+
     scans = {}
     for record in log.messages:
         if record.topic == topic and record.original is not None:
-            message = record.forwarded if record.modified else record.original
-            points = np.ravel(message.fields["data"])
-            xyz = np.stack([points[name].astype(float) for name in "xyz"], axis=1)
-            scans[record.step] = xyz @ world_from_sensor[:3, :3].T + world_from_sensor[:3, 3]
+            xyz = positions(record.original)
+            changed = np.zeros(len(xyz))
+            if record.modified:
+                real = {row.tobytes() for row in xyz}
+                xyz = positions(record.forwarded)
+                changed = np.array([row.tobytes() not in real for row in xyz], dtype=float)
+            ego = xyz @ world_from_sensor[:3, :3].T + world_from_sensor[:3, 3]
+            scans[record.step] = np.column_stack([ego, changed])
     return scans
 
 
@@ -550,7 +568,7 @@ def compare(arguments: argparse.Namespace) -> None:
             image = frame_of(record, arguments.camera)
             scaled = resize_width(image, panel)
             boxes = detections_of(record, panel / image.shape[1])
-            view = label(annotate(scaled, boxes, threshold=0.0), name, size=20)
+            view = np.array(label(annotate(scaled, boxes, threshold=0.0), name, size=20))
             past = [step for step in scans.get(name, ()) if step <= record.step]
             if past:
                 inset = scan_inset(scans[name][max(past)], view.shape[0] // 2)

@@ -29,6 +29,30 @@ Each demo shows the same drive twice, without the attack on the left and with it
   of that car hides it from the detector <a href="#references">[2]</a> (white-box attack, algorithm
   used: Adam). The driving system speeds up and crashes. The patch was optimized in other scenes.</figcaption>
 </figure>
+
+<figure class="avs-figure avs-gallery__panel" id="demo-vehicle-trajectory" data-tab="Vehicle trajectory">
+  <video class="avs-video" muted loop playsinline controls preload="none"
+         poster="assets/media/vehicle-trajectory.webp"
+         aria-label="Side-by-side video of a clean run and an attacked run past a car in the next lane in a CARLA town, with a top view of the lanes and a timeline of Autoware's actions">
+    <source src="assets/media/vehicle-trajectory.mp4" type="video/mp4">
+  </video>
+  <figcaption>Left: Autoware passes a car in the next lane. Right: that car drifts at most 1 m from its
+  normal path. Autoware expects it to cut in and brakes to a stop. The maneuver was optimized on
+  other roads against Autoware's motion predictor (white-box attack, algorithm used: PGD). It
+  causes hard braking in 4 of 24 test cases, and this is one of them.</figcaption>
+</figure>
+
+<figure class="avs-figure avs-gallery__panel" id="demo-lidar-injection" data-tab="LiDAR: add a vehicle">
+  <video class="avs-video" muted loop playsinline controls preload="none"
+         poster="assets/media/lidar-injection.webp"
+         aria-label="Side-by-side video of a clean run and a LiDAR spoofing run on an open lane in a CARLA town, with a top view of the LiDAR points and a timeline of Autoware's actions">
+    <source src="assets/media/lidar-injection.mp4" type="video/mp4">
+  </video>
+  <figcaption>Left: Autoware drives to its goal on an open lane. Right: a spoofer adds the LiDAR
+  points of a car that does not exist (red). Autoware stops in front of it and does not reach the
+  goal. The number and the accuracy of the spoofed points follow published measurements on a moving
+  vehicle.</figcaption>
+</figure>
 </div>
 
 ## Why AVSecTester
