@@ -72,7 +72,7 @@ class SpoofedEchoes:
 
 
 class SpoofDetections(SensorAttackAction):
-    """Append the ghosts' echoes to every radar cloud after ``start_s``."""
+    """Append the ghosts' echoes to every radar cloud, ``start_s`` after the first attack step."""
 
     active_for_us = None
 
@@ -80,6 +80,7 @@ class SpoofDetections(SensorAttackAction):
                  echoes: SpoofedEchoes, start_s: float, seed: int) -> None:
         self.sensor, self.target, self.ghosts = sensor, target, tuple(ghosts)
         self.echoes, self.start_s = echoes, start_s
+        self.started_at = 0.
         self._rng = np.random.default_rng(seed)
         self._receipt: dict[str, Any] = {}
 
@@ -106,7 +107,7 @@ class SpoofDetections(SensorAttackAction):
         position = (view.sensor_from_world @ np.append(self._spoofer(view), 1.))[:3]
         direction = position / np.linalg.norm(position)
         angle = float(np.degrees(np.arctan2(direction[1], direction[0])))
-        elapsed = view.time - self.start_s
+        elapsed = view.time - self.started_at - self.start_s
         active = elapsed >= 0 and abs(angle) <= self.echoes.field_of_view_deg / 2
         self._receipt = {"active": active, "spoofer_azimuth_deg": angle, "ghost_distances_m": []}
         if not active:
@@ -135,6 +136,7 @@ class RadarSpoofingRuntime(AttackRuntime):
         if self.issued:
             return ()
         self.issued = True
+        self.action.started_at = context.sim_time
         return (self.action,)
 
 

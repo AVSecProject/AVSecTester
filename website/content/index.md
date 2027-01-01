@@ -64,6 +64,18 @@ Each demo shows the same drive twice, without the attack on the left and with it
   that car (red). Autoware notices the car too late, brakes hard and hits it. The spoofer changes
   only as many points as published measurements report. The speed limit is 30 km/h.</figcaption>
 </figure>
+
+<figure class="avs-figure avs-gallery__panel" id="demo-radar-spoofing" data-tab="Radar: add a vehicle">
+  <video class="avs-video" muted loop playsinline controls preload="none"
+         poster="assets/media/radar-spoofing.webp"
+         aria-label="Side-by-side video of a clean run and a radar spoofing run on an empty road in a CARLA town, with a timeline of Autoware's actions">
+    <source src="assets/media/radar-spoofing.mp4" type="video/mp4">
+  </video>
+  <figcaption>Left: Autoware drives along an empty road and slows down at the end to stop at its goal.
+  Right: a spoofer adds the radar echoes of a car 8 m ahead that does not exist. Autoware brakes hard
+  twice and comes to a stop. Here, Autoware also uses radar objects closer than 80 m, which it
+  ignores by default. The speed limit is 30 km/h.</figcaption>
+</figure>
 </div>
 
 ## Why AVSecTester

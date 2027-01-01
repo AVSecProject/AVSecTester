@@ -98,10 +98,24 @@ distance. A radar measures the direction from which a signal arrives, so all gho
 the direction of the spoofer. The segment's `InsertionTarget` gives its position. See the
 [attack component](../../configs/attack/radar_spoofing.yaml).
 
-[Add the radar](hosted-autoware.md#add-radar) to Autoware first and list
-`/sensing/radar/front_center/pointcloud_raw` under `modified_topics`. By default, Autoware
-ignores radar objects that are closer than 80 m or slower than 5.5 m/s. `SpoofedEchoes` sets the
-measurement errors, which default to those of
+In the supplied [radar run](../../configs/runs/carla_autoware_radar_spoofing.yaml), the road is
+empty and Autoware brakes for the ghost. Build the
+[Autoware image with a radar](hosted-autoware.md#add-radar) first and enter its name in the
+[simulator configuration](../../configs/simulator/carla_autoware_radar_attack.yaml).
+
+```bash
+avsec run configs/runs/carla_autoware_radar_spoofing.yaml
+```
+
+Autoware filters radar objects, which decides what a ghost can achieve:
+
+- By default, it ignores objects closer than 80 m. The supplied simulator configuration turns this
+  filter off.
+- It ignores objects slower than 5.5 m/s. A ghost that keeps its distance moves as fast as the
+  vehicle, so it only counts while the vehicle is faster than that.
+- It ignores objects that move against the direction of their lane.
+
+`SpoofedEchoes` sets the measurement errors, which default to those of
 [mmSpoof](https://wcsng.ucsd.edu/files/mmspoof.pdf).
 
 ## Related pages

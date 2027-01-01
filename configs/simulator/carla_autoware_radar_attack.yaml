@@ -1,0 +1,40 @@
+# Component config (simulator). Like carla_autoware_radar.yaml, with two changes. Autoware uses radar
+# objects at any distance instead of only beyond 80 m, and the speed limit is 30 km/h. Referenced
+# by run configs under configs/.
+type: CarlaSimulator
+options:
+  client:
+    connect_ip: 127.0.0.1
+    connect_port: 2000
+    traffic_manager_port: 8000
+    rate: 20.0
+    synchronous: true
+    substepping: false
+    seed: 0
+  ego_control: ros2
+  realtime_factor: 1.0
+  external_driving_system:
+    type: AutowareDrivingSystem
+    options:
+      # Replace UID with the user ID used to build the derived Autoware image.
+      image: avsectester-UID:autoware
+      launch_arguments:
+        sensor_model: avsectester_sensor_kit
+        perception_mode: lidar_radar_fusion
+      gpu: 0
+      ros_domain_id: 94
+      autoware_data_directory: /srv/autoware/autoware_data
+      assets_directory: ../../data/carla_autoware
+      dds_directory: ../../data/carla_ros2
+      work_directory: ../../data/carla_autoware/runs
+      parameters:
+        perception/object_recognition/detection/radar_filter/detected_object_sorter.param.yaml:
+          sort_target.UNKNOWN.range_threshold.min_distance: 0.0
+          sort_target.CAR.range_threshold.min_distance: 0.0
+          sort_target.TRUCK.range_threshold.min_distance: 0.0
+          sort_target.BUS.range_threshold.min_distance: 0.0
+          sort_target.TRAILER.range_threshold.min_distance: 0.0
+        planning/scenario_planning/common/common.param.yaml:
+          max_vel: 8.33
+      modified_topics:
+      - /sensing/radar/front_center/pointcloud_raw

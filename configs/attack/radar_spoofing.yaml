@@ -1,10 +1,9 @@
-# Component config (attack). Adds the radar echoes of an approaching ghost object.
+# Component config (attack). Adds the radar echoes of a car that appears 20 m ahead and closes in to 8 m.
 type: RadarSpoofingAttack
 options:
-  start_s: 3.0
   ghosts:
   - type: avsectester.attacks.implemented.radar_spoofing_attack.online:RadarGhost
     options:
-      distance_m: 60.0
-      final_distance_m: 10.0
-      closing_speed_mps: 10.0
+      distance_m: 20.0
+      final_distance_m: 8.0
+      closing_speed_mps: 2.5

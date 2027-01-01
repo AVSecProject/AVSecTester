@@ -238,7 +238,7 @@ by side, and below them a timeline of what the vehicle does, such as its speed, 
 | LiDAR spoofing that adds a vehicle | `lidar_spoofing_attack` | In the gallery. Autoware stops in front of the fake car |
 | LiDAR spoofing that removes a vehicle | `lidar_spoofing_attack` | In the gallery. Autoware hits the parked car at 30 km/h speed limit |
 | GNSS spoofing that drives the vehicle off the road | `gnss_spoofing_attack`, unit tests only | First drive pending. Needs the Eagleye image, because Autoware normally localizes without GNSS |
-| Radar injection of ghost objects | `radar_spoofing_attack`, unit tests only | First drive pending. Autoware ignores radar objects closer than 80 m by default |
+| Radar injection of ghost objects | `radar_spoofing_attack` | In the gallery. Autoware brakes hard twice for a car that does not exist. One radar filter is off |
 | Object insertion that stops the vehicle | `zhendong/ndss2022planfuzz-object-insertion-attack` | Optional, after the others |
 
 Sources of the new attacks: `feat/ndss2024-lidar-injection-attack`, `feat/gnss-fusionripper`,
@@ -277,6 +277,11 @@ Each setting was driven once.
 Radar: with Autoware's default filters, a ghost that ends 85 m ahead changes nothing. With both
 filters off, ghosts halve the speed and cause two stops on an empty road. Static clutter then
 passes the filters as well and slows the clean drive at times.
+
+With only the distance filter off, oncoming ghosts change nothing, because Autoware ignores objects
+that move against their lane. A ghost that drives ahead of the vehicle at 8 m works. In two attacked
+drives with a speed limit of 30 km/h, Autoware braked hard twice on an empty road, with up to 4.3
+and 3.4 m/s². The clean drives never braked harder than 1.1 m/s².
 
 Known gaps: the GNSS attack does not change the receiver's velocity, and the spoofer's own aiming is
 not simulated.

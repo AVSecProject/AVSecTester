@@ -25,9 +25,9 @@ def reported(spoofer: tuple[float, float, float], time: float) -> np.ndarray:
                               target=InsertionTarget(WorldPlacement(spoofer)))
     attack = RadarSpoofingAttack([RadarGhost(30., 10., 5.)], echoes=_EXACT, start_s=1.)
     action: Any = attack.create_runtime(segment, None, Unavailable("No map")).step(
-        OnlineContext(0, "step", 0., 0))[0]
+        OnlineContext(0, "step", 50., 0))[0]
     message = RosMessage("sensor_msgs/msg/PointCloud2", {"data": np.zeros(1, dtype=_POINT)})
-    view = SensorView("radar_front_center", message, None, None, {}, ActorState(np.eye(4)), time, 0,
+    view = SensorView("radar_front_center", message, None, None, {}, ActorState(np.eye(4)), 50. + time, 0,
                       sensor_from_world=np.eye(4))
     return action.apply(message, view).fields["data"]
 
