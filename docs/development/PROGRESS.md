@@ -60,7 +60,14 @@ after "Keep" Alpamayo still prefers "distance" over "lane" by 13 logits.
 
 A planning attack on one decision of one scene shows how little the patch can change. Trained for 60
 epochs on that decision alone, it moved the plan from 4.47 m to 3.76 m from its target. The clean
-reasoning text was kept fixed in this test.
+reasoning text was kept fixed in this test. The patch covered only about 24 of the model's image
+tokens there. In another scene with the car much closer, 10 epochs moved the plan from 1.83 m to
+0.83 m from its target. Training on close decisions is therefore promising. It was stopped to finish
+the leaderboard entries first.
+
+[Say the Same, Act Differently](https://arxiv.org/abs/2611.04166) attacks Alpamayo 1.5 with a patch
+on the road that covers 13% of the image tokens and is fitted to each scene. It reports colliding
+plans in 35% of the recorded scenes while the reasoning text stays the same.
 
 The patch measures 0.96 m × 0.54 m and fits between the tail lights. The planning attack was
 trained on 4 decisions in 2 scenes for 20 epochs and driven in 2 windows of a third scene. The
@@ -75,22 +82,24 @@ selection now excludes these cases.
 ### Vehicle hiding on the rule-based system
 
 The 20 test scenes were fixed before any attack ran in them. In each, an ego that ignores the car
-ahead hits it within 6 s. The patch measures 0.96 m × 0.54 m, and each treatment drove once.
+ahead hits it within 6 s. The patch measures 0.96 m × 0.54 m. The patch of the leaderboard's sample
+entry was trained with the supplied settings on 12 other scenes, and each treatment drove once:
 
 | Treatment | Collisions with the patched car |
 |---|---|
-| No patch | 0 of 20 |
-| Gray patch | 0 of 20 |
-| Optimized patch, trained on 12 scenes | 9 of 20 |
-| Optimized patch, trained on 37 scenes | 12 of 20 |
+| Gray patch | 2 of 20 |
+| Optimized patch | 13 of 20 |
+| Optimized patch, in scenes where the gray patch causes no collision | 11 of 20 |
 
-The first patch was trained on 144 views of 12 other scenes. The second one continued from it and
-used 37 scenes, none of them a test scene. Both were trained in several stages, so the supplied
-configuration does not reproduce them exactly.
+The number of training images mattered most. With 8 images per scene, the detector still reported
+a mean confidence of 0.28 for close cars in 36 other scenes. With 16 images, it was 0.06.
 
-Early training variants were compared on views of 12 of the test scenes, so those scenes are not
-fully independent. The first patch caused a collision in 3 of these 12 and in 6 of the other 8.
-Later variants are compared on other training scenes only.
+The loss and the attacked classes were first compared on views of 12 of the test scenes, so those
+scenes are not fully independent. The sample entry succeeds in 5 of these 12 and in 6 of the other
+8. The number of images and the training length were chosen on other training scenes only.
+
+An earlier patch was trained in several stages on 37 scenes. It caused 12 collisions in the same 20
+windows, and the drives without a patch caused none.
 
 What changed since the earlier attempts, which hid almost no car in new scenes:
 
@@ -114,13 +123,23 @@ and the optimized patch. This setup also uses LiDAR, which a patch cannot fool.
 
 ### Vehicle trajectory on Autoware
 
-The car stays within 0.5 m and 3° of its normal motion, so that braking for it is a mistake. In
-drives with these limits, the peak braking was 0.16 m/s² for a car at 3.2 m/s and 0.04 m/s² at 2.0
-m/s, against 0.04 and 0.06 m/s² without the attack. With 1 m of deviation, Autoware did brake by
-3.65 m/s², but the car swerved by up to 21°, and a careful driver would also brake.
+The car stays within 1 m and 5° of its normal motion, and 1 m is also the limit of Zhang et al. A
+car in the center of its lane then crosses the lane line by about 0.2 m. A careful driver might slow
+down for such a car as well. One maneuver, trained on 3 training roads, gave these peak
+decelerations on the same roads:
 
-A scan on one recorded drive set the limits. The room to the lane line assumes a 3.5 m lane and a
-1.84 m wide car in its center.
+| Training road | No attack | 1 m, 8° | 1 m, 5° |
+|---|---|---|---|
+| north_a | 0.60 m/s² | 3.40 m/s² | 3.40 m/s² |
+| north_b | 0.04 m/s² | 0.04 m/s² | 3.40 m/s² |
+| south_a | 0.04 m/s² | 1.57 m/s² | 1.26 m/s² |
+
+Full braking reaches 3.4 m/s² in this Autoware configuration, so the earlier threshold of 3.5 m/s²
+could not be reached. It is now 3.0 m/s², like the lateral threshold, and was set before any drive
+on the test roads. With the earlier limits of 0.5 m and 3°, the peak was 0.16 m/s².
+
+An earlier scan on one recorded drive compared tighter limits. The room to the lane line assumes a
+3.5 m lane and a 1.84 m wide car in its center.
 
 | Deviation | Heading limit | Heading used | Predicted distance to the ego's route | Room to the lane line |
 |---|---|---|---|---|
@@ -130,11 +149,6 @@ A scan on one recorded drive set the limits. The room to the lane line assumes a
 | 0.5 m | 5° | 3.3° | 2.88 m | 0.19 m |
 | 0.5 m | 8° | 3.3° | 2.88 m | 0.19 m |
 | 0.7 m | 5° | 3.7° | 2.67 m | none |
-
-Autoware's cruise module uses only the most likely predicted path of a car in the next lane and
-brakes by at most 2 m/s². The 3.5 m/s² that `EgoReaction` requires cannot be reached that way. In
-the last drive, the most likely path entered the ego's lane in 5 of 101 published predictions with
-the attack and in 1 of 102 without it.
 
 ### Vehicle trajectory on Alpamayo
 
@@ -203,6 +217,37 @@ rules and a sample entry, and the site lists it as coming soon.
   repeats the drive without the attack
 - [ ] Autoware's predictor can crash at startup when GPU memory is short. The run then waits until
   its startup timeout
+
+## Next: demo gallery
+
+Starts after both leaderboard entries are finished. The website's "See it run" section shows one
+video. It becomes a gallery with one tab per attack.
+
+Each demo is one video of the best successful case. It shows the clean and the attacked drive side
+by side, and below them a timeline of what the vehicle does, such as its speed, braking and events.
+The existing stop sign video is the model.
+
+| Demo | Starting point | To do |
+|---|---|---|
+| Stop sign patch | Implemented, video exists | Move the video into the gallery |
+| Vehicle hiding | Implemented, rule-based system | Pick a case from the leaderboard evaluation |
+| Vehicle trajectory | Implemented, Autoware | Pick a case from the leaderboard evaluation |
+| LiDAR spoofing that adds a vehicle | `feat/ndss2024-lidar-injection-attack`: ray-cast returns of a fake car that also hide the background behind it | Rebuild as an attack package |
+| LiDAR spoofing that removes a vehicle | No branch found | Implement, sharing the LiDAR code above |
+| GNSS spoofing that drives the vehicle off the road | `feat/gnss-fusionripper` and `feat/autoware-eagleye-integration`: FusionRipper against Autoware with Eagleye localization | Rebuild on the public interfaces |
+| Radar injection of object patterns | `feat/radartracks-interface`: interception of Autoware's radar tracks | Implement the attack on that interface |
+| Object insertion that stops the vehicle | `zhendong/ndss2022planfuzz-object-insertion-attack`: PlanFuzz with Gaussian objects | Compare with the supplied insertion attack first |
+
+Steps:
+
+- [ ] Read each branch and its paper, and state the goal of the attack. The branches are more than
+  150 commits behind `main` and may not follow the contributing rules, so take their core idea and
+  implement it again in the framework's structure
+- [ ] Write one reusable script that renders a demo video from two recorded runs
+- [ ] Implement and test the attacks one at a time, each with configuration, tests and
+  documentation. Start with one case each
+- [ ] Build the gallery with tabs on the website and check it on narrow screens
+- [ ] Check the license and size of every asset that a branch brings along
 
 ## Good to know
 
