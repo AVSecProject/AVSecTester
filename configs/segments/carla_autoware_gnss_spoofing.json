@@ -1,0 +1,48 @@
+{
+  "dataset_configuration": {
+    "component": "../dataset/carla_autoware_curved_road_gnss.yaml",
+    "sha256": "ef48b31e8bb7e0af09b14015dc432f769c982301e30318a160ddd12fd322ed8b"
+  },
+  "dataset_type": "avsectester.datasets.implemented.carla.dataset:CarlaDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "all": {
+      "scenarios": 1,
+      "segments": 1
+    }
+  },
+  "segments": [
+    {
+      "part": null,
+      "scenario_id": "town10hd_curved_road_gnss",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "town10hd_curved_road_gnss",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 1200,
+        "position": 1200,
+        "scenario_id": "town10hd_curved_road_gnss",
+        "timestamp": 60.0
+      },
+      "target": null
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../dataset/carla_autoware_curved_road_gnss.yaml",
+    "selector": {
+      "type": "avsectester.selection.implemented.general:WindowSelector"
+    },
+    "simulator": "../simulator/carla_autoware_gnss_attack.yaml"
+  },
+  "selections": [
+    {
+      "reasons": [],
+      "scenario_id": "town10hd_curved_road_gnss",
+      "status": "selected"
+    }
+  ],
+  "version": 1
+}

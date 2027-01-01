@@ -76,6 +76,18 @@ Each demo shows the same drive twice, without the attack on the left and with it
   twice and comes to a stop. Here, Autoware also uses radar objects closer than 80 m, which it
   ignores by default. The speed limit is 30 km/h.</figcaption>
 </figure>
+
+<figure class="avs-figure avs-gallery__panel" id="demo-gnss-spoofing" data-tab="GNSS: leave the lane">
+  <video class="avs-video" muted loop playsinline controls preload="none"
+         poster="assets/media/gnss-spoofing.webp"
+         aria-label="Side-by-side video of a clean run and a GNSS spoofing run on a curved road in a CARLA town, with a top view of the lanes and a timeline of Autoware's actions">
+    <source src="assets/media/gnss-spoofing.mp4" type="video/mp4">
+  </video>
+  <figcaption>Left: Autoware follows its lane. Right: a spoofer slowly moves the GNSS position to the
+  right. Autoware steers against it, crosses the double yellow line and drives in the oncoming lane.
+  Then the LiDAR no longer fits the map, and it makes an emergency stop there. Here, Autoware
+  localizes with GNSS, which it does not do by default.</figcaption>
+</figure>
 </div>
 
 ## Why AVSecTester

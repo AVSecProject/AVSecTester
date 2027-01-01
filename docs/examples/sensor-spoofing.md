@@ -81,12 +81,27 @@ signal, and the attack increases the offset every second until the vehicle leave
 the [attack component](../../configs/attack/gnss_spoofing.yaml) and the
 [options](../reference/python-api.md) of `OffsetProfile`.
 
-- Autoware normally localizes with LiDAR and ignores the GNSS position while it drives. The attack
-  needs an Autoware image that fuses GNSS, for example with Eagleye. The framework does not supply
-  this image.
-- The topic is `/sensing/gnss/pose_with_covariance`.
+In the supplied [GNSS run](../../configs/runs/carla_autoware_gnss_spoofing.yaml), the vehicle
+drifts to the left into the oncoming lane. Export the map for the dataset first, as described in
+[CARLA maps](../getting-started/installation.md#carla-semantic-maps).
+
+```bash
+avsec run configs/runs/carla_autoware_gnss_spoofing.yaml
+```
+
+- By default, Autoware localizes with LiDAR and ignores the GNSS position while it drives. The
+  supplied [simulator configuration](../../configs/simulator/carla_autoware_gnss_attack.yaml) turns
+  on Autoware's own GNSS fusion with the launch argument `use_autoware_pose_covariance_modifier`.
+- CARLA's GNSS is exact and reports no uncertainty, which Autoware's filter cannot use.
+  [`gnss_position_std_m`](../reference/configuration.md#hosted-carla-driving-systems) adds the error
+  of a receiver.
+- Autoware rejects a position that is too far from its estimate for the reported uncertainty. An
+  offset that grows too fast ends the attack. Choose `growth` for the receiver.
+- Autoware still compares the LiDAR scan with its map. When the false position no longer fits, it
+  makes an emergency stop. This limits how far the attack can move the vehicle.
 - The dataset needs a `map_directory`, so that the attack can measure the offset in the lane.
-- The `LaneDeparture` metric of the attack's package reports whether the vehicle left its road.
+- The `LaneDeparture` metric of the attack's package reports whether the vehicle left the lanes of
+  its direction.
 
 Real spoofing would also change the velocity that the receiver reports. This attack does not.
 

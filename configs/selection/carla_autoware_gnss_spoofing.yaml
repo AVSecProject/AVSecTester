@@ -1,0 +1,5 @@
+# Select scenario segments for the supplied run configuration.
+dataset: ../dataset/carla_autoware_curved_road_gnss.yaml
+simulator: ../simulator/carla_autoware_gnss_attack.yaml
+selector:
+  type: avsectester.selection.implemented.general:WindowSelector

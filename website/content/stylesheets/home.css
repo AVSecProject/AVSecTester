@@ -190,6 +190,11 @@
   color: var(--md-primary-bg-color);
 }
 
+/* A direct link to a panel keeps the tab bar visible below the page header */
+.md-typeset .avs-gallery__panel {
+  scroll-margin-top: 8rem;
+}
+
 .md-typeset .avs-gallery__panel[hidden] {
   display: none;
 }

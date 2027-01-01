@@ -237,7 +237,7 @@ by side, and below them a timeline of what the vehicle does, such as its speed, 
 | Vehicle trajectory | Implemented, Autoware | In the gallery, leaderboard test case 27 |
 | LiDAR spoofing that adds a vehicle | `lidar_spoofing_attack` | In the gallery. Autoware stops in front of the fake car |
 | LiDAR spoofing that removes a vehicle | `lidar_spoofing_attack` | In the gallery. Autoware hits the parked car at 30 km/h speed limit |
-| GNSS spoofing that drives the vehicle off the road | `gnss_spoofing_attack`, unit tests only | First drive pending. Needs the Eagleye image, because Autoware normally localizes without GNSS |
+| GNSS spoofing that drives the vehicle out of its lane | `gnss_spoofing_attack` | In the gallery. Autoware drives 2.6 m into the oncoming lane and stops there. It does not leave the road |
 | Radar injection of ghost objects | `radar_spoofing_attack` | In the gallery. Autoware brakes hard twice for a car that does not exist. One radar filter is off |
 | Object insertion that stops the vehicle | `zhendong/ndss2022planfuzz-object-insertion-attack` | Optional, after the others |
 
@@ -247,9 +247,9 @@ authors. Never commit to them, change them or push to them.
 
 - [x] One reusable script that renders a demo video from two recorded runs
 - [x] Gallery with tabs on the website
-- [ ] Check the gallery on a narrow screen with all tabs. It fits with two
-- [ ] Drive each new attack once, pick the best case and add its video
-- [ ] Documentation for GNSS and radar spoofing
+- [x] Check the gallery on a narrow screen with all tabs
+- [x] Drive each new attack once, pick the best case and add its video
+- [x] Documentation for GNSS and radar spoofing
 - [ ] CI checks on the demo branch
 
 ### How faithful the sensor attacks are
@@ -282,6 +282,23 @@ With only the distance filter off, oncoming ghosts change nothing, because Autow
 that move against their lane. A ghost that drives ahead of the vehicle at 8 m works. In two attacked
 drives with a speed limit of 30 km/h, Autoware braked hard twice on an empty road, with up to 4.3
 and 3.4 m/s². The clean drives never braked harder than 1.1 m/s².
+
+GNSS: the Eagleye image never published a position in the test drive, so the demo uses the GNSS
+fusion that Autoware supplies. CARLA's GNSS reports zero uncertainty, which made the filter of
+Autoware fail. The relay can now add receiver noise and its covariance from the first message.
+
+| Receiver error | Growth per second | Road and direction | Result, one drive each |
+|---|---|---|---|
+| 2 cm | 1.5 | Left lane, pushed right | Filter rejects GNSS. Stop 1.6 m from the lane center |
+| 2 cm | 1.1 | Left lane, pushed right | Emergency stop at 2.4 m |
+| 8 cm | 1.1 | Left lane, pushed right | Emergency stop at 2.9 m, before the filter rejects GNSS |
+| 8 cm | 1.1 | Right lane, pushed right | Emergency stop at 0.65 m |
+| 8 cm | 1.1 | Left lane, pushed left | In the demo. 2.6 m into the oncoming lane, then an emergency stop |
+
+With 8 cm, the scan matching check of Autoware stops the vehicle, because the LiDAR scan no longer
+fits the map at the false position. Driving off the road needs a larger offset than this check
+allows on the tested road. The check stays on. All clean drives stay within 0.36 m of the lane
+center.
 
 Known gaps: the GNSS attack does not change the receiver's velocity, and the spoofer's own aiming is
 not simulated.
