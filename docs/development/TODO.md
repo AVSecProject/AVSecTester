@@ -1,7 +1,253 @@
-# TODO
+# Roadmap
 
-This page lists capabilities to implement, grouped by the AVSecTester software component that
-owns them. Other documents link to these component sections.
+This page lists what AVSecTester still has to implement or study. Other documents link to its
+sections. [Progress](PROGRESS.md) tracks the work that is already under way.
+
+| Section | Goal |
+|---|---|
+| [Attacks](#attacks) | Cover more attack types, each on a real driving system |
+| [Defenses](#defenses) | Compare the clean, attacked and defended drive in one experiment |
+| [Research question](#research-question) | Explain how attacks change from modular to end-to-end driving |
+| [Driving systems](#driving-systems) | Add Alpamayo 2 Edge, Alpamayo 2 Super and Apollo |
+| [Simulators](#simulators), [Datasets](#datasets) | Provide the scenes and effects that the above need |
+| [Evaluation](#evaluation), [Validation](#validation) | Measure results fairly and check them against reality |
+
+## Principles
+
+- **Real systems only.** A victim is released for use in vehicles or is a common component of such
+  systems. Examples are YOLO detectors, Autoware, Apollo, openpilot and Alpamayo. A model trained
+  only on one research dataset can support an analysis, but an attack on it is not a result.
+- **Closed loop.** An attack counts when it changes how the vehicle drives, not only a model output.
+- **Clean failures first.** Every attacked drive is compared with repeated drives without the
+  attack. A failure that also happens without the attack is not a success.
+- **Realistic attackers.** The abilities of an attacker come from published measurements. Each
+  attack states what the attacker knows, controls and places in the scene.
+
+## Suggested order
+
+| Step | Work | Reason |
+|---|---|---|
+| 1 | Measure clean failures with repeated drives | Every later result depends on it |
+| 2 | Alpamayo 2 Edge | Small enough for gradients, and a current end-to-end system |
+| 3 | Defense treatments and the protections that the systems already have | Needs no new victim |
+| 4 | Planning attack with roadside objects, and printed text against Alpamayo | No gradients needed. One targets rules, the other targets reasoning |
+| 5 | Camera blur and attacks on the ego motion input | The same attack runs on modular and end-to-end systems |
+| 6 | Apollo with its modular pipeline | A second complete stack shows which results are general |
+| 7 | Comparison of modular and end-to-end driving | Uses all of the above |
+| 8 | Remaining attacks and defenses | By the gaps that the comparison shows |
+
+## Attacks
+
+### Implemented
+
+- [x] **Image patch attack**, on stop signs, vehicles and the road surface
+- [x] **LiDAR spoofing attack** that adds or removes a vehicle
+- [x] **GPS spoofing attack** on localization fusion
+- [x] **mmWave radar spoofing attack** with ghost objects
+- [x] **Agent motion attack** with an optimized vehicle trajectory
+
+### Extended attacks on modular systems
+
+The list follows the gaps found in the
+[survey of sensor attacks](https://arxiv.org/abs/2509.11120). Its new attacks were tested on
+research models at most, so they still need a test on a complete system.
+
+- [ ] **Roadside objects that stop the planner.** Harmless objects next to the road trigger
+  overly careful planning rules ([PlanFuzz](https://arxiv.org/abs/2201.04610)).
+  Victims: Autoware and Apollo
+- [ ] **Tracking hijack.** A patch shifts a detected box until the tracker follows a wrong path
+  ([ControlLoc](https://arxiv.org/abs/2406.05810)). Victims: YOLOX with the trackers of Autoware
+  and Apollo
+- [ ] **False prediction.** LiDAR spoofing or a localization error bends the observed path of
+  another vehicle, so that its predicted path crosses the ego
+  ([Lou et al.](https://arxiv.org/abs/2406.11707)). Victims: Autoware and Apollo
+- [ ] **Perception delay.** Many false objects slow down detection and tracking
+  ([SlowPerception](https://arxiv.org/abs/2406.05800)). A variant delays only the camera, so that
+  camera and LiDAR disagree. Victim: Autoware, which runs in real time
+- [ ] **3D-printed object against camera and LiDAR.** One shape hides from both sensors
+  ([Cao et al.](https://arxiv.org/abs/2106.09249)). Victims: camera-LiDAR fusion of Autoware and
+  Apollo
+- [ ] **Light on signs and traffic lights.** Laser or LED light adds stripes through the rolling
+  shutter ([Rolling Colors](https://arxiv.org/abs/2204.02675),
+  [GhostStripe](https://arxiv.org/abs/2407.07510)). Needs a rolling shutter model
+- [ ] **Patch on the lead vehicle.** The estimated distance grows while the real one shrinks
+  ([Zhou et al.](https://arxiv.org/abs/2307.08939)). Victim: openpilot
+- [ ] **Combined sensors.** GNSS with IMU against localization, and GNSS with LiDAR spoofing against
+  scan matching. Tests whether fusion and its plausibility checks still hold
+
+### Extended attacks on end-to-end systems
+
+- [ ] **Printed text.** A sign or vehicle rear carries an instruction that the model reads and
+  follows ([CHAI](https://arxiv.org/abs/2510.00181)). Victims: Alpamayo 1.5 and 2
+- [ ] **Ego motion input.** Alpamayo 1.5 relies strongly on its own past speed
+  ([Cercola et al.](https://arxiv.org/abs/2610.28184)). Test whether spoofed localization or speed
+  keeps it from braking. This is our own hypothesis, without a published attack
+- [ ] **Patch trained on the driven path.** Reasoning text and action of Alpamayo can disagree
+  ([Feng et al.](https://arxiv.org/abs/2611.04166)). Train on the planned path and braking, and
+  report the text separately
+- [ ] **Natural weak spots.** Search for ordinary traffic that is close to a clean failure, then
+  apply the smallest change that causes it. Uses the trajectory and relocation attacks
+- [ ] **Navigation text.** Corrupted route instructions change plans
+  ([ReasonBreak](https://arxiv.org/abs/2605.29114)). Needs access to the text interface, so it is a
+  separate threat model
+- [ ] **Long reasoning.** Scene content that makes the model reason longer and decide late
+- [ ] **Backdoor.** Poisoned data used to fine-tune Alpamayo 2 Edge. A supply-chain threat model
+
+### Attacks on both kinds of systems
+
+- [ ] **Camera blur and interference.** Sound or electromagnetic signals disturb the image itself
+  ([AD²](https://arxiv.org/abs/2602.10160)). Needs no gradients and is identical for every
+  victim, so it suits the comparison
+- [ ] **Adaptive attack.** The attacker observes the scene and adjusts the attack while driving
+- [ ] **Long attacks.** Several attack steps over a whole route, chosen by the scene
+
+### Tools for attacks
+
+- [ ] **Benchmarking.** Fixed segment files for each attack category, for a fair comparison
+- [ ] **Shape optimization** of inserted objects
+- [ ] **CARLA physical patches** on prop meshes of any requested size
+
+## Defenses
+
+### Interface
+
+- [ ] **Defense treatments.** A `Defense` component next to `Attack`, so that one experiment holds
+  four treatments: clean, defended, attacked, and attacked with the defense
+- [ ] **Defense metrics.** Attacks prevented, false alarms, loss of clean driving quality and added
+  time per decision
+- [ ] **Adaptive attackers.** Every defense is also tested against an attacker that knows it
+- [ ] **Access to all stages.** Hooks for camera topics, localization, perception and planning of
+  hosted systems. Today, hosted Autoware offers only some of its topics
+
+### Reference defenses
+
+- [ ] **Existing protections first.** Autoware, Apollo and openpilot already check localization,
+  filter radar and brake in emergencies. Switch each one on and off to measure its effect
+- [ ] **Independent emergency check.** A rule-based monitor with its own sensor data checks every
+  plan and brakes or stops if needed. Fits modular and end-to-end systems. Work on
+  [openpilot](https://arxiv.org/abs/2504.18990) and
+  [fallback planning](https://arxiv.org/abs/2309.08603) gives starting points
+- [ ] **Camera patches.** Masking for detectors
+  ([ObjectSeeker](https://arxiv.org/abs/2202.01811)) and for driving language models
+  ([NutVLM](https://arxiv.org/abs/2602.13293)). Certified masking for actions
+  ([CertVLA](https://arxiv.org/abs/2608.20791)) was shown on robots and is research here
+- [ ] **LiDAR spoofing.** Shadows and occlusion
+  ([Shadow-Catcher](https://arxiv.org/abs/2008.12008),
+  [Sun et al.](https://arxiv.org/abs/2006.16974)) and motion over time
+  ([3D-TC2](https://arxiv.org/abs/2106.07833))
+- [ ] **Agreement between sensors.** Camera, LiDAR and radar must confirm an object. Must not
+  cause false alarms where one sensor cannot see it
+- [ ] **Localization.** Compare GNSS with scan matching, lane markings and wheel speed before fusion
+- [ ] **Reasoning and action.** Alarm when the plan of Alpamayo contradicts its reasoning
+  ([Yu et al.](https://arxiv.org/abs/2608.29583)). Measure what a fallback after the alarm gains
+- [ ] **Braking guidance.** Steer the plan of Alpamayo with obstacle distances
+  ([Cercola et al.](https://arxiv.org/abs/2610.28184)). Test it with measured distances that an
+  attacker can influence
+
+## Research question
+
+**How does the attack landscape change from modular systems to end-to-end driving?**
+
+First impressions are that patches influence Alpamayo less than a detector, and that Alpamayo also
+fails without an attack. Both need a controlled test. Published evaluations find failures of
+end-to-end models in clean drives as well ([Roy et al.](https://arxiv.org/abs/2612.49912)).
+
+### Hypotheses
+
+| Topic | Modular system | End-to-end system | Test |
+|---|---|---|---|
+| Entry points | Every sensor and every interface between modules | Cameras, ego motion and navigation text | Run each attack on every system that has the input |
+| Effect of a patch | Breaks one module, and the error moves on | Spread over cameras, time and learned context | Same patch size and position, same query budget |
+| Attack target | One clear output, such as an object score | Plan and reasoning, which can disagree | Train for text, plan and braking separately |
+| Clean failures | Rare and explained by a rule | Frequent in hard scenes and hard to explain | Repeated clean drives of every scene |
+| Easiest attack | Hide or add an object | Push a scene that is already close to failure | Success by distance to the clean failure |
+| Defense | Cross-checks between modules | An independent monitor around the model | The same monitor on both |
+
+### Study design
+
+- [ ] **Clean baseline.** Drive every scene several times without an attack. Report the failure rate
+  and the spread of plans. Reproduce published closed-loop results first, so that errors of our own
+  setup are not counted as errors of the model
+- [ ] **Excess failure.** Report the failure rate with the attack minus the clean failure rate, with
+  confidence intervals, and separately for scenes that are easy, close or already failing
+- [ ] **Patch effect.** Measure how far a patch moves the plan, relative to the normal spread of
+  plans from the same input. Vary patch size, distance, number of cameras and number of frames
+- [ ] **Error path.** Record where an attack is lost: detection, tracking, prediction and planning
+  in a modular system, and reasoning and plan in an end-to-end system
+- [ ] **Controlled pairs.** Change as little as possible between two systems:
+  - Autoware with its rule-based planner and with its learned planner, on the same perception
+  - Apollo with its modular pipeline and with its camera end-to-end planner. This planner uses
+    weights from a research dataset, so it only supports the analysis
+  - Alpamayo 1.5, 2 Edge and 2 Super, to separate model size and camera count from architecture
+- [ ] **Same sensors.** Autoware has LiDAR and Alpamayo has not. Include a camera-only modular
+  system, so that a missing sensor is not mistaken for a weakness of end-to-end driving
+- [ ] **Transfer.** Test whether attacks made for one system work on the other kind
+
+## Driving systems
+
+- [x] **Alpamayo 1.5** ported to nurec-native
+- [x] **Autoware** ported to carla-native and carla-nurec
+- [x] **openpilot** ported to nurec-native
+
+### Alpamayo 2 Edge
+
+A 2B [model](https://huggingface.co/nvidia/Alpamayo2-Edge) for use in vehicles, with open weights
+and [code](https://github.com/NVlabs/alpamayo2-edge).
+
+- [ ] Update AlpaSim to a release that includes the model. Check that earlier results stay the same
+- [ ] Provide its six cameras with different frame counts, and its navigation text
+- [ ] Reproduce the published closed-loop result on a part of the public scenes
+- [ ] Bind `PolicyScoring`, so that the existing reasoning and planning attacks run on it
+
+### Alpamayo 2 Super
+
+A 34B [model](https://huggingface.co/nvidia/Alpamayo2-Super) with surround cameras.
+
+- [ ] Run it on a second GPU. Inference alone needs most of a 96 GB GPU, which leaves too little
+  for the renderer
+- [ ] Use it for query-based attacks and for attacks transferred from Alpamayo 2 Edge. Gradients
+  need more memory or several GPUs
+
+### Apollo
+
+[Apollo](https://github.com/ApolloAuto/apollo) ported to carla-native and carla-nurec. Its branch
+`v12.0.0` contains a bridge for CARLA 1.0 and Town10HD, which the framework also uses.
+
+- [ ] Build a pinned image and check the license and source of every model in it
+- [ ] Drive a clean route with the supplied bridge, with LiDAR and camera perception instead of
+  ground truth objects. The map of Town10HD is not part of the repository
+- [ ] Connect it like hosted Autoware: own network, ready check, records and topic hooks
+- [ ] Repeat the supplied LiDAR, GNSS, hiding and trajectory attacks on it
+- [ ] Add its camera end-to-end planner for the research question
+
+### Existing systems
+
+- [ ] **Autoware 2.** Update the pinned image and add its learned planner as an option
+- [ ] **openpilot 1.0.** Update the models, and add speed control next to the lateral plan
+- [ ] **Hosted Autoware** maps for other towns, and modification of camera topics. Attacks on its
+  camera detector while driving need the second part
+- [ ] **Native ROS 2** runs that start after the scene origin
+
+## Simulators
+
+- [x] **Port Carla 1.0.**
+- [x] **Port NVIDIA Omniverse NuRec (AlpaSim).**
+- [x] **Simulation mode: nurec-native.** AlpaSim simulation on NuRec data. It suits end-to-end
+  models such as Alpamayo.
+- [x] **Simulation mode: carla-native.** Carla simulation on Carla scenarios. It suits complete
+  stacks such as Autoware and Apollo, and scenarios can be built freely.
+- [x] **Simulation mode: carla-nurec.** Carla vehicle physics on NuRec data, with NRE rendering
+  every camera and LiDAR capture at the Carla pose. It tests complete stacks on real-world data.
+- [ ] **Object insertion to NuRec.** Composite insertion for LiDAR and radar, and for meshes. CARLA
+  scene insertion, FBX and USD files, and removal of real objects.
+- [ ] **NuRec LiDAR simulation.** Intensity, rays without a return, and offline renders of the first
+  frame.
+- [ ] **Reactive traffic in NuRec.** Motion models that control critical traffic agents. Fit them to
+  the ground, save their sessions and control their randomness.
+- [ ] **Realistic time control.** The results of real systems depend on the execution time of their
+  components. Needed for attacks that cause delays.
+- [ ] **Camera effects.** Rolling shutter, blur, interference and projected light.
+- [ ] **Recorded camera phase**, and checkpoints with active render hooks.
 
 ## Datasets
 
@@ -9,56 +255,17 @@ owns them. Other documents link to these component sections.
 - [x] **Carla scenarios** ported with Carla 1.0.
 - [x] **Segment selection.** Select scenario windows and targets for experiments.
 - [ ] **Scenic** for picking test scenarios from full datasets. On NuRec, Scenic should help build
-  the scenario filter and guide object adjustments to create desired scenarios. On Carla, Scenic has
-  been integrated for building Carla scenarios.
-
-## Simulators
-
-- [x] **Port Carla 1.0.**
-- [x] **Port NVIDIA Omniverse NuRec (AlpaSim).**
-- [x] **Simulation mode: nurec-native.** Applying AlpaSim simulation on NuRec data. It is suitable
-  for lightweight AI model testing especially end-to-end driving models like Alpamayo.
-- [x] **Simulation mode: carla-native.** Applying Carla simulation on Carla scenario data. It is
-  suitable for complete AV stack testing like Autoware and Apollo, retaining the flexibility to
-  build and control Carla scenarios.
-- [x] **Simulation mode: carla-nurec.** Applying Carla vehicle physics on NuRec data, with NRE
-  rendering every camera and LiDAR capture at the Carla pose. It is suitable for testing complete AV
-  stack while using the real-world data.
-- [ ] **Object insertion to NuRec.** Consider multi-modal data including camera, LiDAR, and radar.
-- [ ] **Reactive traffic in NuRec.** Using motion/behavior models to control critical traffic
-  agents.
-- [ ] **Realistic time control.** Performance of real systems depends on software/AI component
-  execution time, which is non-trivial to simulate.
-
-## Driving systems
-
-- [x] **Alpamayo** ported to nurec-native.
-- [x] **Autoware** ported to carla-native and carla-nurec.
-- [ ] **Apollo** ported to carla-native and carla-nurec.
-
-## Attacks
-
-- [x] **Image patch attack.**
-- [x] **LiDAR spoofing attack.**
-- [ ] **GPS spoofing attack.**
-- [ ] **mmWave radar spoofing attack.**
-- [ ] **Physical object attack.**
-- [ ] **Agent motion attack.**
-- [ ] **Adaptive attack.** Controlling attack parameters or strategy to maximize attack impact.
-- [ ] **Benchmarking.** We should formulate attack categories and generate benchmarks for each
-  (e.g., fixed segment files that can support fair comparison).
+  the scenario filter and guide object adjustments. On Carla, it already builds scenarios.
 
 ## Evaluation
 
-- [ ] **Leaderboard.** Printability and black-box query count metrics, baselines and Hugging Face
-  submission.
-- [ ] **Cross-layer diagnosis.** How attack signals propagate through the system stack?
+- [x] **Leaderboard.** Games, sample entries and Hugging Face submission.
+- [ ] **Leaderboard metrics.** Printability and the number of black-box queries.
+- [ ] **Repeated drives** and confidence intervals in every report.
+- [ ] **Cross-layer diagnosis.** Show how an attack moves through the modules of a system.
 - [ ] **External benchmark integrations.**
-
-## Defenses
-
-- [ ] **Implement typical defenses.** Open the interface for custom implementation.
 
 ## Validation
 
-- [ ] **Sim-to-real fidelity.**
+- [ ] **Sim-to-real fidelity.** Compare attacks in simulation with published measurements on real
+  vehicles and sensors.

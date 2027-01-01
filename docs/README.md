@@ -41,7 +41,7 @@ before extending the framework.
 | [Runtime](reference/runtime.md) | Decision order, stages and recorded evidence |
 | [Python API](reference/python-api.md) | Public signatures and constraints |
 | [Contributing](development/contributing.md) | Contribution and documentation rules |
-| [TODO](development/TODO.md) | Remaining capabilities |
+| [Roadmap](development/TODO.md) | Planned attacks, defenses, driving systems and studies |
 
 Repository tools are indexed in [scripts](../scripts/README.md). Test commands and prerequisites
 are in [tests](../tests/README.md).

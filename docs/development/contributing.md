@@ -122,7 +122,7 @@ document. Elsewhere use one sentence and a link.
 | Supplied attack workflows and treatment names | [Stop-sign patch attack](../examples/stop-sign-patch.md), [Physical patch](../examples/physical-patch.md), [Image object insertion](../examples/image-insertion.md), [Vehicle insertion](../examples/vehicle-insertion.md), [Phantom injection](../examples/phantom-injection.md), [Vehicle trajectory](../examples/vehicle-trajectory.md), [Sensor spoofing](../examples/sensor-spoofing.md) |
 | Leaderboard games, submission format and evaluation of submissions | [Leaderboard](../../leaderboard/README.md) |
 | Implemented-attack directory rules | [Attack implementations](../../avsectester/attacks/implemented/README.md) |
-| Unfinished work and Not yet implemented targets | [TODO](TODO.md) |
+| Roadmap, unfinished work and Not yet implemented targets | [TODO](TODO.md) |
 | Defense status | [Defenses](../guides/defenses.md) |
 | Test commands, prerequisites and CI | [Tests](../../tests/README.md) |
 | Steps of recurring agent tasks | [Agent skills](../../AGENTS.md#skills) |

@@ -251,7 +251,7 @@ with 24 test cases.
 - [ ] Vehicle hiding on Alpamayo: train and test the reasoning attack at the new size, then both
   attacks on more scenes
 - [ ] Vehicle hiding on Autoware: train and test at the new size, also with the camera only
-- [ ] (On hold) Vehicle trajectory: replace the one maneuver optimized over all training scenes at
+- [ ] Vehicle trajectory: replace the one maneuver optimized over all training scenes at
   once. An attack should fit its own scene, such as the distance to the ego and the road shape
   - [ ] Simple version: optimize and test on the same episode, separately for each episode. The
     attack does this without `shared: true`. The leaderboard game does not use it yet
@@ -271,6 +271,9 @@ with 24 test cases.
 - [ ] Stop-sign patch on Alpamayo: train both attacks with the supplied settings
 - [ ] Speed: CARLA restarts for every training image, about 20 s each. Every trajectory attack
   repeats the drive without the attack
+- [ ] Alpamayo: repeat the clean drives of the test scenes and compare our setup with the published
+  closed-loop results. Without this, clean failures can be mistaken for attack success
+- [ ] Long-term work is planned in the [roadmap](TODO.md)
 - [ ] Autoware's predictor can crash at startup when GPU memory is short. The run then waits until
   its startup timeout
 
