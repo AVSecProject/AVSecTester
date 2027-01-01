@@ -526,7 +526,7 @@ def optimize_policy_patch(
     finally:
         write_tables()
     report.set_series(f"{name}_loss", [row["mean_loss"] for row in progress],
-                      x=[row["epoch"] for row in progress], x_label="PGD epoch", y_unit=unit,
+                      x=[row["epoch"] for row in progress], x_label="Epoch", y_unit=unit,
                       description="Mean loss over all training decisions.")
     return result
 

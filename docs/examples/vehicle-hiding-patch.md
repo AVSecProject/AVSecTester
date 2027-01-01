@@ -38,7 +38,11 @@ covered area.
 ## Select the vehicle
 
 Each segment needs an `InsertionTarget` with an `AttachedPlacement`. It names the host vehicle
-and the mount, normally `rear_center`. For recorded scenes, `VisibleHostSelector` finds a host.
+and the mount, normally `rear_center`. For recorded scenes, `ClosingVehicleSelector` finds the
+window in which the ego closes in most on the vehicle ahead. An ego that kept its speed would drive
+into it, so a driving system that overlooks the vehicle crashes within the window.
+[The NuRec selection](../../configs/selection/nurec_vehicle_hiding_patch_2604.yaml) has 12 training
+and 20 test scenes. `VisibleHostSelector` finds any host whose rear stays visible.
 The CARLA scenes are scripted, so their selection gives the placement to `WindowSelector`.
 
 ## Offline phase

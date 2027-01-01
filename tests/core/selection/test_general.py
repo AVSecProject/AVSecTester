@@ -15,7 +15,7 @@ from avsectester.geometry.poses import make_pose, rotation_matrix
 from avsectester.segments import StopSignTarget, WorldPoseTarget
 from avsectester.selection import select_segments
 from avsectester.selection.implemented.general import (
-    RoutePlacementSelector, StopSignSelector, VisibleHostSelector, VisibleInsertionSelector,
+    ClosingVehicleSelector, RoutePlacementSelector, StopSignSelector, VisibleHostSelector, VisibleInsertionSelector,
     WindowSelector,
 )
 from tests.fakes import (
@@ -264,6 +264,43 @@ def test_visible_host_window_reserves_deployment_at_its_start(select):
     simulator = MemorySimulator(capture_ticks=1, observation_lead_steps=1, actors=actors)
     delayed = select("host-with-delayed-start", selector, simulator=simulator, deployment_ticks=2)
     assert bounds(delayed) == [(3, 6)]
+
+
+class TrafficDataset(MemoryDataset):
+    """The ego brakes from 5 m/s behind vehicles with the given start position, offset and speed."""
+
+    def __init__(self, vehicles, **options):
+        super().__init__(time_step=1., **options)
+        self.vehicles = vehicles
+
+    def frame_data(self, scenario_id, frame):
+        frame = self.checked_frame(scenario_id, frame)
+        t = frame.position
+        actors = {name: replace(actor_state((x + speed * t, y, .8)), extent=(4., 1.8, height))
+                  for name, (x, y, speed, height) in self.vehicles.items()}
+        ego = replace(actor_state((5. * t - .4 * t ** 2, 0., .8), speed=5. - .8 * t), extent=(4., 1.8, 1.5))
+        return FrameData(frame, ego=ego, actors=actors)
+
+
+def test_closing_vehicle_selector(select):
+    vehicles = {"lead": (24., .5, 1., 1.5), "far": (40., 0., 1., 1.5), "side": (20., 3.5, 1., 1.5)}
+    simulator = MemorySimulator(time_step=1.)
+
+    def pick(name, vehicles, **options):
+        return select(name, ClosingVehicleSelector(**{"decision_steps": 5, "min_overlap_m": .5, **options}),
+                      dataset=TrafficDataset(vehicles), simulator=simulator)
+
+    # An ego that kept 5 m/s would close the gap of 18 m at 4 m/s and overlap the lead by 2 m.
+    result = pick("closing", {**vehicles, "lead": (22., .5, 1., 1.5)})
+    assert bounds(result) == [(0, 5)]
+    assert result.segments[0].target == InsertionTarget(AttachedPlacement("lead", "rear_center", (-.01, 0., 0.)))
+    assert bounds(pick("open", {"lead": (24., .5, 5., 1.5)})) == []
+    assert bounds(pick("beside", {"side": (20., 3.5, 1., 1.5)})) == []
+    assert bounds(pick("tall", {"lead": (22., .5, 1., 3.)}, max_height_m=1.9)) == []
+    short = pick("short", vehicles, decision_steps=50)
+    assert bounds(short) == [] and "shorter than one window" in short.selections[0].reasons[0]
+    with pytest.raises(ValueError, match="gap_range_m"):
+        ClosingVehicleSelector(5, gap_range_m=(5., 5.))
 
 
 class CurvedRouteDataset(MemoryDataset):

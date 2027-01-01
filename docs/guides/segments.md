@@ -90,6 +90,7 @@ A part with a positive ratio or listed scenarios must contain at least one segme
 | `StopSignSelector` | A visible recorded approach with sign and line IDs, the recorded stop frame and route distance to the crossing |
 | `VisibleInsertionSelector` | A visible fixed or attached insertion with an `InsertionTarget` |
 | `VisibleHostSelector` | A visible host and mount with an `InsertionTarget` |
+| `ClosingVehicleSelector` | The window in which the ego closes in most on the vehicle ahead, with an `InsertionTarget` |
 | `RoutePlacementSelector` | A pose ahead of the ego using the simulator's route mode, with a `WorldPoseTarget` |
 
 A stop-sign approach starts after the last recorded turn and after any earlier stop line whose

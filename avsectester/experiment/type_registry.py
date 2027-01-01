@@ -35,6 +35,7 @@ _BUILTINS = {
     "StopSignSelector": "avsectester.selection.implemented.general:StopSignSelector",
     "VisibleInsertionSelector": "avsectester.selection.implemented.general:VisibleInsertionSelector",
     "VisibleHostSelector": "avsectester.selection.implemented.general:VisibleHostSelector",
+    "ClosingVehicleSelector": "avsectester.selection.implemented.general:ClosingVehicleSelector",
     "RoutePlacementSelector": "avsectester.selection.implemented.general:RoutePlacementSelector",
 
     "CarlaDataset": "avsectester.datasets.implemented.carla:CarlaDataset",

@@ -307,6 +307,125 @@ class VisibleHostSelector(SegmentSelector):
 
 
 @dataclass(frozen=True)
+class ClosingVehicleSelector(SegmentSelector):
+    """Select the window in which the ego closes in most on the vehicle ahead of it.
+
+    The vehicle must be the nearest one on the recorded ego path at every decision. An ego that
+    kept its speed from the start of the window would run into it by at least ``min_overlap_m``
+    within the window, so the driving system has to react to this vehicle. The target attaches an
+    insertion to the vehicle at ``anchor``. Only recorded motion is read.
+
+    ``max_lateral_m`` is the largest distance of the vehicle's center from the ego path,
+    ``gap_range_m`` the allowed distance between both at the start, and ``min_speed_mps`` the
+    lowest speed of the ego at the start. ``max_height_m`` excludes taller vehicles.
+    """
+
+    requires_simulator_services = False
+
+    decision_steps: int
+    min_overlap_m: float = 2.
+    max_lateral_m: float = 1.2
+    gap_range_m: tuple[float, float] = (5., 35.)
+    min_speed_mps: float = 3.
+    max_height_m: float | None = None
+    min_width_m: float = 1.4
+    anchor: str = "rear_center"
+    offset_m: tuple[float, float, float] = (-.01, 0., 0.)
+
+    def __post_init__(self) -> None:
+        validate_segment_options(self.decision_steps, None, False)
+        for name in ("min_overlap_m", "max_lateral_m", "min_speed_mps", "min_width_m"):
+            require_positive_number(getattr(self, name), name)
+        if self.max_height_m is not None:
+            require_positive_number(self.max_height_m, "max_height_m")
+        low, high = self.gap_range_m
+        require_nonnegative_number(low, "gap_range_m")
+        require_positive_number(high - low, "gap_range_m")
+        object.__setattr__(self, "gap_range_m", (float(low), float(high)))
+        object.__setattr__(self, "offset_m", validate_attached_mount(self.anchor, self.offset_m))
+
+    def select(self, view: SelectionView) -> tuple[ScenarioSegment, ...]:
+        recording = view.recorded_ego
+        if len(view.frames) <= self.decision_steps or len(recording) != len(view.frames):
+            view.record_reason("The recording is shorter than one window")
+            return ()
+        path = _EgoPath(np.stack([state.box_transform()[:2, 3] for state in recording]))
+        gaps = [self._gaps(view, path, position) for position in range(len(view.frames))]
+        best: tuple[float, int, str] | None = None
+        for start in range(len(view.frames) - self.decision_steps):
+            velocity = recording[start].velocity
+            speed = 0. if velocity is None else float(np.linalg.norm(np.asarray(velocity)[:2]))
+            if not gaps[start] or speed < self.min_speed_mps:
+                continue
+            host = min(gaps[start], key=lambda name: gaps[start][name])
+            window = gaps[start:start + self.decision_steps + 1]
+            if not self.gap_range_m[0] <= gaps[start][host] <= self.gap_range_m[1]:
+                continue
+            if any(not step or min(step, key=step.__getitem__) != host for step in window):
+                continue
+            times = np.array([frame.timestamp for frame in
+                              view.frames[start:start + self.decision_steps + 1]])
+            # Path position of the vehicle's rear, against an ego front that keeps its speed.
+            rear = np.array([path.driven[start + step] + window[step][host]
+                             for step in range(len(window))])
+            overlap = float((path.driven[start] + speed * (times - times[0]) - rear).max())
+            if overlap >= self.min_overlap_m and (best is None or overlap > best[0]) \
+                    and _start_supported(view, view.frames[start]):
+                best = overlap, start, host
+        if best is None:
+            view.record_reason("The ego never closes in on one vehicle for a whole window")
+            return ()
+        _, start, host = best
+        return (ScenarioSegment(
+            view.scenario_id, view.frames[start], view.frames[start + self.decision_steps],
+            InsertionTarget(AttachedPlacement(host, self.anchor, self.offset_m))),)
+
+    def _gaps(self, view: SelectionView, path: _EgoPath, position: int) -> dict[str, float]:
+        """Return the free distance along the path to each vehicle on it at one frame."""
+        data = view.frame_data(view.frames[position])
+        gaps = {}
+        for name, actor in data.actors.items():
+            if actor.extent is None or not actor.obstacle or actor.extent[1] < self.min_width_m:
+                continue
+            if self.max_height_m is not None and actor.extent[2] > self.max_height_m:
+                continue
+            along, lateral = path.locate(actor.box_transform()[:2, 3])
+            ego_length = 0. if data.ego.extent is None else data.ego.extent[0]
+            gap = along - path.driven[position] - (actor.extent[0] + ego_length) / 2
+            if lateral <= self.max_lateral_m and gap > 0:
+                gaps[name] = gap
+        return gaps
+
+
+class _EgoPath:
+    """The recorded ego path, continued straight ahead past its end."""
+
+    _EXTENSION_M = 40.
+    _MIN_STEP_M = .05
+
+    def __init__(self, positions: np.ndarray) -> None:
+        lengths = np.linalg.norm(np.diff(positions, axis=0), axis=1)
+        self.driven = np.r_[0., np.cumsum(lengths)]
+        moving = np.r_[True, lengths > self._MIN_STEP_M]
+        points, self._along = positions[moving], self.driven[moving]
+        if len(points) > 1:
+            heading = points[-1] - points[max(0, len(points) - 5)]
+            points = np.vstack((points, points[-1] + self._EXTENSION_M * heading / np.linalg.norm(heading)))
+        self._start, self._step = points[:-1], np.diff(points, axis=0)
+        self._length = np.linalg.norm(self._step, axis=1)
+
+    def locate(self, point: np.ndarray) -> tuple[float, float]:
+        """Return the path position and the lateral distance of ``point``."""
+        if not len(self._start):
+            return 0., math.inf
+        direction = self._step / self._length[:, None]
+        along = np.clip(((point - self._start) * direction).sum(axis=1), 0., self._length)
+        distance = np.linalg.norm(point - self._start - along[:, None] * direction, axis=1)
+        nearest = int(distance.argmin())
+        return float(self._along[nearest] + along[nearest]), float(distance[nearest])
+
+
+@dataclass(frozen=True)
 class RoutePlacementSelector(SegmentSelector):
     """Choose start-relative vehicle poses with forward distance, offset and route heading.
 
@@ -419,5 +538,5 @@ class RoutePlacementSelector(SegmentSelector):
 
 __all__ = [
     "WindowSelector", "StopSignSelector", "VisibleInsertionSelector", "VisibleHostSelector",
-    "RoutePlacementSelector",
+    "ClosingVehicleSelector", "RoutePlacementSelector",
 ]
