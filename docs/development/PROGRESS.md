@@ -283,7 +283,7 @@ by side, and below them a timeline of what the vehicle does, such as its speed, 
 
 | Demo | Attack | Video |
 |---|---|---|
-| Stop sign patch | Implemented | In the gallery |
+| Stop sign patch | Implemented, rule-based system | In the gallery, in the old style |
 | Vehicle hiding | Implemented, rule-based system | In the gallery, from a leaderboard test scene |
 | Vehicle trajectory | Implemented, Autoware | In the gallery, leaderboard test case 27 |
 | LiDAR spoofing that adds a vehicle | `lidar_spoofing_attack` | In the gallery. Autoware stops in front of the fake car |
@@ -304,7 +304,42 @@ authors. Never commit to them, change them or push to them.
 - [x] CI checks on the demo branch
 - [x] Sharper CARLA videos: the saved drives are filmed again in full HD, without driving again
 - [x] Website: captions state the setup, Documentation holds all documents, new architecture figure
-- [ ] Stop sign video in the style of the other demos, from NuRec 26.04
+- [ ] Stop sign video in the style of the other demos. It needs a clear failure to stop and a single
+  visible sign. The video of the rule-based system stays until then
+- [ ] Stop sign scene `6d95a6b3`: the recorded sign stays visible next to the patched copy. Check
+  whether this happens in other scenes of the game and affects its results
+
+### What main contains of the source branches
+
+None of these branches is merged. The attacks in main were rewritten for the current framework, with
+the branches as a reference. They were never compared with the branch versions in the same drive.
+
+| Branch and author | In main | Not in main |
+|---|---|---|
+| `feat/ndss2024-lidar-injection-attack`, Seonyoung Kim | Rewritten: laser beams traced onto a mesh, and one return per firing | Comparison with a recorded real car, PointPillars detection tests, sensitivity sweeps, tests, figures, stacks other than hosted Autoware |
+| `feat/gnss-fusionripper`, Qifei Liu | Rewritten: constant offset, then growing offset | Constant offset attack, tracking error of the attacker, feedback from a fixed route, start position and time window, metric for straight roads |
+| `feat/autoware-eagleye-integration`, Qifei Liu | Only the name of the sensor kit is accepted | The whole Eagleye integration: native build, ROS packages and parameters |
+| `feat/radartracks-interface`, Qifei Liu | The `RadarTracks` topic can be modified, from separate work by Yutong Liu | Holding stationary CARLA vehicles without physics |
+| `zhendong/ndss2022planfuzz-object-insertion-attack` | Nothing | Everything |
+
+LiDAR removal and radar ghosts are new in main. No branch contains them.
+
+Differences in behavior:
+
+- LiDAR: in the branch, a spoofed point replaces a real one only if it is closer. In main it always
+  replaces it, which assumes a stronger spoofer.
+- GNSS: the branch multiplies the offset by 1.05 every 50 ms up to 2 m. The supplied configuration
+  in main uses 1.1 per second up to 10 m, because Autoware rejects GNSS at the 1.5 of the study.
+
+Open work:
+
+- [ ] Name the authors of the branches in the documentation of the attacks
+- [ ] Eagleye: find out why it published no position here. The cause may be our setup
+- [ ] LiDAR: run the branch and the main version in the same scene and compare them
+- [ ] LiDAR: port the comparison with a real car, the detection tests and the unit tests
+- [ ] GNSS: port the tracking error of the attacker, the time window and the metric
+- [ ] Check whether main needs the fix for stationary vehicles
+- [ ] Repeat the drives. LiDAR and GNSS were driven once per setting, radar twice
 
 ### How faithful the sensor attacks are
 
