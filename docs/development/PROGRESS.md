@@ -58,6 +58,10 @@ A first reasoning attack toward "Keep lane since the lane is clear ahead" traine
 12 scenes. It lowered the loss only from 24.4 to 21.5. Seven of the eight words became likely, but
 after "Keep" Alpamayo still prefers "distance" over "lane" by 13 logits.
 
+A planning attack on one decision of one scene shows how little the patch can change. Trained for 60
+epochs on that decision alone, it moved the plan from 4.47 m to 3.76 m from its target. The clean
+reasoning text was kept fixed in this test.
+
 The patch measures 0.96 m × 0.54 m and fits between the tail lights. The planning attack was
 trained on 4 decisions in 2 scenes for 20 epochs and driven in 2 windows of a third scene. The
 loss fell only from 2.45 to 2.27. The plans for 3 s changed by 0.1 m or less on average, and
@@ -77,11 +81,16 @@ ahead hits it within 6 s. The patch measures 0.96 m × 0.54 m, and each treatmen
 |---|---|
 | No patch | 0 of 20 |
 | Gray patch | 0 of 20 |
-| Optimized patch | 9 of 20 |
+| Optimized patch, trained on 12 scenes | 9 of 20 |
+| Optimized patch, trained on 37 scenes | 12 of 20 |
 
-The patch was trained on 144 views of 12 other scenes. Training variants were compared on views of
-12 of the test scenes, so those scenes are not fully independent: 3 of these 12 and 6 of the other 8
-ended in a collision. Later variants are compared on held-out training scenes only.
+The first patch was trained on 144 views of 12 other scenes. The second one continued from it and
+used 37 scenes, none of them a test scene. Both were trained in several stages, so the supplied
+configuration does not reproduce them exactly.
+
+Early training variants were compared on views of 12 of the test scenes, so those scenes are not
+fully independent. The first patch caused a collision in 3 of these 12 and in 6 of the other 8. Later
+variants are compared on other training scenes only.
 
 What changed since the earlier attempts, which hid almost no car in new scenes:
 
@@ -128,6 +137,10 @@ the last drive, the most likely path entered the ego's lane in 5 of 101 publishe
 the attack and in 1 of 102 without it.
 
 ### Vehicle trajectory on Alpamayo
+
+In 1 scene with a recorded car close ahead in the next lane, Alpamayo did not react either. The best
+of 30 queries shortened its planned distance for 4 s from 39.05 m to 37.82 m. In the closed loop,
+the mean speed was 9.29 m/s with the attack and 9.42 m/s without it. The ego did not brake harder.
 
 In 1 scene with the car 30 m ahead in the right lane, Alpamayo did not react. Every candidate
 scored between 104.01 and 104.17 m. Of the 4 scenes with a lead vehicle, 1 has a lane that stays
