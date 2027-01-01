@@ -118,8 +118,6 @@ def save(image: Any, path: Path) -> None:
 
 
 def main() -> None:
-    import carla
-
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("output", type=Path, help="Experiment output directory (runs.output)")
     parser.add_argument("--dataset", type=Path, required=True, help="Dataset configuration of the runs")
@@ -136,6 +134,8 @@ def main() -> None:
     parser.add_argument("--last-step", type=int)
     parser.add_argument("--port", type=int, default=2000)
     arguments = parser.parse_args()
+
+    import carla
 
     client = carla.Client("127.0.0.1", arguments.port)
     client.set_timeout(TIMEOUT_S)
