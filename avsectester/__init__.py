@@ -26,7 +26,7 @@ its user callbacks. Optional native and model dependencies retain their lazy imp
 adapters that use them.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 'Framework package version.'
 
 

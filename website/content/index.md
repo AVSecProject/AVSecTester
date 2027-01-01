@@ -215,7 +215,7 @@ If you use AVSecTester in your work, please cite it:
   author  = {{AVSecProject}},
   title   = {{AVSecTester}: Adversarial Security Testing for Autonomous Driving},
   year    = {2026},
-  version = {0.2.0},
+  version = {0.2.1},
   url     = {https://github.com/AVSecProject/AVSecTester}
 }
 ```
