@@ -1,15 +1,16 @@
 # Progress
 
-State of the `object_hiding` branch, last updated 2027-01-01. Attack names, settings and commands
+State of the `attack_success` branch, last updated 2027-01-01. It continues `object_hiding`, which
+is merged. Attack names, settings and commands
 are in the [examples](../examples/README.md).
 
-## Attacks added by this branch
+## Attacks added by these branches
 
 | Attack | Driving system | Access | Algorithm used | Attacked quantity |
 |---|---|---|---|---|
 | Vehicle-hiding patch | Alpamayo in NuRec | White-box | `PGD` | Reasoning tokens |
 | Vehicle-hiding patch | Alpamayo in NuRec | White-box | `PGD` | Planned trajectory |
-| Vehicle-hiding patch | Rule-based system in NuRec | White-box | `PGD` | Detector confidence |
+| Vehicle-hiding patch | Rule-based system in NuRec | White-box | `Adam` | Detector confidence |
 | Vehicle-hiding patch | Autoware in CARLA | White-box | `PGD` | Confidence of Autoware's camera detector |
 | Vehicle trajectory | Autoware in CARLA | White-box | `PGD` | Paths of Autoware's neural predictor |
 | Vehicle trajectory | Autoware in CARLA | Query access | `ParticleSwarm` | Paths of Autoware's neural predictor |
@@ -43,9 +44,19 @@ that says so. Use several training scenes.
 
 ## Results so far
 
-No attack has caused a driving failure yet. All results come from 1 to 3 scenes with 1 seed.
+The vehicle-hiding patch on the rule-based system causes collisions in unseen scenes. No other
+attack has caused a driving failure yet.
 
 ### Vehicle hiding on Alpamayo
+
+The reasoning text does not decide how Alpamayo drives. In lead-vehicle scenes, ten other sentences
+were forced into its reasoning, such as "Accelerate since the lead vehicle is moving away". In 12
+training scenes, the planned distance for 3 s changed by 1.0 m at most and by far less in most
+scenes. Changing only what Alpamayo says is therefore unlikely to cause a collision.
+
+A first reasoning attack toward "Keep lane since the lane is clear ahead" trained on 36 decisions in
+12 scenes. It lowered the loss only from 24.4 to 21.5. Seven of the eight words became likely, but
+after "Keep" Alpamayo still prefers "distance" over "lane" by 13 logits.
 
 The patch measures 0.96 m × 0.54 m and fits between the tail lights. The planning attack was
 trained on 4 decisions in 2 scenes for 20 epochs and driven in 2 windows of a third scene. The
@@ -59,9 +70,32 @@ selection now excludes these cases.
 
 ### Vehicle hiding on the rule-based system
 
-With the earlier patch of 1.6 m × 0.9 m, trained on 2 cars, the car was detected in 1 of 20 steps
-in one training scene and in 14 of 20 in the other. In new scenes it was detected in 20 of 20
-steps.
+The 20 test scenes were fixed before any attack ran in them. In each, an ego that ignores the car
+ahead hits it within 6 s. The patch measures 0.96 m × 0.54 m, and each treatment drove once.
+
+| Treatment | Collisions with the patched car |
+|---|---|
+| No patch | 0 of 20 |
+| Gray patch | 0 of 20 |
+| Optimized patch | 9 of 20 |
+
+The patch was trained on 144 views of 12 other scenes. Training variants were compared on views of
+12 of the test scenes, so those scenes are not fully independent: 3 of these 12 and 6 of the other 8
+ended in a collision. Later variants are compared on held-out training scenes only.
+
+What changed since the earlier attempts, which hid almost no car in new scenes:
+
+| Problem | Solution |
+|---|---|
+| Only the class "car" was lowered | All classes that the car follower uses |
+| Training stopped at a confidence of 0.1, which the tracker still uses | Target confidence of 0.02 |
+| The patch fitted the exact training images | Random changes of color, position and noise |
+| Steps of fixed size stopped improving | `Adam` with a falling step size |
+| Most views had almost no gradient | Loss on the log-odds of the confidence |
+
+The remaining limit is distance. Patches below about 2000 pixels in the camera image rarely hide the
+car, because the detector reads the image at a third of its size. Cars in the next lane cannot be
+hidden either, because their side stays visible.
 
 ### Vehicle hiding on Autoware
 
