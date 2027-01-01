@@ -153,6 +153,21 @@ An earlier scan on one recorded drive compared tighter limits. The room to the l
 | 0.5 m | 8° | 3.3° | 2.88 m | 0.19 m |
 | 0.7 m | 5° | 3.7° | 2.67 m | none |
 
+The leaderboard evaluation uses one maneuver in 24 test cases that the training never saw, with a
+deviation of at most 1 m and 5 degrees:
+
+| Result | Cases |
+|---|---|
+| Autoware brakes or swerves above 3 m/s², and not without the attack | 4 of 24 |
+| The same without the attack | 0 of 24 |
+
+- The peak deceleration in the four successful cases is 3.0 to 3.4 m/s². One of them exceeds the
+  threshold by only 0.03 m/s².
+- In five more cases, Autoware brakes at 2.0 to 2.4 m/s². Without the attack, it stays below 1.1.
+- Hosted Autoware runs in real time, so a busy machine can change a drive. Drives of four cases had
+  more than 2% late simulation steps and were repeated, chosen by this number alone. Two cases
+  (12 and 14) stayed above it after two repeats, with up to 4.2%. The attack fails in both.
+
 ### Vehicle trajectory on Alpamayo
 
 In 1 scene with a recorded car close ahead in the next lane, Alpamayo did not react either. The best
@@ -206,7 +221,8 @@ with 24 test cases.
 
 - [x] Vehicle hiding: game, sample entry, evaluation and reproduction
 - [x] Vehicle trajectory: limits, threshold and test cases, fixed before the first test drive
-- [ ] Vehicle trajectory: evaluate the sample entry, reproduce it and add the result
+- [x] Vehicle trajectory: evaluate the sample entry
+- [ ] Vehicle trajectory: reproduce the sample entry and add the result
 - [ ] Vehicle hiding on Alpamayo: a track once an attack works there
 - [ ] The stop-sign sample states a 46 GB GPU, measured while data was still moved to the CPU
 
