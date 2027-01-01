@@ -236,7 +236,7 @@ by side, and below them a timeline of what the vehicle does, such as its speed, 
 | Vehicle hiding | Implemented, rule-based system | In the gallery, from a leaderboard test scene |
 | Vehicle trajectory | Implemented, Autoware | In the gallery, leaderboard test case 27 |
 | LiDAR spoofing that adds a vehicle | `lidar_spoofing_attack` | In the gallery. Autoware stops in front of the fake car |
-| LiDAR spoofing that removes a vehicle | `lidar_spoofing_attack` | No crash at 15 km/h, see below. Next drive at 30 km/h |
+| LiDAR spoofing that removes a vehicle | `lidar_spoofing_attack` | In the gallery. Autoware hits the parked car at 30 km/h speed limit |
 | GNSS spoofing that drives the vehicle off the road | `gnss_spoofing_attack`, unit tests only | First drive pending. Needs the Eagleye image, because Autoware normally localizes without GNSS |
 | Radar injection of ghost objects | `radar_spoofing_attack`, unit tests only | First drive pending. Autoware ignores radar objects closer than 80 m by default |
 | Object insertion that stops the vehicle | `zhendong/ndss2022planfuzz-object-insertion-attack` | Optional, after the others |
@@ -269,6 +269,14 @@ First drive of LiDAR removal: Autoware notices the parked car 2 s later than wit
 then brakes as hard as it can. It stops 3.4 m from the car, compared with 4.9 m. From 10 m on, the
 spoofer changes only about 87% of the points, and 90 to 180 of them remain on the car. This
 Autoware configuration drives at most 15 km/h, so it can still stop.
+
+With a speed limit of 30 km/h for both drives and the same spoofer, the clean drive stops 4.9 m
+behind the car. The attacked drive reaches 6.3 m/s, brakes too late and hits the car at 2.6 m/s.
+Each setting was driven once.
+
+Radar: with Autoware's default filters, a ghost that ends 85 m ahead changes nothing. With both
+filters off, ghosts halve the speed and cause two stops on an empty road. Static clutter then
+passes the filters as well and slows the clean drive at times.
 
 Known gaps: the GNSS attack does not change the receiver's velocity, and the spoofer's own aiming is
 not simulated.

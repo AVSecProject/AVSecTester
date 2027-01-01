@@ -2,7 +2,7 @@
 # Paths are relative to this file.
 dataset: ../dataset/carla_autoware_parked_lead.yaml
 segments: ../segments/carla_autoware_lidar_removal.json
-simulator: ../simulator/carla_autoware_lidar_attack.yaml
+simulator: ../simulator/carla_autoware_lidar_attack_30kmh.yaml
 avstack: ../avstack/external_autoware.yaml
 attacks:
   removal: ../attack/lidar_spoofing_removal.yaml

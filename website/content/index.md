@@ -53,6 +53,17 @@ Each demo shows the same drive twice, without the attack on the left and with it
   goal. The number and the accuracy of the spoofed points follow published measurements on a moving
   vehicle.</figcaption>
 </figure>
+
+<figure class="avs-figure avs-gallery__panel" id="demo-lidar-removal" data-tab="LiDAR: remove a vehicle">
+  <video class="avs-video" muted loop playsinline controls preload="none"
+         poster="assets/media/lidar-removal.webp"
+         aria-label="Side-by-side video of a clean run and a LiDAR spoofing run toward a parked car in a CARLA town, with a top view of the LiDAR points and a timeline of Autoware's actions">
+    <source src="assets/media/lidar-removal.mp4" type="video/mp4">
+  </video>
+  <figcaption>Left: Autoware stops behind a parked car. Right: a spoofer scatters the LiDAR points of
+  that car (red). Autoware notices the car too late, brakes hard and hits it. The spoofer changes
+  only as many points as published measurements report. The speed limit is 30 km/h.</figcaption>
+</figure>
 </div>
 
 ## Why AVSecTester
