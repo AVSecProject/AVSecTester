@@ -2261,10 +2261,12 @@ What a hosted ROS 2 driving system routes through the framework's relay.
 | Name and signature | Meaning |
 |---|---|
 | `PRIVATE_NAMESPACE = "/avsectester/intercepted"` | Namespace of the private topics that redirected producers publish to. |
-| `InterceptedTopic(name: str, type: str, publishers: tuple[str, ...], sensor: str \| None = None, passthrough: bool = False)` | One original topic whose producers publish on its private topic. |
+| `InterceptedTopic(name: str, type: str, publishers: tuple[str, ...], sensor: str \| None = None, passthrough: bool = False, noise: PoseNoise \| None = None)` | One original topic whose producers publish on its private topic. |
 | `InterceptionDeclaration(topics: tuple[InterceptedTopic, ...], projection: PoseProjection \| None = None, observed_topics: tuple[str, ...] = (), observed_sensors: tuple[tuple[str, str], ...] = ())` | Redirected and observed topics and an optional pose projection for a hosted driver. |
 | `InterceptionDeclaration.stages: dict[str, MessageStage]` | Message stages keyed by original topic, including read-only observations. |
 | `InterceptionDeclaration.relay_configurations(*, startup_timeout_s: float) -> list[dict[str, Any]]` | Return one relay configuration per active role, forwarding before observation. |
+| `PoseNoise(position_std_m: float, angle_std_deg: float = .1)` | Measurement errors that the relay gives every pose of a topic, also before the origin. |
+| `PoseNoise.covariance: list[float]` | Row-major 6 by 6 covariance of position and orientation. |
 | `PoseProjection(pose_topic: str, publisher: str, parent_frame: str, child_frame: str)` | Apply each pose topic change to one transform pair of a redirected TF publisher. |
 | `PoseProjection.private_topic: str` | Private topic carrying the redirected publisher's TF messages. |
 | `private_topic(name: str) -> str` | Return the private ingress name for an absolute ROS topic name. |
@@ -2763,7 +2765,7 @@ Own an Autoware process group and run ADAPI readiness checks for each CARLA run.
 
 | Name and signature | Meaning |
 |---|---|
-| `AutowareDrivingSystem(*, gpu: int, ros_domain_id: int, autoware_data_directory: str \| Path, assets_directory: str \| Path, dds_directory: str \| Path, work_directory: str \| Path, image: str = DEFAULT_AUTOWARE_IMAGE, launch_arguments: Mapping[str, str \| int \| float \| bool] \| None = None, startup_timeout_s: float = 300.0, engage_timeout_s: float = 10.0, localization_tolerance_m: float = 0.5, localization_tolerance_deg: float = 5.0, distortion_check_s: float = 12.0, modified_topics: Sequence[str] = (), observed_topics: Sequence[str] = (), parameters: Mapping[str, Mapping[str, Any]] \| None = None, prediction_model: str = "map_based")` | Host a local Autoware image as a separate container for each CARLA run. |
+| `AutowareDrivingSystem(*, gpu: int, ros_domain_id: int, autoware_data_directory: str \| Path, assets_directory: str \| Path, dds_directory: str \| Path, work_directory: str \| Path, image: str = DEFAULT_AUTOWARE_IMAGE, launch_arguments: Mapping[str, str \| int \| float \| bool] \| None = None, startup_timeout_s: float = 300.0, engage_timeout_s: float = 10.0, localization_tolerance_m: float = 0.5, localization_tolerance_deg: float = 5.0, distortion_check_s: float = 12.0, modified_topics: Sequence[str] = (), observed_topics: Sequence[str] = (), parameters: Mapping[str, Mapping[str, Any]] \| None = None, prediction_model: str = "map_based", gnss_position_std_m: float \| None = None)` | Host a local Autoware image as a separate container for each CARLA run. |
 | `AutowareDrivingSystem.carla_publishes_tf: bool` | Disable CARLA's transforms as in the official `autoware_demo.py`. |
 | `AutowareDrivingSystem.identity: dict[str, Any]` | Return result-affecting Autoware settings for preparation compatibility. |
 | `AutowareDrivingSystem.interception: InterceptionDeclaration \| None` | Return the selected ROS topic stages and their routing requirements. |

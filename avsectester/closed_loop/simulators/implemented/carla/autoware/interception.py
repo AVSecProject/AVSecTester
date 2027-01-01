@@ -1,9 +1,9 @@
 """Autoware 1.9.0 output boundaries, supported sensor kits and their image launch definitions."""
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from avsectester.closed_loop.ros_interception.declaration import (
-    InterceptedTopic, InterceptionDeclaration, PoseProjection, private_topic,
+    InterceptedTopic, InterceptionDeclaration, PoseNoise, PoseProjection, private_topic,
 )
 from avsectester.closed_loop.simulators.messages import require_absolute_topic
 
@@ -267,9 +267,11 @@ def readiness_topics(sensor_model: str, perception_mode: str = "lidar",
 
 def interception_declaration(
     modified_topics: Sequence[str], observed_topics: Sequence[str] = (),
-    prediction_model: str = "map_based",
+    prediction_model: str = "map_based", gnss_noise: PoseNoise | None = None,
 ) -> InterceptionDeclaration | None:
     """Declare the selected stages and any companion routes required by modified outputs."""
+    if gnss_noise is not None and _GNSS_COVARIANCE not in modified_topics:
+        raise ValueError(f"gnss_position_std_m requires {_GNSS_COVARIANCE} in modified_topics")
     if not modified_topics and not observed_topics:
         return None
     projection = (PoseProjection(_POSE_TOPIC, _EKF, "map", "base_link")
@@ -277,7 +279,10 @@ def interception_declaration(
     routed = list(modified_topics)
     if _GNSS_COVARIANCE in modified_topics:
         routed.append(_GNSS_POSE)
-    intercepted = tuple(_topic(name, prediction_model).declaration() for name in sorted(routed))
+    intercepted = tuple(
+        replace(_topic(name, prediction_model).declaration(),
+                noise=gnss_noise if name == _GNSS_COVARIANCE else None)
+        for name in sorted(routed))
     observed_sensors = tuple((name, sensor) for name in observed_topics
                              if (topic := _TOPIC_BY_NAME.get(name)) is not None
                              and (sensor := topic.sensor) is not None)

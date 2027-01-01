@@ -392,8 +392,10 @@ instead.
 
 The supplied hosted Autoware configuration sets the LiDAR dropoff rates to zero. The published
 IMU and GNSS covariances stay zero with noise enabled. `sensor.other.autoware_gnss` accepts its
-noise attributes, but its published pose does not change. To perturb GNSS, add
-`/sensing/gnss/pose_with_covariance` to `modified_topics` and change it with a hook.
+noise attributes, but its published pose does not change. To give GNSS the errors of a receiver,
+add `/sensing/gnss/pose_with_covariance` to `modified_topics` and set `gnss_position_std_m`. The
+noise and its covariance apply from the first message, before localization starts, and every
+treatment shares them. Hooks and attacks receive the noisy pose.
 
 #### Hosted CARLA driving systems
 
@@ -423,6 +425,7 @@ Configure `AutowareDrivingSystem` under `external_driving_system`:
 | `modified_topics` | `[]` | Absolute names from the [modifiable topic list](../guides/simulators.md#hosted-ros-topics) |
 | `observed_topics` | `[]` | Absolute names of topics to subscribe to for read-only processing |
 | `prediction_model` | `map_based` | How Autoware predicts other road users: `map_based` rules or the `simpl` neural network |
+| `gnss_position_std_m` | `null` | Standard deviation in meters of the noise on each GNSS position axis, also reported as covariance. Null keeps CARLA's exact pose and zero covariance |
 | `startup_timeout_s` | `300.0` | Positive readiness timeout in wall seconds |
 | `engage_timeout_s` | `10.0` | Positive autonomous-mode timeout in simulation seconds |
 | `localization_tolerance_m` | `0.5` | Maximum planar localization error in meters |

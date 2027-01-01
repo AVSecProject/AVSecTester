@@ -21,7 +21,7 @@ import numpy as np
 import avsectester
 from avsectester.closed_loop.docker_containers import launch_container, stop_container
 from avsectester.closed_loop.ros_interception.channel import RelayChannel
-from avsectester.closed_loop.ros_interception.declaration import InterceptionDeclaration, private_topic
+from avsectester.closed_loop.ros_interception.declaration import InterceptionDeclaration, PoseNoise, private_topic
 from avsectester.closed_loop.simulators.implemented.carla.external_driving_system import (
     ExternalDrivingContext,
     ExternalDrivingSession,
@@ -101,7 +101,7 @@ class AutowareDrivingSystem:
         distortion_check_s: float = 12.0, modified_topics: Sequence[str] = (),
         observed_topics: Sequence[str] = (),
         parameters: Mapping[str, Mapping[str, Any]] | None = None,
-        prediction_model: str = "map_based",
+        prediction_model: str = "map_based", gnss_position_std_m: float | None = None,
     ) -> None:
         """Configure the Autoware image, host mounts, launch arguments and readiness checks.
 
@@ -110,6 +110,9 @@ class AutowareDrivingSystem:
 
         ``prediction_model`` selects how Autoware predicts other road users: ``map_based`` is its
         rule-based default and ``simpl`` its neural network.
+
+        ``gnss_position_std_m`` gives each axis of CARLA's exact GNSS position Gaussian noise and
+        reports the matching covariance. Autoware cannot fuse a GNSS pose with zero covariance.
         """
         require_nonnegative_integer(gpu, "gpu")
         require_nonnegative_integer(ros_domain_id, "ros_domain_id")
@@ -152,7 +155,9 @@ class AutowareDrivingSystem:
         self.modified_topics, self.observed_topics = validate_topics(
             modified_topics, observed_topics, sensor_model)
         self._interception = interception_declaration(
-            self.modified_topics, self.observed_topics, prediction_model)
+            self.modified_topics, self.observed_topics, prediction_model,
+            None if gnss_position_std_m is None else PoseNoise(gnss_position_std_m))
+        self.gnss_position_std_m = gnss_position_std_m
         _, intercepted_arguments = launch_changes(self.modified_topics, prediction_model)
         conflict = self.launch_arguments.keys() & intercepted_arguments.keys()
         if conflict:
@@ -180,6 +185,8 @@ class AutowareDrivingSystem:
             identity["parameters"] = self.parameters
         if self.prediction_model != "map_based":
             identity["prediction_model"] = self.prediction_model
+        if self.gnss_position_std_m is not None:
+            identity["gnss_position_std_m"] = self.gnss_position_std_m
         if self._interception is not None:
             identity.update(modified_topics=list(self.modified_topics),
                             observed_topics=list(self.observed_topics),

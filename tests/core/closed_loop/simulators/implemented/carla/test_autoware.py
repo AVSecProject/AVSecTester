@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 import yaml
 
+from avsectester.closed_loop.ros_interception.declaration import PoseNoise
 from avsectester.closed_loop.simulators.implemented.carla import ExternalDrivingContext
 from avsectester.closed_loop.simulators.implemented.carla.autoware import AutowareDrivingSystem
 from avsectester.closed_loop.simulators.implemented.carla.autoware.driving_system import DEFAULT_AUTOWARE_IMAGE
@@ -370,6 +371,14 @@ def test_autoware_topic_selection(boundary):
     assert routed[covariance].sensor == "gnss"
     assert routed[pose].passthrough
     assert set(system.interception.observed_sensors) == {(pose, "gnss"), (lidar, "lidar_top")}
+    assert routed[covariance].noise is None and "gnss_position_std_m" not in system.identity
+
+    system = AutowareDrivingSystem(modified_topics=[covariance], gnss_position_std_m=.02, **options)
+    assert system.interception is not None and system.identity["gnss_position_std_m"] == .02
+    noise = {topic.name: topic.noise for topic in system.interception.topics}
+    assert noise == {covariance: PoseNoise(.02), pose: None}
+    with pytest.raises(ValueError, match="gnss_position_std_m requires"):
+        AutowareDrivingSystem(gnss_position_std_m=.02, **options)
 
 
 def test_autoware_radar_topic_selection(boundary, tmp_path):
