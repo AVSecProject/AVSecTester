@@ -23,12 +23,12 @@ Each attack requires its sensor's topic under `modified_topics` in the simulator
 
 ## Spoof the LiDAR
 
-In the [injection run](../../configs/runs/carla_autoware_lidar_injection.yaml), Autoware drives along
-an empty lane, and the attack adds a car to its scans. In the
-[removal run](../../configs/runs/carla_autoware_lidar_removal.yaml), a car is parked in the lane, and
-the attack removes it from the scans. Set the host settings in a copy of the
-[simulator component](../../configs/simulator/carla_autoware_lidar_attack.yaml), then run a copy of
-either configuration:
+In the [injection run](../../configs/runs/carla_autoware_lidar_injection.yaml), Autoware drives
+along an empty lane, and the attack adds a car to its scans. In the
+[removal run](../../configs/runs/carla_autoware_lidar_removal.yaml), a car is parked in the lane,
+and the attack removes it from the scans. Set the host settings in a copy of the
+[simulator component](../../configs/simulator/carla_autoware_lidar_attack.yaml), then run a copy
+of either configuration:
 
 ```bash
 avsec run configs/runs/carla_autoware_lidar_injection.yaml
