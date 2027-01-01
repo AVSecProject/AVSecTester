@@ -4981,7 +4981,9 @@ Validated trajectory optimization options and the offline phase.
 |---|---|
 | `TrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2.)` | Shared settings of the control offsets that every optimization searches. |
 | `PlanTrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2., horizon_s: float = 4.)` | Subclass of `TrajectoryOptimization`. Black-box attack settings for a driving system that plans a trajectory. |
-| `PredictionTrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2., goal: PredictionGoal = "ego_route", horizon_s: float = 4., interval_s: float = .5, duration_s: float = 3., min_ahead_m: float = 6., random_starts: int = 32, start_seed: int = 0)` | Subclass of `TrajectoryOptimization`. Attack settings for the motion predictor of the driving system. |
+| `BrakingRule(vehicle_deceleration_mps2: float = 1.2, stop_margin_m: float = 5., lateral_margin_m: float = .3, max_deceleration_mps2: float = 4.)` | Safe-distance rule that tells how hard the ego must brake for a vehicle in its path. |
+| `PredictionTrajectoryOptimization(optimizer: GradientOptimizer, knot_spacing_s: float = 1., acceleration_mps2: float = 2., lateral_acceleration_mps2: float = 2., goal: PredictionGoal = "ego_route", horizon_s: float = 4., interval_s: float = .5, duration_s: float = 3., min_ahead_m: float = 6., sustained_s: float = .4, lead_s: float \| None = None, braking: BrakingRule = BrakingRule(), random_starts: int = 32, start_seed: int = 0)` | Subclass of `TrajectoryOptimization`. Attack settings for the motion predictor of the driving system. |
+| `PredictionTrajectoryOptimization.score_unit: tuple[str, str]` | Suffix and unit of the reported scores. |
 | `PredictionTrajectoryOptimization.uses_gradients: bool` | Whether the optimizer needs gradients of the predictor. |
 <!-- api:end -->
 

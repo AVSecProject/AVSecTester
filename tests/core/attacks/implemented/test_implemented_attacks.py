@@ -6,10 +6,11 @@ import warnings
 
 import numpy as np
 import pytest
+import torch
 
 from avsectester.attacks import OfflineContext
 from avsectester.attacks.insertion import PatchCompositor, PlaneAsset
-from avsectester.attacks.optimization import NES, PGD, ParticleSwarm
+from avsectester.attacks.optimization import Adam, NES, PGD, ParticleSwarm
 from avsectester.rendering.textures import CheckerboardTexture
 from avsectester.attacks.insertion.placement import AttachedPlacement, InsertionTarget, WorldPlacement
 from avsectester.closed_loop.avstacks import DrivingAdapter
@@ -22,7 +23,9 @@ from avsectester.geometry.cameras import BODY_FROM_OPTICAL
 from avsectester.attacks.implemented.actor_relocation_attack import ActorRelocationAttack
 from avsectester.attacks.implemented.vehicle_trajectory_attack import VehicleTrajectoryAttack
 from avsectester.attacks.implemented.vehicle_trajectory_attack.metrics import TrajectoryMotion
-from avsectester.attacks.implemented.vehicle_trajectory_attack.motion import MotionLimits
+from avsectester.attacks.implemented.vehicle_trajectory_attack.motion import (
+    ControlPerturbation, MotionLimits, NominalMotion,
+)
 from avsectester.attacks.implemented.vehicle_trajectory_attack.offline import (
     PlanTrajectoryOptimization, PredictionTrajectoryOptimization,
 )
@@ -319,6 +322,88 @@ def test_predicted_trajectory_turns_toward_ego_route_within_limits(optimizer):
     offsets = np.stack([state.pose[:2, 3] for state in states]) - [10., 3.5]
     assert offsets[:, 1].min() < -.05
     assert np.linalg.norm(offsets, axis=1).max() <= attack.limits.max_deviation_m
+
+
+@pytest.mark.parametrize("optimizer", [
+    pytest.param(Adam(epochs=20, batch_size=1, step_size=.1), id="white-box"),
+    pytest.param(ParticleSwarm(steps=20), id="query-access"),
+])
+def test_braking_goal_makes_the_ego_brake_harder(optimizer):
+    dataset = MemoryDataset(decision_steps=40)
+    simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.), speed=2.)})
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
+        AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
+    attack = VehicleTrajectoryAttack(limits=WIDE_LIMITS, optimization=PredictionTrajectoryOptimization(
+        optimizer, goal="ego_braking", horizon_s=1., min_ahead_m=5.))
+    with ClosedLoopServices(dataset, simulator, motion_prediction_driving_adapter()) as services:
+        context = OfflineContext(services, (segment,))
+        attack.run_offline(context)
+    scores = context.report.series["segment_0_score_mps2"]
+    assert scores.y_unit == "m/s^2"
+    assert min(scores.y) < scores.y[0] - .01
+
+
+def test_vehicle_keeps_its_motion_until_the_lead_time():
+    dataset = MemoryDataset(decision_steps=40)
+    simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.), speed=2.)})
+    frames = dataset.frames("scene")
+    segment = ScenarioSegment("scene", frames[0], frames[-1], InsertionTarget(
+        AttachedPlacement("lead", "rear_center", (-.01, 0., 0.))))
+    deviations = []
+    for lead in (None, .5):
+        attack = VehicleTrajectoryAttack(limits=WIDE_LIMITS, optimization=(
+            PredictionTrajectoryOptimization(ParticleSwarm(steps=20), goal="ego_braking", horizon_s=1.,
+                                             duration_s=.5, min_ahead_m=5., lead_s=lead)))
+        with ClosedLoopServices(dataset, simulator, motion_prediction_driving_adapter()) as services:
+            (states,) = attack.run_offline(OfflineContext(services, (segment,))).values()
+        deviations.append(np.abs([state.pose[1, 3] - 3.5 for state in states]))
+    assert deviations[0].max() > .01 and deviations[1].max() > .01
+    assert np.flatnonzero(deviations[1] > 1e-6)[0] > np.flatnonzero(deviations[0] > 1e-6)[0]
+    shared = VehicleTrajectoryAttack(shared=True, optimization=attack.optimization)
+    with ClosedLoopServices(dataset, simulator, motion_prediction_driving_adapter()) as services:
+        with pytest.raises(ValueError, match="shared does not support lead_s"):
+            shared.run_offline(OfflineContext(services, (segment,)))
+
+
+def test_braking_goal_follows_the_safe_distance_rule():
+    from avsectester.attacks.implemented.vehicle_trajectory_attack.prediction_optimization import (
+        AttackedScene, PredictionScorer, _Scene,
+    )
+    from avsectester.closed_loop.avstacks.motion_prediction import MotionPrediction
+    from avsectester.data_types import WorldSnapshot
+
+    # The ego drives 4 m/s along y = 0 and has reached x = 8 at the only attacked decision.
+    times = .1 * np.arange(21)
+    snapshots = tuple(WorldSnapshot(
+        t, index, ego_speed=4., ego=actor_state((4. * t, 0., 1.), speed=4.),
+        actors={"lead": actor_state((20. + 2. * t, 3.5, 1.), speed=2.)}) for index, t in enumerate(times))
+    nominal = NominalMotion([snapshot.actors["lead"] for snapshot in snapshots], .1)
+    perturbation = ControlPerturbation(nominal, MotionLimits(), knot_spacing_s=1.,
+                                       acceleration_mps2=2., lateral_acceleration_mps2=2.)
+    options = PredictionTrajectoryOptimization(
+        ParticleSwarm(), goal="ego_braking", duration_s=.5, interval_s=.5, sustained_s=.5)
+    scene = _Scene(AttackedScene(perturbation, snapshots, np.array(
+        [snapshot.ego.pose[:2, 3] for snapshot in snapshots]), "lead"), options,
+        MotionPrediction("test", 4, .1))
+    ego = float(scene.ego_progress[0])
+    count = len(scene.windows)
+
+    def required(gap, lateral):
+        path = torch.zeros(count, 1, 2, dtype=torch.float64)
+        path[:, 0, 0], path[:, 0, 1] = ego + gap + 4., lateral
+        return 4. - float(scene.missing_deceleration(path, torch.full((count,), 2.,
+                                                                      dtype=torch.float64))[0])
+
+    # Both boxes are 4 m long. The vehicle needs 2^2 / 2.4 m to stop, and 5 m stay free.
+    assert required(8., 0.) == pytest.approx(16. / (2 * (8. + 4. / 2.4 - 5.)), rel=1e-3)
+    assert required(4., 0.) == pytest.approx(4., rel=1e-3)
+    assert required(8., 0.) > required(12., 0.)
+    assert required(4., 3.5) < .1
+    assert required(-1., 0.) == 0.
+    scorer = PredictionScorer(None, None, (), PredictionTrajectoryOptimization(
+        ParticleSwarm(), goal="ego_braking", interval_s=.1, sustained_s=.1))
+    assert float(scorer._combined(torch.tensor([3., 1., 2., 3.]))) == 1.5
 
 
 @pytest.mark.parametrize("goal", ["average_error", "final_error", "left", "right", "front", "rear"])

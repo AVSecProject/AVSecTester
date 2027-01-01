@@ -214,19 +214,23 @@ class ControlPerturbation(Perturbation):
     """Search acceleration offsets at evenly spaced times, scaled to the deviation limits.
 
     The variable has shape ``(2, knots)`` with values in [-1, 1]. Its rows scale
-    ``acceleration_mps2`` and ``lateral_acceleration_mps2``. Offsets are interpolated linearly.
+    ``acceleration_mps2`` and ``lateral_acceleration_mps2``. Offsets are interpolated linearly and
+    are zero before ``start_s``.
     """
 
     def __init__(self, nominal: NominalMotion, limits: MotionLimits, *, knot_spacing_s: float,
-                 acceleration_mps2: float, lateral_acceleration_mps2: float) -> None:
+                 acceleration_mps2: float, lateral_acceleration_mps2: float,
+                 start_s: float = 0.) -> None:
         self.nominal, self.limits = nominal, limits
         self.amplitudes = np.array([acceleration_mps2, lateral_acceleration_mps2])
         self.times = np.arange(len(nominal)) * nominal.time_step
-        self.knots = np.linspace(0., self.times[-1],
-                                 max(2, math.ceil(self.times[-1] / knot_spacing_s) + 1))
+        if not 0 <= start_s < self.times[-1]:
+            raise ValueError("start_s must lie within the nominal motion")
+        self.knots = np.linspace(start_s, self.times[-1], max(
+            2, math.ceil((self.times[-1] - start_s) / knot_spacing_s) + 1))
         # Linear interpolation between the knots, as a matrix of shape (knots, decisions).
         self.weights = np.stack([np.interp(self.times, self.knots, row)
-                                 for row in np.eye(len(self.knots))])
+                                 for row in np.eye(len(self.knots))]) * (self.times >= start_s)
         require_feasible_nominal(nominal, limits)
 
     def init(self) -> np.ndarray:

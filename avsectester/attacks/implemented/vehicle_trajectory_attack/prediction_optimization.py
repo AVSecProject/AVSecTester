@@ -32,6 +32,8 @@ _DEVIATION_WEIGHT = 20.
 _ROUTE_SPACING_M = .5
 # Predictions near the end of the clean run can pass the end of the driven route.
 _ROUTE_EXTENSION_M = 100.
+# Width of the smooth step with which a vehicle enters the ego's path.
+_OVERLAP_WIDTH_M = .2
 
 
 def motion_prediction(adapter: DrivingAdapter | None) -> MotionPrediction:
@@ -151,6 +153,52 @@ class _Scene:
         self.heading_limit = math.radians(self.model.limits.max_heading_deviation_deg)
         self.nominal = torch.from_numpy(_observed(nominal, self.box_center)[:, :3])
         self.route = torch.from_numpy(_extended_route(scene.ego_positions))
+        self.braking = options.braking if options.goal == "ego_braking" else None
+        if self.braking is not None:
+            self._set_ego(scene)
+
+    def _set_ego(self, scene: AttackedScene) -> None:
+        """Keep the ego's position along its route and its speed at the attacked decisions."""
+        seen = [scene.snapshots[window[-1]] for window in self.windows]
+        vehicle, ego = self.model.nominal.states[0].extent, seen[0].ego.extent
+        if vehicle is None or ego is None:
+            raise ValueError("ego_braking requires the box extents of the vehicle and the ego")
+        self.half_lengths, self.half_widths = ((vehicle[axis] + ego[axis]) / 2 for axis in (0, 1))
+        centers = torch.tensor([_actor_state(snapshot.ego)[:2] for snapshot in seen],
+                               dtype=torch.float64)
+        self.ego_progress = self.along_route(centers)[0]
+        self.ego_speeds = torch.tensor([snapshot.ego_speed for snapshot in seen], dtype=torch.float64)
+
+    def along_route(self, points: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Return the progress along the ego route and the lateral distance of ``(..., 2)`` points."""
+        steps = self.route[1:] - self.route[:-1]
+        lengths = steps.norm(dim=1)
+        progress = torch.cat((lengths.new_zeros(1), lengths.cumsum(dim=0)))
+        middles = (self.route[1:] + self.route[:-1]) / 2
+        nearest = torch.cdist(points.detach().reshape(-1, 2), middles).argmin(dim=1).reshape(
+            points.shape[:-1])
+        ahead = (steps / lengths[:, None])[nearest]
+        offsets = points - self.route[nearest]
+        lateral = offsets[..., 1] * ahead[..., 0] - offsets[..., 0] * ahead[..., 1]
+        return progress[nearest] + (offsets * ahead).sum(dim=-1), lateral.abs()
+
+    def missing_deceleration(self, paths: torch.Tensor, speeds: torch.Tensor) -> torch.Tensor:
+        """Return by how much each ``(steps, 2)`` path misses the largest deceleration of the ego.
+
+        ``speeds`` are the vehicle's speeds at the decisions. The step that requires the hardest
+        braking counts. A vehicle beside or behind the ego requires none.
+        """
+        rule = self.braking
+        assert rule is not None
+        progress, lateral = self.along_route(paths)
+        gap = progress - self.ego_progress[:, None] - self.half_lengths
+        room = gap + speeds[:, None] ** 2 / (2 * rule.vehicle_deceleration_mps2) - rule.stop_margin_m
+        # The smallest distance that still allows a stop with the largest deceleration.
+        shortest = self.ego_speeds[:, None] ** 2 / (2 * rule.max_deceleration_mps2)
+        required = rule.max_deceleration_mps2 * shortest / torch.maximum(room, shortest).clamp(min=1e-6)
+        inside = torch.sigmoid(
+            (self.half_widths + rule.lateral_margin_m - lateral) / _OVERLAP_WIDTH_M)
+        return rule.max_deceleration_mps2 - (required * inside * gap.clamp(0., 1.)).amax(dim=1)
 
     @staticmethod
     def _target(scene: AttackedScene, window: np.ndarray, category: str) -> PredictionTarget:
@@ -180,7 +228,10 @@ class _Scene:
 
 def _goal_losses(goal: str, paths: PredictedPaths, scene: _Scene, states: torch.Tensor,
                  decisions: np.ndarray) -> torch.Tensor:
-    """Return one loss in meters per prediction, averaged over its modes by confidence."""
+    """Return one loss per prediction, in m/s^2 for ``ego_braking`` and otherwise in meters.
+
+    ``ego_braking`` uses the most confident mode. The other goals average the modes by confidence.
+    """
     predicted = torch.as_tensor(paths.positions).cpu()
     confidences = torch.as_tensor(paths.confidences).cpu()
     steps = min(len(scene.future), predicted.shape[2])
@@ -188,6 +239,9 @@ def _goal_losses(goal: str, paths: PredictedPaths, scene: _Scene, states: torch.
     exists = torch.from_numpy(indices < len(states))
     driven = states[torch.from_numpy(np.minimum(indices, len(states) - 1))]
     predicted = predicted[:, :, :steps]
+    if goal == "ego_braking":
+        likely = predicted[torch.arange(len(predicted)), confidences.argmax(dim=1)]
+        return scene.missing_deceleration(likely, states[torch.from_numpy(decisions), 3:].norm(dim=1))
     if goal == "ego_route":
         points = predicted.flatten(1, 2)
         values = torch.cdist(points, scene.route.expand(len(points), -1, -1)).amin(dim=2)
@@ -214,13 +268,23 @@ class PredictionScorer(Scorer):
 
     Inputs are offsets of shape ``(2, knots)`` and targets are scene indices. Tensors that require
     gradients also carry a penalty for positions beyond the deviation limit, because shrinking all
-    offsets after every update would undo progress at the other times. Other inputs are scaled to
-    the limit first and read only the predictor's outputs.
+    offsets after every update would undo progress at the other times. For ``ego_braking``, they
+    follow the logarithm of the reached deceleration. Other inputs are scaled to the limit first and
+    read only the predictor's outputs.
     """
 
     def __init__(self, session: ClosedLoopSession, prediction: MotionPrediction,
-                 scenes: Sequence[_Scene], goal: str) -> None:
-        self.session, self.prediction, self.scenes, self.goal = session, prediction, scenes, goal
+                 scenes: Sequence[_Scene], options: PredictionTrajectoryOptimization) -> None:
+        self.session, self.prediction, self.scenes = session, prediction, scenes
+        self.goal = options.goal
+        # Consecutive predictions that count together for ego_braking.
+        self.sustained = round(options.sustained_s / options.interval_s) + 1
+
+    def _combined(self, losses: torch.Tensor) -> torch.Tensor:
+        """Combine the losses of a scene's consecutive predictions."""
+        if self.goal != "ego_braking":
+            return losses.mean()
+        return losses.unfold(0, min(self.sustained, len(losses)), 1).mean(dim=1).min()
 
     def target_scores(self, images: Any, targets: Any) -> Any:
         if torch.is_tensor(images) and images.requires_grad:
@@ -246,10 +310,16 @@ class PredictionScorer(Scorer):
         scores = []
         for index, states in enumerate(candidates):
             own = slice(index * count, (index + 1) * count)
-            score = _goal_losses(
+            score = self._combined(_goal_losses(
                 self.goal, PredictedPaths(paths.positions[own], paths.confidences[own], paths.time_step),
-                scene, states, scene.windows[:, -1]).mean()
-            scores.append(score + _DEVIATION_WEIGHT * scene.excess(states) if gradients else score)
+                scene, states, scene.windows[:, -1]))
+            if gradients:
+                if scene.braking is not None:
+                    # Far from the ego's path, the braking itself has almost no gradient.
+                    largest = scene.braking.max_deceleration_mps2
+                    score = -torch.log((largest - score).clamp(min=1e-12) / largest)
+                score = score + _DEVIATION_WEIGHT * scene.excess(states)
+            scores.append(score)
         return torch.stack(scores)
 
 
@@ -296,7 +366,7 @@ def optimize_by_prediction(
     returned offsets are not scaled. The first score belongs to the nominal trajectory.
     """
     prepared = [_Scene(scene, options, prediction) for scene in scenes]
-    scorer = PredictionScorer(session, prediction, prepared, options.goal)
+    scorer = PredictionScorer(session, prediction, prepared, options)
 
     def mean_scores(deltas: np.ndarray) -> np.ndarray:
         return np.mean([scorer.target_scores(deltas, [index] * len(deltas))

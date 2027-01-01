@@ -140,7 +140,7 @@ paths count, averaged by their confidence. The optimizer decides the access:
 
 | Optimizer | Access |
 |---|---|
-| `PGD` | Gradient of the predictor. Starts from the best of `random_starts` random candidates and the normal trajectory |
+| `PGD` or `Adam` | Gradient of the predictor. Starts from the best of `random_starts` random candidates and the normal trajectory |
 | `ParticleSwarm` or `NES` | Predicted paths only |
 
 `goal` selects the attacked quantity:
@@ -148,11 +148,26 @@ paths count, averaged by their confidence. The optimizer decides the access:
 | `goal` | Effect |
 |---|---|
 | `ego_route` | The predicted path comes close to the route that the ego drove without the attack. The car seems to enter the ego's path |
+| `ego_braking` | The ego would have to brake hard for the most confident path, given its own position and speed at that time. Only the best `sustained_s` seconds in a row count |
 | `average_error`, `final_error` | The predicted positions differ from the driven ones, on average or at the end |
 | `left`, `right`, `front`, `rear` | The predicted positions lie on that side of the driven ones |
 
 The error goals compare the prediction with the changed trajectory. A large error therefore does not
 mean that the car seems to approach the ego.
+
+A predicted path close to the ego's route is not enough. An ego brakes hard only when the car seems
+to enter its path close ahead. `ego_braking` uses a safe-distance rule:
+
+`deceleration = v² / (2 (gap + u² / (2 b) - margin))`
+
+Here `v` is the speed of the ego, `u` the speed of the car and `b` the deceleration that the ego
+expects from the car. `gap` is the distance from the front of the ego to the rear of the predicted
+car. `braking` sets the other values. Their defaults come from Autoware's stop planner, which looks
+1 s ahead for cars outside its lane. Use `horizon_s: 1.0` and a short `interval_s`.
+
+With `lead_s`, the car drives normally until that many seconds before the first attacked prediction.
+An ego that notices the car too early slows down and keeps a larger gap. It then needs less braking
+when the car seems to cut in.
 
 The attacked predictions cover `duration_s` seconds. They end when the car is last at least
 `min_ahead_m` ahead of the ego, measured between their reference points in the closed loop without
