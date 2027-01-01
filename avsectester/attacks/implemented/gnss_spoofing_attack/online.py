@@ -18,7 +18,7 @@ from .lane import lane_position
 if TYPE_CHECKING:
     from avsectester.closed_loop.simulators.base import SensorView
 
-GNSS_POSE = "geometry_msgs/msg/PoseWithCovarianceStamped"
+_GNSS_POSE = "geometry_msgs/msg/PoseWithCovarianceStamped"
 
 
 @dataclass(frozen=True)
@@ -64,8 +64,8 @@ class SpoofGnss(SensorAttackAction):
         return dict(self._receipt)
 
     def apply(self, data: Any, view: SensorView) -> Any:
-        if not isinstance(data, RosMessage) or data.type != GNSS_POSE:
-            raise TypeError(f"GNSS spoofing requires a {GNSS_POSE} message of a hosted driving system")
+        if not isinstance(data, RosMessage) or data.type != _GNSS_POSE:
+            raise TypeError(f"GNSS spoofing requires a {_GNSS_POSE} message of a hosted driving system")
         profile = self.profile
         position = lane_position(self.scenario_map, view.ego.pose)
         if position is not None:
@@ -103,4 +103,4 @@ class GnssSpoofingRuntime(AttackRuntime):
         return (self.action,)
 
 
-__all__ = ['OffsetProfile', 'GNSS_POSE']
+__all__ = ['OffsetProfile']

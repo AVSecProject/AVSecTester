@@ -55,6 +55,7 @@ nav:
       - Vehicle-hiding patch attack: docs/examples/vehicle-hiding-patch.md
       - Vehicle trajectory attack: docs/examples/vehicle-trajectory.md
       - Phantom injection attack: docs/examples/phantom-injection.md
+      - Sensor spoofing attacks: docs/examples/sensor-spoofing.md
       - Openpilot lane-patch attack: docs/examples/openpilot-lane-patch.md
   - Reference:
       - Configuration: docs/reference/configuration.md

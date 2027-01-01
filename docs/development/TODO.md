@@ -39,7 +39,7 @@ owns them. Other documents link to these component sections.
 ## Attacks
 
 - [x] **Image patch attack.**
-- [ ] **LiDAR spoofing attack.**
+- [x] **LiDAR spoofing attack.**
 - [ ] **GPS spoofing attack.**
 - [ ] **mmWave radar spoofing attack.**
 - [ ] **Physical object attack.**

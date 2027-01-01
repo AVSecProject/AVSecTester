@@ -106,4 +106,4 @@ class RadarSpoofingRuntime(AttackRuntime):
         return (self.action,)
 
 
-__all__ = ['RadarGhost', 'RADAR_TRACKS']
+__all__ = ['RadarGhost']

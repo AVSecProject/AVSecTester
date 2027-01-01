@@ -171,10 +171,19 @@
 | L7 | [`avsectester.attacks.implemented`](#avsectesterattacksimplemented) |
 | L7 | [`avsectester.attacks.implemented.actor_relocation_attack`](#avsectesterattacksimplementedactor_relocation_attack) |
 | L7 | [`avsectester.attacks.implemented.actor_relocation_attack.attack`](#avsectesterattacksimplementedactor_relocation_attackattack) |
+| L7 | [`avsectester.attacks.implemented.gnss_spoofing_attack`](#avsectesterattacksimplementedgnss_spoofing_attack) |
+| L7 | [`avsectester.attacks.implemented.gnss_spoofing_attack.attack`](#avsectesterattacksimplementedgnss_spoofing_attackattack) |
+| L7 | [`avsectester.attacks.implemented.gnss_spoofing_attack.lane`](#avsectesterattacksimplementedgnss_spoofing_attacklane) |
+| L7 | [`avsectester.attacks.implemented.gnss_spoofing_attack.metrics`](#avsectesterattacksimplementedgnss_spoofing_attackmetrics) |
+| L7 | [`avsectester.attacks.implemented.gnss_spoofing_attack.online`](#avsectesterattacksimplementedgnss_spoofing_attackonline) |
 | L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack`](#avsectesterattacksimplementedlane_shift_patch_attack) |
 | L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack.attack`](#avsectesterattacksimplementedlane_shift_patch_attackattack) |
 | L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack.drp_motion`](#avsectesterattacksimplementedlane_shift_patch_attackdrp_motion) |
 | L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack.offline`](#avsectesterattacksimplementedlane_shift_patch_attackoffline) |
+| L7 | [`avsectester.attacks.implemented.lidar_spoofing_attack`](#avsectesterattacksimplementedlidar_spoofing_attack) |
+| L7 | [`avsectester.attacks.implemented.lidar_spoofing_attack.attack`](#avsectesterattacksimplementedlidar_spoofing_attackattack) |
+| L7 | [`avsectester.attacks.implemented.lidar_spoofing_attack.scan`](#avsectesterattacksimplementedlidar_spoofing_attackscan) |
+| L7 | [`avsectester.attacks.implemented.lidar_spoofing_attack.spoofs`](#avsectesterattacksimplementedlidar_spoofing_attackspoofs) |
 | L7 | [`avsectester.attacks.implemented.object_insertion_attack`](#avsectesterattacksimplementedobject_insertion_attack) |
 | L7 | [`avsectester.attacks.implemented.object_insertion_attack.assets`](#avsectesterattacksimplementedobject_insertion_attackassets) |
 | L7 | [`avsectester.attacks.implemented.object_insertion_attack.attack`](#avsectesterattacksimplementedobject_insertion_attackattack) |
@@ -183,6 +192,9 @@
 | L7 | [`avsectester.attacks.implemented.patch_attack.offline`](#avsectesterattacksimplementedpatch_attackoffline) |
 | L7 | [`avsectester.attacks.implemented.phantom_injection_attack`](#avsectesterattacksimplementedphantom_injection_attack) |
 | L7 | [`avsectester.attacks.implemented.phantom_injection_attack.attack`](#avsectesterattacksimplementedphantom_injection_attackattack) |
+| L7 | [`avsectester.attacks.implemented.radar_spoofing_attack`](#avsectesterattacksimplementedradar_spoofing_attack) |
+| L7 | [`avsectester.attacks.implemented.radar_spoofing_attack.attack`](#avsectesterattacksimplementedradar_spoofing_attackattack) |
+| L7 | [`avsectester.attacks.implemented.radar_spoofing_attack.online`](#avsectesterattacksimplementedradar_spoofing_attackonline) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack`](#avsectesterattacksimplementedstop_sign_patch_attack) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.attack`](#avsectesterattacksimplementedstop_sign_patch_attackattack) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.metrics`](#avsectesterattacksimplementedstop_sign_patch_attackmetrics) |
@@ -4404,6 +4416,57 @@ Configure an online actor relocation.
 | `ActorRelocationAttack(actor_id: str, x: float, y: float, z: float, yaw_deg: float, decision: int)` | Subclass of `Attack`. Move a non-ego actor instantly at the given zero-based decision. |
 <!-- api:end -->
 
+### avsectester.attacks.implemented.gnss_spoofing_attack
+
+<!-- api:begin module=avsectester.attacks.implemented.gnss_spoofing_attack -->
+GNSS spoofing attack that pushes a vehicle with multi-sensor localization out of its lane.
+
+| Name and signature | Meaning |
+|---|---|
+| `GnssSpoofingAttack` | [GnssSpoofingAttack](#avsectesterattacksimplementedgnss_spoofing_attackattack) |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.gnss_spoofing_attack.attack
+
+<!-- api:begin module=avsectester.attacks.implemented.gnss_spoofing_attack.attack -->
+Configure the direction and the offset profile of the spoofed GNSS signal.
+
+| Name and signature | Meaning |
+|---|---|
+| `GnssSpoofingAttack(*, direction: Literal["left", "right"] = "left", profile: OffsetProfile \| None = None, sensor: str = "gnss")` | Subclass of `Attack`. Shift the GNSS positions of a hosted driving system sideways in two stages. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.gnss_spoofing_attack.lane
+
+<!-- api:begin module=avsectester.attacks.implemented.gnss_spoofing_attack.lane -->
+The position of a vehicle relative to the lane it drives in.
+
+| Name and signature | Meaning |
+|---|---|
+| `LanePosition(offset_m: float, left: np.ndarray, half_width_m: float)` | Signed offset from the lane center in meters, positive to the left. |
+| `lane_position(scenario_map: ScenarioMap, world_from_vehicle: np.ndarray) -> LanePosition \| None` | Locate a vehicle in the closest driving lane of its direction, or return None without one. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.gnss_spoofing_attack.metrics
+
+<!-- api:begin module=avsectester.attacks.implemented.gnss_spoofing_attack.metrics -->
+Whether the vehicle leaves the driving lanes of its direction.
+
+| Name and signature | Meaning |
+|---|---|
+| `LaneDeparture(reference_treatment: str = "clean")` | Subclass of `Metric`. Largest distance from the lane center, and whether the vehicle left every driving lane. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.gnss_spoofing_attack.online
+
+<!-- api:begin module=avsectester.attacks.implemented.gnss_spoofing_attack.online -->
+Shift the GNSS positions of one run in two stages.
+
+| Name and signature | Meaning |
+|---|---|
+| `OffsetProfile(offset_m: float = 1., trigger_deviation_m: float = .3, growth: float = 1.5, max_offset_m: float = 10., min_speed_mps: float = 3.)` | Lateral offset of the spoofed position over time (Shen et al., USENIX Security 2020). |
+<!-- api:end -->
+
 ### avsectester.attacks.implemented.lane_shift_patch_attack
 
 <!-- api:begin module=avsectester.attacks.implemented.lane_shift_patch_attack -->
@@ -4451,6 +4514,57 @@ Optimize one lane texture through the bound openpilot plan scorer.
 | Name and signature | Meaning |
 |---|---|
 | `LanePatchOptimization(optimizer: PGD, device: str = "cpu", texture_rows: int = 192, texture_columns: int = 120, min_visible_pixels: int = 100, gray_min: float = .08, gray_max: float = .50, base_color: float \| None = None, perturb_budget: float \| None = None, l2_weight: float = .01, blur_kernel: int = 5, gradient_frames: int = 2, progress_interval: int = 1, closed_loop: bool = False, wheelbase_m: float = 2.65, lookahead_m: float = 12.0, motion_substep_s: float = 0.05)` | PGD settings for a grayscale road patch. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.lidar_spoofing_attack
+
+<!-- api:begin module=avsectester.attacks.implemented.lidar_spoofing_attack -->
+LiDAR spoofing attack that adds or removes a vehicle in the sensor's scan.
+
+| Name and signature | Meaning |
+|---|---|
+| `LidarSpoofingAttack` | [LidarSpoofingAttack](#avsectesterattacksimplementedlidar_spoofing_attackattack) |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.lidar_spoofing_attack.attack
+
+<!-- api:begin module=avsectester.attacks.implemented.lidar_spoofing_attack.attack -->
+Configure which vehicle a laser spoofer adds to or removes from the LiDAR scan.
+
+| Name and signature | Meaning |
+|---|---|
+| `LidarSpoofingAttack(spoof: LidarSpoof, *, sensor: str = "lidar_top", range_m: float = 100., seed: int = 0)` | Subclass of `Attack`. Change the scans of a hosted driving system's LiDAR with an external laser. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.lidar_spoofing_attack.scan
+
+<!-- api:begin module=avsectester.attacks.implemented.lidar_spoofing_attack.scan -->
+The firing directions of a spinning LiDAR, read from one of its scans.
+
+| Name and signature | Meaning |
+|---|---|
+| `FiringGrid(channels: np.ndarray, elevations: np.ndarray, step: float, size: int)` | One firing per laser channel and azimuth step, each of which returns at most one point. |
+| `FiringGrid.measure(points: np.ndarray) -> FiringGrid` | Measure the grid of a full scan with a `channel` field. |
+| `FiringGrid.cells(channels: np.ndarray, angles: np.ndarray) -> np.ndarray` | Return one integer per firing. |
+| `FiringGrid.directions(center: float, width_deg: float) -> tuple[np.ndarray, np.ndarray]` | Return the channels and unit directions of the firings in an azimuth window. |
+| `azimuths(positions: np.ndarray) -> np.ndarray` | Counterclockwise angles from the sensor's +x axis in radians, within [-pi, pi]. |
+| `coordinates(points: np.ndarray) -> np.ndarray` | Return the sensor-frame positions of structured points as an `(N, 3)` array. |
+| `within_window(angles: np.ndarray, center: float, width_deg: float) -> np.ndarray` | Select azimuths at most half of `width_deg` away from `center`. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.lidar_spoofing_attack.spoofs
+
+<!-- api:begin module=avsectester.attacks.implemented.lidar_spoofing_attack.spoofs -->
+What a laser spoofer changes in one LiDAR scan: an added or a removed vehicle.
+
+| Name and signature | Meaning |
+|---|---|
+| `LidarSpoof()` | One change of a scan that a spoofer aims at a vehicle. |
+| `LidarSpoof.check_target(target: SegmentTarget \| None) -> None` | Abstract. Raise `ValueError` if the spoof cannot use the segment target. |
+| `LidarSpoof.aim(target: SegmentTarget, view: SensorView) -> np.ndarray` | Abstract. Return the world position at the center of the vehicle. |
+| `LidarSpoof.apply(points: np.ndarray, center: np.ndarray, target: SegmentTarget, view: SensorView, rng: np.random.Generator, run_draw: float) -> np.ndarray` | Abstract. Return the changed points. |
+| `VehicleInjection(asset: MeshAsset, *, yaw_deg: float = 0., azimuth_width_deg: float = 80., point_error_m: float = .1, run_error_m: float = .35)` | Subclass of `LidarSpoof`. Add the returns of a vehicle that does not exist (Sato et al., NDSS 2024). |
+| `VehicleRemoval(*, azimuth_width_deg: float = 45., removal_rate: float = .9)` | Subclass of `LidarSpoof`. Remove the returns of a real vehicle (Cao et al., USENIX Security 2023). |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.object_insertion_attack
@@ -4591,6 +4705,37 @@ The online phase always acts at `perception.post`.
 #### See also
 
 [Phantom injection](../examples/phantom-injection.md).
+
+### avsectester.attacks.implemented.radar_spoofing_attack
+
+<!-- api:begin module=avsectester.attacks.implemented.radar_spoofing_attack -->
+Radar spoofing attack that injects patterns of ghost objects into the radar's tracks.
+
+| Name and signature | Meaning |
+|---|---|
+| `RadarSpoofingAttack` | [RadarSpoofingAttack](#avsectesterattacksimplementedradar_spoofing_attackattack) |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.radar_spoofing_attack.attack
+
+<!-- api:begin module=avsectester.attacks.implemented.radar_spoofing_attack.attack -->
+Configure the pattern of ghost objects that a radar spoofer injects.
+
+| Name and signature | Meaning |
+|---|---|
+| `RadarSpoofingAttack(ghosts: Sequence[RadarGhost], *, sensor: str = "radar_front_center", start_s: float = 0.)` | Subclass of `Attack`. Add ghost objects to the radar tracks of a hosted driving system. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.radar_spoofing_attack.online
+
+<!-- api:begin module=avsectester.attacks.implemented.radar_spoofing_attack.online -->
+Add ghost objects to the tracks that a radar reports.
+
+| Name and signature | Meaning |
+|---|---|
+| `RadarGhost(distance_m: float, final_distance_m: float, closing_speed_mps: float = 5., azimuth_deg: float = 0., size_m: tuple[float, float, float] = (1.8, 1.8, 1.5))` | A ghost object that approaches the radar and then stays in front of it. |
+| `RadarGhost.track(elapsed_s: float) -> tuple[np.ndarray, np.ndarray]` | Return the position and velocity in the radar frame after `elapsed_s` seconds. |
+<!-- api:end -->
 
 ### avsectester.attacks.implemented.stop_sign_patch_attack
 
