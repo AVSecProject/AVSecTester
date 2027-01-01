@@ -302,6 +302,9 @@ authors. Never commit to them, change them or push to them.
 - [x] Drive each new attack once, pick the best case and add its video
 - [x] Documentation for GNSS and radar spoofing
 - [x] CI checks on the demo branch
+- [x] Sharper CARLA videos: the saved drives are filmed again in full HD, without driving again
+- [x] Website: captions state the setup, Documentation holds all documents, new architecture figure
+- [ ] Stop sign video in the style of the other demos, from NuRec 26.04
 
 ### How faithful the sensor attacks are
 

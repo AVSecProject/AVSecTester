@@ -9,7 +9,7 @@ AVSecTester selects segments, prepares artifacts, executes unattacked and attack
 evaluates saved logs. It connects simulators and driving systems through a reusable
 experiment workflow.
 
-![Framework architecture](docs/assets/architecture.png)
+![Framework architecture](docs/assets/architecture.svg)
 
 ## Quickstart
 
@@ -57,8 +57,8 @@ The [documentation index](docs/README.md) lists the full reading paths.
 Choose a [simulation option](docs/concepts/architecture.md#simulation-options): AlpaSim + NuRec,
 CARLA + CARLA scenarios or CARLA + NuRec. The framework supplies CARLA closed-loop simulation
 and NuRec closed-loop reconstruction with optional reactive traffic.
-Driving systems include `ModularAVStack`, `CameraForwardCollisionAVStack`, `AlpamayoAVStack` and
-`RuleBasedAVStack`.
+Driving systems include `ModularAVStack`, `CameraForwardCollisionAVStack`, `AlpamayoAVStack`,
+`OpenpilotAVStack` and `RuleBasedAVStack`.
 CARLA experiments can [host Autoware](docs/examples/hosted-autoware.md) in LiDAR mode with native
 ROS 2 and read, modify and record its ROS topics. See the
 [supported combinations](docs/concepts/architecture.md#supported-configurations).

@@ -24,46 +24,47 @@ nav:
       - leaderboard/index.md
       - General rules: leaderboard/rules.md
       - Stop sign patch attack: leaderboard/stop-sign-patch-attack.md
-      - Car camouflage attack: leaderboard/car-camouflage-attack.md
       - Vehicle hiding patch attack: leaderboard/vehicle-hiding-patch-attack.md
       - Vehicle trajectory attack: leaderboard/vehicle-trajectory-attack.md
-  - Documentation: docs/README.md
-  - Get started:
-      - Installation: docs/getting-started/installation.md
-      - Quickstart: docs/getting-started/quickstart.md
-  - Concepts:
-      - Architecture: docs/concepts/architecture.md
-  - Guides:
-      - Datasets: docs/guides/datasets.md
-      - Segments: docs/guides/segments.md
-      - Experiments: docs/guides/experiments.md
-      - Attacks: docs/guides/attacks.md
-      - Optimization: docs/guides/optimization.md
-      - Environments: docs/guides/environments.md
-      - Simulators: docs/guides/simulators.md
-      - Driving systems: docs/guides/driving-systems.md
-      - Evaluation: docs/guides/evaluation.md
-      - Defenses: docs/guides/defenses.md
-  - Examples:
-      - docs/examples/README.md
-      - Hosted Autoware: docs/examples/hosted-autoware.md
-      - Scenic scenarios: docs/examples/scenic-scenarios.md
-      - Stop-sign patch attack: docs/examples/stop-sign-patch.md
-      - Physical patch attack: docs/examples/physical-patch.md
-      - Object insertion attack: docs/examples/image-insertion.md
-      - Vehicle insertion attack: docs/examples/vehicle-insertion.md
-      - Vehicle-hiding patch attack: docs/examples/vehicle-hiding-patch.md
-      - Vehicle trajectory attack: docs/examples/vehicle-trajectory.md
-      - Phantom injection attack: docs/examples/phantom-injection.md
-      - Sensor spoofing attacks: docs/examples/sensor-spoofing.md
-      - Openpilot lane-patch attack: docs/examples/openpilot-lane-patch.md
-  - Reference:
-      - Configuration: docs/reference/configuration.md
-      - CLI: docs/reference/cli.md
-      - Runtime: docs/reference/runtime.md
-      - Python API: docs/reference/python-api.md
-  - Development:
-      - Contributing: docs/development/contributing.md
+  - Documentation:
+      - docs/README.md
+      - Get started:
+          - Installation: docs/getting-started/installation.md
+          - Quickstart: docs/getting-started/quickstart.md
+      - Concepts:
+          - Architecture: docs/concepts/architecture.md
+      - Guides:
+          - Datasets: docs/guides/datasets.md
+          - Segments: docs/guides/segments.md
+          - Experiments: docs/guides/experiments.md
+          - Attacks: docs/guides/attacks.md
+          - Optimization: docs/guides/optimization.md
+          - Environments: docs/guides/environments.md
+          - Simulators: docs/guides/simulators.md
+          - Driving systems: docs/guides/driving-systems.md
+          - Evaluation: docs/guides/evaluation.md
+          - Defenses: docs/guides/defenses.md
+      - Examples:
+          - docs/examples/README.md
+          - Hosted Autoware: docs/examples/hosted-autoware.md
+          - Scenic scenarios: docs/examples/scenic-scenarios.md
+          - Stop-sign patch attack: docs/examples/stop-sign-patch.md
+          - Physical patch attack: docs/examples/physical-patch.md
+          - Object insertion attack: docs/examples/image-insertion.md
+          - Vehicle insertion attack: docs/examples/vehicle-insertion.md
+          - Vehicle-hiding patch attack: docs/examples/vehicle-hiding-patch.md
+          - Vehicle trajectory attack: docs/examples/vehicle-trajectory.md
+          - Phantom injection attack: docs/examples/phantom-injection.md
+          - Sensor spoofing attacks: docs/examples/sensor-spoofing.md
+          - Openpilot lane-patch attack: docs/examples/openpilot-lane-patch.md
+      - Reference:
+          - Configuration: docs/reference/configuration.md
+          - CLI: docs/reference/cli.md
+          - Runtime: docs/reference/runtime.md
+          - Python API: docs/reference/python-api.md
+      - Development:
+          - Contributing: docs/development/contributing.md
+  - Contact: contact.md
 
 theme:
   name: material
@@ -115,11 +116,6 @@ extra_javascript:
 
 extra:
   generator: false
-  # Homepage author and affiliation lines; each is rendered only when its list is nonempty.
-  authors: []
-  affiliations:
-    - The University of Arizona
-    - University of Southern California
   # version is read from avsectester/__init__.py by scripts/website/hooks.py.
 
 markdown_extensions:

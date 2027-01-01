@@ -9,10 +9,8 @@ scenarios: >-
 threat_model:
   description: A car near the ego vehicle's lane that drives a maneuver chosen by the attacker.
   references:
-    - >-
-      Zhang et al., "On Adversarial Robustness of Trajectory Prediction for Autonomous Vehicles"
-      (CVPR 2022).
-    - 'Cao et al., "AdvDO: Realistic Adversarial Attacks for Trajectory Prediction" (ECCV 2022).'
+    - '[Zhang et al. (CVPR 2022)](https://arxiv.org/abs/2201.05057)'
+    - '[Cao et al. (ECCV 2022)](https://arxiv.org/abs/2209.08744)'
   limits:
     - The car model is fixed.
     - >-

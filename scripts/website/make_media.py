@@ -45,7 +45,9 @@ from avsectester.runlog import RunLog, StepRecord
 DEFAULT_CAMERA = "camera_front_wide_120fov"
 DEFAULT_LIDAR = "lidar_gt_top_p128"
 DEFAULT_OUTPUT = Path("website/content/assets/media")
-MAX_VIDEO_WIDTH = 1280
+MAX_VIDEO_WIDTH = 1920
+# Text and lines of the timeline keep their size relative to a video of this width.
+DESIGN_WIDTH = 1280
 MAX_IMAGE_WIDTH = 1600
 MAX_VIDEO_SECONDS = 15.0
 
@@ -73,6 +75,11 @@ def frame_of(record: StepRecord, camera: str) -> np.ndarray:
     if image is None:
         raise ValueError(f"Step {record.step} has no recorded {camera!r} image")
     return np.asarray(image, dtype=np.uint8)
+
+
+def image_path(images: Path, segment: int, seed: int, treatment: str, step: int) -> Path:
+    """Path of one image that ``replay_carla`` films for a saved decision."""
+    return Path(images) / f"segment-{segment:05d}" / f"seed-{seed}" / treatment / f"{step:05d}.jpg"
 
 
 def times_of(log: RunLog) -> np.ndarray:
@@ -145,6 +152,13 @@ def _font(size: int) -> Any:
     return ImageFont.load_default(size=size)
 
 
+def read_image(path: Path) -> np.ndarray:
+    from PIL import Image
+
+    with Image.open(path) as image:
+        return np.asarray(image.convert("RGB"))
+
+
 def resize_width(image: np.ndarray, width: int) -> np.ndarray:
     from PIL import Image
 
@@ -192,7 +206,7 @@ def save_still(image: np.ndarray, path: Path, *, max_width: int = MAX_IMAGE_WIDT
     return path
 
 
-def write_video(frames: Sequence[np.ndarray], path: Path, fps: float, *, crf: int = 28) -> Path:
+def write_video(frames: Sequence[np.ndarray], path: Path, fps: float, *, crf: int = 30) -> Path:
     """Encode RGB frames as a muted, web-streamable H.264 MP4."""
     import imageio_ffmpeg
 
@@ -209,7 +223,7 @@ def write_video(frames: Sequence[np.ndarray], path: Path, fps: float, *, crf: in
     writer = imageio_ffmpeg.write_frames(
         str(path), (width, height), fps=fps, codec="libx264", pix_fmt_in="rgb24",
         pix_fmt_out="yuv420p", quality=None, macro_block_size=16,
-        output_params=["-crf", str(crf), "-preset", "slow", "-movflags", "+faststart", "-an"],
+        output_params=["-crf", str(crf), "-preset", "veryslow", "-movflags", "+faststart", "-an"],
     )
     writer.send(None)
     for frame in frames:
@@ -237,7 +251,7 @@ def _rgb(figure: Any) -> np.ndarray:
 def speed_strip(curves: Mapping[str, tuple[np.ndarray, np.ndarray]], width: int, height: int
                 ) -> tuple[np.ndarray, Any]:
     """Plot speed curves and return the image plus a time-to-pixel mapping for a cursor."""
-    figure, axis = _figure(width, height)
+    figure, axis = _figure(width, height, dpi=100 * width // DESIGN_WIDTH)
     for (name, (times, values)), color in zip(curves.items(), ("#1f77b4", "#d62728")):
         axis.plot(times, values, label=name, color=color, linewidth=2)
     axis.set_xlabel("time (s)")
@@ -263,7 +277,8 @@ def action_strip(rows: Mapping[str, tuple[np.ndarray, list[str]]],
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
 
-    figure = Figure(figsize=(width / 100, height / 100), dpi=100)
+    dpi = 100 * width // DESIGN_WIDTH
+    figure = Figure(figsize=(width / dpi, height / dpi), dpi=dpi)
     FigureCanvasAgg(figure)
     bars, axis = figure.subplots(2, 1, sharex=True, height_ratios=(1, 2.4))
     end = max(float(times[-1]) for times, _ in rows.values())
@@ -306,7 +321,7 @@ def with_cursor(strip: np.ndarray, mapping: Any, time: float) -> np.ndarray:
     to_pixel, top, bottom = mapping
     result = strip.copy()
     x = min(max(to_pixel(time), 0), result.shape[1] - 2)
-    result[top:bottom, x:x + 2] = (40, 40, 40)
+    result[top:bottom, x:x + max(2, 2 * result.shape[1] // DESIGN_WIDTH)] = (40, 40, 40)
     return result
 
 
@@ -534,6 +549,7 @@ def compare(arguments: argparse.Namespace) -> None:
     if arguments.last_step is not None:
         count = min(count, arguments.last_step + 1)
     panel = MAX_VIDEO_WIDTH // 2
+    strip_height = arguments.strip_height * MAX_VIDEO_WIDTH // DESIGN_WIDTH
     curves = {name: (times_of(log)[:count], physical_speeds(log)[:count]) for name, log in runs.items()}
     contacts = {}
     if arguments.freeze_at_crash:
@@ -544,9 +560,9 @@ def compare(arguments: argparse.Namespace) -> None:
             curves[name] = (times[:contact + 1], speeds[:contact + 1])
     if arguments.actions:
         rows = {name: (times_of(log)[:count], actions_of(log)[:count]) for name, log in runs.items()}
-        strip, mapping = action_strip(rows, curves, 2 * panel, arguments.strip_height)
+        strip, mapping = action_strip(rows, curves, 2 * panel, strip_height)
     else:
-        strip, mapping = speed_strip(curves, 2 * panel, arguments.strip_height)
+        strip, mapping = speed_strip(curves, 2 * panel, strip_height)
     scans: dict[str, dict[int, np.ndarray]] = {}
     if arguments.lidar_topic is not None:
         mount = make_pose(rotation_matrix(arguments.lidar_mount[3:]), arguments.lidar_mount[:3])
@@ -560,15 +576,20 @@ def compare(arguments: argparse.Namespace) -> None:
     if not indices:
         raise ValueError(f"The runs share no decision with a recorded {arguments.camera!r} image")
     frames = []
+    treatments = dict(zip(runs, (arguments.clean, arguments.attacked)))
     for index in indices:
         panels = []
         for name, log in runs.items():
             # The state after the contact decision is the state before the next one.
             record = log.steps[min(index, contacts.get(name, index))]
-            image = frame_of(record, arguments.camera)
+            if arguments.images is None:
+                image = frame_of(record, arguments.camera)
+            else:
+                image = read_image(image_path(arguments.images, arguments.segment, arguments.seed,
+                                              treatments[name], record.step))
             scaled = resize_width(image, panel)
             boxes = detections_of(record, panel / image.shape[1])
-            view = np.array(label(annotate(scaled, boxes, threshold=0.0), name, size=20))
+            view = np.array(label(annotate(scaled, boxes, threshold=0.0), name, size=20 * MAX_VIDEO_WIDTH // DESIGN_WIDTH))
             past = [step for step in scans.get(name, ()) if step <= record.step]
             if past:
                 inset = scan_inset(scans[name][max(past)], view.shape[0] // 2)
@@ -702,6 +723,8 @@ def main() -> None:
     command.add_argument("--attacked", required=True)
     command.add_argument("--clean-label", default="clean")
     command.add_argument("--attacked-label", default="attacked")
+    command.add_argument("--images", type=Path,
+                         help="Use the images that replay_carla filmed instead of the recorded ones")
     command.add_argument("--fps", type=float, default=10.0)
     command.add_argument("--strip-height", type=int, default=200)
     command.add_argument("--poster-step", type=int)

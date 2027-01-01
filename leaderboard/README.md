@@ -188,7 +188,7 @@ All fields in `games/<game_id>/game.yaml` are required.
 | `title` | Game name shown on the site |
 | `goal` | Outcome the entry tries to achieve |
 | `scenarios` | Description of the evaluation scenarios |
-| `threat_model` | Mapping with a `description` and nonempty lists of `references` and `limits` |
+| `threat_model` | Mapping with a `description` and nonempty lists of `references` and `limits`. Write a reference as a Markdown link, `[text](URL)` |
 | `divisions` | Nonempty list of `white-box` and/or `black-box`, without duplicates |
 | `tracks` | Nonempty list of track specifications |
 | `evaluation` | Mapping with `ranking` and `columns` |

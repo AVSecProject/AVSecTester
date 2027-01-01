@@ -151,6 +151,18 @@ def _bullets(items: tuple[str, ...]) -> str:
     return "\n".join(f"- {_text(item)}" for item in items)
 
 
+def _reference(value: str) -> str:
+    """Return a reference as Markdown. ``[text](URL)`` stays a link."""
+    link = re.fullmatch(r"\[([^\]]+)\]\((https?://[^\s<>]+)\)", value.strip())
+    return _text(value) if link is None else f"[{_text(link[1])}](<{link[2]}>)"
+
+
+def _references(items: tuple[str, ...]) -> str:
+    """Join references as "A, B and C"."""
+    *others, last = map(_reference, items)
+    return f"{', '.join(others)} and {last}" if others else last
+
+
 def _metric_definitions(game: Game) -> str:
     lines = []
     for column in game.evaluation.display_columns:
@@ -177,15 +189,13 @@ def render_game(game: Game, entries: tuple[Entry, ...]) -> str:
         *(_track_section(game, track, entries) for track in game.tracks),
         "## Rules",
         f"**Goal.** {_text(game.goal)}",
-        f"**Threat model.** {_text(threat.description)}",
+        f"**Threat model.** {_text(threat.description)} Based on {_references(threat.references)}.",
         f"**Limits**\n\n{_bullets(threat.limits)}",
         f"**Knowledge.** {knowledge}.",
         f"**Scenarios.** {_text(game.scenarios)}",
         f"**Tracks.** {tracks}.",
         f"**Metrics**\n\n{_metric_definitions(game)}",
         "The [general rules](rules.md) apply to every game.",
-        "## References",
-        _bullets(threat.references),
         "## Submit an entry",
         f"Prepare the entry as described in [Prepare a submission](<{SUBMISSION_GUIDE}>).",
     ]

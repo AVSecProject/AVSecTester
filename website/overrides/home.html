@@ -7,13 +7,6 @@
   <section class="avs-hero" aria-labelledby="avs-hero-title">
     <div class="md-grid avs-hero__inner">
       <h1 id="avs-hero-title" class="avs-hero__title">AVSecTester</h1>
-      <p class="avs-hero__tagline">{{ config.site_description }}</p>
-      {%- if config.extra.authors %}
-      <p class="avs-hero__authors">{{ config.extra.authors | join(", ") }}</p>
-      {%- endif %}
-      {%- if config.extra.affiliations %}
-      <p class="avs-hero__affiliations">{{ config.extra.affiliations | join(" · ") }}</p>
-      {%- endif %}
       <p class="avs-hero__lead">Measure how attacks and defenses change the way an autonomous vehicle drives.</p>
       <p class="avs-hero__text">
         AVSecTester is an open-source testbed for autonomous-vehicle security. Run a driving system

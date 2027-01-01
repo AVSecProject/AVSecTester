@@ -9,9 +9,7 @@ scenarios: >-
 threat_model:
   description: A printed patch on the rear of the vehicle ahead.
   references:
-    - >-
-      Thys et al., "Fooling automated surveillance cameras: adversarial patches to attack person
-      detection" (CVPR Workshops 2019).
+    - '[Thys et al. (CVPR Workshops 2019)](https://arxiv.org/abs/1904.08653)'
   limits:
     - The patch is flat and measures 0.96 m by 0.54 m.
     - The patch is mounted at the center of the vehicle's rear.
