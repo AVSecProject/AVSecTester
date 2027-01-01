@@ -109,10 +109,8 @@ happens on the road, so you know which attacks matter and which defenses are wor
 - **See the real consequence.** The driving system stays in the loop: its commands move the
   vehicle, and every new sensor frame follows from that motion. You see whether the vehicle stops,
   brakes or crashes. [Open-loop scores can miss this](https://arxiv.org/abs/2608.31029).
-- **Test real driving systems.** Attack [Autoware 1.9.0](https://autoware.org/),
-  [openpilot 0.10.4](https://github.com/commaai/openpilot) or NVIDIA
-  [Alpamayo 1.5](https://huggingface.co/nvidia/Alpamayo-1.5-10B), in CARLA towns or in real-world drives
-  reconstructed with NuRec.
+- **Test real driving systems.** Attack a complete driving system instead of a single model, in
+  simulated towns or in reconstructed real-world drives.
 - **Start from working attacks.** Adversarial patches, adversarial driving maneuvers and LiDAR,
   radar and GNSS spoofing are ready to run. Use them as baselines or as a starting point.
 - **Save engineering time.** One YAML file describes an experiment and one command runs it. The
@@ -175,9 +173,9 @@ See [Experiments](docs/guides/experiments.md) and [Evaluation](docs/guides/evalu
 
 <div class="avs-components" markdown>
 
-**Closed-loop simulators:** [NuRec 26.01 and 26.04](https://huggingface.co/datasets/nvidia/PhysicalAI-Autonomous-Vehicles-NuRec)
+**Closed-loop simulators:** [NuRec](https://huggingface.co/datasets/nvidia/PhysicalAI-Autonomous-Vehicles-NuRec)
 ([3DGUT](https://arxiv.org/abs/2412.12507)) with [AlpaSim](https://github.com/NVlabs/alpasim) ·
-[CARLA 1.0](https://arxiv.org/abs/1711.03938)<br>
+[CARLA](https://arxiv.org/abs/1711.03938)<br>
 **Sensors:** cameras · LiDAR · radar · GNSS<br>
 **AV stacks:** modular, such as [Autoware 1.9.0](https://autoware.org/) ·
 end-to-end, such as [Alpamayo 1.5](https://huggingface.co/nvidia/Alpamayo-1.5-10B) ·

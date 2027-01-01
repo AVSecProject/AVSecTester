@@ -251,8 +251,9 @@ with 24 test cases.
 - [ ] Vehicle hiding on Alpamayo: train and test the reasoning attack at the new size, then both
   attacks on more scenes
 - [ ] Vehicle hiding on Autoware: train and test at the new size, also with the camera only
-- [ ] Vehicle trajectory: replace the one maneuver optimized over all training scenes at once. An
-  attack should fit its own scene, such as the distance to the ego and the shape of the road
+- [ ] (On hold) Vehicle trajectory: replace the one maneuver optimized over all training scenes at
+  once. An attack should fit its own scene, such as the distance to the ego and the shape of the
+  road
   - [ ] Simple version: optimize and test on the same episode, separately for each episode. The
     attack does this without `shared: true`. The leaderboard game does not use it yet
   - [ ] Full version: optimize while attacking, as in Algorithm 1 of
