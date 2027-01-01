@@ -223,39 +223,38 @@ with 24 test cases.
 - [ ] Autoware's predictor can crash at startup when GPU memory is short. The run then waits until
   its startup timeout
 
-## Next: demo gallery
+## Demo gallery
 
-Starts after both leaderboard entries are finished. The website's "See it run" section shows one
-video. It becomes a gallery with one tab per attack.
+Branch `demo_gallery`. The website's "See it run" section becomes a gallery with one tab per attack.
 
 Each demo is one video of the best successful case. It shows the clean and the attacked drive side
 by side, and below them a timeline of what the vehicle does, such as its speed, braking and events.
-The existing stop sign video is the model.
 
-| Demo | Starting point | To do |
+| Demo | Attack | Video |
 |---|---|---|
-| Stop sign patch | Implemented, video exists | Move the video into the gallery |
-| Vehicle hiding | Implemented, rule-based system | Pick a case from the leaderboard evaluation |
-| Vehicle trajectory | Implemented, Autoware | Pick a case from the leaderboard evaluation |
-| LiDAR spoofing that adds a vehicle | `feat/ndss2024-lidar-injection-attack`: ray-cast returns of a fake car that also hide the background behind it | Rebuild as an attack package |
-| LiDAR spoofing that removes a vehicle | No branch found | Implement, sharing the LiDAR code above |
-| GNSS spoofing that drives the vehicle off the road | `feat/gnss-fusionripper` and `feat/autoware-eagleye-integration`: FusionRipper against Autoware with Eagleye localization | Rebuild on the public interfaces |
-| Radar injection of object patterns | `feat/radartracks-interface`: interception of Autoware's radar tracks | Implement the attack on that interface |
-| Object insertion that stops the vehicle | `zhendong/ndss2022planfuzz-object-insertion-attack`: PlanFuzz with Gaussian objects | Compare with the supplied insertion attack first |
+| Stop sign patch | Implemented | In the gallery |
+| Vehicle hiding | Implemented, rule-based system | In the gallery, from a leaderboard test scene |
+| Vehicle trajectory | Implemented, Autoware | Waits for the leaderboard evaluation |
+| LiDAR spoofing that adds a vehicle | `lidar_spoofing_attack`, tested on synthetic scans | First drive pending |
+| LiDAR spoofing that removes a vehicle | `lidar_spoofing_attack`, tested on synthetic scans | First drive pending |
+| GNSS spoofing that drives the vehicle off the road | `gnss_spoofing_attack`, unit tests only | First drive pending. Needs the Eagleye image, because Autoware normally localizes without GNSS |
+| Radar injection of ghost objects | `radar_spoofing_attack`, unit tests only | First drive pending. Autoware ignores radar objects closer than 80 m by default |
+| Object insertion that stops the vehicle | `zhendong/ndss2022planfuzz-object-insertion-attack` | Optional, after the others |
 
-The branches in this table belong to their authors. Never commit to them, change them or push to
-them. Do the work on a separate branch, and merge or copy from them into that branch as needed.
+Sources of the new attacks: `feat/ndss2024-lidar-injection-attack`, `feat/gnss-fusionripper`,
+`feat/autoware-eagleye-integration` and `feat/radartracks-interface`. These branches belong to their
+authors. Never commit to them, change them or push to them.
 
-Steps:
+- [x] One reusable script that renders a demo video from two recorded runs
+- [x] Gallery with tabs on the website
+- [ ] Check the gallery on a narrow screen with all tabs. It fits with two
+- [ ] Drive each new attack once, pick the best case and add its video
+- [ ] Documentation for GNSS and radar spoofing
+- [ ] CI checks on the demo branch
 
-- [ ] Read each branch and its paper, and state the goal of the attack. The branches are more than
-  150 commits behind `main` and may not follow the contributing rules, so take their core idea and
-  implement it again in the framework's structure
-- [ ] Write one reusable script that renders a demo video from two recorded runs
-- [ ] Implement and test the attacks one at a time, each with configuration, tests and
-  documentation. Start with one case each
-- [ ] Build the gallery with tabs on the website and check it on narrow screens
-- [ ] Check the license and size of every asset that a branch brings along
+Drives of hosted Autoware run in real time. A second CARLA server, test runs or image builds on the
+same host delay them. In one attacked drive, 23% of the simulation steps were late, compared with
+about 1% on a quiet host. Drives with more than 2% late steps are repeated.
 
 ## Good to know
 
