@@ -238,6 +238,9 @@ The existing stop sign video is the model.
 | Radar injection of object patterns | `feat/radartracks-interface`: interception of Autoware's radar tracks | Implement the attack on that interface |
 | Object insertion that stops the vehicle | `zhendong/ndss2022planfuzz-object-insertion-attack`: PlanFuzz with Gaussian objects | Compare with the supplied insertion attack first |
 
+The branches in this table belong to their authors. Never commit to them, change them or push to
+them. Do the work on a separate branch, and merge or copy from them into that branch as needed.
+
 Steps:
 
 - [ ] Read each branch and its paper, and state the goal of the attack. The branches are more than
