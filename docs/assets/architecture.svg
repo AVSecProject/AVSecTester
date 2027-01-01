@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 730" role="img" aria-labelledby="t d" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="t">AVSecTester architecture</title>
+  <desc id="d">Scenarios feed an attack and a closed loop of a simulator and an AV stack. The run log of the closed loop feeds the evaluation.</desc>
+  <defs>
+    <style>
+      .panel{stroke-width:1.5}
+      .card{fill:#fff;stroke-width:1.5}
+      .h{font-size:20px;font-weight:700}
+      .n{font-size:17px;font-weight:700;fill:#1c2333}
+      .s{font-size:14px;fill:#566079}
+      .l{font-size:13.5px;fill:#3b4560}
+      .lb{fill:#fff}
+      .m{text-anchor:middle}
+      .a{fill:none;stroke-width:2.5;stroke-linecap:round}
+      .dash{stroke-dasharray:3 7}
+    </style>
+    <marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#5b6785"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#d1495b"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#3949ab"/></marker>
+  </defs>
+  <rect width="1280" height="730" rx="18" fill="#fff"/>
+
+  <!-- configuration -->
+  <rect x="30" y="26" width="1220" height="62" rx="12" fill="#1f2a4d"/>
+  <text x="640" y="53" class="m" font-size="18" font-weight="700" fill="#fff">One YAML configuration</text>
+  <text x="640" y="75" class="m" font-size="14" fill="#c9d1ea">selects and configures every component below</text>
+
+  <!-- 1 scenarios -->
+  <rect x="30" y="118" width="250" height="582" rx="16" class="panel" fill="#eaf6f3" stroke="#8ccbbd"/>
+  <circle cx="60" cy="150" r="14" fill="#1b7f6b"/><text x="60" y="156" class="m" font-size="16" font-weight="700" fill="#fff">1</text>
+  <text x="84" y="157" class="h" fill="#125c4d">Scenarios</text>
+  <rect x="50" y="186" width="210" height="104" rx="12" class="card" stroke="#8ccbbd"/>
+  <text x="155" y="220" class="n m">Dataset</text>
+  <text x="155" y="245" class="s m">real drives (NuRec)</text>
+  <text x="155" y="266" class="s m">or CARLA scenarios</text>
+  <path d="M155 290V402" class="a" stroke="#5b6785" marker-end="url(#g)"/>
+  <rect x="50" y="408" width="210" height="104" rx="12" class="card" stroke="#8ccbbd"/>
+  <text x="155" y="442" class="n m">Segment selection</text>
+  <text x="155" y="467" class="s m">time windows and targets,</text>
+  <text x="155" y="488" class="s m">split into train and test</text>
+  <text x="155" y="560" class="s m">Selection can check</text>
+  <text x="155" y="580" class="s m">what the ego sees in</text>
+  <text x="155" y="600" class="s m">a simulator render.</text>
+
+  <!-- 2 attack -->
+  <rect x="380" y="118" width="570" height="190" rx="16" class="panel" fill="#fdeef0" stroke="#eba6b0"/>
+  <circle cx="410" cy="150" r="14" fill="#d1495b"/><text x="410" y="156" class="m" font-size="16" font-weight="700" fill="#fff">2</text>
+  <text x="434" y="157" class="h" fill="#9c2b3b">Attack</text>
+  <rect x="400" y="182" width="215" height="106" rx="12" class="card" stroke="#eba6b0"/>
+  <text x="507" y="214" class="n m">Offline phase</text>
+  <text x="507" y="239" class="s m">optimizes the attack</text>
+  <text x="507" y="260" class="s m">before the test drive</text>
+  <rect x="715" y="182" width="215" height="106" rx="12" class="card" stroke="#eba6b0"/>
+  <text x="822" y="214" class="n m">Online phase</text>
+  <text x="822" y="239" class="s m">acts at every step</text>
+  <text x="822" y="260" class="s m">of the test drive</text>
+  <path d="M615 235H708" class="a" stroke="#d1495b" marker-end="url(#r)"/>
+  <text x="662" y="224" class="l m">artifacts</text>
+
+  <!-- 3 closed loop -->
+  <rect x="380" y="430" width="570" height="270" rx="16" class="panel" fill="#eceffb" stroke="#a5b0e3"/>
+  <circle cx="410" cy="462" r="14" fill="#3949ab"/><text x="410" y="468" class="m" font-size="16" font-weight="700" fill="#fff">3</text>
+  <text x="434" y="469" class="h" fill="#27337d">Closed-loop test drive</text>
+  <rect x="400" y="508" width="200" height="160" rx="12" class="card" stroke="#a5b0e3"/>
+  <text x="500" y="546" class="n m">Simulator</text>
+  <text x="500" y="574" class="s m">NuRec or CARLA</text>
+  <text x="500" y="598" class="s m">world, physics,</text>
+  <text x="500" y="619" class="s m">clock and sensors</text>
+  <rect x="730" y="508" width="200" height="160" rx="12" class="card" stroke="#a5b0e3"/>
+  <text x="830" y="546" class="n m">AV stack</text>
+  <text x="830" y="574" class="s m">Autoware, Alpamayo,</text>
+  <text x="830" y="595" class="s m">openpilot or your own</text>
+  <text x="830" y="622" class="s m">modular, end-to-end, ADAS</text>
+  <path d="M600 556C640 528 690 528 724 553" class="a" stroke="#3949ab" marker-end="url(#b)"/>
+  <text x="664" y="523" class="l m">sensor data</text>
+  <path d="M730 622C690 650 640 650 606 625" class="a" stroke="#3949ab" marker-end="url(#b)"/>
+  <text x="664" y="663" class="l m">commands</text>
+
+  <!-- 4 evaluation -->
+  <rect x="1030" y="118" width="220" height="582" rx="16" class="panel" fill="#fff6e6" stroke="#eec67c"/>
+  <circle cx="1060" cy="150" r="14" fill="#c27a00"/><text x="1060" y="156" class="m" font-size="16" font-weight="700" fill="#fff">4</text>
+  <text x="1084" y="157" class="h" fill="#8a5700">Evaluation</text>
+  <rect x="1042" y="178" width="196" height="248" rx="14" fill="none" stroke="#dca74f" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <rect x="1050" y="186" width="180" height="108" rx="12" class="card" stroke="#eec67c"/>
+  <text x="1140" y="221" class="n m">Metrics and report</text>
+  <text x="1140" y="246" class="s m">attacked runs against</text>
+  <text x="1140" y="267" class="s m">clean runs</text>
+  <rect x="1050" y="310" width="180" height="108" rx="12" class="card" stroke="#eec67c"/>
+  <text x="1140" y="345" class="n m">Visualization</text>
+  <text x="1140" y="370" class="s m">animations</text>
+  <text x="1140" y="391" class="s m">and filmstrips</text>
+  <rect x="1050" y="508" width="180" height="160" rx="12" class="card" stroke="#eec67c"/>
+  <text x="1140" y="560" class="n m">Run log</text>
+  <text x="1140" y="585" class="s m">every step: states,</text>
+  <text x="1140" y="606" class="s m">sensor data, outputs</text>
+  <text x="1140" y="627" class="s m">and commands</text>
+  <path d="M1140 508V433" class="a" stroke="#5b6785" marker-end="url(#g)"/>
+
+  <!-- flows between panels -->
+  <path d="M260 440H330V235H394" class="a" stroke="#5b6785" marker-end="url(#g)"/>
+  <text x="330" y="222" class="l m">segments</text>
+  <path d="M260 480H330V588H394" class="a" stroke="#5b6785" marker-end="url(#g)"/>
+  <text x="330" y="608" class="l m">start state</text>
+  <path d="M470 424V294" class="a dash" stroke="#5b6785" marker-end="url(#g)"/>
+  <path d="M545 288V424" class="a dash" stroke="#d1495b" marker-end="url(#r)"/>
+  <text x="458" y="350" class="l" text-anchor="end">responses</text>
+  <text x="557" y="350" class="l">candidate</text><text x="557" y="368" class="l">attacks</text>
+  <path d="M785 288V424" class="a" stroke="#d1495b" marker-end="url(#r)"/>
+  <path d="M860 430V294" class="a" stroke="#5b6785" marker-end="url(#g)"/>
+  <text x="773" y="342" class="l" text-anchor="end">changes to the</text><text x="773" y="360" class="l" text-anchor="end">world, sensors</text><text x="773" y="378" class="l" text-anchor="end">or AV stack</text>
+  <text x="872" y="350" class="l">what the</text><text x="872" y="368" class="l">attacker sees</text>
+  <path d="M950 588H1044" class="a" stroke="#5b6785" marker-end="url(#g)"/>
+  <text x="992" y="576" class="l m">record</text>
+</svg>

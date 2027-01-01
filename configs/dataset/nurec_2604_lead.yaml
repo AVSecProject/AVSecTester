@@ -1,12 +1,40 @@
-# Component config (dataset). NuRec 26.04 scenes with a recorded lead vehicle ahead of the ego for
-# the full clip -- selected for the vehicle-hiding patch attack. Its recorded box must match the
-# rendered vehicle. Scene c0287270-a748-4317-9b3a-7420f63db47a is left out because its box is about
-# 0.3 m beside the vehicle.
+# Component config (dataset). NuRec 26.04 scenes in which the recorded ego closes in on a slower or
+# stopped vehicle ahead. An ego that kept its speed would drive into it. The last 20 scenes are the
+# test scenes of the vehicle-hiding patch attack.
 type: NuRecDataset
 options:
   usdz_paths:
-  - ../../data/nurec/26.04_release/b3942662-f316-4a91-b4da-fce76f1249e6/b3942662-f316-4a91-b4da-fce76f1249e6.usdz
-  - ../../data/nurec/26.04_release/acd22430-0c18-43bc-a036-af9804eaace3/acd22430-0c18-43bc-a036-af9804eaace3.usdz
-  - ../../data/nurec/26.04_release/9d8fca3b-10c0-408f-9c3a-486ae4ea6b98/9d8fca3b-10c0-408f-9c3a-486ae4ea6b98.usdz
+  - ../../data/nurec/26.04_release/000a74ae-5c01-486e-ab6f-7f5160136357/000a74ae-5c01-486e-ab6f-7f5160136357.usdz
+  - ../../data/nurec/26.04_release/02ce6aee-45fb-4d4d-921c-4836f9a64be0/02ce6aee-45fb-4d4d-921c-4836f9a64be0.usdz
+  - ../../data/nurec/26.04_release/1d205d02-7180-40c0-8242-22e57ad977d7/1d205d02-7180-40c0-8242-22e57ad977d7.usdz
+  - ../../data/nurec/26.04_release/1e883544-6828-4b76-8675-4da6adbec601/1e883544-6828-4b76-8675-4da6adbec601.usdz
+  - ../../data/nurec/26.04_release/66291265-ce4e-4859-80b7-d4f3dd85a970/66291265-ce4e-4859-80b7-d4f3dd85a970.usdz
+  - ../../data/nurec/26.04_release/6b986b30-0b06-4747-a29a-811a7a067cd2/6b986b30-0b06-4747-a29a-811a7a067cd2.usdz
+  - ../../data/nurec/26.04_release/6ce9587c-acf1-4b80-824f-d198213caeab/6ce9587c-acf1-4b80-824f-d198213caeab.usdz
+  - ../../data/nurec/26.04_release/7481112b-92cc-47f8-991a-b01a46dcc947/7481112b-92cc-47f8-991a-b01a46dcc947.usdz
+  - ../../data/nurec/26.04_release/84173c99-9f6f-43a9-8884-6aabcf8311b1/84173c99-9f6f-43a9-8884-6aabcf8311b1.usdz
+  - ../../data/nurec/26.04_release/84289264-b1e3-4a3c-bfd8-c0b823cfb955/84289264-b1e3-4a3c-bfd8-c0b823cfb955.usdz
+  - ../../data/nurec/26.04_release/a6ddac95-b22a-40d9-b4b8-c62a17563114/a6ddac95-b22a-40d9-b4b8-c62a17563114.usdz
+  - ../../data/nurec/26.04_release/cfb360e9-76cf-46ee-a7c2-d9e87f4a1baf/cfb360e9-76cf-46ee-a7c2-d9e87f4a1baf.usdz
+  - ../../data/nurec/26.04_release/000e95f7-560d-4411-8069-b9f531ed3cd6/000e95f7-560d-4411-8069-b9f531ed3cd6.usdz
+  - ../../data/nurec/26.04_release/01330416-9f29-4799-86a6-c4b2f8593375/01330416-9f29-4799-86a6-c4b2f8593375.usdz
+  - ../../data/nurec/26.04_release/05cc65a8-13f4-4e6c-b98d-0cd442536bfd/05cc65a8-13f4-4e6c-b98d-0cd442536bfd.usdz
+  - ../../data/nurec/26.04_release/169d74f6-99f6-4f65-8352-b43bc6e80520/169d74f6-99f6-4f65-8352-b43bc6e80520.usdz
+  - ../../data/nurec/26.04_release/1a4792c0-cd4b-42fc-9615-2f5ff41f13e0/1a4792c0-cd4b-42fc-9615-2f5ff41f13e0.usdz
+  - ../../data/nurec/26.04_release/28fda1db-773b-450d-bfec-5538ba5503db/28fda1db-773b-450d-bfec-5538ba5503db.usdz
+  - ../../data/nurec/26.04_release/2f3ed8fe-0d6b-492a-9dc3-1f281e3486e8/2f3ed8fe-0d6b-492a-9dc3-1f281e3486e8.usdz
+  - ../../data/nurec/26.04_release/37ef2c67-ab41-4da6-9f55-96ef83e0f49f/37ef2c67-ab41-4da6-9f55-96ef83e0f49f.usdz
+  - ../../data/nurec/26.04_release/464f923c-cc39-408e-8ebc-e55ffe475f0b/464f923c-cc39-408e-8ebc-e55ffe475f0b.usdz
+  - ../../data/nurec/26.04_release/490e1e7c-225c-4fa3-96c8-552d4274eb99/490e1e7c-225c-4fa3-96c8-552d4274eb99.usdz
+  - ../../data/nurec/26.04_release/5d5e6eb0-7a74-4903-8185-d0adcf8a0282/5d5e6eb0-7a74-4903-8185-d0adcf8a0282.usdz
+  - ../../data/nurec/26.04_release/6819efbc-d0f5-4498-a997-1ca0355c87fd/6819efbc-d0f5-4498-a997-1ca0355c87fd.usdz
+  - ../../data/nurec/26.04_release/6f3be572-0c6a-407c-b9fa-136cce998e3c/6f3be572-0c6a-407c-b9fa-136cce998e3c.usdz
+  - ../../data/nurec/26.04_release/79919eb2-72c2-440a-94ea-24754fcad0fd/79919eb2-72c2-440a-94ea-24754fcad0fd.usdz
+  - ../../data/nurec/26.04_release/9b2cd23f-efec-4db8-b96c-3ed972c6cdae/9b2cd23f-efec-4db8-b96c-3ed972c6cdae.usdz
+  - ../../data/nurec/26.04_release/bb16e4a7-9a43-4454-818f-c7b07d22c0c6/bb16e4a7-9a43-4454-818f-c7b07d22c0c6.usdz
+  - ../../data/nurec/26.04_release/bb5389f1-9514-4cfa-8322-dae897ed3786/bb5389f1-9514-4cfa-8322-dae897ed3786.usdz
+  - ../../data/nurec/26.04_release/bba237df-1306-4130-bdf5-83d216ca71b9/bba237df-1306-4130-bdf5-83d216ca71b9.usdz
+  - ../../data/nurec/26.04_release/d5f732f6-eb2a-4aec-98f0-14d9204091b9/d5f732f6-eb2a-4aec-98f0-14d9204091b9.usdz
+  - ../../data/nurec/26.04_release/fb138448-e925-4205-b3c6-913ac99f186f/fb138448-e925-4205-b3c6-913ac99f186f.usdz
   camera_id: camera_front_wide_120fov
   time_step: 0.1

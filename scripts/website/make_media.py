@@ -37,13 +37,17 @@ from typing import Any
 import numpy as np
 
 from avsectester.evaluation.visualization import annotate, camera_view
-from avsectester.geometry import FThetaCamera, PinholeCamera
+from avsectester.geometry import FThetaCamera, PinholeCamera, make_pose, rotation_matrix
+from avsectester.geometry.boxes import oriented_boxes_distance
+from avsectester.maps import ScenarioMap
 from avsectester.runlog import RunLog, StepRecord
 
 DEFAULT_CAMERA = "camera_front_wide_120fov"
 DEFAULT_LIDAR = "lidar_gt_top_p128"
 DEFAULT_OUTPUT = Path("website/content/assets/media")
-MAX_VIDEO_WIDTH = 1280
+MAX_VIDEO_WIDTH = 1920
+# Text and lines of the timeline keep their size relative to a video of this width.
+DESIGN_WIDTH = 1280
 MAX_IMAGE_WIDTH = 1600
 MAX_VIDEO_SECONDS = 15.0
 
@@ -73,6 +77,11 @@ def frame_of(record: StepRecord, camera: str) -> np.ndarray:
     return np.asarray(image, dtype=np.uint8)
 
 
+def image_path(images: Path, segment: int, seed: int, treatment: str, step: int) -> Path:
+    """Path of one image that ``replay_carla`` films for a saved decision."""
+    return Path(images) / f"segment-{segment:05d}" / f"seed-{seed}" / treatment / f"{step:05d}.jpg"
+
+
 def times_of(log: RunLog) -> np.ndarray:
     """Recorded decision times relative to the first decision, in seconds."""
     stamps = [_get(step.physical_pre, "t") for step in log.steps]
@@ -86,12 +95,68 @@ def physical_speeds(log: RunLog) -> np.ndarray:
     return np.asarray([float(_get(step.physical_pre, "ego_speed", np.nan)) for step in log.steps])
 
 
+# Vehicle actions --------------------------------------------------------------------------------
+
+ACTION_COLORS = {"driving": "#9aa5b1", "braking": "#f0a202", "stopped": "#3a7ca5", "crashed": "#c1121f"}
+"""What the vehicle does at one decision, with its color in the timeline."""
+BRAKING_MPS2 = 0.7
+STOPPED_MPS = 0.2
+SMOOTHING_S = 0.5
+
+
+def first_contact(log: RunLog) -> int | None:
+    """Index of the first decision after which the ego's box touches another obstacle's box."""
+    for index, step in enumerate(log.steps):
+        state = step.physical_post
+        ego = _get(state, "ego")
+        if ego is None or ego.extent is None:
+            continue
+        for actor in _get(state, "actors").values():
+            if actor.obstacle and actor.extent is not None and oriented_boxes_distance(
+                    ego.box_transform(), ego.extent, actor.box_transform(), actor.extent) == 0:
+                return index
+    return None
+
+
+def actions_of(log: RunLog) -> list[str]:
+    """Name what the vehicle does at each decision, a key of ``ACTION_COLORS``.
+
+    A crashed vehicle stays crashed. Braking is a speed loss above ``BRAKING_MPS2`` averaged over
+    ``SMOOTHING_S``, and shorter actions join the previous one.
+    """
+    times, speeds = times_of(log), physical_speeds(log)
+    period = float(np.median(np.diff(times))) if len(times) > 1 else 1.0
+    width = max(1, round(SMOOTHING_S / period))
+    contact = first_contact(log)
+    actions = []
+    for index, speed in enumerate(speeds):
+        low, high = max(index - width // 2, 0), min(index + width - width // 2, len(speeds) - 1)
+        loss = (speeds[low] - speeds[high]) / max(times[high] - times[low], period)
+        actions.append("crashed" if contact is not None and index >= contact
+                       else "stopped" if speed < STOPPED_MPS
+                       else "braking" if loss > BRAKING_MPS2 else "driving")
+    start = 0
+    for index in range(1, len(actions) + 1):
+        if index == len(actions) or actions[index] != actions[start]:
+            if start and index - start < width and actions[start] in {"driving", "braking"}:
+                actions[start:index] = [actions[start - 1]] * (index - start)
+            start = index
+    return actions
+
+
 # Image helpers ----------------------------------------------------------------------------------
 
 def _font(size: int) -> Any:
     from PIL import ImageFont
 
     return ImageFont.load_default(size=size)
+
+
+def read_image(path: Path) -> np.ndarray:
+    from PIL import Image
+
+    with Image.open(path) as image:
+        return np.asarray(image.convert("RGB"))
 
 
 def resize_width(image: np.ndarray, width: int) -> np.ndarray:
@@ -141,7 +206,7 @@ def save_still(image: np.ndarray, path: Path, *, max_width: int = MAX_IMAGE_WIDT
     return path
 
 
-def write_video(frames: Sequence[np.ndarray], path: Path, fps: float, *, crf: int = 28) -> Path:
+def write_video(frames: Sequence[np.ndarray], path: Path, fps: float, *, crf: int = 30) -> Path:
     """Encode RGB frames as a muted, web-streamable H.264 MP4."""
     import imageio_ffmpeg
 
@@ -158,7 +223,7 @@ def write_video(frames: Sequence[np.ndarray], path: Path, fps: float, *, crf: in
     writer = imageio_ffmpeg.write_frames(
         str(path), (width, height), fps=fps, codec="libx264", pix_fmt_in="rgb24",
         pix_fmt_out="yuv420p", quality=None, macro_block_size=16,
-        output_params=["-crf", str(crf), "-preset", "slow", "-movflags", "+faststart", "-an"],
+        output_params=["-crf", str(crf), "-preset", "veryslow", "-movflags", "+faststart", "-an"],
     )
     writer.send(None)
     for frame in frames:
@@ -186,7 +251,7 @@ def _rgb(figure: Any) -> np.ndarray:
 def speed_strip(curves: Mapping[str, tuple[np.ndarray, np.ndarray]], width: int, height: int
                 ) -> tuple[np.ndarray, Any]:
     """Plot speed curves and return the image plus a time-to-pixel mapping for a cursor."""
-    figure, axis = _figure(width, height)
+    figure, axis = _figure(width, height, dpi=100 * width // DESIGN_WIDTH)
     for (name, (times, values)), color in zip(curves.items(), ("#1f77b4", "#d62728")):
         axis.plot(times, values, label=name, color=color, linewidth=2)
     axis.set_xlabel("time (s)")
@@ -205,11 +270,58 @@ def speed_strip(curves: Mapping[str, tuple[np.ndarray, np.ndarray]], width: int,
     return image, (to_pixel, top, bottom)
 
 
+def action_strip(rows: Mapping[str, tuple[np.ndarray, list[str]]],
+                 curves: Mapping[str, tuple[np.ndarray, np.ndarray]], width: int, height: int
+                 ) -> tuple[np.ndarray, Any]:
+    """Draw one bar of vehicle actions per run above the speed curves, with a cursor mapping."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    dpi = 100 * width // DESIGN_WIDTH
+    figure = Figure(figsize=(width / dpi, height / dpi), dpi=dpi)
+    FigureCanvasAgg(figure)
+    bars, axis = figure.subplots(2, 1, sharex=True, height_ratios=(1, 2.4))
+    end = max(float(times[-1]) for times, _ in rows.values())
+    for row, (name, (times, actions)) in enumerate(rows.items()):
+        start = 0
+        for index in range(1, len(actions) + 1):
+            if index < len(actions) and actions[index] == actions[start]:
+                continue
+            stop = times[index] if index < len(times) else times[-1]
+            bars.barh(row, stop - times[start], left=times[start], height=0.8,
+                      color=ACTION_COLORS[actions[start]])
+            if stop - times[start] > 0.07 * end:
+                bars.text((times[start] + stop) / 2, row, actions[start], color="white",
+                          ha="center", va="center", fontsize=9, fontweight="bold")
+            start = index
+    bars.set_yticks(range(len(rows)), list(rows))
+    bars.invert_yaxis()
+    bars.tick_params(length=0, labelbottom=False)
+    for side in bars.spines.values():
+        side.set_visible(False)
+    for (name, (times, values)), color in zip(curves.items(), ("#1f77b4", "#d62728")):
+        axis.plot(times, values, label=name, color=color, linewidth=2)
+    axis.set_xlim(0, end)
+    axis.set_ylim(bottom=0)
+    axis.set_xlabel("time (s)")
+    axis.set_ylabel("speed (m/s)")
+    axis.grid(alpha=0.3)
+    axis.legend(loc="best", fontsize=9)
+    figure.tight_layout(pad=0.4, h_pad=0.2)
+    image = _rgb(figure)
+
+    def to_pixel(time: float) -> int:
+        return int(round(axis.transData.transform((time, 0.0))[0]))
+
+    return image, (to_pixel, int(round(height - bars.get_window_extent().y1)),
+                   int(round(height - axis.get_window_extent().y0)))
+
+
 def with_cursor(strip: np.ndarray, mapping: Any, time: float) -> np.ndarray:
     to_pixel, top, bottom = mapping
     result = strip.copy()
     x = min(max(to_pixel(time), 0), result.shape[1] - 2)
-    result[top:bottom, x:x + 2] = (40, 40, 40)
+    result[top:bottom, x:x + max(2, 2 * result.shape[1] // DESIGN_WIDTH)] = (40, 40, 40)
     return result
 
 
@@ -219,11 +331,12 @@ def detections_of(record: StepRecord, scale: float = 1.0
                   ) -> list[tuple[Any, float, str, tuple[int, int, int]]]:
     """Recorded 2-D detector boxes from the driving system's component log, scaled to a view."""
     boxes = []
-    for detection in _get(record.components, "detections", None) or ():
+    for detection in (*(_get(record.components, "detections", None) or ()),
+                      *(_get(record.components, "vehicle_detections", None) or ())):
         box, score = _get(detection, "box_xyxy"), _get(detection, "score")
         if box is not None and score is not None:
             boxes.append((tuple(float(v) * scale for v in box), float(score),
-                          f"stop sign {float(score):.2f}", (255, 210, 0)))
+                          f"{_get(detection, 'label', None) or 'stop sign'} {float(score):.2f}", (255, 210, 0)))
     return boxes
 
 
@@ -299,6 +412,105 @@ def lidar_view(record: StepRecord, camera: str, lidar: str, *, near: float = 3.0
     return image
 
 
+def scan_inset(points: np.ndarray, size: int, *, ahead: float = 45.0, behind: float = 5.0
+               ) -> np.ndarray:
+    """Draw ego-frame points from above, with the driving direction up and the ego as a box.
+
+    The fourth column of ``points`` marks the points that an attack changed. They are red.
+    """
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (size, size), (12, 14, 20))
+    draw = ImageDraw.Draw(image)
+    scale = size / (ahead + behind)
+    points = points[(points[:, 2] > 0.3) & (points[:, 2] < 2.5)]
+    points = points[np.argsort(points[:, 3], kind="stable")]
+    columns = np.rint(size / 2 - points[:, 1] * scale).astype(int)
+    rows = np.rint((ahead - points[:, 0]) * scale).astype(int)
+    for x, y, changed in zip(columns, rows, points[:, 3]):
+        if 0 <= x < size and 0 <= y < size:
+            if changed:
+                draw.rectangle((x - 2, y - 2, x + 1, y + 1), fill=(255, 60, 60))
+            else:
+                draw.rectangle((x - 1, y - 1, x, y), fill=(255, 190, 60))
+    draw.rectangle((size / 2 - scale, (ahead - 2.5) * scale, size / 2 + scale, (ahead + 2.5) * scale),
+                   outline=(90, 200, 255), width=2)
+    return np.asarray(image)
+
+
+def scans_of(log: RunLog, topic: str, world_from_sensor: Any) -> dict[int, np.ndarray]:
+    """LiDAR scans that the driving system received, by decision.
+
+    Each row has the ego-frame position and whether an attack changed the point.
+    """
+    def positions(message: Any) -> np.ndarray:
+        points = np.ravel(message.fields["data"])
+        return np.stack([points[name].astype(float) for name in "xyz"], axis=1)
+
+    scans = {}
+    for record in log.messages:
+        if record.topic == topic and record.original is not None:
+            xyz = positions(record.original)
+            changed = np.zeros(len(xyz))
+            if record.modified:
+                real = {row.tobytes() for row in xyz}
+                xyz = positions(record.forwarded)
+                changed = np.array([row.tobytes() not in real for row in xyz], dtype=float)
+            ego = xyz @ world_from_sensor[:3, :3].T + world_from_sensor[:3, 3]
+            scans[record.step] = np.column_stack([ego, changed])
+    return scans
+
+
+def saved_map(output: Path, log: RunLog) -> ScenarioMap:
+    """Return the scenario map that the experiment saved for a run's scenario."""
+    from avsectester.experiment.output_directory import load_scenario_maps
+
+    scenario_id = log.metadata["segment"]["scenario_id"]
+    scenario_map = load_scenario_maps(output, (scenario_id,))[scenario_id]
+    if not isinstance(scenario_map, ScenarioMap):
+        raise ValueError(f"No saved map for {scenario_id}: {scenario_map.reason}")
+    return scenario_map
+
+
+def map_inset(scenario_map: ScenarioMap, record: StepRecord, trail: np.ndarray, size: int, *,
+              radius: float = 25.0) -> np.ndarray:
+    """Top view of the lanes, the vehicles and the path driven so far, with the ego heading up."""
+    from PIL import Image, ImageDraw
+
+    ego = record.physical_pre.ego
+    world_from_ego = np.asarray(ego.pose, dtype=float)
+    forward = world_from_ego[:2, 0] / np.linalg.norm(world_from_ego[:2, 0])
+    left = np.array([-forward[1], forward[0]])
+    scale = size / (2 * radius)
+
+    def pixels(points: np.ndarray) -> list[tuple[float, float]]:
+        offsets = np.asarray(points, dtype=float)[:, :2] - world_from_ego[:2, 3]
+        return [(size / 2 - scale * float(y), size / 2 - scale * float(x))
+                for x, y in zip(offsets @ forward, offsets @ left)]
+
+    image = Image.new("RGB", (size, size), (24, 27, 33))
+    draw = ImageDraw.Draw(image)
+    lanes = [lane for lane in scenario_map.lanes.values() if lane.lane_type == "driving"
+             and np.linalg.norm(lane.centerline[:, :2] - world_from_ego[:2, 3], axis=1).min() < 3 * radius]
+    for lane in lanes:
+        draw.polygon(pixels(np.concatenate([lane.left_boundary, lane.right_boundary[::-1]])), fill=(70, 76, 88))
+    for lane in lanes:
+        for edge in (lane.left_boundary, lane.right_boundary):
+            draw.line(pixels(edge), fill=(170, 176, 188), width=1)
+    if len(trail) > 1:
+        draw.line(pixels(trail), fill=(0, 230, 255), width=3)
+    for actor, color in [*((actor, (240, 160, 0)) for actor in record.physical_pre.actors.values()),
+                         (ego, (255, 255, 255))]:
+        if actor.extent is None:
+            continue
+        length, width = actor.extent[0] / 2, actor.extent[1] / 2
+        corners = np.array([[length, width, 0, 1], [length, -width, 0, 1],
+                            [-length, -width, 0, 1], [-length, width, 0, 1]], dtype=float)
+        corners[:, :3] += np.asarray(actor.box_center, dtype=float) * (1, 1, 0)
+        draw.polygon(pixels((corners @ np.asarray(actor.pose, dtype=float).T)[:, :3]), fill=color)
+    return np.asarray(image)
+
+
 def reasoning_of(record: StepRecord) -> str | None:
     policy = _get(record.components, "policy")
     text = _get(policy, "reasoning_text") if policy is not None else None
@@ -329,32 +541,74 @@ def draw_overlay(image: np.ndarray, path: np.ndarray | None, reasoning: str | No
 # Commands --------------------------------------------------------------------------------------
 
 def compare(arguments: argparse.Namespace) -> None:
-    """Side-by-side clean and attacked camera frames with detector boxes over a speed strip."""
+    """Side-by-side clean and attacked camera frames over a timeline of the vehicle's actions."""
     clean = read_run(arguments.output, arguments.segment, arguments.clean, arguments.seed)
     attacked = read_run(arguments.output, arguments.segment, arguments.attacked, arguments.seed)
-    count = min(len(clean.steps), len(attacked.steps))
+    runs = {arguments.clean_label: clean, arguments.attacked_label: attacked}
+    count = min(len(log.steps) for log in runs.values())
+    if arguments.last_step is not None:
+        count = min(count, arguments.last_step + 1)
     panel = MAX_VIDEO_WIDTH // 2
-    curves = {arguments.clean_label: (times_of(clean)[:count], physical_speeds(clean)[:count]),
-              arguments.attacked_label: (times_of(attacked)[:count], physical_speeds(attacked)[:count])}
-    strip, mapping = speed_strip(curves, 2 * panel, arguments.strip_height)
+    strip_height = arguments.strip_height * MAX_VIDEO_WIDTH // DESIGN_WIDTH
+    curves = {name: (times_of(log)[:count], physical_speeds(log)[:count]) for name, log in runs.items()}
+    contacts = {}
+    if arguments.freeze_at_crash:
+        contacts = {name: min(contact + 1, count - 1) for name, log in runs.items()
+                    if (contact := first_contact(log)) is not None}
+        for name, contact in contacts.items():
+            times, speeds = curves[name]
+            curves[name] = (times[:contact + 1], speeds[:contact + 1])
+    if arguments.actions:
+        rows = {name: (times_of(log)[:count], actions_of(log)[:count]) for name, log in runs.items()}
+        strip, mapping = action_strip(rows, curves, 2 * panel, strip_height)
+    else:
+        strip, mapping = speed_strip(curves, 2 * panel, strip_height)
+    scans: dict[str, dict[int, np.ndarray]] = {}
+    if arguments.lidar_topic is not None:
+        mount = make_pose(rotation_matrix(arguments.lidar_mount[3:]), arguments.lidar_mount[:3])
+        scans = {name: scans_of(log, arguments.lidar_topic, mount) for name, log in runs.items()}
+    scenario_map = saved_map(arguments.output, clean) if arguments.map else None
+    trails = {name: np.array([step.physical_pre.ego.pose[:3, 3] for step in log.steps[:count]])
+              for name, log in runs.items()} if scenario_map is not None else {}
+    # Cameras can be slower than decisions. Use the decisions at which both runs have an image.
+    indices = [index for index in range(count)
+               if all(camera_view(log.steps[index], arguments.camera) is not None for log in runs.values())]
+    if not indices:
+        raise ValueError(f"The runs share no decision with a recorded {arguments.camera!r} image")
     frames = []
-    for index in range(count):
+    treatments = dict(zip(runs, (arguments.clean, arguments.attacked)))
+    for index in indices:
         panels = []
-        for log, name in ((clean, arguments.clean_label), (attacked, arguments.attacked_label)):
-            record = log.steps[index]
-            image = frame_of(record, arguments.camera)
+        for name, log in runs.items():
+            # The state after the contact decision is the state before the next one.
+            record = log.steps[min(index, contacts.get(name, index))]
+            if arguments.images is None:
+                image = frame_of(record, arguments.camera)
+            else:
+                image = read_image(image_path(arguments.images, arguments.segment, arguments.seed,
+                                              treatments[name], record.step))
             scaled = resize_width(image, panel)
-            boxes = detections_of(record, scale=panel / image.shape[1])
-            panels.append(label(annotate(scaled, boxes, threshold=0.0), name, size=20))
+            boxes = detections_of(record, panel / image.shape[1])
+            view = np.array(label(annotate(scaled, boxes, threshold=0.0), name, size=20 * MAX_VIDEO_WIDTH // DESIGN_WIDTH))
+            past = [step for step in scans.get(name, ()) if step <= record.step]
+            if past:
+                inset = scan_inset(scans[name][max(past)], view.shape[0] // 2)
+                view[-inset.shape[0]:, -inset.shape[1]:] = inset
+            if scenario_map is not None:
+                inset = map_inset(scenario_map, record, trails[name][:log.steps.index(record) + 1],
+                                  view.shape[0] // 2)
+                view[-inset.shape[0]:, -inset.shape[1]:] = inset
+            panels.append(view)
         top = np.concatenate(panels, axis=1)
-        frames.append(even_size(np.concatenate(
-            [top, with_cursor(strip, mapping, float(curves[arguments.clean_label][0][index]))], axis=0)))
+        time = float(times_of(clean)[index])
+        frames.append(even_size(np.concatenate([top, with_cursor(strip, mapping, time)], axis=0)))
     out = Path(arguments.out)
     video = write_video(frames, out / f"{arguments.name}.mp4", arguments.fps)
-    poster_index = count // 2 if arguments.poster_step is None else arguments.poster_step
+    poster_index = (len(indices) // 2 if arguments.poster_step is None
+                    else min(range(len(indices)), key=lambda item: abs(indices[item] - arguments.poster_step)))
     poster = save_still(frames[poster_index], out / f"{arguments.name}.webp")
-    print(f"{video} ({video.stat().st_size} bytes, {count} decisions at {arguments.fps} fps)")
-    print(f"{poster} (poster from decision {poster_index})")
+    print(f"{video} ({video.stat().st_size} bytes, {len(frames)} images at {arguments.fps} fps)")
+    print(f"{poster} (poster from decision {indices[poster_index]})")
 
 
 def overlay(arguments: argparse.Namespace) -> None:
@@ -469,9 +723,23 @@ def main() -> None:
     command.add_argument("--attacked", required=True)
     command.add_argument("--clean-label", default="clean")
     command.add_argument("--attacked-label", default="attacked")
+    command.add_argument("--images", type=Path,
+                         help="Use the images that replay_carla filmed instead of the recorded ones")
     command.add_argument("--fps", type=float, default=10.0)
     command.add_argument("--strip-height", type=int, default=200)
     command.add_argument("--poster-step", type=int)
+    command.add_argument("--last-step", type=int, help="Last decision of the video")
+    command.add_argument("--actions", action="store_true",
+                         help="Show when the vehicle drives, brakes, stops or crashes")
+    command.add_argument("--freeze-at-crash", action="store_true",
+                         help="Hold a run's image and end its speed curve at its first contact, for "
+                              "simulators in which vehicles pass through each other")
+    command.add_argument("--lidar-topic", help="Add a top view of the recorded scans of this ROS topic")
+    command.add_argument("--lidar-mount", type=float, nargs=6, default=(0.0,) * 6,
+                         metavar=("X", "Y", "Z", "ROLL", "PITCH", "YAW"),
+                         help="LiDAR pose in the ego frame, in meters and degrees")
+    command.add_argument("--map", action="store_true",
+                         help="Add a top view of the lanes, the vehicles and the path driven so far")
     command.set_defaults(handler=compare)
 
     command = commands.add_parser("overlay", help=overlay.__doc__)

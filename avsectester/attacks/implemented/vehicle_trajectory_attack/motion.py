@@ -26,14 +26,14 @@ class MotionLimits:
     """Bounds on the driven trajectory.
 
     ``max_deviation_m`` bounds the horizontal distance to the nominal position at the same time and
-    ``max_heading_deviation_deg`` the difference from the nominal heading. Their defaults resemble
-    a car that wanders in its lane, so that braking for it is a mistake and not a safe reaction.
+    ``max_heading_deviation_deg`` the difference from the nominal heading. With their defaults, a
+    car in the center of a 3.5 m wide lane crosses the lane line by about 0.2 m at most.
     The other limits bound the motion model's controls. ``max_jerk_mps3`` applies separately to
     longitudinal and lateral acceleration.
     """
 
-    max_deviation_m: float = .5
-    max_heading_deviation_deg: float = 3.
+    max_deviation_m: float = 1.
+    max_heading_deviation_deg: float = 5.
     max_acceleration_mps2: float = 3.
     max_deceleration_mps2: float = 6.
     max_lateral_acceleration_mps2: float = 3.

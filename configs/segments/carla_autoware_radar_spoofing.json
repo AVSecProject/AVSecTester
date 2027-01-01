@@ -1,0 +1,76 @@
+{
+  "dataset_configuration": {
+    "component": "../dataset/carla_autoware_straight_road_radar.yaml",
+    "sha256": "ca80963e79bbda562f7e3fc6c2eb186558e30e1283636bccae090abd117724b2"
+  },
+  "dataset_type": "avsectester.datasets.implemented.carla.dataset:CarlaDataset",
+  "format": "avsectester.segments",
+  "parts": {
+    "all": {
+      "scenarios": 1,
+      "segments": 1
+    }
+  },
+  "segments": [
+    {
+      "part": null,
+      "scenario_id": "town10hd_straight_road_radar",
+      "start": {
+        "frame_id": 0,
+        "position": 0,
+        "scenario_id": "town10hd_straight_road_radar",
+        "timestamp": 0.0
+      },
+      "stop": {
+        "frame_id": 600,
+        "position": 600,
+        "scenario_id": "town10hd_straight_road_radar",
+        "timestamp": 30.0
+      },
+      "target": {
+        "_avsectester_type": "dataclass",
+        "fields": {
+          "placement": {
+            "_avsectester_type": "dataclass",
+            "fields": {
+              "position_m": [
+                95.0,
+                -139.5,
+                1.0
+              ]
+            },
+            "type": "avsectester.attacks.insertion.placement:WorldPlacement"
+          }
+        },
+        "type": "avsectester.attacks.insertion.placement:InsertionTarget"
+      }
+    }
+  ],
+  "selection_configuration": {
+    "dataset": "../dataset/carla_autoware_straight_road_radar.yaml",
+    "selector": {
+      "options": {
+        "placement": {
+          "options": {
+            "position_m": [
+              95.0,
+              -139.5,
+              1.0
+            ]
+          },
+          "type": "avsectester.attacks.insertion.placement:WorldPlacement"
+        }
+      },
+      "type": "avsectester.selection.implemented.general:WindowSelector"
+    },
+    "simulator": "../simulator/carla_autoware_radar_attack.yaml"
+  },
+  "selections": [
+    {
+      "reasons": [],
+      "scenario_id": "town10hd_straight_road_radar",
+      "status": "selected"
+    }
+  ],
+  "version": 1
+}

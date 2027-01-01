@@ -5,4 +5,4 @@ game: vehicle_trajectory
 game_version: 1
 track: autoware_carla
 division: white-box
-framework_commit: bfe7e4d4ee72c7329bc7218327429ddb1a0f9059
+framework_commit: e25e7bbbb79958027c6b13dbed0100f855a586b1

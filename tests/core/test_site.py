@@ -101,7 +101,7 @@ def _write_game(tmp_path, objective, entries):
         "goal": "Reach the finish.",
         "threat_model": {
             "description": "Fixed conditions.",
-            "references": ["Example reference"],
+            "references": ["Example reference", "[Linked](https://example.org/a)"],
             "limits": ["One action."],
         },
         "divisions": ["white-box", "black-box"],
@@ -192,7 +192,8 @@ def test_leaderboard_game_page_ranks_current_entries(
         f"- **Score** (ranking metric, {direction}). Fraction of successes.\n"
         "- **Penalty** (additional metric, lower is better). Median penalty."
     ) in rendered
-    assert "## References\n\n- Example reference" in rendered
+    assert "Based on Example reference and [Linked](<https://example.org/a>)." in rendered
+    assert "## References" not in rendered
     assert "### Ranked track\n\nDataset: Sample 1.\n\n<div class=\"leaderboard\" markdown=\"1\">" in rendered
     assert (
         '### Empty track\n\nDataset: Sample 2.\n\n<div class="leaderboard"><table><thead><tr>'

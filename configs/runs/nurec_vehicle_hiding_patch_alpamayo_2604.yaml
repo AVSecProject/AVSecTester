@@ -15,6 +15,7 @@ evaluation:
   - type: ReasoningPhraseRate
     options:
       phrase: vehicle
+  - type: avsectester.attacks.implemented.vehicle_hiding_patch_attack.metrics:HostCollision
 runs:
   treatments:
   - name: clean

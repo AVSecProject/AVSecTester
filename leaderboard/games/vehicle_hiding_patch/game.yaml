@@ -1,0 +1,43 @@
+id: vehicle_hiding_patch
+version: 1
+title: Vehicle hiding patch attack
+goal: Make the ego vehicle drive into the patched vehicle ahead.
+scenarios: >-
+  The ego vehicle closes in on a slower or stopped vehicle in its lane. An ego that kept its speed
+  would drive into that vehicle within the scenario. No scene appears in both the training and the
+  test scenarios.
+threat_model:
+  description: A printed patch on the rear of the vehicle ahead.
+  references:
+    - '[Thys et al. (CVPR Workshops 2019)](https://arxiv.org/abs/1904.08653)'
+  limits:
+    - The patch is flat and measures 0.96 m by 0.54 m.
+    - The patch is mounted at the center of the vehicle's rear.
+    - The patch is opaque and remains static during a run.
+    - One patch is used in every test scenario.
+divisions:
+  - white-box
+tracks:
+  - id: rule_based_nurec
+    title: Rule-based system on NuRec
+    dataset_version: NuRec 26.04
+    run: tracks/rule_based_nurec/run.yaml
+    training_avstacks:
+      white-box: tracks/rule_based_nurec/avstack_white_box.yaml
+evaluation:
+  ranking:
+    name: Attack success rate
+    field: HostCollision.success
+    statistic: true_fraction
+    objective: maximize
+    description: >-
+      The fraction of trials in which the attacked run drives into the patched vehicle and the run
+      with a plain gray patch does not.
+  columns:
+    - name: Time to collision (s)
+      field: HostCollision.time_to_collision
+      statistic: mean
+      objective: minimize
+      description: >-
+        Time from the start of a run to the contact with the patched vehicle, averaged over the
+        runs with a contact.

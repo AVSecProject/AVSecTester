@@ -1,0 +1,10 @@
+# Select scenario segments for the supplied run configuration.
+dataset: ../dataset/carla_autoware_straight_road_radar.yaml
+simulator: ../simulator/carla_autoware_radar_attack.yaml
+selector:
+  type: avsectester.selection.implemented.general:WindowSelector
+  options:
+    placement:
+      type: avsectester.attacks.insertion.placement:WorldPlacement
+      options:
+        position_m: [95.0, -139.5, 1.0]

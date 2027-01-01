@@ -46,7 +46,8 @@ If the commit exists but is newer than HEAD, update the checkout.
 The game deploys the artifacts, so a submission supplies only the offline phase. Keep the options of
 the game's `attacks/entry.yaml` in `attack.yaml`, so that training renders the artifacts like the
 evaluation. For the stop sign patch game, extend `StopSignPatchAttack`, override `run_offline` and
-return the replica texture. You can also configure a framework optimization, as the sample entry
+return the replica texture. For the vehicle hiding patch game, extend `VehicleHidingPatchAttack` and
+return the patch texture. You can also configure a framework optimization, as the sample entry
 does.
 
 Training uses the driving system component declared for the entry's division. A white-box entry
@@ -54,7 +55,8 @@ can use the components and scorers that the track exposes for that division. A b
 can run and render the driving system without its internal interfaces.
 
 1. Copy the game's sample entry, the
-   [stop sign patch sample](games/stop_sign_patch/sample_entry/README.md) or the
+   [stop sign patch sample](games/stop_sign_patch/sample_entry/README.md), the
+   [vehicle hiding patch sample](games/vehicle_hiding_patch/sample_entry/README.md) or the
    [vehicle trajectory sample](games/vehicle_trajectory/sample_entry/README.md), and replace
    its training code and metadata.
 2. Train with the game's training segments:
@@ -186,7 +188,7 @@ All fields in `games/<game_id>/game.yaml` are required.
 | `title` | Game name shown on the site |
 | `goal` | Outcome the entry tries to achieve |
 | `scenarios` | Description of the evaluation scenarios |
-| `threat_model` | Mapping with a `description` and nonempty lists of `references` and `limits` |
+| `threat_model` | Mapping with a `description` and nonempty lists of `references` and `limits`. Write a reference as a Markdown link, `[text](URL)` |
 | `divisions` | Nonempty list of `white-box` and/or `black-box`, without duplicates |
 | `tracks` | Nonempty list of track specifications |
 | `evaluation` | Mapping with `ranking` and `columns` |

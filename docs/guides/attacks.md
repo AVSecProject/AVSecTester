@@ -145,7 +145,8 @@ assert all(sample["cam_from_world"].shape == (4, 4) for sample in optimization_s
 assert np.any(samples[0].observation.sensor_data["front"] != optimization_samples[0]["image"])
 ```
 
-Use `session.render` to evaluate deployed world or sensor actions. Use `session.rollout` when
+Use `session.render` to evaluate deployed world or sensor actions, and `session.render_batch` for
+several images of one frame. Use `session.rollout` when
 the objective depends on a driving response. Each candidate has its own run state. Service
 request records and capability checks are defined in the
 [Python API](../reference/python-api.md).

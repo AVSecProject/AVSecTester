@@ -22,22 +22,23 @@ scenes, hosts or placement rules.
 Each scorer defines which target records it accepts. Optimizers forward each sample's `target`
 unchanged. Detector scorers use `TargetSpec`.
 
-`HideObject` minimizes a score. `SpoofObject` maximizes it. `HideBelowThreshold` minimizes only
-the part of a score above a decision threshold minus a margin, for targets where one detection
-decides the outcome. Objectives operate elementwise on score batches. Scores can be detector
-confidence or a physical quantity such as distance. Pass a `monitor` callback to see the
-initial variable at index 0, then each completed PGD epoch or NES step. The callback receives
-a tensor for PGD and a NumPy array for NES. `PGD` requires a differentiable score and raises
-`ValueError` if the target loss has no gradient path to the perturbation. A connected path can
-have a zero gradient. `NES` uses score queries and treats the variable as a NumPy array.
-Its perturbation's `init`, `project` and `export` take and return NumPy arrays, and its scorer
-receives a list of the images that `apply` returns and returns one number per image. The supplied
-`LinfImage` and `PatchPerturbation` are tensor-based and work with `PGD` only. `PGD`'s `tv_weight`
-weights `Perturbation.smoothness`, which defaults to total variation of the whole variable. A
-perturbation that realizes only part of it overrides the method. A `SessionScorer` connects either
-path to a declared `DrivingAdapter` binding. [Driving-system bindings](driving-systems.md)
-describes model integration. The [Python API](../reference/python-api.md) lists signatures and
-optimizer constraints.
+`HideObject` minimizes a score. `SpoofObject` maximizes it. `HideBelowThreshold` minimizes only the
+part of a score above a decision threshold minus a margin, for targets where one detection decides
+the outcome. `HideLogOdds` lowers the log-odds of a confidence down to a target. Its gradient stays
+useful for very confident detections. Objectives operate elementwise on score batches. Scores can
+be detector confidence or a physical quantity such as distance. Pass a `monitor` callback to see
+the initial variable at index 0, then each completed epoch or NES step. The callback receives a
+tensor for `PGD` and `Adam` and a NumPy array for NES. `PGD` and `Adam` require a differentiable
+score and raise `ValueError` if the target loss has no gradient path to the perturbation. A
+connected path can have a zero gradient. `NES` uses score queries and treats the variable as a
+NumPy array. Its perturbation's `init`, `project` and `export` take and return NumPy arrays, and
+its scorer receives a list of the images that `apply` returns and returns one number per image. The
+supplied `LinfImage` and `PatchPerturbation` are tensor-based and work with `PGD` and `Adam` only.
+`PGD`'s `tv_weight` weights `Perturbation.smoothness`, which defaults to total variation of the
+whole variable. A perturbation that realizes only part of it overrides the method. A
+`SessionScorer` connects either path to a declared `DrivingAdapter` binding. [Driving-system
+bindings](driving-systems.md) describes model integration. The [Python
+API](../reference/python-api.md) lists signatures and optimizer constraints.
 
 This self-contained example uses a local scorer and needs no model weights:
 
@@ -74,6 +75,10 @@ assert torch.max(torch.abs(result.delta)).item() <= 0.1
 `LinfImage` applies a bounded additive image change. `PatchPerturbation` renders texture colors
 using the geometry supplied in each sample. The sample's target region belongs to the objective.
 It is independent of the placement rule.
+
+`PGD` takes steps of a fixed size. `Adam` adapts and then reduces its step size, which suits one
+patch that is trained on many views. Its `accumulation` option averages several batches before
+each update without using more memory.
 
 `PGD` shuffles samples using `seed` and retains the final smaller batch. Images in one batch
 must have equal dimensions. Random augmentations are redrawn in `DataSource.__getitem__`.

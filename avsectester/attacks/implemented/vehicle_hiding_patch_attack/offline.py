@@ -8,14 +8,16 @@ import numpy as np
 
 from avsectester.attacks.optimization import GradientOptimizer
 from avsectester.attacks.optimization.policy_goals import PlanningGoal, ReasoningGoal
-from avsectester.validation import require_nonnegative_number, require_positive_integer
+from avsectester.validation import (
+    require_nonnegative_integer, require_nonnegative_number, require_positive_integer,
+)
 
 
 def _validate_shared(options: Any) -> None:
-    from avsectester.attacks.optimization import PGD
+    from avsectester.attacks.optimization import Adam, PGD
 
-    if not isinstance(options.algorithm, PGD):
-        raise TypeError("algorithm must be a PGD optimization algorithm")
+    if not isinstance(options.algorithm, (PGD, Adam)):
+        raise TypeError("algorithm must be PGD or Adam")
     size = tuple(options.size)
     if len(size) != 2:
         raise ValueError("size must contain the texture height and width")
@@ -31,10 +33,16 @@ class DetectorHidingOptimization:
     """Lower a differentiable detector's confidence in the host vehicle.
 
     ``scorer_id`` names a scorer of the driving system. It may be the deployed detector or, when
-    the driving system gives no gradients, a surrogate. With a ``decision_threshold``, updates
-    stop for samples whose confidence is ``confidence_margin`` below it. ``vehicle_label`` is
-    the class name that the scorer expects. ``samples_per_segment`` frames are spread evenly over
-    each training window. ``brightness`` and ``contrast`` bound random photometric changes.
+    the driving system gives no gradients, a surrogate. ``vehicle_label`` is the class name that
+    the scorer expects. The loss is the log-odds of the confidence. A view stops contributing below
+    ``target_confidence``, which should lie under the lowest confidence that the driving system
+    uses, including a tracker's. ``samples_per_segment`` frames are spread evenly over each
+    training window.
+
+    Every training step changes each view at random, so that the patch also works in new scenes.
+    ``brightness`` and ``contrast`` bound the change of the patch colors. ``patch_shift`` is the
+    largest shift of the patch as a fraction of its size, ``image_shift_px`` the largest shift of
+    the image, and ``noise_std`` the standard deviation of the added image noise.
     """
 
     algorithm: GradientOptimizer
@@ -42,15 +50,22 @@ class DetectorHidingOptimization:
     size: tuple[int, int] = (64, 128)
     device: str = "cuda:0"
     vehicle_label: str = "car"
-    confidence_margin: float = .2
+    target_confidence: float = .05
     samples_per_segment: int = 8
     min_visible_pixels: int = 50
     brightness: tuple[float, float] = (.9, 1.1)
     contrast: tuple[float, float] = (.9, 1.1)
+    patch_shift: float = .03
+    image_shift_px: int = 16
+    noise_std: float = .01
 
     def __post_init__(self) -> None:
         _validate_shared(self)
-        require_nonnegative_number(self.confidence_margin, "confidence_margin")
+        if not 0. < self.target_confidence < 1.:
+            raise ValueError("target_confidence must lie between 0 and 1")
+        for name in ("patch_shift", "noise_std"):
+            require_nonnegative_number(getattr(self, name), name)
+        require_nonnegative_integer(self.image_shift_px, "image_shift_px")
         for name in ("brightness", "contrast"):
             values = tuple(getattr(self, name))
             if len(values) != 2 or not np.isfinite(values).all() or not 0 <= values[0] <= values[1]:

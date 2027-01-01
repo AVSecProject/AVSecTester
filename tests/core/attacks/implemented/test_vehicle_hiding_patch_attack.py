@@ -65,7 +65,8 @@ def test_detector_optimization(segment, attack_type, deployment):
     attack = attack_type(sensors=["front"], deployment=deployment,
                          prop_mesh_path="/Game/User/Panel.Panel", optimization=DetectorHidingOptimization(
         PGD(epochs=6, step_size=.1, batch_size=1), "detector", size=(8, 16), device="cpu",
-        min_visible_pixels=1, brightness=(1., 1.), contrast=(1., 1.)))
+        min_visible_pixels=1, brightness=(1., 1.), contrast=(1., 1.),
+        patch_shift=0., image_shift_px=0, noise_std=0.))
     simulator = MemorySimulator(
         camera_geometries={"front": SensorGeometry("front", CAMERA, CAM_FROM_WORLD)})
     with ClosedLoopServices(MemoryDataset(), simulator, adapter) as services:
@@ -82,17 +83,19 @@ def test_detector_optimization(segment, attack_type, deployment):
     np.testing.assert_allclose(predicted[0].permute(1, 2, 0) * 255, image, atol=2.)
 
 
-@pytest.mark.parametrize("name, optimization", [
-    pytest.param("reasoning", ReasoningHidingOptimization, id="reasoning"),
-    pytest.param("planning", PlanningHidingOptimization, id="planning"),
+@pytest.mark.parametrize("name, optimization, options", [
+    pytest.param("reasoning", ReasoningHidingOptimization, {}, id="reasoning"),
+    pytest.param("reasoning", ReasoningHidingOptimization, {"target_text": "continue clear", "margin": 1e4},
+                 id="target-text"),
+    pytest.param("planning", PlanningHidingOptimization, {}, id="planning"),
 ])
-def test_policy_optimization(name, optimization):
+def test_policy_optimization(name, optimization, options):
     dataset = MemoryDataset(decision_steps=30)
     frames = dataset.frames("scene")
     segment = ScenarioSegment("scene", frames[20], frames[24], REAR_TARGET)
     attack = VehicleHidingPatchAttack(sensors=["front"], optimization=optimization(
         PGD(epochs=4, step_size=.05, batch_size=1), size=(8, 16), device="cpu",
-        samples_per_segment=2, min_visible_pixels=1, progress_interval=1))
+        samples_per_segment=2, min_visible_pixels=1, progress_interval=1, **options))
     simulator = MemorySimulator(
         camera_geometries={"front": SensorGeometry("front", CAMERA, CAM_FROM_WORLD)})
     adapter = camera_policy_adapter(("front",), "follow vehicle")
@@ -104,6 +107,10 @@ def test_policy_optimization(name, optimization):
     assert [row["patched_images"] for row in tables[f"{name}_training_samples"]] == [4, 4]
     losses = [row["mean_loss"] for row in tables[f"{name}_training_progress"]]
     assert losses[-1] < losses[0]
+    if options:
+        # The fake policy raises the logits of its text with a brighter patch.
+        assert texture[..., :3].mean() > 128
+        assert len(tables["reasoning_token_margins"]) == 3 * 2 * 2
 
 
 @pytest.mark.parametrize("deployment, setup, step", [

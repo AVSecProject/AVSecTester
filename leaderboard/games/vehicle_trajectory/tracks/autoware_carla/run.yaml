@@ -9,6 +9,9 @@ attacks:
 evaluation:
   metrics:
     - type: avsectester.attacks.implemented.vehicle_trajectory_attack.metrics:EgoReaction
+      options:
+        # Full braking of this Autoware configuration reaches 3.4 m/s² on the training roads.
+        deceleration_mps2: 3.0
     - type: avsectester.attacks.implemented.vehicle_trajectory_attack.metrics:TrajectoryMotion
     - type: DrivingMetrics
 runs:

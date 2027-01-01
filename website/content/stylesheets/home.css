@@ -17,19 +17,6 @@
   color: inherit;
 }
 
-.avs-hero__tagline {
-  margin: 0 0 1rem;
-  font-size: 1.15rem;
-  font-weight: 500;
-}
-
-.avs-hero__authors,
-.avs-hero__affiliations {
-  margin: -0.4rem 0 1rem;
-  font-size: 0.8rem;
-  opacity: 0.92;
-}
-
 .avs-hero__lead {
   max-width: 42rem;
   margin: 0 0 0.6rem;
@@ -128,6 +115,10 @@
   background-color: var(--md-default-fg-color--lightest);
 }
 
+.avs-figure--diagram img {
+  background-color: transparent;
+}
+
 .avs-figure figcaption {
   max-width: none;
   margin-top: 0.5rem;
@@ -143,90 +134,60 @@
   background-color: var(--md-default-fg-color--lightest);
 }
 
-/* Card grids */
+/* Demo gallery: a floating tab bar above the selected video */
 
-.avs-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 0.8rem;
-  margin: 1rem 0 1.6rem;
-}
-
-.avs-grid--wide {
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-}
-
-/* Four cards: one row on wide screens, two by two on medium screens, one column on phones. */
-.avs-grid--four {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-@media screen and (max-width: 76.1875em) {
-  .avs-grid--four {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media screen and (max-width: 44.9375em) {
-  .avs-grid--four {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Two cards per row, one column on phones. */
-.avs-grid--two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-@media screen and (max-width: 44.9375em) {
-  .avs-grid--two {
-    grid-template-columns: 1fr;
-  }
-}
-
-.avs-card {
+.avs-gallery__tabs {
+  position: relative;
+  z-index: 1;
   display: flex;
-  flex-direction: column;
-  padding: 0.8rem 0.9rem;
-  border: 0.05rem solid var(--md-default-fg-color--lightest);
-  border-radius: 0.2rem;
+  gap: 0.2rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 1rem auto -0.4rem;
+  padding: 0.25rem;
+  overflow-x: auto;
+  border-radius: 2rem;
   background-color: var(--md-default-bg-color);
+  box-shadow: var(--md-shadow-z2);
+  scrollbar-width: none;
 }
 
-.avs-card > :first-child {
-  margin-top: 0;
-}
-
-.avs-card > :last-child {
-  margin-bottom: 0;
-}
-
-.avs-card h3 {
-  margin: 0 0 0.4rem;
-  font-size: 0.85rem;
-}
-
-/* Card titles are not section anchors; a hidden permalink would wrap and leave a blank line. */
-.avs-card h3 .headerlink {
+.avs-gallery__tabs::-webkit-scrollbar {
   display: none;
 }
 
-.avs-card p {
-  margin: 0 0 0.6rem;
-  font-size: 0.75rem;
+.avs-gallery__tab {
+  flex: none;
+  padding: 0.4rem 0.9rem;
+  border-radius: 2rem;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.avs-card img,
-.avs-card video {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin: 0 0 0.6rem;
-  border-radius: 0.15rem;
+.avs-gallery__tab:hover {
+  color: var(--md-accent-fg-color);
 }
 
-.avs-card .avs-card__link {
-  margin-top: auto;
+.avs-gallery__tab:focus-visible {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: -2px;
+}
+
+.avs-gallery__tab[aria-selected="true"] {
+  background-color: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+}
+
+/* A direct link to a panel keeps the tab bar visible below the page header */
+.md-typeset .avs-gallery__panel {
+  scroll-margin-top: 8rem;
+}
+
+.md-typeset .avs-gallery__panel[hidden] {
+  display: none;
 }
 
 /* Numbered workflow steps */
@@ -275,35 +236,6 @@
   }
 }
 
-/* Labelled image pairs inside a card */
-
-.avs-pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 0.5rem;
-  margin: 0 0 0.6rem;
-}
-
-.md-typeset .avs-pair figure {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  margin: 0;
-}
-
-.avs-card .avs-pair p,
-.avs-card .avs-pair img {
-  margin: 0;
-}
-
-.md-typeset .avs-pair figcaption {
-  max-width: none;
-  margin: 0.2rem 0 0;
-  font-size: 0.65rem;
-  font-style: normal;
-  color: var(--md-default-fg-color--light);
-}
-
 /* Supported components line */
 
 .avs-components {
@@ -336,9 +268,5 @@
 
   .avs-hero__title {
     font-size: 2rem;
-  }
-
-  .avs-hero__tagline {
-    font-size: 1rem;
   }
 }

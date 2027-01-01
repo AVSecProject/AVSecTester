@@ -1,0 +1,9 @@
+# Component config (attack). Moves the GNSS position of a hosted driving system to the right, so that the vehicle
+# steers to the left. The offset grows by 10% every second, which Autoware's filter still accepts.
+type: GnssSpoofingAttack
+options:
+  direction: right
+  profile:
+    type: avsectester.attacks.implemented.gnss_spoofing_attack.online:OffsetProfile
+    options:
+      growth: 1.1

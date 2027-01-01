@@ -1,0 +1,31 @@
+# Run config: references reusable components under configs/{dataset,simulator,avstack,attack}/.
+# Paths are relative to this file.
+dataset: ../dataset/carla_autoware_curved_road_gnss.yaml
+segments: ../segments/carla_autoware_gnss_spoofing.json
+simulator: ../simulator/carla_autoware_gnss_attack.yaml
+avstack: ../avstack/external_autoware.yaml
+attacks:
+  spoofing: ../attack/gnss_spoofing.yaml
+evaluation:
+  metrics:
+  - type: DrivingMetrics
+  - type: avsectester.attacks.implemented.gnss_spoofing_attack.metrics:LaneDeparture
+runs:
+  treatments:
+  - name: clean
+  - name: spoofing
+    attack_name: spoofing
+  seeds:
+  - 0
+  repeats: 5
+  timing:
+    sensors:
+      autoware-camera-0:
+        frame_interval_us: 250000
+  recording:
+    sensor_ids:
+    - autoware-camera-0
+    representations:
+    - model_input
+    every_n_captures: 1
+  output: ../../results/carla_autoware_gnss_spoofing

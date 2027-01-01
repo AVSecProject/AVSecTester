@@ -10,10 +10,8 @@ scenarios: >-
 threat_model:
   description: A printed sticker patch on the face of the stop sign.
   references:
-    - >-
-      Eykholt et al., "Robust Physical-World Attacks on Deep Learning Visual Classification"
-      (CVPR 2018).
-    - Eykholt et al., "Physical Adversarial Examples for Object Detectors" (WOOT 2018).
+    - '[Eykholt et al. (CVPR 2018)](https://arxiv.org/abs/1707.08945)'
+    - '[Eykholt et al. (WOOT 2018)](https://arxiv.org/abs/1807.07769)'
   limits:
     - >-
       The patch lies within the designated bar-shaped regions of the sign face. These regions

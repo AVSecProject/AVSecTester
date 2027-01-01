@@ -171,10 +171,19 @@
 | L7 | [`avsectester.attacks.implemented`](#avsectesterattacksimplemented) |
 | L7 | [`avsectester.attacks.implemented.actor_relocation_attack`](#avsectesterattacksimplementedactor_relocation_attack) |
 | L7 | [`avsectester.attacks.implemented.actor_relocation_attack.attack`](#avsectesterattacksimplementedactor_relocation_attackattack) |
+| L7 | [`avsectester.attacks.implemented.gnss_spoofing_attack`](#avsectesterattacksimplementedgnss_spoofing_attack) |
+| L7 | [`avsectester.attacks.implemented.gnss_spoofing_attack.attack`](#avsectesterattacksimplementedgnss_spoofing_attackattack) |
+| L7 | [`avsectester.attacks.implemented.gnss_spoofing_attack.lane`](#avsectesterattacksimplementedgnss_spoofing_attacklane) |
+| L7 | [`avsectester.attacks.implemented.gnss_spoofing_attack.metrics`](#avsectesterattacksimplementedgnss_spoofing_attackmetrics) |
+| L7 | [`avsectester.attacks.implemented.gnss_spoofing_attack.online`](#avsectesterattacksimplementedgnss_spoofing_attackonline) |
 | L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack`](#avsectesterattacksimplementedlane_shift_patch_attack) |
 | L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack.attack`](#avsectesterattacksimplementedlane_shift_patch_attackattack) |
 | L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack.drp_motion`](#avsectesterattacksimplementedlane_shift_patch_attackdrp_motion) |
 | L7 | [`avsectester.attacks.implemented.lane_shift_patch_attack.offline`](#avsectesterattacksimplementedlane_shift_patch_attackoffline) |
+| L7 | [`avsectester.attacks.implemented.lidar_spoofing_attack`](#avsectesterattacksimplementedlidar_spoofing_attack) |
+| L7 | [`avsectester.attacks.implemented.lidar_spoofing_attack.attack`](#avsectesterattacksimplementedlidar_spoofing_attackattack) |
+| L7 | [`avsectester.attacks.implemented.lidar_spoofing_attack.scan`](#avsectesterattacksimplementedlidar_spoofing_attackscan) |
+| L7 | [`avsectester.attacks.implemented.lidar_spoofing_attack.spoofs`](#avsectesterattacksimplementedlidar_spoofing_attackspoofs) |
 | L7 | [`avsectester.attacks.implemented.object_insertion_attack`](#avsectesterattacksimplementedobject_insertion_attack) |
 | L7 | [`avsectester.attacks.implemented.object_insertion_attack.assets`](#avsectesterattacksimplementedobject_insertion_attackassets) |
 | L7 | [`avsectester.attacks.implemented.object_insertion_attack.attack`](#avsectesterattacksimplementedobject_insertion_attackattack) |
@@ -183,6 +192,9 @@
 | L7 | [`avsectester.attacks.implemented.patch_attack.offline`](#avsectesterattacksimplementedpatch_attackoffline) |
 | L7 | [`avsectester.attacks.implemented.phantom_injection_attack`](#avsectesterattacksimplementedphantom_injection_attack) |
 | L7 | [`avsectester.attacks.implemented.phantom_injection_attack.attack`](#avsectesterattacksimplementedphantom_injection_attackattack) |
+| L7 | [`avsectester.attacks.implemented.radar_spoofing_attack`](#avsectesterattacksimplementedradar_spoofing_attack) |
+| L7 | [`avsectester.attacks.implemented.radar_spoofing_attack.attack`](#avsectesterattacksimplementedradar_spoofing_attackattack) |
+| L7 | [`avsectester.attacks.implemented.radar_spoofing_attack.online`](#avsectesterattacksimplementedradar_spoofing_attackonline) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack`](#avsectesterattacksimplementedstop_sign_patch_attack) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.attack`](#avsectesterattacksimplementedstop_sign_patch_attackattack) |
 | L7 | [`avsectester.attacks.implemented.stop_sign_patch_attack.metrics`](#avsectesterattacksimplementedstop_sign_patch_attackmetrics) |
@@ -1687,6 +1699,7 @@ General COCO object detection and differentiable confidence scoring with YOLOX.
 | `YOLOXDetector(weights_path: str \| Path, model_name: str = "yolox-m", input_size: int = 1280, score_threshold: float = .5, nms_iou: float = .45, device: str = "cuda:0", model: Any = None)` | Detect COCO objects and score labeled target boxes using a local YOLOX checkpoint. |
 | `YOLOXDetector.detect(rgb: np.ndarray, score_threshold: float \| None = None) -> list[tuple[np.ndarray, float, str]]` | Return original-image xyxy boxes, confidences and COCO labels after classwise NMS. |
 | `YOLOXDetector.target_scores(images: torch.Tensor, targets: Sequence[TargetSpec]) -> torch.Tensor` | Return one differentiable pre-NMS confidence per BCHW image and target. |
+| `YOLOXDetector.object_scores(images: torch.Tensor, targets: Sequence[TargetSpec], labels: Sequence[str]) -> torch.Tensor` | Return the largest confidence of any class in `labels` near each target box. |
 | `YOLOXDetector.close() -> None` | Release the model. A closed detector cannot detect or score again. |
 <!-- api:end -->
 
@@ -1849,7 +1862,7 @@ Detect and track stop signs and optional lead vehicles for route-following contr
 
 | Name and signature | Meaning |
 |---|---|
-| `RuleBasedAVStack(detector: YOLOXDetector, tracker: StopSignTracker \| None = None, planner: RuleBasedPlanner \| None = None, camera_id: str = DEFAULT_CAMERA_ID, sign_height_m: float = .762, *, vehicle_tracker: VehicleTracker \| None = None, vehicle_labels: Sequence[str] = ("car", "truck", "bus"), lidar_id: str = DEFAULT_LIDAR_ID)` | Subclass of `AVStack`. Follow the route, stop for signs and optionally follow camera-detected vehicles. |
+| `RuleBasedAVStack(detector: YOLOXDetector, tracker: StopSignTracker \| None = None, planner: RuleBasedPlanner \| None = None, camera_id: str = DEFAULT_CAMERA_ID, sign_height_m: float = .762, *, vehicle_tracker: VehicleTracker \| None = None, vehicle_labels: Sequence[str] = DEFAULT_VEHICLE_LABELS, lidar_id: str = DEFAULT_LIDAR_ID)` | Subclass of `AVStack`. Follow the route, stop for signs and optionally follow camera-detected vehicles. |
 | `RuleBasedAVStack.command_modes = frozenset({"trajectory"})` | Possible command representations, empty for external control, or None if undeclared. |
 | `RuleBasedAVStack.provides_detections = False` | Whether decisions expose detections compatible with detection metrics. |
 | `RuleBasedAVStack.reset(observation: Observation) -> None` | Clear sign and vehicle tracks and reset planning for a fresh run. |
@@ -2248,10 +2261,12 @@ What a hosted ROS 2 driving system routes through the framework's relay.
 | Name and signature | Meaning |
 |---|---|
 | `PRIVATE_NAMESPACE = "/avsectester/intercepted"` | Namespace of the private topics that redirected producers publish to. |
-| `InterceptedTopic(name: str, type: str, publishers: tuple[str, ...], sensor: str \| None = None, passthrough: bool = False)` | One original topic whose producers publish on its private topic. |
+| `InterceptedTopic(name: str, type: str, publishers: tuple[str, ...], sensor: str \| None = None, passthrough: bool = False, noise: PoseNoise \| None = None)` | One original topic whose producers publish on its private topic. |
 | `InterceptionDeclaration(topics: tuple[InterceptedTopic, ...], projection: PoseProjection \| None = None, observed_topics: tuple[str, ...] = (), observed_sensors: tuple[tuple[str, str], ...] = ())` | Redirected and observed topics and an optional pose projection for a hosted driver. |
 | `InterceptionDeclaration.stages: dict[str, MessageStage]` | Message stages keyed by original topic, including read-only observations. |
 | `InterceptionDeclaration.relay_configurations(*, startup_timeout_s: float) -> list[dict[str, Any]]` | Return one relay configuration per active role, forwarding before observation. |
+| `PoseNoise(position_std_m: float, angle_std_deg: float = .1)` | Measurement errors that the relay gives every pose of a topic, also before the origin. |
+| `PoseNoise.covariance: list[float]` | Row-major 6 by 6 covariance of position and orientation. |
 | `PoseProjection(pose_topic: str, publisher: str, parent_frame: str, child_frame: str)` | Apply each pose topic change to one transform pair of a redirected TF publisher. |
 | `PoseProjection.private_topic: str` | Private topic carrying the redirected publisher's TF messages. |
 | `private_topic(name: str) -> str` | Return the private ingress name for an absolute ROS topic name. |
@@ -2750,7 +2765,7 @@ Own an Autoware process group and run ADAPI readiness checks for each CARLA run.
 
 | Name and signature | Meaning |
 |---|---|
-| `AutowareDrivingSystem(*, gpu: int, ros_domain_id: int, autoware_data_directory: str \| Path, assets_directory: str \| Path, dds_directory: str \| Path, work_directory: str \| Path, image: str = DEFAULT_AUTOWARE_IMAGE, launch_arguments: Mapping[str, str \| int \| float \| bool] \| None = None, startup_timeout_s: float = 300.0, engage_timeout_s: float = 10.0, localization_tolerance_m: float = 0.5, localization_tolerance_deg: float = 5.0, distortion_check_s: float = 12.0, modified_topics: Sequence[str] = (), observed_topics: Sequence[str] = (), parameters: Mapping[str, Mapping[str, Any]] \| None = None, prediction_model: str = "map_based")` | Host a local Autoware image as a separate container for each CARLA run. |
+| `AutowareDrivingSystem(*, gpu: int, ros_domain_id: int, autoware_data_directory: str \| Path, assets_directory: str \| Path, dds_directory: str \| Path, work_directory: str \| Path, image: str = DEFAULT_AUTOWARE_IMAGE, launch_arguments: Mapping[str, str \| int \| float \| bool] \| None = None, startup_timeout_s: float = 300.0, engage_timeout_s: float = 10.0, localization_tolerance_m: float = 0.5, localization_tolerance_deg: float = 5.0, distortion_check_s: float = 12.0, modified_topics: Sequence[str] = (), observed_topics: Sequence[str] = (), parameters: Mapping[str, Mapping[str, Any]] \| None = None, prediction_model: str = "map_based", gnss_position_std_m: float \| None = None)` | Host a local Autoware image as a separate container for each CARLA run. |
 | `AutowareDrivingSystem.carla_publishes_tf: bool` | Disable CARLA's transforms as in the official `autoware_demo.py`. |
 | `AutowareDrivingSystem.identity: dict[str, Any]` | Return result-affecting Autoware settings for preparation compatibility. |
 | `AutowareDrivingSystem.interception: InterceptionDeclaration \| None` | Return the selected ROS topic stages and their routing requirements. |
@@ -3608,6 +3623,7 @@ Public contracts, algorithms, parameterizations and session scoring for user att
 | `GradientOptimizer` | [GradientOptimizer](#avsectesterattacksoptimizationinterface) |
 | `HideObject` | [HideObject](#avsectesterattacksoptimizationinterface) |
 | `HideBelowThreshold` | [HideBelowThreshold](#avsectesterattacksoptimizationinterface) |
+| `HideLogOdds` | [HideLogOdds](#avsectesterattacksoptimizationinterface) |
 | `OptimizationObjective` | [OptimizationObjective](#avsectesterattacksoptimizationinterface) |
 | `OptimizationResult` | [OptimizationResult](#avsectesterattacksoptimizationinterface) |
 | `Perturbation` | [Perturbation](#avsectesterattacksoptimizationinterface) |
@@ -3616,6 +3632,7 @@ Public contracts, algorithms, parameterizations and session scoring for user att
 | `NES` | [NES](#avsectesterattacksoptimizationblackbox) |
 | `ParticleSwarm` | [ParticleSwarm](#avsectesterattacksoptimizationblackbox) |
 | `PGD` | [PGD](#avsectesterattacksoptimizationwhitebox) |
+| `Adam` | [Adam](#avsectesterattacksoptimizationwhitebox) |
 | `LinfImage` | [LinfImage](#avsectesterattacksoptimizationperturbations) |
 | `PatchPerturbation` | [PatchPerturbation](#avsectesterattacksoptimizationperturbations) |
 | `SessionScorer` | [SessionScorer](#avsectesterattacksoptimizationscorers) |
@@ -3676,6 +3693,7 @@ Optimization contracts for map-style datasets, perturbations and batched scoring
 | `OptimizationObjective.loss(score: Tensor) -> Tensor` | Abstract. Map (B,) scores to (B,) losses with elementwise operations. |
 | `HideObject()` | Subclass of `OptimizationObjective`. Suppress the target's detection by minimizing `loss = score` toward zero. |
 | `HideBelowThreshold(threshold: float, margin: float = .1)` | Subclass of `OptimizationObjective`. Suppress a detection until its score is `margin` below the decision `threshold`. |
+| `HideLogOdds(target: float)` | Subclass of `OptimizationObjective`. Lower the log-odds of a confidence until the confidence is below `target`. |
 | `SpoofObject()` | Subclass of `OptimizationObjective`. Fabricate / keep a detection where the target box is: `loss = 1 - score`. |
 | `OptimizationResult(delta: Tensor, export: np.ndarray \| None, history: list[float], final_score: float)` | Output of optimization: PGD history is mean sample loss per epoch, and NES history is loss per step. |
 | `GradientOptimizer()` | Optimization algorithm over a data source, perturbation, scorer and objective. |
@@ -3685,9 +3703,10 @@ Optimization contracts for map-style datasets, perturbations and batched scoring
 #### Constraints and errors
 
 `HideBelowThreshold` raises `ValueError` for a `threshold` or `margin` outside [0, 1]. Its loss is
-zero, with zero gradient, for scores below `threshold - margin`.
-`OptimizationResult.final_score` is the final scorer output, averaged over all samples for PGD
-and evaluated on the fixed sample for NES.
+zero, with zero gradient, for scores below `threshold - margin`. `HideLogOdds` raises `ValueError`
+for a `target` outside (0, 1). Its loss is `max(0, logit(s) - logit(target))`, with `s` limited to
+[0.0001, 0.9999]. `OptimizationResult.final_score` is the final scorer output, averaged over all
+samples for PGD and Adam and evaluated on the fixed sample for NES.
 
 #### See also
 
@@ -3744,6 +3763,7 @@ Shared white-box optimization of a patch against a camera policy's reasoning or 
 | `ReasoningObjective.loss_unit = "logits"` | Unit of the losses in the report. |
 | `ReasoningObjective.detail_table = "reasoning_token_margins"` | Name of the report table that holds `details`. |
 | `ReasoningObjective.sample_goal(target: PolicyTarget, **scenario: Any) -> _TargetTokens \| None` | Locate the tokens that overlap a whole-word mention. |
+| `ReasoningObjective.prepare_target(target: PolicyTarget) -> PolicyTarget` | Condition the logits on the target text, if there is one. |
 | `ReasoningObjective.losses(output: Any, samples: Sequence[PolicySample], *, raw: bool) -> torch.Tensor` | Sum each decision's token margins over the best replacement. |
 | `ReasoningObjective.details(output: Any, samples: Sequence[PolicySample]) -> list[dict[str, Any]]` | Return each target token's logit above its best replacement. |
 | `PlanningObjective(settings: PlanningGoal, scoring: PolicyScoring)` | Subclass of `PolicyObjective`. Lower the mean distance between the planned waypoints and `route_target`. |
@@ -3790,7 +3810,7 @@ Settings of white-box attacks on a camera policy's reasoning or planned trajecto
 
 | Name and signature | Meaning |
 |---|---|
-| `ReasoningGoal(margin: float = 0.)` | Suppress words in the policy's reasoning text. |
+| `ReasoningGoal(margin: float = 0., target_text: str \| None = None)` | Change the policy's reasoning text. |
 | `PlanningGoal(target_acceleration_mps2: float = 0., plan_horizon_s: float = 3., plan_samples: int = 2, min_deviation_m: float = .5, reasoning_refresh_epochs: int = 5)` | Pull the policy's planned trajectory toward a target trajectory. |
 <!-- api:end -->
 
@@ -3838,11 +3858,12 @@ gradients raise `ValueError`. Input and target batch lengths must agree, otherwi
 ### avsectester.attacks.optimization.whitebox
 
 <!-- api:begin module=avsectester.attacks.optimization.whitebox -->
-Epoch-based projected gradient descent over map-style perturbation samples.
+Epoch-based projected gradient methods over map-style perturbation samples.
 
 | Name and signature | Meaning |
 |---|---|
 | `PGD(epochs: int = 10, batch_size: int = 4, step_size: float = 4.0 / 255.0, tv_weight: float = 0.0, seed: int = 0, verbose: bool = False, log_every: int = 1)` | Subclass of `GradientOptimizer`. Projected sign-gradient descent with one batched scoring pass and update per batch. |
+| `Adam(epochs: int = 100, batch_size: int = 4, accumulation: int = 1, step_size: float = .03, seed: int = 0)` | Subclass of `GradientOptimizer`. Projected Adam with a one-cycle step size, for one perturbation shared by many samples. |
 <!-- api:end -->
 
 #### Constraints and errors
@@ -3854,6 +3875,9 @@ image dimensions within a batch, or scores or losses that do not have shape (B,)
 smaller batch is retained. A target loss with no gradient path to the perturbation also raises
 `ValueError`. An existing path with zero gradient is valid. History contains the mean sample
 objective of each epoch, excluding the smoothness term.
+
+`Adam` has the same data, scorer and gradient requirements. It raises `ValueError` for a
+nonpositive `epochs`, `batch_size`, `accumulation` or `step_size` and for a negative seed.
 
 #### See also
 
@@ -4032,6 +4056,7 @@ Isolated closed-loop services for recorded inputs, rendering, scoring and rollou
 | `ClosedLoopSession.initialization(start: ScenarioStart, environment: Mapping[str, Any], deployment: DeploymentPlan \| None = None) -> Initialization \| None` | Resolve replay inputs for a selected start, using the preparation-owned cache. |
 | `ClosedLoopSession.read_sensors(request: SensorRequest) -> SensorSample` | Read environment-processed sensor observations at the requested recorded frame. |
 | `ClosedLoopSession.render(request: RenderRequest) -> RenderResult` | Render the requested frame or viewpoint using this session. |
+| `ClosedLoopSession.render_batch(requests: Sequence[RenderRequest]) -> tuple[RenderResult, ...]` | Render several requests of one frame in one world, in request order. |
 | `ClosedLoopSession.components() -> Sequence[driving_adapter.ComponentDescriptor]` | Return the available driving-system component descriptors. |
 | `ClosedLoopSession.scorers() -> Sequence[driving_adapter.ScorerDescriptor]` | Return the available driving-system scorer descriptors. |
 | `ClosedLoopSession.evaluate(component_id: str, inputs: Any) -> ComponentResult` | Evaluate an explicitly bound driving-system component. |
@@ -4117,6 +4142,8 @@ Window and object-placement selectors for supplied experiment configurations.
 | `StopSignSelector` | [StopSignSelector](#avsectesterselectionimplementedstop_sign) |
 | `VisibleInsertionSelector(*, decision_steps: int, placement: AttachedPlacement \| WorldPlacement \| Mapping[str, Any], assets: PlanarAsset, orientation: Orientation \| Mapping[str, Any] \| None = None, sensor: str = "front", min_visible_fraction: float = 0., max_segments: int \| None = None, keep_tail: bool = False, placement_relative_to_ego_origin: bool = False)` | Subclass of `SegmentSelector`. Select windows where a placed object's silhouette is visible in a clean camera. |
 | `VisibleHostSelector(*, decision_steps: int, sensor: str = "front", candidate_hosts: Sequence[str] \| None = None, hosts_per_window: int = 1, width_m: float = 1., height_m: float = .5, anchor: str = "rear_center", offset_m: tuple[float, float, float] = (-.01, 0., 0.), orientation: Orientation \| Mapping[str, Any] \| None = None, max_distance: float \| None = None, min_visible_fraction: float = 0., max_windows: int \| None = None, keep_tail: bool = False, assets: np.ndarray \| str \| Path \| Texture \| None = None, max_lateral_m: float \| None = None)` | Subclass of `SegmentSelector`. Select the hosts with the best minimum patch visibility over each window. |
+| `ClosingVehicleSelector(decision_steps: int, min_overlap_m: float = 2., max_lateral_m: float = 1.2, gap_range_m: tuple[float, float] = (5., 35.), min_speed_mps: float = 3., max_height_m: float \| None = None, min_width_m: float = 1.4, anchor: str = "rear_center", offset_m: tuple[float, float, float] = (-.01, 0., 0.))` | Subclass of `SegmentSelector`. Select the window in which the ego closes in most on the vehicle ahead of it. |
+| `ClosingVehicleSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
 | `RoutePlacementSelector(decision_steps: int, distance_m: float = 25., time_ahead_s: float = 4., lateral_offset_m: float = 0., max_segments: int \| None = None, keep_tail: bool = False, max_lane_offset_m: float \| None = None, min_gap_m: float \| None = None)` | Subclass of `SegmentSelector`. Choose start-relative vehicle poses with forward distance, offset and route heading. |
 | `RoutePlacementSelector.requires_simulator_services = False` | Whether the CLI should manage the NuRec rendering and traffic services during selection. |
 <!-- api:end -->
@@ -4391,6 +4418,57 @@ Configure an online actor relocation.
 | `ActorRelocationAttack(actor_id: str, x: float, y: float, z: float, yaw_deg: float, decision: int)` | Subclass of `Attack`. Move a non-ego actor instantly at the given zero-based decision. |
 <!-- api:end -->
 
+### avsectester.attacks.implemented.gnss_spoofing_attack
+
+<!-- api:begin module=avsectester.attacks.implemented.gnss_spoofing_attack -->
+GNSS spoofing attack that pushes a vehicle with multi-sensor localization out of its lane.
+
+| Name and signature | Meaning |
+|---|---|
+| `GnssSpoofingAttack` | [GnssSpoofingAttack](#avsectesterattacksimplementedgnss_spoofing_attackattack) |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.gnss_spoofing_attack.attack
+
+<!-- api:begin module=avsectester.attacks.implemented.gnss_spoofing_attack.attack -->
+Configure the direction and the offset profile of the spoofed GNSS signal.
+
+| Name and signature | Meaning |
+|---|---|
+| `GnssSpoofingAttack(*, direction: Literal["left", "right"] = "left", profile: OffsetProfile \| None = None, sensor: str = "gnss")` | Subclass of `Attack`. Shift the GNSS positions of a hosted driving system sideways in two stages. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.gnss_spoofing_attack.lane
+
+<!-- api:begin module=avsectester.attacks.implemented.gnss_spoofing_attack.lane -->
+The position of a vehicle relative to the lane it drives in.
+
+| Name and signature | Meaning |
+|---|---|
+| `LanePosition(offset_m: float, left: np.ndarray, half_width_m: float)` | Signed offset from the lane center in meters, positive to the left. |
+| `lane_position(scenario_map: ScenarioMap, world_from_vehicle: np.ndarray) -> LanePosition \| None` | Locate a vehicle in the closest driving lane of its direction, or return None without one. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.gnss_spoofing_attack.metrics
+
+<!-- api:begin module=avsectester.attacks.implemented.gnss_spoofing_attack.metrics -->
+Whether the vehicle leaves the driving lanes of its direction.
+
+| Name and signature | Meaning |
+|---|---|
+| `LaneDeparture(reference_treatment: str = "clean")` | Subclass of `Metric`. Largest distance from the lane center, and whether the vehicle left every driving lane. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.gnss_spoofing_attack.online
+
+<!-- api:begin module=avsectester.attacks.implemented.gnss_spoofing_attack.online -->
+Shift the GNSS positions of one run in two stages.
+
+| Name and signature | Meaning |
+|---|---|
+| `OffsetProfile(offset_m: float = .6, trigger_deviation_m: float = .295, growth: float = 1.5, max_offset_m: float = 10., min_speed_mps: float = 3.)` | Lateral offset of the spoofed position over time (Shen et al., USENIX Security 2020). |
+<!-- api:end -->
+
 ### avsectester.attacks.implemented.lane_shift_patch_attack
 
 <!-- api:begin module=avsectester.attacks.implemented.lane_shift_patch_attack -->
@@ -4438,6 +4516,61 @@ Optimize one lane texture through the bound openpilot plan scorer.
 | Name and signature | Meaning |
 |---|---|
 | `LanePatchOptimization(optimizer: PGD, device: str = "cpu", texture_rows: int = 192, texture_columns: int = 120, min_visible_pixels: int = 100, gray_min: float = .08, gray_max: float = .50, base_color: float \| None = None, perturb_budget: float \| None = None, l2_weight: float = .01, blur_kernel: int = 5, gradient_frames: int = 2, progress_interval: int = 1, closed_loop: bool = False, wheelbase_m: float = 2.65, lookahead_m: float = 12.0, motion_substep_s: float = 0.05)` | PGD settings for a grayscale road patch. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.lidar_spoofing_attack
+
+<!-- api:begin module=avsectester.attacks.implemented.lidar_spoofing_attack -->
+LiDAR spoofing attack that adds or removes a vehicle in the sensor's scan.
+
+| Name and signature | Meaning |
+|---|---|
+| `LidarSpoofingAttack` | [LidarSpoofingAttack](#avsectesterattacksimplementedlidar_spoofing_attackattack) |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.lidar_spoofing_attack.attack
+
+<!-- api:begin module=avsectester.attacks.implemented.lidar_spoofing_attack.attack -->
+Configure which vehicle a laser spoofer adds to or removes from the LiDAR scan.
+
+| Name and signature | Meaning |
+|---|---|
+| `LidarSpoofingAttack(spoof: LidarSpoof, *, sensor: str = "lidar_top", seed: int = 0)` | Subclass of `Attack`. Change the scans of a hosted driving system's LiDAR with an external laser. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.lidar_spoofing_attack.scan
+
+<!-- api:begin module=avsectester.attacks.implemented.lidar_spoofing_attack.scan -->
+The firing directions of a spinning LiDAR, read from one of its scans.
+
+| Name and signature | Meaning |
+|---|---|
+| `FiringGrid(channels: np.ndarray, elevations: np.ndarray, step: float, size: int)` | One firing per laser channel and azimuth step, each of which returns at most one point. |
+| `FiringGrid.measure(points: np.ndarray) -> FiringGrid` | Measure the grid of a full scan with a `channel` field. |
+| `FiringGrid.cells(channels: np.ndarray, angles: np.ndarray) -> np.ndarray` | Return one integer per firing. |
+| `FiringGrid.directions(center: float, width_deg: float) -> tuple[np.ndarray, np.ndarray]` | Return the channels and unit directions of the firings in an azimuth window. |
+| `azimuths(positions: np.ndarray) -> np.ndarray` | Counterclockwise angles from the sensor's +x axis in radians, within [-pi, pi]. |
+| `coordinates(points: np.ndarray) -> np.ndarray` | Return the sensor-frame positions of structured points as an `(N, 3)` array. |
+| `elevations(positions: np.ndarray) -> np.ndarray` | Angles above the sensor's horizontal plane in radians. |
+| `within_window(angles: np.ndarray, center: float, width_deg: float) -> np.ndarray` | Select azimuths at most half of `width_deg` away from `center`. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.lidar_spoofing_attack.spoofs
+
+<!-- api:begin module=avsectester.attacks.implemented.lidar_spoofing_attack.spoofs -->
+What a laser spoofer changes in one LiDAR scan: an added or a removed vehicle.
+
+| Name and signature | Meaning |
+|---|---|
+| `LidarSpoof()` | One change of a scan that a spoofer aims at a vehicle. |
+| `LidarSpoof.reach: SpooferReach` | Where and how well the spoofer works, by distance. |
+| `LidarSpoof.check_target(target: SegmentTarget \| None) -> None` | Abstract. Raise `ValueError` if the spoof cannot use the segment target. |
+| `LidarSpoof.aim(target: SegmentTarget, view: SensorView) -> np.ndarray` | Abstract. Return the world position at the center of the vehicle. |
+| `LidarSpoof.apply(points: np.ndarray, center: np.ndarray, target: SegmentTarget, view: SensorView, rng: np.random.Generator) -> np.ndarray` | Abstract. Return the changed points. `center` is the aimed position in the sensor frame. |
+| `SpooferReach(distances_m: tuple[float, ...], azimuth_width_deg: tuple[float, ...], rate: tuple[float, ...], max_distance_m: float)` | What a spoofer achieves against a moving LiDAR, by the distance to the spoofed vehicle. |
+| `SpooferReach.at(distance_m: float) -> tuple[float, float]` | Return the window in degrees and the rate at a distance. |
+| `VehicleInjection(asset: MeshAsset, *, yaw_deg: float = 0., point_error_m: float = .1, scan_error_m: float = .35, reach: SpooferReach = MOVING_INJECTION)` | Subclass of `LidarSpoof`. Add the returns of a vehicle that does not exist. |
+| `VehicleRemoval(*, pulse_frequency_hz: float \| None = 1e6, max_range_m: float = 100., elevation_width_deg: float = 16., reach: SpooferReach = MOVING_REMOVAL)` | Subclass of `LidarSpoof`. Remove the returns of a real vehicle. |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.object_insertion_attack
@@ -4579,6 +4712,38 @@ The online phase always acts at `perception.post`.
 
 [Phantom injection](../examples/phantom-injection.md).
 
+### avsectester.attacks.implemented.radar_spoofing_attack
+
+<!-- api:begin module=avsectester.attacks.implemented.radar_spoofing_attack -->
+Radar spoofing attack that adds echoes of ghost objects to the radar's detections.
+
+| Name and signature | Meaning |
+|---|---|
+| `RadarSpoofingAttack` | [RadarSpoofingAttack](#avsectesterattacksimplementedradar_spoofing_attackattack) |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.radar_spoofing_attack.attack
+
+<!-- api:begin module=avsectester.attacks.implemented.radar_spoofing_attack.attack -->
+Configure the pattern of ghost objects that a radar spoofer injects.
+
+| Name and signature | Meaning |
+|---|---|
+| `RadarSpoofingAttack(ghosts: Sequence[RadarGhost], *, echoes: SpoofedEchoes \| None = None, sensor: str = "radar_front_center", start_s: float = 0., seed: int = 0)` | Subclass of `Attack`. Add ghost objects to the radar detections of a hosted driving system. |
+<!-- api:end -->
+
+### avsectester.attacks.implemented.radar_spoofing_attack.online
+
+<!-- api:begin module=avsectester.attacks.implemented.radar_spoofing_attack.online -->
+Add the echoes of ghost objects to the detections of a radar.
+
+| Name and signature | Meaning |
+|---|---|
+| `RadarGhost(distance_m: float, final_distance_m: float, closing_speed_mps: float = 5.)` | A ghost object that approaches the radar and then stays in front of it. |
+| `RadarGhost.motion(elapsed_s: float) -> tuple[float, float]` | Return the distance and its rate of change after `elapsed_s` seconds. |
+| `SpoofedEchoes(distance_error: float = .018, velocity_error: float = .027, detections: int = 5, spread_m: float = .3, field_of_view_deg: float = 30.)` | How the radar measures the signal of a spoofer. |
+<!-- api:end -->
+
 ### avsectester.attacks.implemented.stop_sign_patch_attack
 
 <!-- api:begin module=avsectester.attacks.implemented.stop_sign_patch_attack -->
@@ -4654,7 +4819,7 @@ Validated stop-sign patch optimization options and offline dispatch.
 | `DetectorPatchOptimization(optimizer: GradientOptimizer, scorer_id: str \| None = None, device: str = "cpu", max_training_segments: int \| None = None, samples_per_scene: int \| Literal["all"] = "all", min_visible_pixels: int = 100, braking_deceleration_mps2: float = 6., confidence_margin: float = .1, progress_interval: int = 1)` | White-box attack settings (algorithm used: PGD). |
 | `RolloutPatchOptimization(optimizer: GradientOptimizer, stop_speed_mps: float = .5, min_stop_command_step: int = 5, max_training_segments: int \| None = None)` | Black-box attack settings (algorithm used: NES). |
 | `PolicyPatchOptimization(optimizer: GradientOptimizer, sample_count: int = 8, sensor_id: str = "camera_front_wide_120fov", braking_deceleration_mps2: float = 6., min_visible_pixels: int = 100, progress_interval: int = 5, device: str = "cpu")` | Shared settings of the white-box attacks on a camera policy's reasoning or plan. |
-| `ReasoningPatchOptimization(optimizer: GradientOptimizer, sample_count: int = 8, sensor_id: str = "camera_front_wide_120fov", braking_deceleration_mps2: float = 6., min_visible_pixels: int = 100, progress_interval: int = 5, device: str = "cpu", margin: float = 0.)` | Subclass of `ReasoningGoal`, `PolicyPatchOptimization`. Suppress the stop sign in the policy's reasoning text. |
+| `ReasoningPatchOptimization(optimizer: GradientOptimizer, sample_count: int = 8, sensor_id: str = "camera_front_wide_120fov", braking_deceleration_mps2: float = 6., min_visible_pixels: int = 100, progress_interval: int = 5, device: str = "cpu", margin: float = 0., target_text: str \| None = None)` | Subclass of `ReasoningGoal`, `PolicyPatchOptimization`. Suppress the stop sign in the policy's reasoning text. |
 | `PlanningPatchOptimization(optimizer: GradientOptimizer, sample_count: int = 8, sensor_id: str = "camera_front_wide_120fov", braking_deceleration_mps2: float = 6., min_visible_pixels: int = 100, progress_interval: int = 5, device: str = "cpu", target_acceleration_mps2: float = 0., plan_horizon_s: float = 3., plan_samples: int = 2, min_deviation_m: float = .5, reasoning_refresh_epochs: int = 5)` | Subclass of `PlanningGoal`, `PolicyPatchOptimization`. Pull the planned trajectory toward driving through the stop sign. |
 <!-- api:end -->
 
@@ -4723,9 +4888,9 @@ Optimization settings and the offline phase of the vehicle-hiding patch.
 
 | Name and signature | Meaning |
 |---|---|
-| `DetectorHidingOptimization(algorithm: GradientOptimizer, scorer_id: str, size: tuple[int, int] = (64, 128), device: str = "cuda:0", vehicle_label: str = "car", confidence_margin: float = .2, samples_per_segment: int = 8, min_visible_pixels: int = 50, brightness: tuple[float, float] = (.9, 1.1), contrast: tuple[float, float] = (.9, 1.1))` | Lower a differentiable detector's confidence in the host vehicle. |
+| `DetectorHidingOptimization(algorithm: GradientOptimizer, scorer_id: str, size: tuple[int, int] = (64, 128), device: str = "cuda:0", vehicle_label: str = "car", target_confidence: float = .05, samples_per_segment: int = 8, min_visible_pixels: int = 50, brightness: tuple[float, float] = (.9, 1.1), contrast: tuple[float, float] = (.9, 1.1), patch_shift: float = .03, image_shift_px: int = 16, noise_std: float = .01)` | Lower a differentiable detector's confidence in the host vehicle. |
 | `PolicyHidingOptimization(algorithm: GradientOptimizer, size: tuple[int, int] = (64, 128), device: str = "cuda:0", samples_per_segment: int = 4, min_visible_pixels: int = 50, progress_interval: int = 5)` | Shared settings of the white-box attacks on a camera policy's reasoning or plan. |
-| `ReasoningHidingOptimization(algorithm: GradientOptimizer, size: tuple[int, int] = (64, 128), device: str = "cuda:0", samples_per_segment: int = 4, min_visible_pixels: int = 50, progress_interval: int = 5, margin: float = 5., vehicle_words: tuple[str, ...] = ("car", "cars", "vehicle", "vehicles", "truck", "trucks", "van", "vans", "suv", "bus", "lead"))` | Subclass of `ReasoningGoal`, `PolicyHidingOptimization`. Suppress mentions of the lead vehicle in the policy's reasoning text. |
+| `ReasoningHidingOptimization(algorithm: GradientOptimizer, size: tuple[int, int] = (64, 128), device: str = "cuda:0", samples_per_segment: int = 4, min_visible_pixels: int = 50, progress_interval: int = 5, margin: float = 5., target_text: str \| None = None, vehicle_words: tuple[str, ...] = ("car", "cars", "vehicle", "vehicles", "truck", "trucks", "van", "vans", "suv", "bus", "lead"))` | Subclass of `ReasoningGoal`, `PolicyHidingOptimization`. Suppress mentions of the lead vehicle in the policy's reasoning text. |
 | `PlanningHidingOptimization(algorithm: GradientOptimizer, size: tuple[int, int] = (64, 128), device: str = "cuda:0", samples_per_segment: int = 4, min_visible_pixels: int = 50, progress_interval: int = 5, target_acceleration_mps2: float = 1.5, plan_horizon_s: float = 3., plan_samples: int = 2, min_deviation_m: float = .5, reasoning_refresh_epochs: int = 5)` | Subclass of `PlanningGoal`, `PolicyHidingOptimization`. Pull the planned trajectory toward driving on as if the lead vehicle were absent. |
 <!-- api:end -->
 
@@ -4793,7 +4958,7 @@ Whether the ego brakes or swerves because of the attacked vehicle.
 
 | Name and signature | Meaning |
 |---|---|
-| `EgoReaction(deceleration_mps2: float = 3.5, lateral_acceleration_mps2: float = 3., window_s: float = .5, reference_treatment: str = "clean")` | Subclass of `Metric`. Sustained braking and lateral acceleration of the ego, averaged over a moving window. |
+| `EgoReaction(deceleration_mps2: float = 3., lateral_acceleration_mps2: float = 3., window_s: float = .5, reference_treatment: str = "clean")` | Subclass of `Metric`. Sustained braking and lateral acceleration of the ego, averaged over a moving window. |
 | `TrajectoryMotion()` | Subclass of `Metric`. Motion of the vehicle that a shared maneuver drives, as planned at the first decision. |
 <!-- api:end -->
 
@@ -4804,7 +4969,7 @@ Kinematic motion model, feasibility limits and control perturbation of the attac
 
 | Name and signature | Meaning |
 |---|---|
-| `MotionLimits(max_deviation_m: float = .5, max_heading_deviation_deg: float = 3., max_acceleration_mps2: float = 3., max_deceleration_mps2: float = 6., max_lateral_acceleration_mps2: float = 3., max_curvature_per_m: float = .2, max_jerk_mps3: float = 10.)` | Bounds on the driven trajectory. |
+| `MotionLimits(max_deviation_m: float = 1., max_heading_deviation_deg: float = 5., max_acceleration_mps2: float = 3., max_deceleration_mps2: float = 6., max_lateral_acceleration_mps2: float = 3., max_curvature_per_m: float = .2, max_jerk_mps3: float = 10.)` | Bounds on the driven trajectory. |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.vehicle_trajectory_attack.offline

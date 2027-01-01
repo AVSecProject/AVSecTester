@@ -11,7 +11,9 @@ from avsectester.closed_loop.avstacks.implemented.rule_based import (
     VehicleTracker, rule_based_driving_adapter,
 )
 from avsectester.closed_loop.simulators.ego_dynamics import PlanarEgoState
-from avsectester.data_types import DeliveredAcquisition, PointCloud, TimedStateEstimate
+from avsectester.data_types import (
+    DeliveredAcquisition, PointCloud, TargetSpec, TimedStateEstimate,
+)
 from avsectester.geometry import CameraCalibration
 from avsectester.geometry.lidars import LidarCalibration
 from tests.fakes import yolox_detection_model
@@ -214,6 +216,41 @@ def test_rule_based_driving_adapter(tmp_path):
     factory.avstack_options = MappingProxyType({"detector": detector, "camera_id": "front"})
     custom, _ = rule_based_driving_adapter(factory).scorer_bindings[descriptor.id]
     assert custom.sensor_id == "front" and custom.decision_threshold == .7
+
+
+def test_vehicle_label_scores_every_followed_class(monkeypatch):
+    torch = pytest.importorskip("torch")
+    detector = YOLOXDetector("unused.pth", device="cpu")
+
+    def prediction(images):
+        rows = torch.zeros(len(images), 4, 85)
+        rows[..., 4] = 1.
+        # COCO classes 2, 7 and 0: a weak car on the whole box, a strong truck on its lower part,
+        # a person elsewhere and a strong neighboring car that overlaps the box.
+        for row, (box, index, confidence) in enumerate((
+                ((0, 0, 10, 10), 2, .2), ((0, 8, 10, 10), 7, .6),
+                ((40, 0, 50, 10), 0, .9), ((7, 0, 17, 10), 2, .95))):
+            rows[:, row, :4] = torch.tensor(box, dtype=torch.float32)
+            rows[:, row, 5 + index] = confidence
+        return rows + images.sum() * 0
+
+    monkeypatch.setattr(detector, "_prediction", prediction)
+
+    def factory(seed):
+        raise RuntimeError("Binding discovery must not construct an AVStack")
+
+    def scores(labels, target):
+        factory.avstack_options = MappingProxyType({"detector": detector, "vehicle_labels": labels})
+        _, score = rule_based_driving_adapter(factory).scorer_bindings["rule_based.detection_confidence"]
+        images = torch.zeros(1, 3, 16, 64, requires_grad=True)
+        return score(RuleBasedAVStack(detector), images, [target])
+
+    box = (0., 0., 10., 10.)
+    found = scores(("car", "truck"), TargetSpec(box, "vehicle"))
+    assert found.item() == pytest.approx(.6) and found.requires_grad
+    assert scores(("car",), TargetSpec(box, "vehicle")).item() == pytest.approx(.2)
+    assert scores(("car", "truck"), TargetSpec(box, "car")).item() == pytest.approx(.2)
+    assert scores(("car",), TargetSpec((20., 0., 30., 10.), "vehicle")).item() == 0.
 
 
 def test_delayed_sign_coordinates(rule_based_observation, rule_based_detector):

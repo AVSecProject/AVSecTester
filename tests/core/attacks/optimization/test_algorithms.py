@@ -1,4 +1,4 @@
-"""Epoch-wise PGD batches and batched NES queries preserve their public optimization contracts."""
+"""Epoch-wise gradient batches and batched NES queries preserve their public optimization contracts."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -8,8 +8,8 @@ import pytest
 import torch
 
 from avsectester.attacks.optimization import (
-    AdversarialSample, DataSource, HideBelowThreshold, HideObject, NES, ParticleSwarm, PGD, Perturbation,
-    Scorer, SpoofObject,
+    Adam, AdversarialSample, DataSource, HideBelowThreshold, HideLogOdds, HideObject, NES,
+    ParticleSwarm, PGD, Perturbation, Scorer, SpoofObject,
 )
 from avsectester.data_types import TargetSpec
 
@@ -83,6 +83,8 @@ class ArrayBrightnessScore(Scorer):
 @pytest.mark.parametrize("optimizer,perturbation,make_scorer,last_index", [
     pytest.param(PGD(epochs=8, step_size=.1, batch_size=1),
                  TensorImage, TensorBrightnessScore, 8, id="PGD"),
+    pytest.param(Adam(epochs=8, step_size=.1, batch_size=1),
+                 TensorImage, TensorBrightnessScore, 8, id="Adam"),
     pytest.param(NES(steps=12, population_size=10, learning_rate=.3, sigma=.1, seed=0),
                  ArrayImage, ArrayBrightnessScore, 12, id="NES"),
     pytest.param(ParticleSwarm(steps=12, radius=.3), ArrayImage, ArrayBrightnessScore, 12,
@@ -191,6 +193,35 @@ def test_pgd_batch_gradient():
     assert result.final_score == pytest.approx(.7)
 
 
+def test_adam_accumulation():
+    def run(batch_size, accumulation, count=6):
+        perturbation = OpposingImage()
+        return perturbation, Adam(epochs=3, step_size=.1, batch_size=batch_size,
+                                  accumulation=accumulation).run(
+            ImageSource(count), perturbation, TensorBrightnessScore(), HideLogOdds(.1))
+
+    # Splitting one update into smaller batches changes the memory use only.
+    whole, split = run(4, 1), run(2, 2)
+    torch.testing.assert_close(whole[1].delta, split[1].delta)
+    assert whole[1].history == pytest.approx(split[1].history)
+    assert whole[0].updates == split[0].updates == 3 * 2
+    with pytest.raises(ValueError, match="Adam requires a nonempty data source"):
+        run(1, 1, count=0)
+    with pytest.raises(ValueError, match="accumulation"):
+        Adam(accumulation=0)
+
+
+def test_hide_log_odds():
+    score = torch.tensor([0., .1, .5, 1.], requires_grad=True)
+    loss = HideLogOdds(.1).loss(score)
+    assert loss[:2].tolist() == pytest.approx([0., 0.], abs=1e-6)
+    assert loss[2].item() == pytest.approx(np.log(9.))
+    assert torch.isfinite(loss).all()
+    for target in (0., 1., True):
+        with pytest.raises(ValueError, match="target"):
+            HideLogOdds(target)
+
+
 def test_nes_candidate_batches():
     scores_one, scores_four = ArrayBrightnessScore(), ArrayBrightnessScore()
     source_one, source_four = ImageSource(5), ImageSource(5)
@@ -249,6 +280,8 @@ def test_pgd_requires_target_gradient():
             return torch.full((len(targets),), .5, requires_grad=True)
 
     for scorer in (DetachedScore(), UnrelatedScore()):
+        with pytest.raises(ValueError, match="target loss has no gradient to the perturbation"):
+            Adam(epochs=1).run(ImageSource(), TensorImage(), scorer, HideObject())
         for tv_weight in (0., 1.):
             with pytest.raises(ValueError, match="target loss has no gradient to the perturbation"):
                 PGD(epochs=1, tv_weight=tv_weight).run(

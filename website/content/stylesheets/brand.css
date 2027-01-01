@@ -24,10 +24,6 @@
   color: var(--md-default-fg-color--light);
 }
 
-.lb-badge--soon {
-  border-style: dashed;
-}
-
 /* Leaderboard tables: compact cells, sortable metric headings, authors and test-group counts.
    The .md-typeset prefix outranks Material's own table rules. */
 .md-typeset .leaderboard table th,

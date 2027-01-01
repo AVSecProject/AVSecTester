@@ -7,7 +7,7 @@
 >
 > **Prerequisites:** None.
 
-![Framework architecture](../assets/architecture.png)
+![Framework architecture](../assets/architecture.svg)
 
 ## Simulation options
 
@@ -174,6 +174,7 @@ The supplied [configuration list](../examples/README.md) contains these combinat
 | `CarlaDataset` | `CarlaSimulator` | `ExternalAVStack` with `AutowareDrivingSystem` |
 | `NuRecDataset` | `NuRecSimulator` | `AlpamayoAVStack` |
 | `NuRecDataset` | `NuRecSimulator` | `RuleBasedAVStack` |
+| `NuRecDataset` | `NuRecSimulator` | `OpenpilotAVStack` |
 | `NuRecDataset` | `CarlaNuRecSimulator` | `AlpamayoAVStack` |
 | `NuRecDataset` | `CarlaNuRecSimulator` | `RuleBasedAVStack` |
 

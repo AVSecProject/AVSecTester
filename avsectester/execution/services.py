@@ -544,35 +544,60 @@ class ClosedLoopSession:
 
     def render(self, request: RenderRequest) -> RenderResult:
         """Render the requested frame or viewpoint using this session."""
+        return self.render_batch((request,))[0]
+
+    def render_batch(self, requests: Sequence[RenderRequest]) -> tuple[RenderResult, ...]:
+        """Render several requests of one frame in one world, in request order.
+
+        All requests must share the scenario, frame and environment. They may differ in
+        ``sensor_id`` and in their sensor actions. World actions change the shared world, so only a
+        single request may contain them. Each result equals that of a separate ``render`` call.
+        """
         if not self.services.simulator.can_render:
             raise NotImplementedError("The simulator does not provide sensor views")
-        world = [e for e in request.actions if isinstance(e, WorldAttackAction)]
-        sensor = [e for e in request.actions if isinstance(e, SensorAttackAction)]
+        requests = tuple(requests)
+        if not requests:
+            raise ValueError("render_batch requires at least one request")
+        first = requests[0]
+        if any((request.scenario_id, request.frame, request.environment)
+               != (first.scenario_id, first.frame, first.environment) for request in requests):
+            raise ValueError("Requests in one batch must share the scenario, frame and environment")
+        world = [e for e in first.actions if isinstance(e, WorldAttackAction)]
+        if len(requests) > 1 and any(isinstance(action, WorldAttackAction)
+                                     for request in requests for action in request.actions):
+            raise ValueError("A batch of several requests cannot contain world actions")
         deployment = self.services.deployment
         if sum(action.setup_ticks for action in world) > deployment.ticks:
             raise ValueError("Render actions exceed the shared deployment tick budget")
-        start = self._scenario_start(request.scenario_id, request.frame, request.environment)
-        initialization = self.initialization(start, request.environment, deployment)
+        start = self._scenario_start(first.scenario_id, first.frame, first.environment)
+        initialization = self.initialization(start, first.environment, deployment)
         with self._operation() as resources:
             simulator_runtime = self._simulator_runtime(resources, start)
             with simulator_runtime.exclusive():
                 # Actions register their removal on resources, which close before the runtime.
                 with simulator_runtime.bind_hooks(_WorldSetup(simulator_runtime, world, resources)):
-                    simulator_runtime.reset(start, initialization, world=request.environment["world"],
+                    simulator_runtime.reset(start, initialization, world=first.environment["world"],
                                             deployment=deployment)
-                observation = simulator_runtime.observe()
-                object_visibility = deepcopy({
+                captured = simulator_runtime.observe()
+                object_visibility = {
                     object_id: simulator_runtime.object_visibility(object_id)
                     for object_id in simulator_runtime.state().objects
-                })
-                views = {request.sensor_id: simulator_runtime.sensor_view(request.sensor_id)}
-                detached_view = deepcopy(replace(views[request.sensor_id], native={}))
-                observation = chain_sensor_actions(observation, simulator_runtime, sensor, views=views)
-                observation = SensorEnvironment(request.environment, self.seed).apply(
-                    observation, request.frame.position)
-                return RenderResult(
-                    start.frame, observation, detached_view,
-                    self._provenance(start, request.environment, simulator_runtime), object_visibility)
+                }
+                results = []
+                for request in requests:
+                    views = {request.sensor_id: simulator_runtime.sensor_view(request.sensor_id)}
+                    detached_view = deepcopy(replace(views[request.sensor_id], native={}))
+                    sensor = [e for e in request.actions if isinstance(e, SensorAttackAction)]
+                    observation = chain_sensor_actions(
+                        captured if len(requests) == 1 else deepcopy(captured),
+                        simulator_runtime, sensor, views=views)
+                    observation = SensorEnvironment(request.environment, self.seed).apply(
+                        observation, request.frame.position)
+                    results.append(RenderResult(
+                        start.frame, observation, detached_view,
+                        self._provenance(start, request.environment, simulator_runtime),
+                        deepcopy(object_visibility)))
+                return tuple(results)
 
     def components(self) -> Sequence[driving_adapter.ComponentDescriptor]:
         """Return the available driving-system component descriptors."""

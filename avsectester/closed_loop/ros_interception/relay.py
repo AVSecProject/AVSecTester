@@ -16,11 +16,11 @@ import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
-from rclpy.serialization import deserialize_message
+from rclpy.serialization import deserialize_message, serialize_message
 from rosidl_runtime_py.utilities import get_message
 
 from .channel import RelayConnection
-from .declaration import private_topic
+from .declaration import PoseNoise, private_topic
 from .projection import Pose, PoseDelta, ProjectionQueue
 from .ros_messages import header_stamp_ns, to_fields, to_message
 
@@ -67,6 +67,7 @@ class _Topic:
     publishers: tuple[str, ...]
     passthrough: bool = False
     observed: bool = False
+    noise: PoseNoise | None = None
     message_type: Any = None
     publisher: Any = None
     subscription: Any = None
@@ -177,7 +178,10 @@ class _Relay(Node):
                          start_parameter_services=False)
         self.role = role
         self.topics = [_Topic(topic["name"], topic["type"], tuple(topic["publishers"]),
-                              topic["passthrough"]) for topic in configuration["topics"]]
+                              topic["passthrough"],
+                              noise=PoseNoise(**topic["noise"]) if topic.get("noise") else None)
+                       for topic in configuration["topics"]]
+        self._rng = np.random.default_rng(0)
         self.observations = [
             _Topic(name, "", (), observed=True) for name in configuration.get("observed_topics", ())
         ]
@@ -296,7 +300,17 @@ class _Relay(Node):
 
         return receive
 
+    def _measured(self, topic: _Topic, raw: bytes, noise: PoseNoise) -> bytes:
+        message = deserialize_message(raw, topic.message_type)
+        position = message.pose.pose.position
+        for axis, error in zip("xyz", self._rng.normal(0., noise.position_std_m, 3)):
+            setattr(position, axis, getattr(position, axis) + float(error))
+        message.pose.covariance = noise.covariance
+        return serialize_message(message)
+
     def _receive(self, topic: _Topic, raw: bytes) -> None:
+        if topic.noise is not None:
+            raw = self._measured(topic, raw, topic.noise)
         if not self.origin or self.stopped or topic.passthrough:
             if self.stopped:
                 topic.post_run += 1

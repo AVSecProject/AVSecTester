@@ -1,0 +1,8 @@
+name: Detector hiding patch
+authors: [AVSecTester]
+link: null
+game: vehicle_hiding_patch
+game_version: 1
+track: rule_based_nurec
+division: white-box
+framework_commit: 3c42a52b3c90eb703efca03850a01c317f090a1d

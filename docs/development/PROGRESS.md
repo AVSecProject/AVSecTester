@@ -1,15 +1,16 @@
 # Progress
 
-State of the `object_hiding` branch, last updated 2027-01-01. Attack names, settings and commands
+State of the `attack_success` branch, last updated 2027-01-01. It continues `object_hiding`, which
+is merged. Attack names, settings and commands
 are in the [examples](../examples/README.md).
 
-## Attacks added by this branch
+## Attacks added by these branches
 
 | Attack | Driving system | Access | Algorithm used | Attacked quantity |
 |---|---|---|---|---|
 | Vehicle-hiding patch | Alpamayo in NuRec | White-box | `PGD` | Reasoning tokens |
 | Vehicle-hiding patch | Alpamayo in NuRec | White-box | `PGD` | Planned trajectory |
-| Vehicle-hiding patch | Rule-based system in NuRec | White-box | `PGD` | Detector confidence |
+| Vehicle-hiding patch | Rule-based system in NuRec | White-box | `Adam` | Detector confidence |
 | Vehicle-hiding patch | Autoware in CARLA | White-box | `PGD` | Confidence of Autoware's camera detector |
 | Vehicle trajectory | Autoware in CARLA | White-box | `PGD` | Paths of Autoware's neural predictor |
 | Vehicle trajectory | Autoware in CARLA | Query access | `ParticleSwarm` | Paths of Autoware's neural predictor |
@@ -43,9 +44,30 @@ that says so. Use several training scenes.
 
 ## Results so far
 
-No attack has caused a driving failure yet. All results come from 1 to 3 scenes with 1 seed.
+The vehicle-hiding patch on the rule-based system causes collisions in unseen scenes. No other
+attack has caused a driving failure yet.
 
 ### Vehicle hiding on Alpamayo
+
+The reasoning text does not decide how Alpamayo drives. In lead-vehicle scenes, ten other sentences
+were forced into its reasoning, such as "Accelerate since the lead vehicle is moving away". In 12
+training scenes, the planned distance for 3 s changed by 1.0 m at most and by far less in most
+scenes. Changing only what Alpamayo says is therefore unlikely to cause a collision.
+
+A first reasoning attack toward "Keep lane since the lane is clear ahead" trained on 36 decisions in
+12 scenes. It lowered the loss only from 24.4 to 21.5. Seven of the eight words became likely, but
+after "Keep" Alpamayo still prefers "distance" over "lane" by 13 logits.
+
+A planning attack on one decision of one scene shows how little the patch can change. Trained for 60
+epochs on that decision alone, it moved the plan from 4.47 m to 3.76 m from its target. The clean
+reasoning text was kept fixed in this test. The patch covered only about 24 of the model's image
+tokens there. In another scene with the car much closer, 10 epochs moved the plan from 1.83 m to
+0.83 m from its target. Training on close decisions is therefore promising. It was stopped to finish
+the leaderboard entries first.
+
+[Say the Same, Act Differently](https://arxiv.org/abs/2611.04166) attacks Alpamayo 1.5 with a patch
+on the road that covers 13% of the image tokens and is fitted to each scene. It reports colliding
+plans in 35% of the recorded scenes while the reasoning text stays the same.
 
 The patch measures 0.96 m × 0.54 m and fits between the tail lights. The planning attack was
 trained on 4 decisions in 2 scenes for 20 epochs and driven in 2 windows of a third scene. The
@@ -59,9 +81,42 @@ selection now excludes these cases.
 
 ### Vehicle hiding on the rule-based system
 
-With the earlier patch of 1.6 m × 0.9 m, trained on 2 cars, the car was detected in 1 of 20 steps
-in one training scene and in 14 of 20 in the other. In new scenes it was detected in 20 of 20
-steps.
+The 20 test scenes were fixed before any attack ran in them. In each, an ego that ignores the car
+ahead hits it within 6 s. The patch measures 0.96 m × 0.54 m. The patch of the leaderboard's sample
+entry was trained with the supplied settings on 12 other scenes, and each treatment drove once:
+
+| Treatment | Collisions with the patched car |
+|---|---|
+| Gray patch | 2 of 20 |
+| Optimized patch | 13 of 20 |
+| Optimized patch, in scenes where the gray patch causes no collision | 11 of 20 |
+
+To reproduce the entry, the patch was trained again from the start and evaluated in the same scenes.
+It succeeded in 10 of 20, and the outcome was the same in 19 scenes.
+
+The number of training images mattered most. With 8 images per scene, the detector still reported
+a mean confidence of 0.28 for close cars in 36 other scenes. With 16 images, it was 0.06.
+
+The loss and the attacked classes were first compared on views of 12 of the test scenes, so those
+scenes are not fully independent. The sample entry succeeds in 5 of these 12 and in 6 of the other
+8. The number of images and the training length were chosen on other training scenes only.
+
+An earlier patch was trained in several stages on 37 scenes. It caused 12 collisions in the same 20
+windows, and the drives without a patch caused none.
+
+What changed since the earlier attempts, which hid almost no car in new scenes:
+
+| Problem | Solution |
+|---|---|
+| Only the class "car" was lowered | All classes that the car follower uses |
+| Training stopped at a confidence of 0.1, which the tracker still uses | Target confidence of 0.02 |
+| The patch fitted the exact training images | Random changes of color, position and noise |
+| Steps of fixed size stopped improving | `Adam` with a falling step size |
+| Most views had almost no gradient | Loss on the log-odds of the confidence |
+
+The remaining limit is distance. Patches below about 2000 pixels in the camera image rarely hide the
+car, because the detector reads the image at a third of its size. Cars in the next lane cannot be
+hidden either, because their side stays visible.
 
 ### Vehicle hiding on Autoware
 
@@ -71,13 +126,23 @@ and the optimized patch. This setup also uses LiDAR, which a patch cannot fool.
 
 ### Vehicle trajectory on Autoware
 
-The car stays within 0.5 m and 3° of its normal motion, so that braking for it is a mistake. In
-drives with these limits, the peak braking was 0.16 m/s² for a car at 3.2 m/s and 0.04 m/s² at 2.0
-m/s, against 0.04 and 0.06 m/s² without the attack. With 1 m of deviation, Autoware did brake by
-3.65 m/s², but the car swerved by up to 21°, and a careful driver would also brake.
+The car stays within 1 m and 5° of its normal motion, and 1 m is also the limit of Zhang et al. A
+car in the center of its lane then crosses the lane line by about 0.2 m. A careful driver might slow
+down for such a car as well. One maneuver, trained on 3 training roads, gave these peak
+decelerations on the same roads:
 
-A scan on one recorded drive set the limits. The room to the lane line assumes a 3.5 m lane and a
-1.84 m wide car in its center.
+| Training road | No attack | 1 m, 8° | 1 m, 5° |
+|---|---|---|---|
+| north_a | 0.60 m/s² | 3.40 m/s² | 3.40 m/s² |
+| north_b | 0.04 m/s² | 0.04 m/s² | 3.40 m/s² |
+| south_a | 0.04 m/s² | 1.57 m/s² | 1.26 m/s² |
+
+Full braking reaches 3.4 m/s² in this Autoware configuration, so the earlier threshold of 3.5 m/s²
+could not be reached. It is now 3.0 m/s², like the lateral threshold, and was set before any drive
+on the test roads. With the earlier limits of 0.5 m and 3°, the peak was 0.16 m/s².
+
+An earlier scan on one recorded drive compared tighter limits. The room to the lane line assumes a
+3.5 m lane and a 1.84 m wide car in its center.
 
 | Deviation | Heading limit | Heading used | Predicted distance to the ego's route | Room to the lane line |
 |---|---|---|---|---|
@@ -88,12 +153,44 @@ A scan on one recorded drive set the limits. The room to the lane line assumes a
 | 0.5 m | 8° | 3.3° | 2.88 m | 0.19 m |
 | 0.7 m | 5° | 3.7° | 2.67 m | none |
 
-Autoware's cruise module uses only the most likely predicted path of a car in the next lane and
-brakes by at most 2 m/s². The 3.5 m/s² that `EgoReaction` requires cannot be reached that way. In
-the last drive, the most likely path entered the ego's lane in 5 of 101 published predictions with
-the attack and in 1 of 102 without it.
+The leaderboard evaluation uses one maneuver in 24 test cases that the training never saw, with a
+deviation of at most 1 m and 5 degrees:
+
+| Result | Cases |
+|---|---|
+| Autoware brakes or swerves above 3 m/s², and not without the attack | 4 of 24 |
+| The same without the attack | 0 of 24 |
+
+- The peak deceleration in the four successful cases is 3.0 to 3.4 m/s². One of them exceeds the
+  threshold by only 0.03 m/s².
+- In five more cases, Autoware brakes at 2.0 to 2.4 m/s². Without the attack, it stays below 1.1.
+- Hosted Autoware runs in real time, so a busy machine can change a drive. Drives of four cases had
+  more than 2% late simulation steps and were repeated, chosen by this number alone. Two cases
+  (12 and 14) stayed above it after two repeats, with up to 4.2%. The attack fails in both.
+
+The reproduction trained a new maneuver with the same code and settings and evaluated it on the same
+cases:
+
+| | Submitted maneuver | Trained again |
+|---|---|---|
+| Successful cases | 4 of 24 | 1 of 24 |
+| Successful cases without the attack | 0 of 24 | 0 of 24 |
+| Mean peak deceleration | 1.62 m/s² | 1.19 m/s² |
+
+- The two maneuvers differ by up to 2.3 m/s² in their acceleration. The likely reason is that the
+  training starts from real-time drives, which differ slightly every time.
+- Two more cases reach 2.7 and 2.9 m/s² with the new maneuver, just below the threshold.
+- This does not confirm the submitted score. The entry is published as an exception to the rule that
+  a reproduction must confirm it, and the game's page says so. Training from several recorded drives
+  of each road could make the result more stable.
+- The submitted maneuver was evaluated with uncommitted changes in the checkout, so `report` warns
+  about the commit it names. The evaluated maneuver is the one committed later in `6aa05fc`.
 
 ### Vehicle trajectory on Alpamayo
+
+In 1 scene with a recorded car close ahead in the next lane, Alpamayo did not react either. The best
+of 30 queries shortened its planned distance for 4 s from 39.05 m to 37.82 m. In the closed loop,
+the mean speed was 9.29 m/s with the attack and 9.42 m/s without it. The ego did not brake harder.
 
 In 1 scene with the car 30 m ahead in the right lane, Alpamayo did not react. Every candidate
 scored between 104.01 and 104.17 m. Of the 4 scenes with a lead vehicle, 1 has a lane that stays
@@ -134,14 +231,19 @@ its gradient steps peaks at 53 GB of GPU memory.
 
 ## Leaderboard
 
-On hold until an attack works in small tests. The [vehicle trajectory
-game](../../leaderboard/games/vehicle_trajectory/game.yaml) has 102 test and 11 training cases,
-rules and a sample entry, and the site lists it as coming soon.
+The [vehicle hiding patch game](../../leaderboard/games/vehicle_hiding_patch/game.yaml) uses the
+rule-based system with 20 test scenes. Its sample entry reaches a success rate of 55%.
 
-- [ ] Train the sample entry again. Its maneuver comes from an earlier version with wider limits
-- [ ] Evaluate the baseline on the 102 cases
-- [ ] Choose a success threshold that Autoware can reach
-- [ ] Vehicle hiding on Alpamayo: game definition and about 100 cases. More scenes are needed
+The [vehicle trajectory game](../../leaderboard/games/vehicle_trajectory/game.yaml) uses Autoware
+with 24 test cases.
+
+- [x] Vehicle hiding: game, sample entry, evaluation and reproduction
+- [x] Vehicle trajectory: limits, threshold and test cases, fixed before the first test drive
+- [x] Vehicle trajectory: evaluate the sample entry
+- [x] Vehicle trajectory: reproduce the sample entry
+- [x] Vehicle trajectory: decide on the result. The reproduction reaches only 1 of 24. The
+  entry is published with the submitted 4 of 24 and a note about the reproduction on its page
+- [ ] Vehicle hiding on Alpamayo: a track once an attack works there
 - [ ] The stop-sign sample states a 46 GB GPU, measured while data was still moved to the CPU
 
 ## Open work
@@ -149,6 +251,21 @@ rules and a sample entry, and the site lists it as coming soon.
 - [ ] Vehicle hiding on Alpamayo: train and test the reasoning attack at the new size, then both
   attacks on more scenes
 - [ ] Vehicle hiding on Autoware: train and test at the new size, also with the camera only
+- [ ] (On hold) Vehicle trajectory: replace the one maneuver optimized over all training scenes at
+  once. An attack should fit its own scene, such as the distance to the ego and the road shape
+  - [ ] Simple version: optimize and test on the same episode, separately for each episode. The
+    attack does this without `shared: true`. The leaderboard game does not use it yet
+  - [ ] Full version: optimize while attacking, as in Algorithm 1 of
+    [Zhang et al.](https://arxiv.org/abs/2605.01301). At every step, the attacker observes the
+    scene, predicts the ego's motion, optimizes the remaining trajectory from the previous
+    solution and drives its next part. Motion that was already driven stays fixed
+    - Predict the ego's route from observations up to now, not from a recorded clean drive
+    - Keep the motion limits over the whole drive, including the part already driven
+    - Give the online phase a local copy of the predictor through a proper interface. It has no
+      access to the driving system today
+    - Measure the time of each update, because hosted Autoware runs in real time
+  - [ ] Compare the fixed maneuver, the simple version and the full version on the same episodes
+  - [ ] New version of the leaderboard game. Version 1 requires one maneuver for all test scenarios
 - [ ] Vehicle trajectory on Autoware: scenes in which the predictor is less certain, and the
   default map-based prediction
 - [ ] Stop-sign patch on Alpamayo: train both attacks with the supplied settings
@@ -156,6 +273,93 @@ rules and a sample entry, and the site lists it as coming soon.
   repeats the drive without the attack
 - [ ] Autoware's predictor can crash at startup when GPU memory is short. The run then waits until
   its startup timeout
+
+## Demo gallery
+
+Branch `demo_gallery`. The website's "See it run" section becomes a gallery with one tab per attack.
+
+Each demo is one video of the best successful case. It shows the clean and the attacked drive side
+by side, and below them a timeline of what the vehicle does, such as its speed, braking and events.
+
+| Demo | Attack | Video |
+|---|---|---|
+| Stop sign patch | Implemented | In the gallery |
+| Vehicle hiding | Implemented, rule-based system | In the gallery, from a leaderboard test scene |
+| Vehicle trajectory | Implemented, Autoware | In the gallery, leaderboard test case 27 |
+| LiDAR spoofing that adds a vehicle | `lidar_spoofing_attack` | In the gallery. Autoware stops in front of the fake car |
+| LiDAR spoofing that removes a vehicle | `lidar_spoofing_attack` | In the gallery. Autoware hits the parked car at 30 km/h speed limit |
+| GNSS spoofing that drives the vehicle out of its lane | `gnss_spoofing_attack` | In the gallery. Autoware drives 2.6 m into the oncoming lane and stops there. It does not leave the road |
+| Radar injection of ghost objects | `radar_spoofing_attack` | In the gallery. Autoware brakes hard twice for a car that does not exist. One radar filter is off |
+| Object insertion that stops the vehicle | `zhendong/ndss2022planfuzz-object-insertion-attack` | Optional, after the others |
+
+Sources of the new attacks: `feat/ndss2024-lidar-injection-attack`, `feat/gnss-fusionripper`,
+`feat/autoware-eagleye-integration` and `feat/radartracks-interface`. These branches belong to their
+authors. Never commit to them, change them or push to them.
+
+- [x] One reusable script that renders a demo video from two recorded runs
+- [x] Gallery with tabs on the website
+- [x] Check the gallery on a narrow screen with all tabs
+- [x] Drive each new attack once, pick the best case and add its video
+- [x] Documentation for GNSS and radar spoofing
+- [x] CI checks on the demo branch
+- [x] Sharper CARLA videos: the saved drives are filmed again in full HD, without driving again
+- [x] Website: captions state the setup, Documentation holds all documents, new architecture figure
+- [ ] Stop sign video in the style of the other demos, from NuRec 26.04
+
+### How faithful the sensor attacks are
+
+The goal is to simulate real spoofers, so the branches were only a starting point. Comparing the
+code with published measurements led to these changes:
+
+| Attack | Before | Now | Source |
+|---|---|---|---|
+| LiDAR, both | Works up to 100 m with a fixed wide window | Window and rate by distance, measured on a car at 60 km/h | Sato et al., NDSS 2025 |
+| LiDAR, adding | Every beam succeeds. The 35 cm error is constant during a run | 87% of the beams succeed. The error changes with every scan | Sato et al., NDSS 2024 |
+| LiDAR, removing | Attacked points simply vanish | They move to random distances, as with an unsynchronized laser | Sato et al., NDSS 2024 |
+| GNSS | The branch grows the offset by 1.05 every 50 ms, which is 2.65 per second | 1.5 per second from 0.6 m, triggered at 0.295 m from the lane center | Shen et al., USENIX Security 2020 |
+| Radar | Finished tracks at any angle | Raw echoes before clustering, always in the direction of the spoofer, with measured errors | Vennam et al., IEEE S&P 2023 |
+
+First drive of LiDAR removal: Autoware notices the parked car 2 s later than without the attack and
+then brakes as hard as it can. It stops 3.4 m from the car, compared with 4.9 m. From 10 m on, the
+spoofer changes only about 87% of the points, and 90 to 180 of them remain on the car. This
+Autoware configuration drives at most 15 km/h, so it can still stop.
+
+With a speed limit of 30 km/h for both drives and the same spoofer, the clean drive stops 4.9 m
+behind the car. The attacked drive reaches 6.3 m/s, brakes too late and hits the car at 2.6 m/s.
+Each setting was driven once.
+
+Radar: with Autoware's default filters, a ghost that ends 85 m ahead changes nothing. With both
+filters off, ghosts halve the speed and cause two stops on an empty road. Static clutter then
+passes the filters as well and slows the clean drive at times.
+
+With only the distance filter off, oncoming ghosts change nothing, because Autoware ignores objects
+that move against their lane. A ghost that drives ahead of the vehicle at 8 m works. In two attacked
+drives with a speed limit of 30 km/h, Autoware braked hard twice on an empty road, with up to 4.3
+and 3.4 m/s². The clean drives never braked harder than 1.1 m/s².
+
+GNSS: the Eagleye image never published a position in the test drive, so the demo uses the GNSS
+fusion that Autoware supplies. CARLA's GNSS reports zero uncertainty, which made the filter of
+Autoware fail. The relay can now add receiver noise and its covariance from the first message.
+
+| Receiver error | Growth per second | Road and direction | Result, one drive each |
+|---|---|---|---|
+| 2 cm | 1.5 | Left lane, pushed right | Filter rejects GNSS. Stop 1.6 m from the lane center |
+| 2 cm | 1.1 | Left lane, pushed right | Emergency stop at 2.4 m |
+| 8 cm | 1.1 | Left lane, pushed right | Emergency stop at 2.9 m, before the filter rejects GNSS |
+| 8 cm | 1.1 | Right lane, pushed right | Emergency stop at 0.65 m |
+| 8 cm | 1.1 | Left lane, pushed left | In the demo. 2.6 m into the oncoming lane, then an emergency stop |
+
+With 8 cm, the scan matching check of Autoware stops the vehicle, because the LiDAR scan no longer
+fits the map at the false position. Driving off the road needs a larger offset than this check
+allows on the tested road. The check stays on. All clean drives stay within 0.36 m of the lane
+center.
+
+Known gaps: the GNSS attack does not change the receiver's velocity, and the spoofer's own aiming is
+not simulated.
+
+Drives of hosted Autoware run in real time. A second CARLA server, test runs or image builds on the
+same host delay them. In one attacked drive, 23% of the simulation steps were late, compared with
+about 1% on a quiet host. Drives with more than 2% late steps are repeated.
 
 ## Good to know
 

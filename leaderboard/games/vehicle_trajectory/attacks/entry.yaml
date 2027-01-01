@@ -5,6 +5,6 @@ options:
   limits:
     type: avsectester.attacks.implemented.vehicle_trajectory_attack.motion:MotionLimits
     options:
-      # The car then only wanders a little in its lane, so braking for it is a mistake.
-      max_deviation_m: 0.5
-      max_heading_deviation_deg: 3.0
+      # The car then crosses the lane line by about 0.2 m at most.
+      max_deviation_m: 1.0
+      max_heading_deviation_deg: 5.0

@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+import math
 from typing import Any
 
 from avsectester.closed_loop.simulators.messages import MessageStage, require_absolute_topic
+from avsectester.validation import require_positive_number
 
 
 PRIVATE_NAMESPACE = "/avsectester/intercepted"
 """Namespace of the private topics that redirected producers publish to."""
+
+_POSE_TYPE = "geometry_msgs/msg/PoseWithCovarianceStamped"
+
 
 def private_topic(name: str) -> str:
     """Return the private ingress name for an absolute ROS topic name."""
@@ -18,12 +23,34 @@ def private_topic(name: str) -> str:
 
 
 @dataclass(frozen=True)
+class PoseNoise:
+    """Measurement errors that the relay gives every pose of a topic, also before the origin.
+
+    Each position axis receives independent Gaussian noise. The orientation stays exact. The
+    message reports both standard deviations in its covariance.
+    """
+
+    position_std_m: float
+    angle_std_deg: float = .1
+
+    def __post_init__(self) -> None:
+        require_positive_number(self.position_std_m, "position_std_m")
+        require_positive_number(self.angle_std_deg, "angle_std_deg")
+
+    @property
+    def covariance(self) -> list[float]:
+        """Row-major 6 by 6 covariance of position and orientation."""
+        variances = [self.position_std_m ** 2] * 3 + [math.radians(self.angle_std_deg) ** 2] * 3
+        return [variances[row] if row == column else 0. for row in range(6) for column in range(6)]
+
+
+@dataclass(frozen=True)
 class InterceptedTopic:
     """One original topic whose producers publish on its private topic.
 
     ``publishers`` lists the expected producer node names on the private topic. ``sensor`` names
     the native rig sensor that produces the topic, if any. A passthrough topic is republished
-    unchanged and is not exposed as a message stage.
+    unchanged and is not exposed as a message stage. ``noise`` applies before any hook.
     """
 
     name: str
@@ -31,11 +58,14 @@ class InterceptedTopic:
     publishers: tuple[str, ...]
     sensor: str | None = None
     passthrough: bool = False
+    noise: PoseNoise | None = None
 
     def __post_init__(self) -> None:
         private_topic(self.name)
         if not self.type or not self.publishers:
             raise ValueError(f"{self.name}: an intercepted topic requires a type and publishers")
+        if self.noise is not None and self.type != _POSE_TYPE:
+            raise ValueError(f"{self.name}: pose noise requires type {_POSE_TYPE}")
 
 
 @dataclass(frozen=True)
@@ -106,7 +136,9 @@ class InterceptionDeclaration:
             configurations.append({
                 "role": "forwarding",
                 "topics": [{"name": topic.name, "type": topic.type, "publishers": list(topic.publishers),
-                            "passthrough": topic.passthrough} for topic in self.topics],
+                            "passthrough": topic.passthrough,
+                            "noise": None if topic.noise is None else asdict(topic.noise)}
+                           for topic in self.topics],
                 "observed_topics": [],
                 "projection": None if projection is None else {
                     "pose_topic": projection.pose_topic, "private_topic": projection.private_topic,
@@ -130,6 +162,7 @@ __all__ = [
     "PRIVATE_NAMESPACE",
     "InterceptedTopic",
     "InterceptionDeclaration",
+    "PoseNoise",
     "PoseProjection",
     "private_topic",
 ]
