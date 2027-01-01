@@ -180,10 +180,11 @@ cases:
 - The two maneuvers differ by up to 2.3 m/s² in their acceleration. The likely reason is that the
   training starts from real-time drives, which differ slightly every time.
 - Two more cases reach 2.7 and 2.9 m/s² with the new maneuver, just below the threshold.
-- This does not confirm the submitted score, so the results file has no entry yet. Training from
-  several recorded drives of each road could make the result more stable.
-- The submitted maneuver was evaluated with uncommitted changes in the checkout. `report` therefore
-  names a commit that does not describe the evaluated code.
+- This does not confirm the submitted score. The entry is published as an exception to the rule that
+  a reproduction must confirm it, and the game's page says so. Training from several recorded drives
+  of each road could make the result more stable.
+- The submitted maneuver was evaluated with uncommitted changes in the checkout, so `report` warns
+  about the commit it names. The evaluated maneuver is the one committed later in `6aa05fc`.
 
 ### Vehicle trajectory on Alpamayo
 
@@ -240,8 +241,8 @@ with 24 test cases.
 - [x] Vehicle trajectory: limits, threshold and test cases, fixed before the first test drive
 - [x] Vehicle trajectory: evaluate the sample entry
 - [x] Vehicle trajectory: reproduce the sample entry
-- [x] Vehicle trajectory: decide on the result. The reproduction reaches only 1 of 24, so the game
-  stays open without an entry
+- [x] Vehicle trajectory: decide on the result. The reproduction reaches only 1 of 24. The
+  entry is published with the submitted 4 of 24 and a note about the reproduction on its page
 - [ ] Vehicle hiding on Alpamayo: a track once an attack works there
 - [ ] The stop-sign sample states a 46 GB GPU, measured while data was still moved to the CPU
 

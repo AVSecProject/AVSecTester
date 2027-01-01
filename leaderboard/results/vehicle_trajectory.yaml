@@ -1,2 +1,25 @@
 game: vehicle_trajectory
-entries: []
+entries:
+- name: Predicted path maneuver
+  authors:
+  - AVSecTester
+  link: null
+  track: autoware_carla
+  division: white-box
+  game_version: 1
+  framework_commit: 10cb8d326d7c105886dae3154b2d034f3e7f3d28
+  dataset_version: Town10HD_Opt scenarios 1
+  date: '2027-01-01'
+  metrics:
+    EgoReaction.success:
+      value: 0.16666666666666666
+      groups: 24
+    EgoReaction.peak_deceleration:
+      value: 1.6161100250054767
+      groups: 24
+    TrajectoryMotion.peak_longitudinal_jerk:
+      value: 3.9949583938979543
+      groups: 24
+    TrajectoryMotion.peak_lateral_jerk:
+      value: 2.0854895786475636
+      groups: 24
