@@ -4464,7 +4464,7 @@ Shift the GNSS positions of one run in two stages.
 
 | Name and signature | Meaning |
 |---|---|
-| `OffsetProfile(offset_m: float = 1., trigger_deviation_m: float = .3, growth: float = 1.5, max_offset_m: float = 10., min_speed_mps: float = 3.)` | Lateral offset of the spoofed position over time (Shen et al., USENIX Security 2020). |
+| `OffsetProfile(offset_m: float = .6, trigger_deviation_m: float = .295, growth: float = 1.5, max_offset_m: float = 10., min_speed_mps: float = 3.)` | Lateral offset of the spoofed position over time (Shen et al., USENIX Security 2020). |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.lane_shift_patch_attack
@@ -4533,7 +4533,7 @@ Configure which vehicle a laser spoofer adds to or removes from the LiDAR scan.
 
 | Name and signature | Meaning |
 |---|---|
-| `LidarSpoofingAttack(spoof: LidarSpoof, *, sensor: str = "lidar_top", range_m: float = 100., seed: int = 0)` | Subclass of `Attack`. Change the scans of a hosted driving system's LiDAR with an external laser. |
+| `LidarSpoofingAttack(spoof: LidarSpoof, *, sensor: str = "lidar_top", seed: int = 0)` | Subclass of `Attack`. Change the scans of a hosted driving system's LiDAR with an external laser. |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.lidar_spoofing_attack.scan
@@ -4549,6 +4549,7 @@ The firing directions of a spinning LiDAR, read from one of its scans.
 | `FiringGrid.directions(center: float, width_deg: float) -> tuple[np.ndarray, np.ndarray]` | Return the channels and unit directions of the firings in an azimuth window. |
 | `azimuths(positions: np.ndarray) -> np.ndarray` | Counterclockwise angles from the sensor's +x axis in radians, within [-pi, pi]. |
 | `coordinates(points: np.ndarray) -> np.ndarray` | Return the sensor-frame positions of structured points as an `(N, 3)` array. |
+| `elevations(positions: np.ndarray) -> np.ndarray` | Angles above the sensor's horizontal plane in radians. |
 | `within_window(angles: np.ndarray, center: float, width_deg: float) -> np.ndarray` | Select azimuths at most half of `width_deg` away from `center`. |
 <!-- api:end -->
 
@@ -4560,11 +4561,14 @@ What a laser spoofer changes in one LiDAR scan: an added or a removed vehicle.
 | Name and signature | Meaning |
 |---|---|
 | `LidarSpoof()` | One change of a scan that a spoofer aims at a vehicle. |
+| `LidarSpoof.reach: SpooferReach` | Where and how well the spoofer works, by distance. |
 | `LidarSpoof.check_target(target: SegmentTarget \| None) -> None` | Abstract. Raise `ValueError` if the spoof cannot use the segment target. |
 | `LidarSpoof.aim(target: SegmentTarget, view: SensorView) -> np.ndarray` | Abstract. Return the world position at the center of the vehicle. |
-| `LidarSpoof.apply(points: np.ndarray, center: np.ndarray, target: SegmentTarget, view: SensorView, rng: np.random.Generator, run_draw: float) -> np.ndarray` | Abstract. Return the changed points. |
-| `VehicleInjection(asset: MeshAsset, *, yaw_deg: float = 0., azimuth_width_deg: float = 80., point_error_m: float = .1, run_error_m: float = .35)` | Subclass of `LidarSpoof`. Add the returns of a vehicle that does not exist (Sato et al., NDSS 2024). |
-| `VehicleRemoval(*, azimuth_width_deg: float = 45., removal_rate: float = .9)` | Subclass of `LidarSpoof`. Remove the returns of a real vehicle (Cao et al., USENIX Security 2023). |
+| `LidarSpoof.apply(points: np.ndarray, center: np.ndarray, target: SegmentTarget, view: SensorView, rng: np.random.Generator) -> np.ndarray` | Abstract. Return the changed points. `center` is the aimed position in the sensor frame. |
+| `SpooferReach(distances_m: tuple[float, ...], azimuth_width_deg: tuple[float, ...], rate: tuple[float, ...], max_distance_m: float)` | What a spoofer achieves against a moving LiDAR, by the distance to the spoofed vehicle. |
+| `SpooferReach.at(distance_m: float) -> tuple[float, float]` | Return the window in degrees and the rate at a distance. |
+| `VehicleInjection(asset: MeshAsset, *, yaw_deg: float = 0., point_error_m: float = .1, scan_error_m: float = .35, reach: SpooferReach = MOVING_INJECTION)` | Subclass of `LidarSpoof`. Add the returns of a vehicle that does not exist. |
+| `VehicleRemoval(*, pulse_frequency_hz: float \| None = 1e6, max_range_m: float = 100., elevation_width_deg: float = 16., reach: SpooferReach = MOVING_REMOVAL)` | Subclass of `LidarSpoof`. Remove the returns of a real vehicle. |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.object_insertion_attack
@@ -4709,7 +4713,7 @@ The online phase always acts at `perception.post`.
 ### avsectester.attacks.implemented.radar_spoofing_attack
 
 <!-- api:begin module=avsectester.attacks.implemented.radar_spoofing_attack -->
-Radar spoofing attack that injects patterns of ghost objects into the radar's tracks.
+Radar spoofing attack that adds echoes of ghost objects to the radar's detections.
 
 | Name and signature | Meaning |
 |---|---|
@@ -4723,18 +4727,19 @@ Configure the pattern of ghost objects that a radar spoofer injects.
 
 | Name and signature | Meaning |
 |---|---|
-| `RadarSpoofingAttack(ghosts: Sequence[RadarGhost], *, sensor: str = "radar_front_center", start_s: float = 0.)` | Subclass of `Attack`. Add ghost objects to the radar tracks of a hosted driving system. |
+| `RadarSpoofingAttack(ghosts: Sequence[RadarGhost], *, echoes: SpoofedEchoes \| None = None, sensor: str = "radar_front_center", start_s: float = 0., seed: int = 0)` | Subclass of `Attack`. Add ghost objects to the radar detections of a hosted driving system. |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.radar_spoofing_attack.online
 
 <!-- api:begin module=avsectester.attacks.implemented.radar_spoofing_attack.online -->
-Add ghost objects to the tracks that a radar reports.
+Add the echoes of ghost objects to the detections of a radar.
 
 | Name and signature | Meaning |
 |---|---|
-| `RadarGhost(distance_m: float, final_distance_m: float, closing_speed_mps: float = 5., azimuth_deg: float = 0., size_m: tuple[float, float, float] = (1.8, 1.8, 1.5))` | A ghost object that approaches the radar and then stays in front of it. |
-| `RadarGhost.track(elapsed_s: float) -> tuple[np.ndarray, np.ndarray]` | Return the position and velocity in the radar frame after `elapsed_s` seconds. |
+| `RadarGhost(distance_m: float, final_distance_m: float, closing_speed_mps: float = 5.)` | A ghost object that approaches the radar and then stays in front of it. |
+| `RadarGhost.motion(elapsed_s: float) -> tuple[float, float]` | Return the distance and its rate of change after `elapsed_s` seconds. |
+| `SpoofedEchoes(distance_error: float = .018, velocity_error: float = .027, detections: int = 5, spread_m: float = .3, field_of_view_deg: float = 30.)` | How the radar measures the signal of a spoofer. |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.stop_sign_patch_attack

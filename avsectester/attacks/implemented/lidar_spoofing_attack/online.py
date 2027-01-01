@@ -23,11 +23,9 @@ class SpoofScan(SensorAttackAction):
 
     active_for_us = None
 
-    def __init__(self, sensor: str, spoof: LidarSpoof, target: SegmentTarget,
-                 range_m: float, seed: int) -> None:
-        self.sensor, self.spoof, self.target, self.range_m = sensor, spoof, target, range_m
+    def __init__(self, sensor: str, spoof: LidarSpoof, target: SegmentTarget, seed: int) -> None:
+        self.sensor, self.spoof, self.target = sensor, spoof, target
         self._rng = np.random.default_rng(seed)
-        self._run_draw = float(self._rng.normal())
         self._receipt: dict[str, Any] = {}
 
     def receipt_details(self) -> Mapping[str, Any]:
@@ -42,8 +40,8 @@ class SpoofScan(SensorAttackAction):
         center = (view.sensor_from_world @ np.append(self.spoof.aim(self.target, view), 1.))[:3]
         distance = float(np.linalg.norm(center[:2]))
         points = np.ravel(data.fields["data"])
-        active = bool(len(points)) and distance <= self.range_m
-        changed = (self.spoof.apply(points, center, self.target, view, self._rng, self._run_draw)
+        active = bool(len(points)) and distance <= self.spoof.reach.max_distance_m
+        changed = (self.spoof.apply(points, center, self.target, view, self._rng)
                    if active else points)
         self._receipt = {"active": active, "distance_m": distance,
                          "points_before": len(points), "points_after": len(changed)}

@@ -252,6 +252,22 @@ authors. Never commit to them, change them or push to them.
 - [ ] Documentation for GNSS and radar spoofing
 - [ ] CI checks on the demo branch
 
+### How faithful the sensor attacks are
+
+The goal is to simulate real spoofers, so the branches were only a starting point. Comparing the
+code with published measurements led to these changes:
+
+| Attack | Before | Now | Source |
+|---|---|---|---|
+| LiDAR, both | Works up to 100 m with a fixed wide window | Window and rate by distance, measured on a car at 60 km/h | Sato et al., NDSS 2025 |
+| LiDAR, adding | Every beam succeeds. The 35 cm error is constant during a run | 87% of the beams succeed. The error changes with every scan | Sato et al., NDSS 2024 |
+| LiDAR, removing | Attacked points simply vanish | They move to random distances, as with an unsynchronized laser | Sato et al., NDSS 2024 |
+| GNSS | The branch grows the offset by 1.05 every 50 ms, which is 2.65 per second | 1.5 per second from 0.6 m, triggered at 0.295 m from the lane center | Shen et al., USENIX Security 2020 |
+| Radar | Finished tracks at any angle | Raw echoes before clustering, always in the direction of the spoofer, with measured errors | Vennam et al., IEEE S&P 2023 |
+
+Known gaps: the GNSS attack does not change the receiver's velocity, and the spoofer's own aiming is
+not simulated.
+
 Drives of hosted Autoware run in real time. A second CARLA server, test runs or image builds on the
 same host delay them. In one attacked drive, 23% of the simulation steps were late, compared with
 about 1% on a quiet host. Drives with more than 2% late steps are repeated.

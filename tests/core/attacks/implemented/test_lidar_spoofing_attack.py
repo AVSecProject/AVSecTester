@@ -6,7 +6,9 @@ import pytest
 
 from avsectester.attacks import OnlineContext
 from avsectester.attacks.implemented.lidar_spoofing_attack import LidarSpoofingAttack
-from avsectester.attacks.implemented.lidar_spoofing_attack.spoofs import VehicleInjection, VehicleRemoval
+from avsectester.attacks.implemented.lidar_spoofing_attack.spoofs import (
+    SpooferReach, VehicleInjection, VehicleRemoval,
+)
 from avsectester.attacks.insertion.placement import AttachedPlacement, InsertionTarget, WorldPlacement
 from avsectester.closed_loop.simulators.base import SensorView
 from avsectester.data_types import ActorState, RosMessage, Unavailable
@@ -56,8 +58,11 @@ def spoofed(attack: LidarSpoofingAttack, placement: AttachedPlacement | WorldPla
     return action.apply(message, view).fields["data"]
 
 
-def test_injection_adds_a_vehicle_and_its_shadow() -> None:
-    spoof = VehicleInjection(box_asset(4., 2., 1.6), point_error_m=0., run_error_m=0.)
+EVERYWHERE = SpooferReach((10.,), (45.,), (1.,), 50.)
+
+
+def test_injection_replaces_the_returns_of_its_beams() -> None:
+    spoof = VehicleInjection(box_asset(4., 2., 1.6), point_error_m=0., scan_error_m=0., reach=EVERYWHERE)
     placement = WorldPlacement((12., 0., 0.))
     points = spoofed(LidarSpoofingAttack(spoof), placement, {})
     added = points[points["z"] > -HEIGHT + 1e-3]
@@ -69,17 +74,31 @@ def test_injection_adds_a_vehicle_and_its_shadow() -> None:
     assert not shadow.any()
     # Each firing returns one point, so the added points replace the road behind the vehicle.
     assert len(points) == len(road_scan())
-    assert np.array_equal(spoofed(LidarSpoofingAttack(spoof, range_m=10.), placement, {}), road_scan())
 
 
-def test_removal_clears_the_window_around_a_vehicle() -> None:
+def test_injection_is_limited_by_the_reach_of_the_spoofer() -> None:
+    asset = box_asset(4., 2., 1.6)
+    points = spoofed(LidarSpoofingAttack(VehicleInjection(asset)), WorldPlacement((8., 0., 0.)), {})
+    added = points[points["z"] > -HEIGHT + .3]
+    # A moving spoofer covers about 5 degrees at this distance, while the vehicle spans about 19.
+    assert len(added) and np.degrees(np.abs(np.arctan2(added["y"], added["x"]))).max() < 3.
+    far = spoofed(LidarSpoofingAttack(VehicleInjection(asset)), WorldPlacement((80., 0., 0.)), {})
+    assert np.array_equal(far, road_scan())
+
+
+def test_removal_clears_or_scatters_the_window_around_a_vehicle() -> None:
     pose = np.eye(4)
     pose[:3, 3] = (0., 15., 0.)
     actors = {"npc:0": ActorState(pose, extent=(4., 2., 1.6))}
-    attack = LidarSpoofingAttack(VehicleRemoval(azimuth_width_deg=45., removal_rate=1.))
-    points = spoofed(attack, AttachedPlacement("npc:0"), actors)
+    synchronized = VehicleRemoval(pulse_frequency_hz=None, elevation_width_deg=90., reach=EVERYWHERE)
+    points = spoofed(LidarSpoofingAttack(synchronized), AttachedPlacement("npc:0"), actors)
     azimuth = np.degrees(np.arctan2(points["y"], points["x"]))
     assert np.abs(azimuth - 90.).min() > 22.5
     assert len(points) == len(road_scan()) * (360 - 45) // 360
+    scattered = spoofed(LidarSpoofingAttack(VehicleRemoval(elevation_width_deg=90., reach=EVERYWHERE)),
+                        AttachedPlacement("npc:0"), actors)
+    # A pulse interval of 1 us spans 150 m, of which the sensor reports the first 100 m.
+    share = (len(scattered) - len(points)) / (len(road_scan()) - len(points))
+    assert .55 < share < .78
     with pytest.raises(ValueError, match="AttachedPlacement"):
-        spoofed(attack, WorldPlacement((12., 0., 0.)), actors)
+        spoofed(LidarSpoofingAttack(synchronized), WorldPlacement((12., 0., 0.)), actors)

@@ -1,4 +1,4 @@
-"""Add ghost objects to the tracks that a radar reports."""
+"""Add the echoes of ghost objects to the detections of a radar."""
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
@@ -8,94 +8,126 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from avsectester.attacks import AttackRuntime, OnlineContext, SensorAttackAction
+from avsectester.attacks.insertion.placement import AttachedPlacement, InsertionTarget
 from avsectester.data_types import RosMessage
-from avsectester.validation import require_nonnegative_number, require_positive_number
+from avsectester.validation import (
+    require_nonnegative_number, require_positive_integer, require_positive_number,
+)
 
 if TYPE_CHECKING:
     from avsectester.closed_loop.simulators.base import SensorView
 
-RADAR_TRACKS = "radar_msgs/msg/RadarTracks"
+POINT_CLOUD = "sensor_msgs/msg/PointCloud2"
+_FIELDS = ("x", "y", "z", "velocity")
 
 
 @dataclass(frozen=True)
 class RadarGhost:
     """A ghost object that approaches the radar and then stays in front of it.
 
-    It starts ``distance_m`` ahead, ``azimuth_deg`` to the left of the radar axis, and approaches at
-    ``closing_speed_mps`` until it is ``final_distance_m`` away. Distances and speeds are relative
-    to the radar, as a transmitter that replays the radar's signal with a changed delay and
-    frequency controls them. Its direction is the direction of that transmitter.
+    It starts at ``distance_m`` and approaches at ``closing_speed_mps`` until it is
+    ``final_distance_m`` away. Distances and speeds are relative to the radar.
     """
 
     distance_m: float
     final_distance_m: float
     closing_speed_mps: float = 5.
-    azimuth_deg: float = 0.
-    size_m: tuple[float, float, float] = (1.8, 1.8, 1.5)
 
     def __post_init__(self) -> None:
         require_positive_number(self.final_distance_m, "final_distance_m")
         require_nonnegative_number(self.closing_speed_mps, "closing_speed_mps")
-        if not np.isfinite(self.azimuth_deg):
-            raise ValueError("azimuth_deg must be finite")
-        if self.distance_m < self.final_distance_m:
-            raise ValueError("distance_m must be at least final_distance_m")
-        size = tuple(float(value) for value in self.size_m)
-        if len(size) != 3 or not all(np.isfinite(size)) or min(size) <= 0:
-            raise ValueError("size_m must contain three positive lengths")
-        object.__setattr__(self, "size_m", size)
+        if not np.isfinite(self.distance_m) or self.distance_m < self.final_distance_m:
+            raise ValueError("distance_m must be finite and at least final_distance_m")
 
-    def track(self, elapsed_s: float) -> tuple[np.ndarray, np.ndarray]:
-        """Return the position and velocity in the radar frame after ``elapsed_s`` seconds."""
-        angle = np.radians(self.azimuth_deg)
-        direction = np.array([np.cos(angle), np.sin(angle), 0.])
+    def motion(self, elapsed_s: float) -> tuple[float, float]:
+        """Return the distance and its rate of change after ``elapsed_s`` seconds."""
         distance = self.distance_m - self.closing_speed_mps * elapsed_s
-        approaching = distance > self.final_distance_m
-        speed = self.closing_speed_mps if approaching else 0.
-        return direction * max(distance, self.final_distance_m), -direction * speed
+        if distance > self.final_distance_m:
+            return distance, -self.closing_speed_mps
+        return self.final_distance_m, 0.
 
 
-class SpoofTracks(SensorAttackAction):
-    """Append the ghosts to every list of tracks after ``start_s``."""
+@dataclass(frozen=True)
+class SpoofedEchoes:
+    """How the radar measures the signal of a spoofer.
+
+    A spoofer replays the radar's signal with a changed delay and frequency. The distance and the
+    velocity of an echo have relative errors with these standard deviations, which default to the
+    median errors of a reflecting spoofer (Vennam et al., IEEE S&P 2023). Each ghost causes
+    ``detections`` points that spread over ``spread_m`` of range. The radar receives the spoofer
+    only within ``field_of_view_deg``.
+    """
+
+    distance_error: float = .018
+    velocity_error: float = .027
+    detections: int = 5
+    spread_m: float = .3
+    field_of_view_deg: float = 30.
+
+    def __post_init__(self) -> None:
+        for name in ("distance_error", "velocity_error", "spread_m"):
+            require_nonnegative_number(getattr(self, name), name)
+        require_positive_integer(self.detections, "detections")
+        require_positive_number(self.field_of_view_deg, "field_of_view_deg")
+
+
+class SpoofDetections(SensorAttackAction):
+    """Append the ghosts' echoes to every radar cloud after ``start_s``."""
 
     active_for_us = None
 
-    def __init__(self, sensor: str, ghosts: Sequence[RadarGhost], start_s: float) -> None:
-        self.sensor, self.ghosts, self.start_s = sensor, tuple(ghosts), start_s
+    def __init__(self, sensor: str, target: InsertionTarget, ghosts: Sequence[RadarGhost],
+                 echoes: SpoofedEchoes, start_s: float, seed: int) -> None:
+        self.sensor, self.target, self.ghosts = sensor, target, tuple(ghosts)
+        self.echoes, self.start_s = echoes, start_s
+        self._rng = np.random.default_rng(seed)
         self._receipt: dict[str, Any] = {}
 
     def receipt_details(self) -> Mapping[str, Any]:
-        """Number of real tracks in the latest message and the distances of the added ghosts."""
+        """Direction of the spoofer and the distances of the ghosts in the latest cloud."""
         return dict(self._receipt)
 
+    def _spoofer(self, view: SensorView) -> np.ndarray:
+        placement = self.target.placement
+        if not isinstance(placement, AttachedPlacement):
+            return np.asarray(placement.position_m, dtype=float)
+        if placement.host not in view.actors:
+            raise ValueError(f"The scenario has no vehicle {placement.host!r}")
+        return view.actors[placement.host].box_transform()[:3, 3]
+
     def apply(self, data: Any, view: SensorView) -> Any:
-        if not isinstance(data, RosMessage) or data.type != RADAR_TRACKS:
-            raise TypeError(f"Radar spoofing requires a {RADAR_TRACKS} message of a hosted driving system")
-        tracks = data.fields["tracks"]
+        if not isinstance(data, RosMessage) or data.type != POINT_CLOUD:
+            raise TypeError(f"Radar spoofing requires a {POINT_CLOUD} message of a hosted driving system")
+        if view.sensor_from_world is None:
+            raise ValueError(f"Sensor {self.sensor!r} has no recorded pose")
+        points = np.ravel(data.fields["data"])
+        if points.dtype.names is None or not set(_FIELDS) <= set(points.dtype.names):
+            raise ValueError("Radar spoofing requires points with x, y, z and velocity fields")
+        position = (view.sensor_from_world @ np.append(self._spoofer(view), 1.))[:3]
+        direction = position / np.linalg.norm(position)
+        angle = float(np.degrees(np.arctan2(direction[1], direction[0])))
         elapsed = view.time - self.start_s
-        if elapsed < 0:
-            self._receipt = {"tracks": len(tracks), "ghost_distances_m": []}
+        active = elapsed >= 0 and abs(angle) <= self.echoes.field_of_view_deg / 2
+        self._receipt = {"active": active, "spoofer_azimuth_deg": angle, "ghost_distances_m": []}
+        if not active:
             return data
-        added = np.zeros(len(self.ghosts), dtype=tracks.dtype)
-        distances = []
+        count = self.echoes.detections
+        added = np.zeros(len(self.ghosts) * count, dtype=points.dtype)
         for index, ghost in enumerate(self.ghosts):
-            position, velocity = ghost.track(elapsed)
-            row = added[index]
-            row["uuid"]["uuid"] = np.frombuffer(
-                b"ghost" + index.to_bytes(11, "big"), dtype=np.uint8)
-            for name, values in (("position", position), ("velocity", velocity), ("size", ghost.size_m)):
-                for axis, value in zip("xyz", values):
-                    row[name][axis] = value
-            # Upper triangle of a diagonal covariance.
-            for name, variance in (("position", .25), ("velocity", 1.), ("acceleration", 1.), ("size", 1.)):
-                row[f"{name}_covariance"] = np.array([variance, 0., 0., variance, 0., variance])
-            distances.append(float(np.linalg.norm(position)))
-        self._receipt = {"tracks": len(tracks), "ghost_distances_m": distances}
-        return RosMessage(data.type, {**data.fields, "tracks": np.concatenate([tracks, added])})
+            distance, speed = ghost.motion(elapsed)
+            distance *= 1 + self._rng.normal(0., self.echoes.distance_error)
+            speed *= 1 + self._rng.normal(0., self.echoes.velocity_error)
+            ranges = distance + self._rng.uniform(-.5, .5, count) * self.echoes.spread_m
+            rows = added[index * count:(index + 1) * count]
+            for axis, component in zip("xyz", direction):
+                rows[axis] = np.maximum(ranges, .1) * component
+            rows["velocity"] = speed
+            self._receipt["ghost_distances_m"].append(distance)
+        return RosMessage(data.type, {**data.fields, "data": np.concatenate([points, added])})
 
 
 class RadarSpoofingRuntime(AttackRuntime):
-    def __init__(self, action: SpoofTracks) -> None:
+    def __init__(self, action: SpoofDetections) -> None:
         self.action = action
         self.issued = False
 
@@ -106,4 +138,4 @@ class RadarSpoofingRuntime(AttackRuntime):
         return (self.action,)
 
 
-__all__ = ['RadarGhost']
+__all__ = ['RadarGhost', 'SpoofedEchoes']

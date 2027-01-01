@@ -18,6 +18,11 @@ def azimuths(positions: np.ndarray) -> np.ndarray:
     return np.arctan2(positions[:, 1], positions[:, 0])
 
 
+def elevations(positions: np.ndarray) -> np.ndarray:
+    """Angles above the sensor's horizontal plane in radians."""
+    return np.arctan2(positions[:, 2], np.hypot(positions[:, 0], positions[:, 1]))
+
+
 def within_window(angles: np.ndarray, center: float, width_deg: float) -> np.ndarray:
     """Select azimuths at most half of ``width_deg`` away from ``center``."""
     offsets = np.abs((angles - center + np.pi) % (2 * np.pi) - np.pi)
@@ -43,7 +48,7 @@ class FiringGrid:
         if points.dtype.names is None or not {*_COORDINATES, "channel"} <= set(points.dtype.names):
             raise ValueError("LiDAR spoofing requires points with x, y, z and channel fields")
         positions = coordinates(points)
-        elevation = np.arctan2(positions[:, 2], np.hypot(positions[:, 0], positions[:, 1]))
+        elevation = elevations(positions)
         channels = np.unique(points["channel"])
         gaps = np.diff(np.unique(np.round(azimuths(positions), 5)))
         # Rounding can split one direction into two values, which leaves gaps near zero.
@@ -71,4 +76,4 @@ class FiringGrid:
             np.sin(elevation)], axis=1)
 
 
-__all__ = ['FiringGrid', 'azimuths', 'coordinates', 'within_window']
+__all__ = ['FiringGrid', 'azimuths', 'coordinates', 'elevations', 'within_window']

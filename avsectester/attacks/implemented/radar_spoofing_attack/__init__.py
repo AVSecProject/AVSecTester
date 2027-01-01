@@ -1,4 +1,4 @@
-"""Radar spoofing attack that injects patterns of ghost objects into the radar's tracks."""
+"""Radar spoofing attack that adds echoes of ghost objects to the radar's detections."""
 
 from .attack import RadarSpoofingAttack
 

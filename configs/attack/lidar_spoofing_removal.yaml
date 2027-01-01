@@ -4,5 +4,4 @@ options:
   spoof:
     type: avsectester.attacks.implemented.lidar_spoofing_attack.spoofs:VehicleRemoval
     options:
-      azimuth_width_deg: 45.0
-      removal_rate: 0.9
+      pulse_frequency_hz: 1000000.0

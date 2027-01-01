@@ -21,8 +21,9 @@ class GnssSpoofingAttack(Attack):
     position in its lane, so the attack requires a scenario map.
 
     ``sensor`` is the GNSS receiver's name in the scenario's ``ros_rig``. The simulator must list
-    its topic under ``modified_topics``. The attack changes neither the receiver's reported
-    uncertainty nor its velocity, and it requires no offline artifacts.
+    its topic under ``modified_topics``. The receiver's reported uncertainty stays the same. Its
+    velocity also stays the same, although spoofed signals would change it too. The attack
+    requires no offline artifacts.
     """
 
     def __init__(self, *, direction: Literal["left", "right"] = "left",

@@ -52,7 +52,7 @@ def test_offset_grows_once_the_vehicle_follows() -> None:
 
     assert reported(0., vehicle(.1, speed=1.)) == 0.
     assert reported(1., vehicle(.1)) == -1.
-    assert reported(2., vehicle(.5)) == -1.
+    assert reported(2., vehicle(.4)) == -1.
     assert reported(3., vehicle(.2)) == -2.
     assert reported(9., vehicle(.2)) == -3.
 
