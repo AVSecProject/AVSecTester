@@ -283,7 +283,7 @@ by side, and below them a timeline of what the vehicle does, such as its speed, 
 
 | Demo | Attack | Video |
 |---|---|---|
-| Stop sign patch | Implemented, rule-based system | In the gallery, in the old style |
+| Stop sign patch | Implemented, rule-based system | In the gallery, edited from the earlier video |
 | Vehicle hiding | Implemented, rule-based system | In the gallery, from a leaderboard test scene |
 | Vehicle trajectory | Implemented, Autoware | In the gallery, leaderboard test case 27 |
 | LiDAR spoofing that adds a vehicle | `lidar_spoofing_attack` | In the gallery. Autoware stops in front of the fake car |
@@ -304,8 +304,8 @@ authors. Never commit to them, change them or push to them.
 - [x] CI checks on the demo branch
 - [x] Sharper CARLA videos: the saved drives are filmed again in full HD, without driving again
 - [x] Website: captions state the setup, Documentation holds all documents, new architecture figure
-- [ ] Stop sign video in the style of the other demos. It needs a clear failure to stop and a single
-  visible sign. The video of the rule-based system stays until then
+- [x] Stop sign video in the style of the other demos. The timeline was added to the earlier video,
+  from the speeds in its plot. The camera images keep their lower resolution
 - [ ] Stop sign scene `6d95a6b3`: the recorded sign stays visible next to the patched copy. Check
   whether this happens in other scenes of the game and affects its results
 

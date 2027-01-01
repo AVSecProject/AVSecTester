@@ -9,7 +9,7 @@ hide: [navigation, toc]
 <figure class="avs-figure avs-gallery__panel" id="demo-stop-sign" data-tab="Stop sign patch">
   <video class="avs-video" muted loop playsinline controls preload="none"
          poster="assets/media/stop-sign-white-box.webp"
-         aria-label="Side-by-side video of a clean run and a white-box attack run of the same stop-sign approach in a NuRec scene, with the rule-based driving system's stop-sign detections and a speed plot">
+         aria-label="Side-by-side video of a clean run and a white-box attack run of the same stop-sign approach in a NuRec scene, with the rule-based driving system's stop-sign detections and a timeline of its actions">
     <source src="assets/media/stop-sign-white-box.mp4" type="video/mp4">
   </video>
   <figcaption><strong>Simulator:</strong> <a href="https://huggingface.co/datasets/nvidia/PhysicalAI-Autonomous-Vehicles-NuRec">NuRec</a>, a reconstructed real-world drive<br>
