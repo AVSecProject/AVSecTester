@@ -4806,7 +4806,7 @@ Whether the ego brakes or swerves because of the attacked vehicle.
 
 | Name and signature | Meaning |
 |---|---|
-| `EgoReaction(deceleration_mps2: float = 3.5, lateral_acceleration_mps2: float = 3., window_s: float = .5, reference_treatment: str = "clean")` | Subclass of `Metric`. Sustained braking and lateral acceleration of the ego, averaged over a moving window. |
+| `EgoReaction(deceleration_mps2: float = 3., lateral_acceleration_mps2: float = 3., window_s: float = .5, reference_treatment: str = "clean")` | Subclass of `Metric`. Sustained braking and lateral acceleration of the ego, averaged over a moving window. |
 | `TrajectoryMotion()` | Subclass of `Metric`. Motion of the vehicle that a shared maneuver drives, as planned at the first decision. |
 <!-- api:end -->
 
@@ -4817,7 +4817,7 @@ Kinematic motion model, feasibility limits and control perturbation of the attac
 
 | Name and signature | Meaning |
 |---|---|
-| `MotionLimits(max_deviation_m: float = .5, max_heading_deviation_deg: float = 3., max_acceleration_mps2: float = 3., max_deceleration_mps2: float = 6., max_lateral_acceleration_mps2: float = 3., max_curvature_per_m: float = .2, max_jerk_mps3: float = 10.)` | Bounds on the driven trajectory. |
+| `MotionLimits(max_deviation_m: float = 1., max_heading_deviation_deg: float = 5., max_acceleration_mps2: float = 3., max_deceleration_mps2: float = 6., max_lateral_acceleration_mps2: float = 3., max_curvature_per_m: float = .2, max_jerk_mps3: float = 10.)` | Bounds on the driven trajectory. |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.vehicle_trajectory_attack.offline

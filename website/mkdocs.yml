@@ -25,6 +25,7 @@ nav:
       - General rules: leaderboard/rules.md
       - Stop sign patch attack: leaderboard/stop-sign-patch-attack.md
       - Car camouflage attack: leaderboard/car-camouflage-attack.md
+      - Vehicle hiding patch attack: leaderboard/vehicle-hiding-patch-attack.md
       - Vehicle trajectory attack: leaderboard/vehicle-trajectory-attack.md
   - Documentation: docs/README.md
   - Get started:

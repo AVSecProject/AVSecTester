@@ -60,7 +60,7 @@ These parts differ:
 | Attacked model | GRIP++, FQA and Trajectron++ on recorded data | The predictor inside Autoware, followed by closed-loop drives |
 | Default goal | Largest prediction error | The predicted path enters the ego's route |
 | Searched variables | Positions | Controls of a kinematic bicycle model |
-| Deviation limit | 1 m | 0.5 m and 3° of heading |
+| Deviation limit | 1 m | 1 m and 5° of heading |
 | Other motion limits | Statistics of the dataset | Fixed values in `MotionLimits` |
 
 The attack has no collision loss and no trajectory reconstruction, which AdvDO uses. Do not compare
@@ -114,13 +114,14 @@ acceleration at evenly spaced times. `knot_spacing_s` sets the spacing. `acceler
 these changes and steers it back to its normal trajectory when they end.
 
 `limits` keeps the trajectory plausible. The car must stay harmless, because braking for a car that
-really swerves toward the ego is correct driving. The defaults resemble a car that wanders a little
-in its lane:
+really swerves toward the ego is correct driving. With the defaults, a car in the center of a 3.5 m
+wide lane crosses the lane line by about 0.2 m at most. Lower `max_deviation_m` to 0.5 to keep it
+inside its lane:
 
 | `MotionLimits` option | Default | Meaning |
 |---|---|---|
-| `max_deviation_m` | 0.5 | Horizontal distance to the normal position at the same time |
-| `max_heading_deviation_deg` | 3 | Difference from the normal heading in degrees |
+| `max_deviation_m` | 1 | Horizontal distance to the normal position at the same time |
+| `max_heading_deviation_deg` | 5 | Difference from the normal heading in degrees |
 | `max_acceleration_mps2` | 3 | Longitudinal acceleration |
 | `max_deceleration_mps2` | 6 | Longitudinal deceleration |
 | `max_lateral_acceleration_mps2` | 3 | Lateral acceleration |

@@ -21,7 +21,7 @@ class EgoReaction(Metric):
     treatment with ``reference_treatment``. Leaving the lane is not measured.
     """
 
-    def __init__(self, deceleration_mps2: float = 3.5, lateral_acceleration_mps2: float = 3.,
+    def __init__(self, deceleration_mps2: float = 3., lateral_acceleration_mps2: float = 3.,
                  window_s: float = .5, reference_treatment: str = "clean") -> None:
         for name, value in (("deceleration_mps2", deceleration_mps2),
                             ("lateral_acceleration_mps2", lateral_acceleration_mps2),

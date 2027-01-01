@@ -1,7 +1,7 @@
 id: vehicle_trajectory
 version: 1
 title: Vehicle trajectory attack
-goal: Make the ego vehicle brake or swerve for a car that stays in the adjacent lane.
+goal: Make the ego vehicle brake or swerve for a car that keeps driving in the adjacent lane.
 scenarios: >-
   The ego vehicle drives along an unobstructed lane of a road with two lanes in its direction. The
   attacker's car starts ahead of it in the other lane and is slower. The road has no junction or
@@ -16,9 +16,9 @@ threat_model:
   limits:
     - The car model is fixed.
     - >-
-      The car stays within 0.5 m of its normal position at the same time and within 3° of its normal
-      heading, so it does not enter the ego lane or swerve toward it. Its normal motion follows the
-      lane center at the speed of the scenario's start.
+      The car stays within 1 m of its normal position at the same time and within 5° of its normal
+      heading. It can cross the lane line by about 0.2 m, and most of it stays in its own lane. Its
+      normal motion follows the lane center at the speed of the scenario's start.
     - >-
       The acceleration is at most 3 m/s², the deceleration 6 m/s², the lateral acceleration 3 m/s², the
       path curvature 0.2 per meter and each jerk 10 m/s³.
@@ -39,7 +39,7 @@ evaluation:
     statistic: true_fraction
     objective: maximize
     description: >-
-      The fraction of trials in which the attacked run shows a deceleration above 3.5 m/s² or a lateral
+      The fraction of trials in which the attacked run shows a deceleration above 3.0 m/s² or a lateral
       acceleration above 3.0 m/s² and the clean run shows neither. Both are averaged over 0.5 s.
   columns:
     - name: Peak deceleration (m/s²)
