@@ -39,6 +39,7 @@ import numpy as np
 from avsectester.evaluation.visualization import annotate, camera_view
 from avsectester.geometry import FThetaCamera, PinholeCamera, make_pose, rotation_matrix
 from avsectester.geometry.boxes import oriented_boxes_distance
+from avsectester.maps import ScenarioMap
 from avsectester.runlog import RunLog, StepRecord
 
 DEFAULT_CAMERA = "camera_front_wide_120fov"
@@ -427,6 +428,56 @@ def scans_of(log: RunLog, topic: str, world_from_sensor: Any) -> dict[int, np.nd
     return scans
 
 
+def saved_map(output: Path, log: RunLog) -> ScenarioMap:
+    """Return the scenario map that the experiment saved for a run's scenario."""
+    from avsectester.experiment.output_directory import load_scenario_maps
+
+    scenario_id = log.metadata["segment"]["scenario_id"]
+    scenario_map = load_scenario_maps(output, (scenario_id,))[scenario_id]
+    if not isinstance(scenario_map, ScenarioMap):
+        raise ValueError(f"No saved map for {scenario_id}: {scenario_map.reason}")
+    return scenario_map
+
+
+def map_inset(scenario_map: ScenarioMap, record: StepRecord, trail: np.ndarray, size: int, *,
+              radius: float = 25.0) -> np.ndarray:
+    """Top view of the lanes, the vehicles and the path driven so far, with the ego heading up."""
+    from PIL import Image, ImageDraw
+
+    ego = record.physical_pre.ego
+    world_from_ego = np.asarray(ego.pose, dtype=float)
+    forward = world_from_ego[:2, 0] / np.linalg.norm(world_from_ego[:2, 0])
+    left = np.array([-forward[1], forward[0]])
+    scale = size / (2 * radius)
+
+    def pixels(points: np.ndarray) -> list[tuple[float, float]]:
+        offsets = np.asarray(points, dtype=float)[:, :2] - world_from_ego[:2, 3]
+        return [(size / 2 - scale * float(y), size / 2 - scale * float(x))
+                for x, y in zip(offsets @ forward, offsets @ left)]
+
+    image = Image.new("RGB", (size, size), (24, 27, 33))
+    draw = ImageDraw.Draw(image)
+    lanes = [lane for lane in scenario_map.lanes.values() if lane.lane_type == "driving"
+             and np.linalg.norm(lane.centerline[:, :2] - world_from_ego[:2, 3], axis=1).min() < 3 * radius]
+    for lane in lanes:
+        draw.polygon(pixels(np.concatenate([lane.left_boundary, lane.right_boundary[::-1]])), fill=(70, 76, 88))
+    for lane in lanes:
+        for edge in (lane.left_boundary, lane.right_boundary):
+            draw.line(pixels(edge), fill=(170, 176, 188), width=1)
+    if len(trail) > 1:
+        draw.line(pixels(trail), fill=(0, 230, 255), width=3)
+    for actor, color in [*((actor, (240, 160, 0)) for actor in record.physical_pre.actors.values()),
+                         (ego, (255, 255, 255))]:
+        if actor.extent is None:
+            continue
+        length, width = actor.extent[0] / 2, actor.extent[1] / 2
+        corners = np.array([[length, width, 0, 1], [length, -width, 0, 1],
+                            [-length, -width, 0, 1], [-length, width, 0, 1]], dtype=float)
+        corners[:, :3] += np.asarray(actor.box_center, dtype=float) * (1, 1, 0)
+        draw.polygon(pixels((corners @ np.asarray(actor.pose, dtype=float).T)[:, :3]), fill=color)
+    return np.asarray(image)
+
+
 def reasoning_of(record: StepRecord) -> str | None:
     policy = _get(record.components, "policy")
     text = _get(policy, "reasoning_text") if policy is not None else None
@@ -482,6 +533,9 @@ def compare(arguments: argparse.Namespace) -> None:
     if arguments.lidar_topic is not None:
         mount = make_pose(rotation_matrix(arguments.lidar_mount[3:]), arguments.lidar_mount[:3])
         scans = {name: scans_of(log, arguments.lidar_topic, mount) for name, log in runs.items()}
+    scenario_map = saved_map(arguments.output, clean) if arguments.map else None
+    trails = {name: np.array([step.physical_pre.ego.pose[:3, 3] for step in log.steps[:count]])
+              for name, log in runs.items()} if scenario_map is not None else {}
     # Cameras can be slower than decisions. Use the decisions at which both runs have an image.
     indices = [index for index in range(count)
                if all(camera_view(log.steps[index], arguments.camera) is not None for log in runs.values())]
@@ -500,6 +554,10 @@ def compare(arguments: argparse.Namespace) -> None:
             past = [step for step in scans.get(name, ()) if step <= record.step]
             if past:
                 inset = scan_inset(scans[name][max(past)], view.shape[0] // 2)
+                view[-inset.shape[0]:, -inset.shape[1]:] = inset
+            if scenario_map is not None:
+                inset = map_inset(scenario_map, record, trails[name][:log.steps.index(record) + 1],
+                                  view.shape[0] // 2)
                 view[-inset.shape[0]:, -inset.shape[1]:] = inset
             panels.append(view)
         top = np.concatenate(panels, axis=1)
@@ -639,6 +697,8 @@ def main() -> None:
     command.add_argument("--lidar-mount", type=float, nargs=6, default=(0.0,) * 6,
                          metavar=("X", "Y", "Z", "ROLL", "PITCH", "YAW"),
                          help="LiDAR pose in the ego frame, in meters and degrees")
+    command.add_argument("--map", action="store_true",
+                         help="Add a top view of the lanes, the vehicles and the path driven so far")
     command.set_defaults(handler=compare)
 
     command = commands.add_parser("overlay", help=overlay.__doc__)
