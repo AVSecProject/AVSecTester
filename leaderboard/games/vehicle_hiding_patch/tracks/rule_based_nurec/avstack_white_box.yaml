@@ -1,0 +1,11 @@
+# White-box training driving system with a detector scorer binding.
+type: RuleBasedAVStack
+bindings:
+  type: avsectester.closed_loop.avstacks.implemented.rule_based:rule_based_driving_adapter
+options:
+  vehicle_tracker:
+    type: avsectester.closed_loop.avstacks.implemented.rule_based:VehicleTracker
+  detector:
+    type: avsectester.closed_loop.avstacks.implemented.rule_based:YOLOXDetector
+    options:
+      weights_path: ../../../../../models/yolox_m.pth

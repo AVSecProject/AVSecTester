@@ -89,8 +89,8 @@ used 37 scenes, none of them a test scene. Both were trained in several stages, 
 configuration does not reproduce them exactly.
 
 Early training variants were compared on views of 12 of the test scenes, so those scenes are not
-fully independent. The first patch caused a collision in 3 of these 12 and in 6 of the other 8. Later
-variants are compared on other training scenes only.
+fully independent. The first patch caused a collision in 3 of these 12 and in 6 of the other 8.
+Later variants are compared on other training scenes only.
 
 What changed since the earlier attempts, which hid almost no car in new scenes:
 

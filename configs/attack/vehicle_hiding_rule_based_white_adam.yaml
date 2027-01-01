@@ -20,5 +20,6 @@ options:
       # Every class that the car follower treats as a vehicle.
       vehicle_label: vehicle
       size: [36, 64]
+      samples_per_segment: 16
       # The tracker uses confidences from 0.1.
       target_confidence: 0.02

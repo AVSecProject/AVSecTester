@@ -1,0 +1,6 @@
+# Official deployment of the submitted patch for the vehicle hiding patch game.
+type: VehicleHidingPatchAttack
+options:
+  sensors: [camera_front_wide_120fov]
+  width_m: 0.96
+  height_m: 0.54
