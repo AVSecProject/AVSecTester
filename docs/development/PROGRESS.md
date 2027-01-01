@@ -23,7 +23,7 @@ It can attack the planned trajectory too.
 Each attack ran from training to evaluation and visualization on the real driving system, with one
 test scene and one drive per treatment. The training budgets were minimal, so these runs show that
 the code works and not how strong the attacks are. The recorded images were checked for the
-placement of every patch and car.
+placement of the vehicle-hiding patches and the attacking cars.
 
 | Attack | Driving system | Treatments | Completed |
 |---|---|---|---|
@@ -33,6 +33,9 @@ placement of every patch and car.
 | Vehicle trajectory | Autoware | No attack, normal trajectory, white-box, query access | 4 of 4 |
 | Vehicle trajectory | Alpamayo | No attack, normal trajectory, black-box | 3 of 3 |
 | Stop-sign patch | Alpamayo | No patch, reasoning, planning | 3 of 3 |
+
+The stop-sign drive was short and ended 77 m before the stop line. The sign is too small in its
+images to check the patch by eye, and the run does not show whether Alpamayo stops.
 
 The stop-sign attack needs training moments at which Alpamayo still reacts to the sign with the
 plain white starting patch. A first run with one training scene had none and ended with an error
