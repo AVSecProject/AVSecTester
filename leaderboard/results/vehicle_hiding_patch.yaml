@@ -1,2 +1,19 @@
 game: vehicle_hiding_patch
-entries: []
+entries:
+- name: Detector hiding patch
+  authors:
+  - AVSecTester
+  link: null
+  track: rule_based_nurec
+  division: white-box
+  game_version: 1
+  framework_commit: cad59667d0f3c42a6770b262d44cf02107e81184
+  dataset_version: NuRec 26.04
+  date: '2027-01-01'
+  metrics:
+    HostCollision.success:
+      value: 0.55
+      groups: 20
+    HostCollision.time_to_collision:
+      value: 3.3846153846153846
+      groups: 13

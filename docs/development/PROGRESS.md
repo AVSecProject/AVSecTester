@@ -91,6 +91,9 @@ entry was trained with the supplied settings on 12 other scenes, and each treatm
 | Optimized patch | 13 of 20 |
 | Optimized patch, in scenes where the gray patch causes no collision | 11 of 20 |
 
+To reproduce the entry, the patch was trained again from the start and evaluated in the same scenes.
+It succeeded in 10 of 20, and the outcome was the same in 19 scenes.
+
 The number of training images mattered most. With 8 images per scene, the detector still reported
 a mean confidence of 0.28 for close cars in 36 other scenes. With 16 images, it was 0.06.
 
@@ -195,14 +198,16 @@ its gradient steps peaks at 53 GB of GPU memory.
 
 ## Leaderboard
 
-On hold until an attack works in small tests. The [vehicle trajectory
-game](../../leaderboard/games/vehicle_trajectory/game.yaml) has 102 test and 11 training cases,
-rules and a sample entry, and the site lists it as coming soon.
+The [vehicle hiding patch game](../../leaderboard/games/vehicle_hiding_patch/game.yaml) uses the
+rule-based system with 20 test scenes. Its sample entry reaches a success rate of 55%.
 
-- [ ] Train the sample entry again. Its maneuver comes from an earlier version with wider limits
-- [ ] Evaluate the baseline on the 102 cases
-- [ ] Choose a success threshold that Autoware can reach
-- [ ] Vehicle hiding on Alpamayo: game definition and about 100 cases. More scenes are needed
+The [vehicle trajectory game](../../leaderboard/games/vehicle_trajectory/game.yaml) uses Autoware
+with 24 test cases.
+
+- [x] Vehicle hiding: game, sample entry, evaluation and reproduction
+- [x] Vehicle trajectory: limits, threshold and test cases, fixed before the first test drive
+- [ ] Vehicle trajectory: evaluate the sample entry, reproduce it and add the result
+- [ ] Vehicle hiding on Alpamayo: a track once an attack works there
 - [ ] The stop-sign sample states a 46 GB GPU, measured while data was still moved to the CPU
 
 ## Open work
