@@ -223,12 +223,13 @@ def test_vehicle_label_scores_every_followed_class(monkeypatch):
     detector = YOLOXDetector("unused.pth", device="cpu")
 
     def prediction(images):
-        rows = torch.zeros(len(images), 3, 85)
+        rows = torch.zeros(len(images), 4, 85)
         rows[..., 4] = 1.
-        # COCO classes 2, 7 and 0: a weak car on the whole box, a strong truck on its lower part and a person beside it.
+        # COCO classes 2, 7 and 0: a weak car on the whole box, a strong truck on its lower part,
+        # a person elsewhere and a strong neighboring car that overlaps the box.
         for row, (box, index, confidence) in enumerate((
                 ((0, 0, 10, 10), 2, .2), ((0, 8, 10, 10), 7, .6),
-                ((40, 0, 50, 10), 0, .9))):
+                ((40, 0, 50, 10), 0, .9), ((7, 0, 17, 10), 2, .95))):
             rows[:, row, :4] = torch.tensor(box, dtype=torch.float32)
             rows[:, row, 5 + index] = confidence
         return rows + images.sum() * 0

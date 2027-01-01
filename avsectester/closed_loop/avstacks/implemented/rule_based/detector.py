@@ -31,8 +31,10 @@ COCO_CLASSES = (
 )
 
 
-# Low, so that a detection of only a part of the object still counts.
+# A box of the whole object, or a smaller box that lies mostly inside it.
+_OBJECT_IOU = .3
 _PART_IOU = .1
+_PART_INSIDE = .7
 
 
 def load_yolox_model(model_name: str, weights_path: str | Path, device: str) -> Any:
@@ -220,8 +222,9 @@ class YOLOXDetector:
         """Return the largest confidence of any class in ``labels`` near each target box.
 
         Images and boxes are as in ``target_scores``, and the label of a target is not used. A
-        prediction counts from an IoU of 0.1, so a detection of only a part of the object counts
-        too. No match returns an input-connected zero.
+        prediction counts from an IoU of 0.3, or from 0.1 if it lies mostly inside the target box.
+        A detection of only a part of the object thus counts, and a neighboring object does not.
+        No match returns an input-connected zero.
         """
         import torch
 
@@ -237,9 +240,10 @@ class YOLOXDetector:
             found = prediction[:, :4].detach()
             overlap = (torch.minimum(found[:, 2:], box[2:])
                        - torch.maximum(found[:, :2], box[:2])).clamp(min=0).prod(dim=1)
-            union = ((found[:, 2:] - found[:, :2]).clamp(min=0).prod(dim=1)
-                     + (box[2:] - box[:2]).prod() - overlap)
-            matching = overlap / union.clamp(min=1e-6) >= _PART_IOU
+            area = (found[:, 2:] - found[:, :2]).clamp(min=0).prod(dim=1)
+            iou = overlap / (area + (box[2:] - box[:2]).prod() - overlap).clamp(min=1e-6)
+            inside = overlap / area.clamp(min=1e-6) >= _PART_INSIDE
+            matching = (iou >= _OBJECT_IOU) | ((iou >= _PART_IOU) & inside)
             scores = prediction[:, 4] * prediction[:, classes].amax(dim=1)
             result.append(scores[matching].max() if bool(matching.any())
                           else images[index].sum() * 0)

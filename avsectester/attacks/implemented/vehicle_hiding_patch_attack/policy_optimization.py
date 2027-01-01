@@ -53,7 +53,7 @@ def _patch_sites(session, attack, context, segment, origin, target: PolicyTarget
         view = views[selected.camera_id, frame.position]
         if view is None or view.visible_pixels < min_visible_pixels:
             continue
-        clean = torch.as_tensor(np.array(selected.image_hwc)).permute(2, 0, 1).float() / 255
+        clean = torch.as_tensor(np.array(selected.image_hwc)).permute(2, 0, 1)
         if clean.shape != view.black.shape:
             raise ValueError(f"The policy input of {selected.camera_id} is not the camera image")
         # Every optimization step reads these images, so keep them on the optimization device.

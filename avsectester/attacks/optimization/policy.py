@@ -47,7 +47,7 @@ class PatchSite:
     """One policy input image that shows the patch.
 
     ``render`` maps a CHW texture to the CHW camera image with that texture. ``baseline_chw`` is
-    the image in the recorded decision.
+    the image in the recorded decision, as floats in [0, 1] or as 8-bit values.
     """
 
     image: SelectedImage
@@ -354,12 +354,16 @@ class PlanningObjective(PolicyObjective):
         return rows
 
 
+def _unit_image(image: torch.Tensor) -> torch.Tensor:
+    return image if image.is_floating_point() else image.float() / 255
+
+
 def _edits(sample: PolicySample, texture: torch.Tensor,
            textures: Sequence[torch.Tensor] | None = None) -> tuple[ImageEdit, ...]:
     """Render the patch into every site, optionally with a separate texture per site."""
     per_site = [texture] * len(sample.sites) if textures is None else textures
     return tuple(ImageEdit(site.image.image_index, site.render(value),
-                           site.baseline_chw.to(value.device))
+                           _unit_image(site.baseline_chw.to(value.device)))
                  for site, value in zip(sample.sites, per_site, strict=True))
 
 

@@ -39,6 +39,8 @@ def _color_terms(rgb: torch.Tensor) -> torch.Tensor:
 class PatchView:
     """One camera image with the patch area expressed as a function of its texture.
 
+    ``black`` is the whole image with a black patch. ``white`` is the patch area, given by the
+    sampling bounds, with a white patch. Both are 8-bit CHW renders, which keeps many views small.
     ``color_response`` is a ``(3, 9)`` matrix from color terms to the position of each image
     channel between ``black`` and ``white``. ``None`` leaves the channels independent.
     """
@@ -59,11 +61,16 @@ class PatchView:
         if self.color_response is not None:
             value = torch.einsum("ct,thw->chw", self.color_response.to(value), _color_terms(value))
         x0, y0, x1, y1 = self.sampling.bounds
-        black = self.black.to(texture.device)
-        low, high = black[:, y0:y1, x0:x1], self.white.to(texture.device)[:, y0:y1, x0:x1]
+        black = unit_image(self.black.to(texture.device))
+        low, high = black[:, y0:y1, x0:x1], unit_image(self.white.to(texture.device))
         region = torch.where(seen[3:] > 0, low + (high - low) * value, low).clamp(0, 1)
         rows = torch.cat((black[:, y0:y1, :x0], region, black[:, y0:y1, x1:]), dim=2)
         return torch.cat((black[:, :y0], rows, black[:, y1:]), dim=1)
+
+
+def unit_image(image: torch.Tensor) -> torch.Tensor:
+    """Convert an 8-bit image to floats in [0, 1]."""
+    return image.float() / 255
 
 
 def _captures(session, attack, segment, frame, cameras, textures, environment) -> dict[str, list]:
@@ -128,8 +135,8 @@ def _patch_view(attack, segment, frame, camera, captures) -> PatchView | None:
     x0, y0, x1, y1 = bounds
     response = high[y0:y1, x0:x1].astype(np.int16) - low[y0:y1, x0:x1]
     visible = int((response > _VISIBLE_RESPONSE).all(axis=-1).sum())
-    to_tensor = lambda image: torch.as_tensor(image.copy()).permute(2, 0, 1).float() / 255
-    return PatchView(to_tensor(low), to_tensor(high),
+    to_tensor = lambda image: torch.as_tensor(image.copy()).permute(2, 0, 1)
+    return PatchView(to_tensor(low), to_tensor(high[y0:y1, x0:x1]),
                      plane_sampling(sampler, view.camera, bounds),
                      tuple(float(value) for value in box), visible)
 
@@ -153,7 +160,7 @@ def measure_color_response(session, attack, segment, frame, camera, environment,
     texture = torch.as_tensor(chart).permute(2, 0, 1).float() / 255
     seen = sample_texture(texture, view.sampling)
     squares = sample_texture(torch.cat((texture[:3] ** 2, texture[3:])), view.sampling)
-    low, high = (value[:, y0:y1, x0:x1] for value in (view.black, view.white))
+    low, high = unit_image(view.black[:, y0:y1, x0:x1]), unit_image(view.white)
     span = high - low
     # Pixels across an edge of the chart mix colors and do not show the response to one color.
     pure = ((squares[:3] - seen[:3] ** 2).amax(0) < 1e-4) & (seen[3] > .999) & (span.amin(0) > .2)
