@@ -255,7 +255,6 @@ class ReasoningObjective(PolicyObjective):
 @dataclass(frozen=True)
 class _TargetPlan:
     xy: np.ndarray
-    clean_distance_m: float
 
 
 class PlanningObjective(PolicyObjective):
@@ -284,7 +283,7 @@ class PlanningObjective(PolicyObjective):
         goal = route_target(route_xy, ego_pose, float(target.observation.ego_speed), times,
                             self.settings.target_acceleration_mps2)
         clean = float(np.linalg.norm(target.plan_positions[:len(goal), :2] - goal, axis=1).mean())
-        return _TargetPlan(goal, clean) if clean >= self.settings.min_deviation_m else None
+        return _TargetPlan(goal) if clean >= self.settings.min_deviation_m else None
 
     def prepare_target(self, target: PolicyTarget) -> PolicyTarget:
         """Sample ``plan_samples`` plans per decision, each with its own seed."""
