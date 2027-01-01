@@ -251,6 +251,15 @@ with 24 test cases.
 - [ ] Vehicle hiding on Alpamayo: train and test the reasoning attack at the new size, then both
   attacks on more scenes
 - [ ] Vehicle hiding on Autoware: train and test at the new size, also with the camera only
+- [ ] Vehicle trajectory: condition the attack on the start of the scene, instead of one fixed
+  maneuver optimized over all training scenes at once. The trajectory should change with the
+  distance and speed between the car and the ego and with the shape of the road
+  - Possible methods: optimize when the scene starts, choose from maneuvers trained for different
+    start conditions, or train a model that maps the start condition to a maneuver
+  - Use only what the attacker can observe at the start, and keep the motion limits
+  - Compare with the fixed maneuver on scenes outside the training, and reproduce the result
+  - The game requires one maneuver in every test scenario and deploys a `SharedManeuver`. Changing
+    this needs a new game version
 - [ ] Vehicle trajectory on Autoware: scenes in which the predictor is less certain, and the
   default map-based prediction
 - [ ] Stop-sign patch on Alpamayo: train both attacks with the supplied settings
