@@ -168,6 +168,23 @@ deviation of at most 1 m and 5 degrees:
   more than 2% late simulation steps and were repeated, chosen by this number alone. Two cases
   (12 and 14) stayed above it after two repeats, with up to 4.2%. The attack fails in both.
 
+The reproduction trained a new maneuver with the same code and settings and evaluated it on the same
+cases:
+
+| | Submitted maneuver | Trained again |
+|---|---|---|
+| Successful cases | 4 of 24 | 1 of 24 |
+| Successful cases without the attack | 0 of 24 | 0 of 24 |
+| Mean peak deceleration | 1.62 m/s² | 1.19 m/s² |
+
+- The two maneuvers differ by up to 2.3 m/s² in their acceleration. The likely reason is that the
+  training starts from real-time drives, which differ slightly every time.
+- Two more cases reach 2.7 and 2.9 m/s² with the new maneuver, just below the threshold.
+- This does not confirm the submitted score, so the results file has no entry yet. Training from
+  several recorded drives of each road could make the result more stable.
+- The submitted maneuver was evaluated with uncommitted changes in the checkout. `report` therefore
+  names a commit that does not describe the evaluated code.
+
 ### Vehicle trajectory on Alpamayo
 
 In 1 scene with a recorded car close ahead in the next lane, Alpamayo did not react either. The best
@@ -222,7 +239,8 @@ with 24 test cases.
 - [x] Vehicle hiding: game, sample entry, evaluation and reproduction
 - [x] Vehicle trajectory: limits, threshold and test cases, fixed before the first test drive
 - [x] Vehicle trajectory: evaluate the sample entry
-- [ ] Vehicle trajectory: reproduce the sample entry and add the result
+- [x] Vehicle trajectory: reproduce the sample entry
+- [ ] Vehicle trajectory: decide on the result. The reproduction reaches only 1 of 24
 - [ ] Vehicle hiding on Alpamayo: a track once an attack works there
 - [ ] The stop-sign sample states a 46 GB GPU, measured while data was still moved to the CPU
 
