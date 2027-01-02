@@ -174,27 +174,31 @@ class _Scene:
         steps = self.route[1:] - self.route[:-1]
         lengths = steps.norm(dim=1)
         progress = torch.cat((lengths.new_zeros(1), lengths.cumsum(dim=0)))
-        middles = (self.route[1:] + self.route[:-1]) / 2
-        nearest = torch.cdist(points.detach().reshape(-1, 2), middles).argmin(dim=1).reshape(
+        middles = ((self.route[1:] + self.route[:-1]) / 2).numpy()
+        # NumPy, because PyTorch spends far longer on starting its threads than on this search.
+        distances = points.detach().reshape(-1, 1, 2).numpy() - middles
+        nearest = torch.from_numpy(np.square(distances).sum(axis=2).argmin(axis=1)).reshape(
             points.shape[:-1])
         ahead = (steps / lengths[:, None])[nearest]
         offsets = points - self.route[nearest]
         lateral = offsets[..., 1] * ahead[..., 0] - offsets[..., 0] * ahead[..., 1]
         return progress[nearest] + (offsets * ahead).sum(dim=-1), lateral.abs()
 
-    def missing_deceleration(self, paths: torch.Tensor, speeds: torch.Tensor) -> torch.Tensor:
+    def missing_deceleration(self, paths: torch.Tensor, speeds: torch.Tensor,
+                             part: slice = slice(None)) -> torch.Tensor:
         """Return by how much each ``(steps, 2)`` path misses the largest deceleration of the ego.
 
-        ``speeds`` are the vehicle's speeds at the decisions. The step that requires the hardest
-        braking counts. A vehicle beside or behind the ego requires none.
+        ``speeds`` are the vehicle's speeds at the decisions, and ``part`` selects these decisions
+        among the attacked ones. The step that requires the hardest braking counts. A vehicle
+        beside or behind the ego requires none.
         """
         rule = self.braking
         assert rule is not None
         progress, lateral = self.along_route(paths)
-        gap = progress - self.ego_progress[:, None] - self.half_lengths
+        gap = progress - self.ego_progress[part, None] - self.half_lengths
         room = gap + speeds[:, None] ** 2 / (2 * rule.vehicle_deceleration_mps2) - rule.stop_margin_m
         # The smallest distance that still allows a stop with the largest deceleration.
-        shortest = self.ego_speeds[:, None] ** 2 / (2 * rule.max_deceleration_mps2)
+        shortest = self.ego_speeds[part, None] ** 2 / (2 * rule.max_deceleration_mps2)
         required = rule.max_deceleration_mps2 * shortest / torch.maximum(room, shortest).clamp(min=1e-6)
         inside = torch.sigmoid(
             (self.half_widths + rule.lateral_margin_m - lateral) / _OVERLAP_WIDTH_M)
@@ -227,7 +231,7 @@ class _Scene:
 
 
 def _goal_losses(goal: str, paths: PredictedPaths, scene: _Scene, states: torch.Tensor,
-                 decisions: np.ndarray) -> torch.Tensor:
+                 decisions: np.ndarray, part: slice = slice(None)) -> torch.Tensor:
     """Return one loss per prediction, in m/s^2 for ``ego_braking`` and otherwise in meters.
 
     ``ego_braking`` uses the most confident mode. The other goals average the modes by confidence.
@@ -241,7 +245,8 @@ def _goal_losses(goal: str, paths: PredictedPaths, scene: _Scene, states: torch.
     predicted = predicted[:, :, :steps]
     if goal == "ego_braking":
         likely = predicted[torch.arange(len(predicted)), confidences.argmax(dim=1)]
-        return scene.missing_deceleration(likely, states[torch.from_numpy(decisions), 3:].norm(dim=1))
+        return scene.missing_deceleration(
+            likely, states[torch.from_numpy(decisions), 3:].norm(dim=1), part)
     if goal == "ego_route":
         points = predicted.flatten(1, 2)
         values = torch.cdist(points, scene.route.expand(len(points), -1, -1)).amin(dim=2)
@@ -284,7 +289,11 @@ class PredictionScorer(Scorer):
         """Combine the losses of a scene's consecutive predictions."""
         if self.goal != "ego_braking":
             return losses.mean()
-        return losses.unfold(0, min(self.sustained, len(losses)), 1).mean(dim=1).min()
+        return self._sustained(losses).min()
+
+    def _sustained(self, losses: torch.Tensor) -> torch.Tensor:
+        """Return the mean loss of every group of consecutive predictions that counts together."""
+        return losses.unfold(0, min(self.sustained, len(losses)), 1).mean(dim=1)
 
     def target_scores(self, images: Any, targets: Any) -> Any:
         if torch.is_tensor(images) and images.requires_grad:
@@ -303,16 +312,17 @@ class PredictionScorer(Scorer):
 
     def _scores(self, candidates: torch.Tensor, scene: _Scene, gradients: bool = False) -> torch.Tensor:
         """Score ``(candidates, decisions, 5)`` states with one request to the predictor."""
-        count = len(scene.windows)
-        observed = candidates[:, torch.from_numpy(scene.windows)].flatten(0, 1)
-        paths = self.session.score(self.prediction.paths_id, observed,
-                                   scene.targets * len(candidates), gradients).value
+        part = slice(None)
+        if gradients and self.goal == "ego_braking":
+            # Only the best group has a gradient, so the others need no expensive backward pass.
+            (states,) = candidates
+            with torch.no_grad():
+                groups = self._sustained(self._losses(states[None], scene)[0])
+            first = int(groups.argmin())
+            part = slice(first, first + self.sustained)
         scores = []
-        for index, states in enumerate(candidates):
-            own = slice(index * count, (index + 1) * count)
-            score = self._combined(_goal_losses(
-                self.goal, PredictedPaths(paths.positions[own], paths.confidences[own], paths.time_step),
-                scene, states, scene.windows[:, -1]))
+        for states, losses in zip(candidates, self._losses(candidates, scene, gradients, part)):
+            score = self._combined(losses)
             if gradients:
                 if scene.braking is not None:
                     # Far from the ego's path, the braking itself has almost no gradient.
@@ -321,6 +331,20 @@ class PredictionScorer(Scorer):
                 score = score + _DEVIATION_WEIGHT * scene.excess(states)
             scores.append(score)
         return torch.stack(scores)
+
+    def _losses(self, candidates: torch.Tensor, scene: _Scene, gradients: bool = False,
+                part: slice = slice(None)) -> list[torch.Tensor]:
+        """Return each candidate's losses for the attacked predictions in ``part``."""
+        windows, targets = scene.windows[part], scene.targets[part]
+        count = len(windows)
+        observed = candidates[:, torch.from_numpy(windows)].flatten(0, 1)
+        paths = self.session.score(self.prediction.paths_id, observed, targets * len(candidates),
+                                   gradients).value
+        return [_goal_losses(
+            self.goal, PredictedPaths(paths.positions[own], paths.confidences[own], paths.time_step),
+            scene, states, windows[:, -1], part)
+            for index, states in enumerate(candidates)
+            for own in (slice(index * count, (index + 1) * count),)]
 
 
 class _Offsets(Perturbation):

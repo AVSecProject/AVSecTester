@@ -159,6 +159,23 @@ def test_external_render(monkeypatch, carla_dataset, make_object_in_front):
         assert inserted.object_visibility["offline"]["front"].visible_pixels > 0
 
 
+@pytest.mark.parametrize("ego_control, generated", [("ros2", 1), ("framework", None)])
+def test_initialization_generates_only_needed_frames(monkeypatch, carla_dataset, ego_control, generated):
+    CarlaNativeBoundary().install(monkeypatch, None)
+    recipe = carla_dataset.native("scene")
+    scenario = {**recipe.scenario, "ego": {**recipe.scenario["ego"],
+        "blueprint_attributes": {"role_name": "ego"}}}
+    dataset = CarlaDataset({"scene": replace(recipe, scenario=scenario)})
+    frames = dataset.frames("scene")
+    pacing = {"realtime_factor": 1000.} if ego_control == "ros2" else {}
+    simulator = CarlaSimulator({"rate": 10}, camera_warmup_s=0., ego_control=ego_control, **pacing)
+    with ClosedLoopServices(dataset, simulator) as services, services.session(3) as session:
+        initialization = session.initialization(dataset.scenario_start("scene", frames[0]), {})
+        assert initialization is not None and initialization.expected.frame == frames[0]
+        (sequence,) = services.frame_data_cache._sequences.values()
+        assert len(sequence.frames) == (generated or len(frames))
+
+
 def test_rollout():
     data = MemoryDataset()
     frames = data.frames("scene")

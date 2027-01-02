@@ -72,7 +72,7 @@ class AutowareSIMPL:
             if needed and not path.is_file():
                 raise FileNotFoundError(f"Missing {path}. Run avsec prep autoware-scoring")
         if model is None:
-            model = torch.jit.load(str(model_path), map_location=device)
+            model = torch.jit.freeze(torch.jit.load(str(model_path), map_location=device).eval())
         self.device = torch.device(device)
         self.model = model.eval()
         for parameter in self.model.parameters():  # ScriptModule has no requires_grad_.

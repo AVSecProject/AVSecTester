@@ -273,6 +273,14 @@ with 24 test cases.
   repeats the drive without the attack
 - [ ] Alpamayo: repeat the clean drives of the test scenes and compare our setup with the published
   closed-loop results. Without this, clean failures can be mistaken for attack success
+- [ ] Speed of hosted Autoware: most of a run is waiting, not driving or optimizing
+  - [x] Generate only the start frame of each scene, not the whole scene
+  - [x] Stop the Autoware container at once. Retry a rejected localization request after 2 s
+  - [x] Faster trajectory optimization: fewer backward passes and no threads for a small search
+  - [ ] Preparing a scene loads the CARLA map twice in a row. Once is enough
+  - [ ] Save the start frame of a scene, so that later experiments do not generate it again
+  - [ ] Reuse one clean drive for the optimization and the comparison
+  - [ ] The point cloud check waits a fixed 12 s in every drive. Overlap it with the other steps
 - [ ] Long-term work is planned in the [roadmap](TODO.md)
 - [ ] Autoware's predictor can crash at startup when GPU memory is short. The run then waits until
   its startup timeout

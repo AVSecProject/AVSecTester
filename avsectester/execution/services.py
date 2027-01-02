@@ -22,7 +22,7 @@ from avsectester.closed_loop.avstacks.base import AVStack
 from avsectester.closed_loop.avstacks import driving_adapter
 from avsectester.execution.runner import ClosedLoopRunner, RecordingPolicy, RunRequest
 from avsectester.datasets.base import Dataset, FrameReference, FrameData, ScenarioStart
-from avsectester.data_types import Unavailable
+from avsectester.data_types import Unavailable, is_external_control
 from avsectester.validation import require_nonnegative_integer
 from avsectester.closed_loop.environment import SensorEnvironment, normalize_environment, validate_environment
 from avsectester.data_types import Observation
@@ -392,7 +392,9 @@ class ClosedLoopSession:
         return simulator_runtime
 
     def _sequence(self, scenario: str, environment: Mapping[str, Any],
-                  deployment: DeploymentPlan | None = None) -> FrameDataSequence:
+                  deployment: DeploymentPlan | None = None,
+                  last: FrameReference | None = None) -> FrameDataSequence:
+        """Return the scenario's generated frames, up to ``last`` if given."""
         deployment = self.services.deployment if deployment is None else deployment
         environment = normalize_environment(environment)
         dataset = self.services.dataset
@@ -400,6 +402,9 @@ class ClosedLoopSession:
         start = self._scenario_start(scenario, frames[0], environment)
         key = frame_data_source_key(
             start, self.services.simulator.identity, environment, deployment.ticks, self.seed)
+        if last is not None and last.position + 1 < len(frames):
+            frames = frames[:last.position + 1]
+            key = f"{key}:{len(frames)}"
 
         def generate() -> FrameDataSequence:
             with self._operation() as resources:
@@ -470,7 +475,9 @@ class ClosedLoopSession:
         self._check()
         if start.kind != "CarlaDataset":
             return None
-        sequence = self._sequence(start.scenario_id, environment, deployment)
+        # An external controller never replays the recipe, so the frames after the start are unused.
+        last = start.frame if is_external_control(self.services.simulator.command_modes) else None
+        sequence = self._sequence(start.scenario_id, environment, deployment, last)
         return Initialization(sequence.at(start.frame), sequence.resolved_scenario,
                               provenance=sequence.provenance)
 

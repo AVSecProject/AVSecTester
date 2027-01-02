@@ -222,6 +222,7 @@ def test_autoware_start(boundary, monkeypatch):
         docker = [json.loads(line) for line in calls.read_text().splitlines()]
         launch = next(argv for argv in docker if argv[0] == "run")
         assert "--pull=never" in launch
+        assert "--stop-signal=SIGKILL" in launch
         assert launch[launch.index("--gpus") + 1] == "device=4"
         assert "ROS_DOMAIN_ID=94" in launch
         assert launch[launch.index("--name") + 1] == report["container_name"]

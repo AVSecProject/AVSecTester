@@ -70,8 +70,9 @@ _SETUP = (
 _DOCKER_TIMEOUT_S = 10.0
 # Autoware rejects requests until its LiDAR pipeline has loaded. Engine builds on a first launch
 # delay this by minutes.
-_LOCALIZATION_ATTEMPTS = 30
-_LOCALIZATION_RETRY_S = 8.0
+# The first request often fails because no LiDAR scan has arrived yet.
+_LOCALIZATION_ATTEMPTS = 120
+_LOCALIZATION_RETRY_S = 2.0
 # A goal published as DDS discovery completes can be lost. Republishing before engagement
 # only replaces the route with the same one.
 _GOAL_RETRY_S = 5.0
@@ -318,6 +319,8 @@ class _AutowareProcessGroup:
             relay_mount = _mount(package, f"{_MOUNTED_SOURCE}/{package.name}")
         command = [
             "docker", "run", "--pull=never", "-d", "--name", self.name,
+            # The main process only sleeps and ignores SIGTERM, which would delay every stop by 10 s.
+            "--stop-signal=SIGKILL",
             "--network", "host", "--gpus", f"device={system.gpu}",
             "-e", "RMW_IMPLEMENTATION=rmw_cyclonedds_cpp",
             "-e", f"CYCLONEDDS_URI={_CYCLONEDDS_URI}",
