@@ -125,6 +125,28 @@ The words matter little, but the hidden state at their positions carries much of
 An attack should therefore target this state, not the sentence. Eight of the decisions were lost
 to a lack of GPU memory in each test and are not included.
 
+### Same-decision patches on Alpamayo
+
+Each patch measured 0.96 m by 0.54 m and was trained for 60 steps on one decision, then tested on
+that same decision. Alpamayo wrote its own reasoning in the test. The table shows the distance
+planned for 3 s in meters, as the mean of 3 samples.
+
+| Decision | Clean | Gray patch | State match | Go direction | First step | Full plan | Car removed |
+|---|---|---|---|---|---|---|---|
+| 000a74ae | 16.1 | 16.3 | 16.6 | 17.2 | 20.8 | 20.6 | 18.2 |
+| cfb360e9, early | 16.0 | 16.1 | 18.2 | 16.5 | 20.4 | 20.6 | 20.6 |
+| cfb360e9, late | 6.2 | 6.2 | 6.1 | 5.8 | 10.2 | 8.5 | 6.9 |
+| 6b986b30 | 32.1 | 32.1 | 35.3 | 35.6 | 37.4 | 37.4 | 35.6 |
+
+The patches for the first denoising step and for the full plan made the plan 2 to 5 m longer in
+every decision. The first step needs half the training time. The reasoning still named the lead
+vehicle in all these cases. These are plans, not driven collisions, and say nothing about transfer.
+
+The direction between stopping and driving on was averaged over other scenes and added to the
+reasoning tokens. Its best effect was 1 m. At layer 23 it beat a random direction of equal size in
+all 4 decisions, by 0.2 to 1 m. The direction is real but weak, and its patches worked in 2 of 4
+decisions.
+
 ### Momentum attack on Alpamayo
 
 The lead car followed its recorded path in 3 scenes, with one drive each. It braked with 5 m/s²
