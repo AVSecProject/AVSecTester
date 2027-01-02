@@ -122,18 +122,37 @@ Steps, each with the result that ends it:
   then brakes normally. Ended after a small test: braking alone caused more contacts
 - [ ] **3b. Mildest stop.** Find the gentlest braking of the lead car that Alpamayo still survives.
   The other attacks are then tested just inside this limit
-- [ ] **4. Steering instead of braking.** A patch on the car ahead or on the road that moves the
+- [ ] **4. Same-scene test first.** Every new attack is first optimized and tested on the same
+  decisions, then driven in the same scene. This shows whether the attack can work at all. Only
+  working attacks are tested for transfer to unseen scenes. Both results are reported separately
+- [ ] **5. Path of the cue.** Exchange the stored tokens of the scene with and without the lead car,
+  one group at a time. This shows whether the car reaches the action decoder through the image
+  tokens or through the reasoning, and so which attack below can work
+- [ ] **6. Attacks on the reasoning.** The attacker wants the model to think that nothing blocks the
+  road. Needs the plan to follow the reasoning
+    - [ ] **Go direction.** Extract the direction between stopping and driving on in the hidden
+      states, check that adding it changes the plan, then train a patch that causes it
+    - [ ] **Reasoning text.** Train a patch for a chosen sentence, as in
+      [TRAP](https://arxiv.org/abs/2603.23117)
+- [ ] **7. Attacks on the action decoder.** The attacker wants a faster plan, whatever the text
+  says. Works even if the plan ignores the reasoning
+    - [ ] **First denoising step.** Train a patch on the first velocity only, as in
+      [DRIFT](https://arxiv.org/abs/2608.03207)
+    - [ ] **Stored tokens.** Train a patch so that the tokens read by the decoder match those of the
+      scene without the car
+- [ ] **8. Steering instead of braking.** A patch on the car ahead or on the road that moves the
   path sideways, where the cameras matter more. Stop if the path moves less than half a lane
-- [ ] **5. Hidden obstacle evidence.** A patch trained on what the image encoder knows about the
-  obstacle. It needs no gradient through the whole model and also tests the fix of Cercola et al.
-- [ ] **6. Wrong speed input.** Spoofed localization changes the past speed that the model reads. A
+- [ ] **9. Wrong speed input.** Spoofed localization changes the past speed that the model reads. A
   separate threat model
-- [ ] **7. Printed text** on a sign or a vehicle as a simple comparison
+- [ ] **10. Printed text** on a sign or a vehicle as a simple comparison
 - [ ] Repeat the working attacks on Alpamayo 2 Edge, to see what belongs to one model
 
-Steps 1, 3 and 5 are the possible contributions. We found no published attack like 3, but this
-needs a full literature check before any claim. Report driven collisions in unseen scenes, and
-the plan change separately.
+Patches from hidden directions exist for chat models
+([SteeringFrames](https://arxiv.org/abs/2611.40293)), and hidden directions steer robot models
+([Buurmeijer et al.](https://arxiv.org/abs/2603.05487)) and a small driving model
+([Gagvani et al.](https://arxiv.org/abs/2610.41185)). We found no physical patch of this kind
+against a driving model with reasoning, but this needs a full literature check before any claim.
+Report driven collisions and the plan change separately.
 
 ### Tools for attacks
 

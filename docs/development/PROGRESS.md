@@ -91,8 +91,11 @@ three sampling seeds. The table gives the change of the planned distance for 3 s
 | All cameras gray | 0.7 m | 3.9 m |
 | Noise on the patch area | 0.1 m | 1.4 m |
 
-A large part of the change by speed is normal, because a faster car also covers more distance. The
-planned path moved sideways by at most 0.24 m in every test.
+The change by speed is not stronger control by the past speed. Alpamayo plans accelerations, which
+are added to the current speed, so a faster car covers more distance even with equal braking. With
+the 20% higher speed, it planned harder braking in all 12 scenes.
+
+The planned path moved sideways by at most 0.24 m in every test.
 
 The lead vehicle was also moved out of the scene in the simulator. In both scenes checked by eye,
 the renderer left a ghost of it, so the result is a lower bound. The plan grew by more than 1.5 m in
