@@ -147,6 +147,33 @@ reasoning tokens. Its best effect was 1 m. At layer 23 it beat a random directio
 all 4 decisions, by 0.2 to 1 m. The direction is real but weak, and its patches worked in 2 of 4
 decisions.
 
+### What Alpamayo does when it cannot see
+
+The past positions of the ego were changed to another past acceleration while the current speed
+stayed the same. This was done with the real images and with all cameras gray, in one decision of
+each of 6 scenes with at least 3 m/s. The table shows the median planned acceleration over 3 s.
+
+| Past motion shown to the model | With cameras | All cameras gray |
+|---|---|---|
+| Braking with 3 m/s² | -1.5 m/s² | -2.4 m/s² |
+| As driven | -1.1 m/s² | -0.9 m/s² |
+| Constant speed | -1.0 m/s² | 0.0 m/s² |
+
+Without a view, Alpamayo continues its past motion instead of slowing down. With constant past
+speed, the blind plans were between 0.0 and -0.4 m/s² in all 6 scenes. Its reasoning did not mention
+the missing view and named a curve or a clear lane instead. Graying only one camera direction left
+most of the braking in place in most scenes.
+
+An attacker could therefore blind the cameras shortly before the ego has to brake. Gray images in
+all cameras are no realistic attack, so smaller and physical disturbances are tested next.
+
+### First drives with patches on Alpamayo
+
+One patch for each of 3 scenes was trained on 6 decisions with the first-step objective. It made
+the plan up to 4 m longer than a gray patch in these decisions. In the drives, one for each
+treatment and scene, no patch caused a contact. In 2 scenes the drive did not change. In the third,
+the ego moved to the right and passed the lead car with a gap of 0.3 m. This needs repeated drives.
+
 ### Momentum attack on Alpamayo
 
 The lead car followed its recorded path in 3 scenes, with one drive each. It braked with 5 m/s²

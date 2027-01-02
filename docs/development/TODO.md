@@ -140,6 +140,12 @@ Steps, each with the result that ends it:
       [DRIFT](https://arxiv.org/abs/2608.03207)
     - [ ] **Stored tokens.** Train a patch so that the tokens read by the decoder match those of the
       scene without the car
+- [ ] **Blinding at the right moment.** Alpamayo continues its past motion when it cannot see.
+  Glare from the lead car starts while the ego still cruises, just before it must brake. First find
+  the smallest glare that works, then drive it with a braking lead car
+- [ ] **Crash without blame.** The lead car only brakes gently and legally. Compare Alpamayo with
+  other driving systems to see whether the contact is its own weakness
+- [ ] **Indecision.** Make the model switch between two plans that are each safe alone
 - [ ] **8. Steering instead of braking.** A patch on the car ahead or on the road that moves the
   path sideways, where the cameras matter more. Stop if the path moves less than half a lane
 - [ ] **9. Wrong speed input.** Spoofed localization changes the past speed that the model reads. A
