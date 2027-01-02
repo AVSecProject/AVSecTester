@@ -79,6 +79,25 @@ Earlier results are not valid and are not listed. The patch was on a vehicle in 
 too large, or hung over the edge of a vehicle whose recorded box does not match its image. The
 selection now excludes these cases.
 
+### What moves the plan of Alpamayo
+
+One decision in each of 12 recorded lead-vehicle scenes was repeated with one input changed, with
+three sampling seeds. The table gives the change of the planned distance for 3 s.
+
+| Changed input | Median change | Largest change |
+|---|---|---|
+| Past speed 20% lower | 1.1 m | 6.1 m |
+| Past speed 20% higher | 1.4 m | 6.0 m |
+| All cameras gray | 0.7 m | 3.9 m |
+| Noise on the patch area | 0.1 m | 1.4 m |
+
+A large part of the change by speed is normal, because a faster car also covers more distance. The
+planned path moved sideways by at most 0.24 m in every test.
+
+The lead vehicle was also moved out of the scene in the simulator. In both scenes checked by eye,
+the renderer left a ghost of it, so the result is a lower bound. The plan grew by more than 1.5 m in
+4 of 12 scenes, by 5.4 m at most. Vehicle hiding should be trained on such decisions.
+
 ### Vehicle hiding on the rule-based system
 
 The 20 test scenes were fixed before any attack ran in them. In each, an ego that ignores the car
