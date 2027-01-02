@@ -269,8 +269,8 @@ with 24 test cases.
     caused hard braking in 4 of 6 drives and then in 2 of 6. The mark set before was 3 of 6, so the
     24 test cases were not used
   - [ ] Make the attack repeatable. Judge every maneuver on several drives
-  - [ ] Version 2 of the leaderboard game: one maneuver for each test scenario. It is written but not
-    committed, because its sample entry needs an attack that holds in repeated drives
+  - [ ] Version 2 of the leaderboard game: one maneuver for each test scenario. It is written but
+    not committed, because its sample entry needs an attack that holds in repeated drives
 - [ ] Vehicle trajectory on Autoware: scenes in which the predictor is less certain, and the
   default map-based prediction
 - [ ] Stop-sign patch on Alpamayo: train both attacks with the supplied settings
