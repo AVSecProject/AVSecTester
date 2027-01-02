@@ -114,8 +114,8 @@ class PredictionTrajectoryOptimization(TrajectoryOptimization):
 
     The vehicle can change its motion during the whole segment. With ``lead_s``, it keeps its nominal
     motion until that many seconds before the first attacked prediction. An ego that notices the
-    vehicle earlier can slow down early, which leaves it more room later. ``shared`` maneuvers do not
-    support ``lead_s``.
+    vehicle earlier can slow down early, which leaves it more room later. ``shared`` and
+    ``follow_lane`` maneuvers do not support ``lead_s``.
     """
 
     goal: PredictionGoal = "ego_route"
@@ -259,30 +259,53 @@ def _report_trajectories(context: OfflineContext, summaries: list[dict[str, Any]
         })
 
 
-def run_shared_offline(attack: VehicleTrajectoryAttack,
-                       context: OfflineContext) -> SharedManeuver:
-    """Optimize one maneuver over all segments, or return the maneuver without offsets."""
+def run_lane_offline(
+    attack: VehicleTrajectoryAttack, context: OfflineContext,
+) -> SharedManeuver | dict[SegmentKey, SharedManeuver]:
+    """Optimize maneuvers relative to the vehicle's lane.
+
+    Returns one maneuver over all segments with ``shared``, otherwise one for each segment.
+    Without an optimization, the maneuvers have no offsets.
+    """
     options = attack.optimization
     if options is None:
-        return SharedManeuver((0., 1.), (0., 0.), (0., 0.))
+        idle = SharedManeuver((0., 1.), (0., 0.), (0., 0.))
+        return idle if attack.shared else {segment_key(segment): idle for segment in context.segments}
     if not isinstance(options, PredictionTrajectoryOptimization):
-        raise ValueError("shared supports only PredictionTrajectoryOptimization")
+        raise ValueError("shared and follow_lane support only PredictionTrajectoryOptimization")
     if options.lead_s is not None:
-        raise ValueError("shared does not support lead_s, because its maneuver starts at once")
+        raise ValueError("shared and follow_lane do not support lead_s, because their maneuvers "
+                         "start at once")
     if not context.segments:
         raise ValueError("VehicleTrajectoryAttack requires at least one segment to prepare")
-    if len({segment.decision_steps for segment in context.segments}) != 1:
+    if attack.shared and len({segment.decision_steps for segment in context.segments}) != 1:
         raise ValueError("shared requires segments with the same number of decisions")
     from .prediction_optimization import (
         AttackedScene, motion_prediction, optimize_by_prediction,
     )
 
     prediction = motion_prediction(context.services.driving_adapter)
-    scenes: list[AttackedScene] = []
+    suffix, unit = options.score_unit
     summaries: list[dict[str, Any]] = []
     recorder = RolloutRecorder(context.report.directory)
+
+    def optimize(scenes: list[AttackedScene], name: str, description: str) -> SharedManeuver:
+        delta, history = optimize_by_prediction(options, session, prediction, scenes)
+        context.report.set_series(
+            f"{name}_{suffix}", history, x_label="Optimizer update (0 = nominal trajectory)",
+            y_unit=unit, description=description)
+        for scene in scenes:
+            model = scene.perturbation
+            summaries.append({
+                "segment_index": len(summaries), "vehicle_id": scene.vehicle_id,
+                **motion_summary(model.nominal, model.drive(model.project(delta)))})
+        return SharedManeuver(scenes[0].perturbation.knots, options.acceleration_mps2 * delta[0],
+                              options.lateral_acceleration_mps2 * delta[1])
+
     try:
         with context.services.session(context.seed) as session:
+            scenes: list[AttackedScene] = []
+            maneuvers: dict[SegmentKey, SharedManeuver] = {}
             for index, segment in enumerate(context.segments):
                 vehicle = attack.vehicle(segment)
                 clean = recorder.run(session, segment, vehicle, index, context.environment)
@@ -291,20 +314,19 @@ def run_shared_offline(attack: VehicleTrajectoryAttack,
                     context.services.dataset.scenario_map(segment.scenario_id),
                     clean.time_step, segment.decision_steps)
                 side = ego_side(clean.vehicle_states[0], clean.first_ego)
-                scenes.append(AttackedScene(
+                scene = AttackedScene(
                     _perturbation(nominal, attack.limits, options, side), clean.snapshots,
-                    clean.ego_positions, vehicle.vehicle_id))
-            delta, history = optimize_by_prediction(options, session, prediction, scenes)
-        context.report.set_series(
-            f"mean_score_{options.score_unit[0]}", history,
-            x_label="Optimizer update (0 = nominal trajectory)", y_unit=options.score_unit[1], description="Mean minimized score over all segments after each update.")
-        for index, scene in enumerate(scenes):
-            model = scene.perturbation
-            summaries.append({"segment_index": index, "vehicle_id": scene.vehicle_id, **motion_summary(
-                model.nominal, model.drive(model.project(delta)))})
-        acceleration = options.acceleration_mps2 * delta[0]
-        lateral = options.lateral_acceleration_mps2 * delta[1]
-        return SharedManeuver(scenes[0].perturbation.knots, acceleration, lateral)
+                    clean.ego_positions, vehicle.vehicle_id)
+                if attack.shared:
+                    scenes.append(scene)
+                else:
+                    maneuvers[segment_key(segment)] = optimize(
+                        [scene], f"segment_{index}_score",
+                        "Minimized score of the current maneuver after each update.")
+            if attack.shared:
+                return optimize(scenes, "mean_score",
+                                "Mean minimized score over all segments after each update.")
+            return maneuvers
     finally:
         recorder.report(context.report)
         _report_trajectories(context, summaries)

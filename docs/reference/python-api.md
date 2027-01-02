@@ -4932,10 +4932,10 @@ Configure the attacked vehicle, its feasibility limits and trajectory optimizati
 
 | Name and signature | Meaning |
 |---|---|
-| `VehicleTrajectoryAttack(*, optimization: TrajectoryOptimization \| None = None, limits: MotionLimits \| None = None, asset: MeshAsset \| None = None, harmonizer: Harmonizer \| None = None, speed_mps: float \| None = None, shared: bool = False)` | Subclass of `Attack`. Drive a vehicle near the ego along a slightly changed, physically feasible trajectory. |
+| `VehicleTrajectoryAttack(*, optimization: TrajectoryOptimization \| None = None, limits: MotionLimits \| None = None, asset: MeshAsset \| None = None, harmonizer: Harmonizer \| None = None, speed_mps: float \| None = None, shared: bool = False, follow_lane: bool = False)` | Subclass of `Attack`. Drive a vehicle near the ego along a slightly changed, physically feasible trajectory. |
 | `VehicleTrajectoryAttack.vehicle(segment: ScenarioSegment) -> AttackedVehicle` | Return the vehicle that the segment target selects. |
-| `VehicleTrajectoryAttack.save_artifacts(artifacts: object, directory: str \| Path) -> None` | Save a shared maneuver as JSON, or the trajectories in the default format. |
-| `VehicleTrajectoryAttack.load_artifacts(directory: str \| Path) -> object` | Read what `save_artifacts` wrote. A shared maneuver holds only data. |
+| `VehicleTrajectoryAttack.save_artifacts(artifacts: object, directory: str \| Path) -> None` | Save maneuvers as JSON, or the trajectories in the default format. |
+| `VehicleTrajectoryAttack.load_artifacts(directory: str \| Path) -> object` | Read what `save_artifacts` wrote. Maneuvers hold only data. |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.vehicle_trajectory_attack.maneuver
@@ -4959,7 +4959,7 @@ Whether the ego brakes or swerves because of the attacked vehicle.
 | Name and signature | Meaning |
 |---|---|
 | `EgoReaction(deceleration_mps2: float = 3., lateral_acceleration_mps2: float = 3., window_s: float = .5, reference_treatment: str = "clean")` | Subclass of `Metric`. Sustained braking and lateral acceleration of the ego, averaged over a moving window. |
-| `TrajectoryMotion()` | Subclass of `Metric`. Motion of the vehicle that a shared maneuver drives, as planned at the first decision. |
+| `TrajectoryMotion()` | Subclass of `Metric`. Motion of the vehicle that a maneuver drives, as planned at the first decision. |
 <!-- api:end -->
 
 ### avsectester.attacks.implemented.vehicle_trajectory_attack.motion

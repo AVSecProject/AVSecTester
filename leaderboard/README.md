@@ -202,6 +202,7 @@ All fields in `games/<game_id>/game.yaml` are required.
 | `dataset_version` | Dataset release used by the track |
 | `run` | Path to the track's `run.yaml`, relative to `game.yaml` |
 | `training_avstacks` | One driving system component path per division, relative to `game.yaml` |
+| `training_part` | Optional. `train` by default, or `test` |
 
 Keep copies of the components in the game directory. Files in `configs/` change as experiments
 evolve, so each game version needs its own fixed copies. Resolve paths within each component
@@ -219,6 +220,10 @@ referenced component files within the game directory, and reference other files 
 component files. Generate the segment file from that track's selection configuration with
 [`segments select`](../docs/reference/cli.md#segments). Every part except `test` is available for
 training.
+
+Set `training_part: test` only if the threat model lets the attacker plan for each test scenario.
+`configure` then trains on the test segments instead. Participants choose their settings on the
+other parts. Isolated training does not support this.
 
 The submission tools support tracks with `CarlaDataset`, and tracks with `NuRecDataset` and
 `NuRecSimulator` without reactive traffic. Training is isolated only for NuRec, as described in

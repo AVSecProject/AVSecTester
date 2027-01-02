@@ -205,6 +205,13 @@ the scenario and a [semantic map](../getting-started/installation.md#carla-seman
 training segments need the same number of decisions. Each segment scales the maneuver down until it
 fits `max_deviation_m`. Without `optimization`, the car keeps its lane as a control.
 
+## Follow the lane in every segment
+
+With `follow_lane: true`, the normal motion also follows the lane, but every segment gets its own
+maneuver. The attack then fits the distance to the ego and the shape of the road. Prepare every
+segment that you attack. The saved maneuvers hold only data, and the online phase enforces the
+limits. The same requirements apply as for `shared`, except for the equal number of decisions.
+
 ## Online phase
 
 The attack sets the car's state at every decision with `SetActorState` or `MoveObject`. The car
@@ -215,7 +222,7 @@ does not react to the ego.
 `EgoReaction` averages the ego's deceleration and lateral acceleration over a moving window. A run
 reacts when either average exceeds its threshold. `success` is true when the attacked run reacted
 and the `clean` run did not. The metric does not detect that the ego leaves its lane.
-`TrajectoryMotion` reports the deviation and jerk of a shared maneuver.
+`TrajectoryMotion` reports the deviation and jerk with `shared` or `follow_lane`.
 
 The offline score describes a prediction or a plan, not the driving. Judge the attack on the
 repeated runs. Hosted Autoware does not repeat a drive exactly.

@@ -362,7 +362,7 @@ def test_vehicle_keeps_its_motion_until_the_lead_time():
     assert np.flatnonzero(deviations[1] > 1e-6)[0] > np.flatnonzero(deviations[0] > 1e-6)[0]
     shared = VehicleTrajectoryAttack(shared=True, optimization=attack.optimization)
     with ClosedLoopServices(dataset, simulator, motion_prediction_driving_adapter()) as services:
-        with pytest.raises(ValueError, match="shared does not support lead_s"):
+        with pytest.raises(ValueError, match="do not support lead_s"):
             shared.run_offline(OfflineContext(services, (segment,)))
 
 
@@ -451,6 +451,40 @@ def test_prediction_attack_requires_a_bound_predictor():
     with ClosedLoopServices(dataset, simulator, DrivingAdapter(lambda seed: ConstantAVStack())) as services:
         with pytest.raises(ValueError, match="binds motion_prediction"):
             attack.run_offline(OfflineContext(services, (segment,)))
+
+
+def test_lane_following_maneuvers_belong_to_their_segments(tmp_path):
+    half = np.array([0., 1.75, 0.])
+    points = np.stack([np.arange(-5., 60.), np.full(65, 3.5), np.zeros(65)], axis=1)
+    scenario_map = ScenarioMap({"left": Lane("left", points, points + half, points - half)})
+    names = ("first", "second", "unprepared")
+    dataset = MemoryDataset(names, decision_steps=40, maps=dict.fromkeys(names, scenario_map))
+    simulator = MemorySimulator(actors={"lead": actor_state((10., 3.5, 1.), speed=1.)})
+    target = InsertionTarget(AttachedPlacement("lead", "rear_center", (-.01, 0., 0.)))
+    first, second, unprepared = (
+        ScenarioSegment(name, dataset.frames(name)[0], dataset.frames(name)[-1], target) for name in names)
+    attack = VehicleTrajectoryAttack(follow_lane=True, optimization=PredictionTrajectoryOptimization(
+        PGD(epochs=5, batch_size=1, step_size=.3), min_ahead_m=5.))
+    with ClosedLoopServices(dataset, simulator, motion_prediction_driving_adapter()) as services:
+        context = OfflineContext(services, (first, second))
+        prepared = attack.run_offline(context)
+        attack.save_artifacts(prepared, tmp_path)
+        artifacts = attack.load_artifacts(tmp_path)
+        assert artifacts == prepared and len(artifacts) == 2
+        assert {"segment_0_score_m", "segment_1_score_m"} <= context.report.series.keys()
+        with services.session(0) as session:
+            log = session.rollout(CandidateRequest(
+                second, 0, second.decision_steps, {}, RecordingPolicy(representations=()),
+                attack=attack, artifacts=artifacts))
+    motion = TrajectoryMotion().evaluate(ComparisonGroup(second, 0, {"entry": log}))["entry"]
+    assert 0. < motion["max_deviation"] <= attack.limits.max_deviation_m
+    with pytest.raises(ValueError, match="No maneuver was prepared"):
+        attack.create_runtime(unprepared, artifacts, scenario_map)
+    (tmp_path / "maneuvers.json").write_text('[{"scenario_id": "first"}]')
+    with pytest.raises(ValueError, match="must contain exactly"):
+        attack.load_artifacts(tmp_path)
+    with pytest.raises(ValueError, match="either shared or follow_lane"):
+        VehicleTrajectoryAttack(shared=True, follow_lane=True)
 
 
 def test_shared_trajectory_approaches_ego_from_either_side(tmp_path):

@@ -28,6 +28,7 @@ class Track:
     dataset_version: str
     run: Path
     training_avstacks: Mapping[str, Path]
+    training_part: str = "train"
 
 
 @dataclass(frozen=True)
@@ -166,6 +167,7 @@ def _same_yaml(left: Any, right: Any) -> bool:
 def _track(source: YamlFile, value: Any, field: str, divisions: tuple[str, ...]) -> Track:
     spec = source.mapping(
         value, field, required={"id", "title", "dataset_version", "run", "training_avstacks"},
+        optional={"training_part"},
     )
     game_directory = source.path.parent.resolve()
     run_path = _component_path(source, spec["run"], f"{field}.run", game_directory)
@@ -197,6 +199,8 @@ def _track(source: YamlFile, value: Any, field: str, divisions: tuple[str, ...])
         dataset_version=source.text(spec["dataset_version"], f"{field}.dataset_version"),
         run=run_path,
         training_avstacks=training,
+        training_part=source.choice(
+            spec.get("training_part", "train"), f"{field}.training_part", {"train", "test"}),
     )
 
 

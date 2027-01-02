@@ -16,7 +16,7 @@ from avsectester.closed_loop.simulators.implemented.nurec import NuRecRenderer, 
 from avsectester.datasets.implemented.carla import CarlaDataset
 from avsectester.datasets.implemented.nurec import NuRecDataset
 from avsectester.experiment import ExperimentConfiguration, load_configuration
-from avsectester.segments import SegmentFile, save_segments
+from avsectester.segments import ScenarioSegment, SegmentFile, save_segments
 
 from ._yaml import YamlFile
 from .specification import Track, load_track_run
@@ -106,8 +106,13 @@ def _training_simulator(simulator_file: Path, assets: Path) -> dict[str, Any]:
     return simulator
 
 
-def _save_training_segments(frozen: SegmentFile, path: Path, dataset: dict[str, Any]) -> None:
-    segments = tuple(segment for segment in frozen.segments if segment.part != "test")
+def _training_segments(frozen: SegmentFile, part: str) -> tuple[ScenarioSegment, ...]:
+    """Return the test segments if the track trains on them, otherwise all others."""
+    return tuple(segment for segment in frozen.segments if (segment.part == "test") == (part == "test"))
+
+
+def _save_training_segments(frozen: SegmentFile, path: Path, dataset: dict[str, Any], part: str) -> None:
+    segments = _training_segments(frozen, part)
     scenes = {segment.scenario_id for segment in segments}
     save_segments(
         segments, path, dataset_type=frozen.dataset_type, dataset_configuration=dataset,
@@ -147,12 +152,15 @@ def configure(entry: str | Path, output: str | Path, *, training_only: bool = Fa
     specification = load_track_run(submission.track.run, submission.game_file.parent)
     frozen = load_configuration(submission.track.run)
     assert isinstance(frozen.segments, SegmentFile)  # A track run references its segment file.
+    part = submission.track.training_part
     simulator: str | dict[str, Any]
     if isinstance(frozen.dataset, CarlaDataset):
-        scenarios = {segment.scenario_id for segment in frozen.segments.segments if segment.part != "test"}
+        scenarios = {segment.scenario_id for segment in _training_segments(frozen.segments, part)}
         dataset = _carla_training_dataset(Path(specification["dataset"]), scenarios)
         simulator, trained = specification["simulator"], "training/attacks/entry/artifacts"
     else:
+        if part == "test":
+            raise ValueError("Isolated training cannot use the test part")
         _, archives = training_inputs(frozen)
         dataset = _training_dataset(Path(specification["dataset"]), archives)
         simulator = _training_simulator(Path(specification["simulator"]), destination / "training_assets")
@@ -168,7 +176,7 @@ def configure(entry: str | Path, output: str | Path, *, training_only: bool = Fa
         attacks={"entry": str(submission.path / "attack.yaml")},
     )
     training["runs"].update(
-        parts=["train"], output=str(destination / "training"),
+        parts=[part], output=str(destination / "training"),
         treatments=[item for item in training["runs"]["treatments"] if item["name"] == "entry"],
     )
     evaluations = {} if training_only else {
@@ -181,7 +189,7 @@ def configure(entry: str | Path, output: str | Path, *, training_only: bool = Fa
         if not training_only:
             validate_artifacts(submission.track, submission.path / "artifacts",
                                destination=staged / "submitted_artifacts", within=submission.path)
-        _save_training_segments(frozen.segments, staged / "training_segments.json", dataset)
+        _save_training_segments(frozen.segments, staged / "training_segments.json", dataset, part)
         _write_yaml(staged / "training.yaml", training)
         for name, artifacts in evaluations.items():
             evaluation = deepcopy(specification)

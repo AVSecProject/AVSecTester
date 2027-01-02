@@ -101,9 +101,9 @@ class EgoReaction(Metric):
 
 
 class TrajectoryMotion(Metric):
-    """Motion of the vehicle that a shared maneuver drives, as planned at the first decision.
+    """Motion of the vehicle that a maneuver drives, as planned at the first decision.
 
-    Runs without a shared maneuver have no values.
+    Only attacks with ``shared`` or ``follow_lane`` record these values.
     """
 
     def describe(self) -> MetricDescription:
@@ -124,7 +124,7 @@ class TrajectoryMotion(Metric):
             summary = next((output.value for step in log.steps[:1] for output in step.outputs
                             if output.name == MOTION_OUTPUT), None)
             if summary is None:
-                missing = UnavailableMetricValue("The run did not record a shared maneuver")
+                missing = UnavailableMetricValue("The run did not record a maneuver")
                 result[name] = dict.fromkeys(self.describe().fields, missing)
             else:
                 result[name] = {"peak_longitudinal_jerk": summary["peak_longitudinal_jerk_mps3"],

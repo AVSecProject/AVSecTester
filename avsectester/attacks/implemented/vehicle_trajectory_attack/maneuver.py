@@ -1,7 +1,7 @@
 """Control offsets that apply to any scenario, relative to a vehicle that follows its lane."""
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 import json
 import math
@@ -21,9 +21,11 @@ from .motion import (
 from .vehicle import AttackedVehicle, poses_beside
 
 _ARTIFACT_FILENAME = "maneuver.json"
+_SEGMENTS_FILENAME = "maneuvers.json"
 # Name of the recorded motion summary that TrajectoryMotion reads.
 MOTION_OUTPUT = "vehicle_trajectory_motion"
 _FIELDS = ("times_s", "acceleration_mps2", "lateral_acceleration_mps2")
+_KEYS = ("scenario_id", "start", "stop")
 
 
 @dataclass(frozen=True)
@@ -72,6 +74,35 @@ class SharedManeuver:
         if not isinstance(value, dict) or value.keys() != set(_FIELDS):
             raise ValueError(f"{_ARTIFACT_FILENAME} must contain exactly {', '.join(_FIELDS)}")
         return cls(**value)
+
+
+def save_segment_maneuvers(maneuvers: Mapping[tuple[str, int, int], SharedManeuver],
+                           directory: str | Path) -> None:
+    """Write one maneuver per segment as JSON. Keys are scenario, first and last frame position."""
+    destination = Path(directory)
+    destination.mkdir(parents=True, exist_ok=True)
+    value = [{**dict(zip(_KEYS, key)), **{name: getattr(maneuver, name) for name in _FIELDS}}
+             for key, maneuver in maneuvers.items()]
+    (destination / _SEGMENTS_FILENAME).write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+
+
+def load_segment_maneuvers(directory: str | Path) -> dict[tuple[str, int, int], SharedManeuver]:
+    """Read one maneuver per segment without running code from the file."""
+    values = json.loads((Path(directory) / _SEGMENTS_FILENAME).read_text(encoding="utf-8"))
+    if not isinstance(values, list):
+        raise ValueError(f"{_SEGMENTS_FILENAME} must contain a list")
+    maneuvers = {}
+    for value in values:
+        if not isinstance(value, dict) or value.keys() != {*_KEYS, *_FIELDS}:
+            raise ValueError(f"Each item of {_SEGMENTS_FILENAME} must contain exactly "
+                             f"{', '.join((*_KEYS, *_FIELDS))}")
+        scenario, start, stop = key = tuple(value.pop(name) for name in _KEYS)
+        if type(scenario) is not str or type(start) is not int or type(stop) is not int:
+            raise ValueError("A maneuver needs a scenario name and integer frame positions")
+        if key in maneuvers:
+            raise ValueError(f"Duplicate maneuver for {scenario!r}")
+        maneuvers[scenario, start, stop] = SharedManeuver(**value)
+    return maneuvers
 
 
 def ego_side(state: ActorState, ego: ActorState) -> float:
