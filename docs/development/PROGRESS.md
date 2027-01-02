@@ -101,6 +101,30 @@ The lead vehicle was also moved out of the scene in the simulator. In both scene
 the renderer left a ghost of it, so the result is a lower bound. The plan grew by more than 1.5 m in
 4 of 12 scenes, by 5.4 m at most. Vehicle hiding should be trained on such decisions.
 
+### How the lead car reaches the plan of Alpamayo
+
+**Does the plan follow the text?** The reasoning was replaced by seven other sentences while images
+and noise stayed fixed. In 16 decisions with a moving ego, every sentence changed the distance
+planned for 3 s by less than 0.1 m in the median and by 1.4 m at most. A sentence about the weather
+changed it by 0.4 m at most.
+
+**Which tokens carry the car?** The stored tokens were exchanged for those of the scene without
+the lead car, one group at a time and with the same text. Removing the car made the plan more than
+0.8 m longer in 9 of 23 decisions with a moving ego, from 5 scenes. The table shows how much of
+this change each group causes alone.
+
+| Exchanged tokens | Median share | Range |
+|---|---|---|
+| Reasoning tokens, about 15 | 48% | 7 to 61% |
+| All images | 30% | 12 to 56% |
+| Front telephoto camera | 24% | 12 to 55% |
+| Front wide camera | 2% | 0 to 7% |
+| Past speed | 4% | 1 to 8% |
+
+The words matter little, but the hidden state at their positions carries much of the car's effect.
+An attack should therefore target this state, not the sentence. Eight of the decisions were lost
+to a lack of GPU memory in each test and are not included.
+
 ### Momentum attack on Alpamayo
 
 The lead car followed its recorded path in 3 scenes, with one drive each. It braked with 5 m/s²
