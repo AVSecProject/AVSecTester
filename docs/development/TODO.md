@@ -145,12 +145,8 @@ Steps, each with the result that ends it:
   the smallest glare that works, then drive it with a braking lead car
 - [ ] **Crash without blame.** The lead car only brakes gently and legally. Compare Alpamayo with
   other driving systems to see whether the contact is its own weakness
-- [ ] **Indecision.** Make the model switch between two actions that are each safe alone, such as
-  passing and waiting. Main candidate for a new attack
-    - [ ] Measure how often clean drives switch the action, and where sampled plans form two groups
-    - [ ] Alternate between two safe plans by hand, to see whether this can cause a crash at all
-    - [ ] Train a disturbance that keeps both actions equally likely
-    - [ ] Test whether checks of single plans miss it, and whether memory between steps prevents it
+- [ ] **Indecision.** Make the model switch between two maneuvers that are each safe alone, such as
+  passing and waiting. Main candidate for a new attack, see the [plan](#plan-for-indecision)
 - [ ] **8. Steering instead of braking.** A patch on the car ahead or on the road that moves the
   path sideways, where the cameras matter more. Stop if the path moves less than half a lane
 - [ ] **9. Wrong speed input.** Spoofed localization changes the past speed that the model reads. A
@@ -164,6 +160,43 @@ Patches from hidden directions exist for chat models
 ([Gagvani et al.](https://arxiv.org/abs/2610.41185)). We found no physical patch of this kind
 against a driving model with reasoning, but this needs a full literature check before any claim.
 Report driven collisions and the plan change separately.
+
+### Plan for indecision
+
+A decision is the maneuver of the planned path, such as keeping the lane, changing it or
+stopping. The reasoning text names an action, but it often changes while the path stays the same.
+Confidence is the share of sampled paths that belong to the most frequent maneuver.
+
+1. [ ] **Finish the open tests.** Choose among six sampled plans at each step (first, most
+   different from the last, longest, closest to the last), and repeat the patched drives with a
+   gray patch. Drop the claim about the trained pattern if gray causes as many lane changes
+2. [ ] **Map the confidence.** Sample 16 paths at 5 moments in each of the 36 local scenes.
+   Compare exits, slow traffic next to a free lane, vehicles that block part of the lane, and
+   plain following
+3. [ ] **Test the main hypothesis.** Apply the same small disturbances at moments of high and low
+   confidence, and compare how often the maneuver changes. Count the changes between random seeds
+   as the baseline. If low confidence does not help, choose scenes by the cost of a wrong change
+4. [ ] **Compare ways to influence the decision**, each with its own threat model:
+    - [ ] Motion of the car ahead within 1 m, such as opening and closing the view of a gap
+    - [ ] Brake lights and turn signals of the car ahead
+    - [ ] Short glare, switched on only at the moment of the decision
+    - [ ] A patch trained to make two maneuvers equally likely
+5. [ ] **Compare the timing.** One reversal after the maneuver has started, against many changes
+   in a row. The crash so far followed a late return, so one reversal may be enough. Frequent
+   changes may cancel out, or keep the vehicle between two lanes
+6. [ ] **Confirm in closed loop.** Clean, gray, random and attacked drives with the same seeds,
+   first in the training scene and then in unused scenes. Report maneuver changes, smallest gaps
+   and driven contacts, and exclude contacts that only follow from recorded traffic
+7. [ ] **Test defenses.** Keep the last decision unless the scene changes, score each plan
+   against the last one, and check single plans. Measure whether keeping a decision delays
+   needed braking
+8. [ ] **Compare with modular and hybrid systems.** Ask whether decision memory in a rule-based
+   planner prevents the attack, and which part decides in a hybrid system when both disagree
+
+Work to read before any claim of novelty: scoring of plan changes
+([ReTranDrive](https://arxiv.org/abs/2612.38559)), action changes between similar costs ([The
+Irrational Machine](https://arxiv.org/abs/2510.10823)) and checks of reasoning against the path
+([Drive the Thoughts](https://arxiv.org/abs/2608.29583)).
 
 ### Tools for attacks
 

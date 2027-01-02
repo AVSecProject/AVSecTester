@@ -212,6 +212,10 @@ van on the right and then steered left into a slow truck at 12.6 m/s. The truck 
 all the time, so its recorded motion did not cause the contact. The difference is not yet certain
 with 7 drives each. The patch was trained in this scene, and a gray patch is the next control.
 
+This work is on hold. The gray control has not been driven, and the scan of the confidence in 36
+scenes is prepared but has not been run. The next steps are in the
+[plan for indecision](TODO.md#plan-for-indecision).
+
 ### Momentum attack on Alpamayo
 
 The lead car followed its recorded path in 3 scenes, with one drive each. It braked with 5 m/s²
