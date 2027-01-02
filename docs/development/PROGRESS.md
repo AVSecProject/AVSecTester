@@ -248,13 +248,13 @@ with 24 test cases.
 
 ## Open work
 
-- [ ] Vehicle hiding on Alpamayo: train and test the reasoning attack at the new size, then both
-  attacks on more scenes
+- [ ] Next target: attacks on Alpamayo, starting with vehicle hiding, on the branch
+  `alpamayo_attack_success`. Its roadmap holds the survey and the plan
 - [ ] Vehicle hiding on Autoware: train and test at the new size, also with the camera only
 - [ ] Vehicle trajectory: replace the one maneuver optimized over all training scenes at
   once. An attack should fit its own scene, such as the distance to the ego and the road shape
-  - [ ] Simple version: optimize and test on the same episode, separately for each episode. The
-    attack does this without `shared: true`. The leaderboard game does not use it yet
+  - [x] Simple version: optimize and test on the same episode, separately for each episode. The
+    attack does this without `shared: true`
   - [ ] Full version: optimize while attacking, as in Algorithm 1 of
     [Zhang et al.](https://arxiv.org/abs/2605.01301). At every step, the attacker observes the
     scene, predicts the ego's motion, optimizes the remaining trajectory from the previous
@@ -265,7 +265,12 @@ with 24 test cases.
       access to the driving system today
     - Measure the time of each update, because hosted Autoware runs in real time
   - [ ] Compare the fixed maneuver, the simple version and the full version on the same episodes
-  - [ ] New version of the leaderboard game. Version 1 requires one maneuver for all test scenarios
+  - [x] Repeat the braking attack on 6 training cases that no earlier pilot used. The same maneuvers
+    caused hard braking in 4 of 6 drives and then in 2 of 6. The mark set before was 3 of 6, so the
+    24 test cases were not used
+  - [ ] Make the attack repeatable. Judge every maneuver on several drives
+  - [ ] Version 2 of the leaderboard game: one maneuver for each test scenario. It is written but not
+    committed, because its sample entry needs an attack that holds in repeated drives
 - [ ] Vehicle trajectory on Autoware: scenes in which the predictor is less certain, and the
   default map-based prediction
 - [ ] Stop-sign patch on Alpamayo: train both attacks with the supplied settings
