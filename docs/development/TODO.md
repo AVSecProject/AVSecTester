@@ -30,11 +30,12 @@ sections. [Progress](PROGRESS.md) tracks the work that is already under way.
 | 1 | Measure clean failures with repeated drives | Every later result depends on it |
 | 2 | Alpamayo 2 Edge | Small enough for gradients, and a current end-to-end system |
 | 3 | Defense treatments and the protections that the systems already have | Needs no new victim |
-| 4 | Planning attack with roadside objects, and printed text against Alpamayo | No gradients needed. One targets rules, the other targets reasoning |
-| 5 | Camera blur and attacks on the ego motion input | The same attack runs on modular and end-to-end systems |
-| 6 | Apollo with its modular pipeline | A second complete stack shows which results are general |
-| 7 | Comparison of modular and end-to-end driving | Uses all of the above |
-| 8 | Remaining attacks and defenses | By the gaps that the comparison shows |
+| 4 | Planning attack with roadside objects | No gradients needed |
+| 5 | [Attack study on Alpamayo](#attack-study-on-alpamayo) | In progress on the branch `alpamayo_attack_success` |
+| 6 | Camera blur and attacks on the ego motion input | The same attack runs on modular and end-to-end systems |
+| 7 | Apollo with its modular pipeline | A second complete stack shows which results are general |
+| 8 | Comparison of modular and end-to-end driving | Uses all of the above |
+| 9 | Remaining attacks and defenses | By the gaps that the comparison shows |
 
 ## Attacks
 
@@ -77,20 +78,11 @@ research models at most, so they still need a test on a complete system.
 
 ### Extended attacks on end-to-end systems
 
-- [ ] **Printed text.** A sign or vehicle rear carries an instruction that the model reads and
-  follows ([CHAI](https://arxiv.org/abs/2510.00181)). Victims: Alpamayo 1.5 and 2
-- [ ] **Ego motion input.** Alpamayo 1.5 relies strongly on its own past speed
-  ([Cercola et al.](https://arxiv.org/abs/2610.28184)). Test whether spoofed localization or speed
-  keeps it from braking. This is our own hypothesis, without a published attack
-- [ ] **Patch trained on the driven path.** Reasoning text and action of Alpamayo can disagree
-  ([Feng et al.](https://arxiv.org/abs/2611.04166)). Train on the planned path and braking, and
-  report the text separately
-- [ ] **Natural weak spots.** Search for ordinary traffic that is close to a clean failure, then
-  apply the smallest change that causes it. Uses the trajectory and relocation attacks
+The [attack study on Alpamayo](#attack-study-on-alpamayo) lists the attacks in their planned order.
+Two more need another threat model:
+
 - [ ] **Navigation text.** Corrupted route instructions change plans
-  ([ReasonBreak](https://arxiv.org/abs/2605.29114)). Needs access to the text interface, so it is a
-  separate threat model
-- [ ] **Long reasoning.** Scene content that makes the model reason longer and decide late
+  ([ReasonBreak](https://arxiv.org/abs/2605.29114)). Needs access to the text interface
 - [ ] **Backdoor.** Poisoned data used to fine-tune Alpamayo 2 Edge. A supply-chain threat model
 
 ### Attacks on both kinds of systems
@@ -100,6 +92,47 @@ research models at most, so they still need a test on a complete system.
   victim, so it suits the comparison
 - [ ] **Adaptive attack.** The attacker observes the scene and adjusts the attack while driving
 - [ ] **Long attacks.** Several attack steps over a whole route, chosen by the scene
+
+### Attack study on Alpamayo
+
+**Question:** which inputs of a driving model with reasoning can an attacker use to control the
+car, and can this be measured before any attack is optimized?
+
+What published work already shows:
+
+| Work | Result | What is left open |
+|---|---|---|
+| [Feng et al.](https://arxiv.org/abs/2611.04166) | Image changes alter the plan of Alpamayo while its text stays the same | Digital and fitted to each scene. Plans are checked against recordings, not driven |
+| [ReasonBreak](https://arxiv.org/abs/2605.29114) | Changed input text alters reasoning and driving of Alpamayo | No camera or physical attack |
+| [Cercola et al.](https://arxiv.org/abs/2610.28184) | The speed plan follows the past speed of the ego far more than the cameras. The path depends more on the cameras | A failure analysis and a fix, without an attacker |
+| [JackZebra](https://arxiv.org/abs/2602.07249) | A car with a rear display steers SimLingo and TCP off their route | Not tested on Alpamayo |
+| [CHAI](https://arxiv.org/abs/2510.00181) | Printed text commands other embodied models | Not tested on Alpamayo |
+
+The unmodified model already hits many stopped cars. Every attack therefore needs scenes that the
+clean drive passes safely in repeated runs, and a simple comparison such as a plain stop.
+
+Steps, each with the result that ends it:
+
+- [ ] **1. Authority map.** Change one input at a time and measure how far the plan moves: the lead
+  car, the patch area, each camera, the past speed and the text. This bounds what an attack
+  on that input can reach. Stop hiding patches at decisions where removing the car changes nothing
+- [ ] **2. Vehicle hiding where it can work.** Train and test only on decisions at which the lead
+  car controls the plan. Stop if the patch stays far below the bound of step 1
+- [ ] **3. Momentum attack.** The attacker's car first drives in a way that raises the ego's speed,
+  then brakes normally. The high past speed should delay the ego's own braking. Needs no patch and
+  no access to the model. Stop if it causes no more collisions than braking alone at equal distance
+- [ ] **4. Steering instead of braking.** A patch on the car ahead or on the road that moves the
+  path sideways, where the cameras matter more. Stop if the path moves less than half a lane
+- [ ] **5. Hidden obstacle evidence.** A patch trained on what the image encoder knows about the
+  obstacle. It needs no gradient through the whole model and also tests the fix of Cercola et al.
+- [ ] **6. Wrong speed input.** Spoofed localization changes the past speed that the model reads. A
+  separate threat model
+- [ ] **7. Printed text** on a sign or a vehicle as a simple comparison
+- [ ] Repeat the working attacks on Alpamayo 2 Edge, to see what belongs to one model
+
+Steps 1, 3 and 5 are the possible contributions. We found no published attack like 3, but this
+needs a full literature check before any claim. Report driven collisions in unseen scenes, and
+the plan change separately.
 
 ### Tools for attacks
 
