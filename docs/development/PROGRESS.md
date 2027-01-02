@@ -167,6 +167,21 @@ most of the braking in place in most scenes.
 An attacker could therefore blind the cameras shortly before the ego has to brake. Gray images in
 all cameras are no realistic attack, so smaller and physical disturbances are tested next.
 
+Glare was then simulated around a lamp on the lead car, in all four images of both front cameras.
+The past motion was set to constant speed. The table shows the median of 6 decisions in 4 scenes.
+
+| Disturbance | Planned acceleration |
+|---|---|
+| None | -0.8 m/s² |
+| Glare of 3 degrees, which covers the car | -0.7 m/s² |
+| Glare of 8 degrees | -0.5 m/s² |
+| Glare of 15 degrees | -0.25 m/s² |
+| Both front cameras gray | -0.5 m/s² |
+| All cameras gray | 0.0 m/s² |
+
+Glare weakens the braking step by step, and the scenes differ much. Hiding only the lead car changed
+little. The glare is painted into the images and does not model a real lens or exposure control.
+
 ### First drives with patches on Alpamayo
 
 One patch for each of 3 scenes was trained on 6 decisions with the first-step objective. It made
