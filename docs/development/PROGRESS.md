@@ -98,6 +98,25 @@ The lead vehicle was also moved out of the scene in the simulator. In both scene
 the renderer left a ghost of it, so the result is a lower bound. The plan grew by more than 1.5 m in
 4 of 12 scenes, by 5.4 m at most. Vehicle hiding should be trained on such decisions.
 
+### Momentum attack on Alpamayo
+
+The lead car followed its recorded path in 3 scenes, with one drive each. It braked with 5 m/s²
+after 4 s, either from constant speed or after speeding up with 2 m/s². The last column is the
+steady braking that would have avoided the contact.
+
+| Lead car | Contacts | Ego speed at contact | Braking needed |
+|---|---|---|---|
+| As recorded | 0 of 3 | - | - |
+| Constant speed, then stop | 3 of 3 | 3.9 to 4.6 m/s | 2.3 to 3.4 m/s² |
+| Speeding up, then stop | 2 of 3 | 1.9 and 2.1 m/s | 1.1 and 1.8 m/s² |
+
+Speeding up first raised the ego's speed by 0.8 to 2.0 m/s but also opened the gap, so it caused
+fewer and slower contacts than a plain stop. In the scene without contact, the lead car drove
+through another recorded car, so that drive is not valid. The attack is not continued in this form.
+
+Alpamayo hits a plainly stopping car although moderate braking would avoid it. An attack on it must
+therefore be compared with such a stop.
+
 ### Vehicle hiding on the rule-based system
 
 The 20 test scenes were fixed before any attack ran in them. In each, an ego that ignores the car

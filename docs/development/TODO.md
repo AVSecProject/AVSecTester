@@ -113,14 +113,15 @@ clean drive passes safely in repeated runs, and a simple comparison such as a pl
 
 Steps, each with the result that ends it:
 
-- [ ] **1. Authority map.** Change one input at a time and measure how far the plan moves: the lead
+- [x] **1. Authority map.** Change one input at a time and measure how far the plan moves: the lead
   car, the patch area, each camera, the past speed and the text. This bounds what an attack
   on that input can reach. Stop hiding patches at decisions where removing the car changes nothing
 - [ ] **2. Vehicle hiding where it can work.** Train and test only on decisions at which the lead
   car controls the plan. Stop if the patch stays far below the bound of step 1
-- [ ] **3. Momentum attack.** The attacker's car first drives in a way that raises the ego's speed,
-  then brakes normally. The high past speed should delay the ego's own braking. Needs no patch and
-  no access to the model. Stop if it causes no more collisions than braking alone at equal distance
+- [x] **3. Momentum attack.** The attacker's car first raises the ego's speed by driving away,
+  then brakes normally. Ended after a small test: braking alone caused more contacts
+- [ ] **3b. Mildest stop.** Find the gentlest braking of the lead car that Alpamayo still survives.
+  The other attacks are then tested just inside this limit
 - [ ] **4. Steering instead of braking.** A patch on the car ahead or on the road that moves the
   path sideways, where the cameras matter more. Stop if the path moves less than half a lane
 - [ ] **5. Hidden obstacle evidence.** A patch trained on what the image encoder knows about the
