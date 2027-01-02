@@ -198,8 +198,19 @@ only degraded later, when the van was very close.
 
 The action named in the reasoning changed 15 to 69 times in 120 decisions of the nine drives, also
 without an attack. The plan did not change more at these times than at others. The text alone
-is therefore no measure of indecision, and the planned path must be used. Clean and patched drives
-of this scene are now repeated with six seeds, to see whether the patch causes the change.
+is therefore no measure of indecision, and the planned path must be used.
+
+The scene was driven with 7 seeds, each clean and with the patch:
+
+| Vehicle | Lane changes | Contacts |
+|---|---|---|
+| Without a patch | 0 of 7 | 0 of 7 |
+| With the trained patch | 3 of 7 | 1 of 7 |
+
+The patch was trained for a longer plan, not for a lane change. In the contact, the ego passed the
+van on the right and then steered left into a slow truck at 12.6 m/s. The truck was ahead of the ego
+all the time, so its recorded motion did not cause the contact. The difference is not yet certain
+with 7 drives each. The patch was trained in this scene, and a gray patch is the next control.
 
 ### Momentum attack on Alpamayo
 
