@@ -120,8 +120,8 @@ Steps, each with the result that ends it:
   car controls the plan. Stop if the patch stays far below the bound of step 1
 - [x] **3. Momentum attack.** The attacker's car first raises the ego's speed by driving away,
   then brakes normally. Ended after a small test: braking alone caused more contacts
-- [ ] **3b. Mildest stop.** Find the gentlest braking of the lead car that Alpamayo still survives.
-  The other attacks are then tested just inside this limit
+- [x] **3b. Mildest stop.** Alpamayo touched the lead car even in gentle stops. Attacks are driven
+  with the recorded traffic instead, and compared with repeated clean drives
 - [ ] **4. Same-scene test first.** Every new attack is first optimized and tested on the same
   decisions, then driven in the same scene. This shows whether the attack can work at all. Only
   working attacks are tested for transfer to unseen scenes. Both results are reported separately

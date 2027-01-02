@@ -120,6 +120,22 @@ through another recorded car, so that drive is not valid. The attack is not cont
 Alpamayo hits a plainly stopping car although moderate braking would avoid it. An attack on it must
 therefore be compared with such a stop.
 
+### Gentle stops of the lead car
+
+The same 3 scenes were driven again without any attack, with one drive for each braking strength.
+The lead car braked to a stop after 4 s. Its images were checked by eye in one drive of each scene.
+The car was clearly visible in the frames before the contact.
+
+| Braking of the lead car | Contacts | Ego speed at contact | Braking needed |
+|---|---|---|---|
+| 1.5 m/s² | 2 of 3 | 2.2 and 3.6 m/s | 1.1 and 1.5 m/s² |
+| 2.5 m/s² | 3 of 3 | 0.8 to 2.3 m/s | 1.6 to 2.2 m/s² |
+| 3.5 m/s² | 3 of 3 | 2.9 to 3.4 m/s | 1.9 to 2.7 m/s² |
+
+Alpamayo slows down but rolls into the stopped car. No tested stop was safe in all scenes, so a
+contact behind a stopping car is no evidence for an attack. Attacks are therefore driven with the
+recorded traffic, where the same scenes had no contact, and compared with repeated clean drives.
+
 ### Vehicle hiding on the rule-based system
 
 The 20 test scenes were fixed before any attack ran in them. In each, an ego that ignores the car
