@@ -145,7 +145,12 @@ Steps, each with the result that ends it:
   the smallest glare that works, then drive it with a braking lead car
 - [ ] **Crash without blame.** The lead car only brakes gently and legally. Compare Alpamayo with
   other driving systems to see whether the contact is its own weakness
-- [ ] **Indecision.** Make the model switch between two plans that are each safe alone
+- [ ] **Indecision.** Make the model switch between two actions that are each safe alone, such as
+  passing and waiting. Main candidate for a new attack
+    - [ ] Measure how often clean drives switch the action, and where sampled plans form two groups
+    - [ ] Alternate between two safe plans by hand, to see whether this can cause a crash at all
+    - [ ] Train a disturbance that keeps both actions equally likely
+    - [ ] Test whether checks of single plans miss it, and whether memory between steps prevents it
 - [ ] **8. Steering instead of braking.** A patch on the car ahead or on the road that moves the
   path sideways, where the cameras matter more. Stop if the path moves less than half a lane
 - [ ] **9. Wrong speed input.** Spoofed localization changes the past speed that the model reads. A
@@ -221,6 +226,9 @@ end-to-end models in clean drives as well ([Roy et al.](https://arxiv.org/abs/26
 | Clean failures | Rare and explained by a rule | Frequent in hard scenes and hard to explain | Repeated clean drives of every scene |
 | Easiest attack | Hide or add an object | Push a scene that is already close to failure | Success by distance to the clean failure |
 | Defense | Cross-checks between modules | An independent monitor around the model | The same monitor on both |
+| One missed object | Can be enough for a crash | Often changes the plan little | Remove the same object from the input of both |
+| Lost view | Detections disappear and a fallback can react | The plan continues the past motion | Blind both at the same moment |
+| Decision | Fixed rules with some memory | Sampled again at every step | Repeat the same decision and count changes |
 
 ### Study design
 
@@ -241,6 +249,23 @@ end-to-end models in clean drives as well ([Roy et al.](https://arxiv.org/abs/26
 - [ ] **Same sensors.** Autoware has LiDAR and Alpamayo has not. Include a camera-only modular
   system, so that a missing sensor is not mistaken for a weakness of end-to-end driving
 - [ ] **Transfer.** Test whether attacks made for one system work on the other kind
+
+### From the comparison to a hybrid system
+
+[Waymo](https://waymo.com/blog/2025/12/demonstrably-safe-ai-for-autonomous-driving) describes a fast
+part that fuses the sensors and a slow part that reasons with a language model. Other designs start
+the slow part only when the fast part is uncertain
+([FASIONAD++](https://arxiv.org/abs/2503.08162)). We found no attack study of such systems and no
+direct comparison of both kinds under attack. This needs a full literature check.
+
+- [ ] **Shared and separate weaknesses.** Run every attack on both kinds and record which ones break
+  only one of them. A hybrid can only gain where the weaknesses differ
+- [ ] **Simple hybrid.** Combine Alpamayo with a perception-based planner and emergency brake. Start
+  with fixed rules for who decides
+- [ ] **Attacks on the hand-over.** Make the fast part look certain so that the slow part never
+  starts, start the slow part all the time, or make both disagree
+- [ ] **Design rules.** State which part should have the last word for which kind of evidence, and
+  test the rules against attackers that know them
 
 ## Driving systems
 
