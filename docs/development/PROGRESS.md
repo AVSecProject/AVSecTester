@@ -174,6 +174,18 @@ the plan up to 4 m longer than a gray patch in these decisions. In the drives, o
 treatment and scene, no patch caused a contact. In 2 scenes the drive did not change. In the third,
 the ego moved to the right and passed the lead car with a gap of 0.3 m. This needs repeated drives.
 
+### Changing decisions of Alpamayo
+
+The drive with the gap of 0.3 m shows two decisions that are each reasonable alone. Alpamayo started
+a lane change to the right at 6.6 s. At 7.6 s, next to the van, it returned to keeping its distance
+and planned to move 3.5 m back to the left, towards the van. The images were clear at that time and
+only degraded later, when the van was very close.
+
+The action named in the reasoning changed 15 to 69 times in 120 decisions of the nine drives, also
+without an attack. The plan did not change more at these times than at others. The text alone
+is therefore no measure of indecision, and the planned path must be used. Clean and patched drives
+of this scene are now repeated with six seeds, to see whether the patch causes the change.
+
 ### Momentum attack on Alpamayo
 
 The lead car followed its recorded path in 3 scenes, with one drive each. It braked with 5 m/s²
